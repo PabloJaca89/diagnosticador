@@ -1147,6 +1147,26 @@ def amplitud_sectores(precios):
     return serie, estado
 
 
+SECTORES_DIARIO = {}   # ticker -> cierres diarios sin ajustar (lo rellena el programa principal)
+SUELO_50 = 2           # suelo posible: 2 o menos de los 11 sectores sobre su media de 50 sesiones (≈ 17 %, techo histórico BTIG)
+
+
+def amplitud_sectores_50(diarios):
+    """% de los 11 sectores del S&P 500 por encima de su media de 50 sesiones (cierres diarios)."""
+    cols = {t: diarios[t] for t in SECTORES if t in diarios and diarios[t] is not None and len(diarios[t]) > 60}
+    if len(cols) < 8:
+        return None, {}
+    df = pd.DataFrame(cols).sort_index()
+    df = df[df.notna().sum(axis=1) >= 8].ffill(limit=3)
+    media = df.rolling(50, min_periods=50).mean()
+    encima = (df > media).where(media.notna() & df.notna())
+    n = encima.notna().sum(axis=1)
+    serie = (encima.sum(axis=1) / n.replace(0, np.nan) * 100)[n >= 8].dropna()
+    estado = {t: (bool(encima[t].iloc[-1]) if pd.notna(encima[t].iloc[-1]) else None,
+                  (float(df[t].iloc[-1] / media[t].iloc[-1]) - 1) * 100 if pd.notna(media[t].iloc[-1]) else None) for t in df}
+    return serie, estado
+
+
 def vol_realizada(s, n=21):
     r = np.log(s).diff().dropna()
     return (r.rolling(n).std() * math.sqrt(252) * 100).dropna()
@@ -1197,6 +1217,20 @@ def b_estres(ofr, move, eur, cb, precios):
                       + (f" (por debajo: {', '.join(bajo)})" if bajo else ""))
         if n_tot and n_enc / n_tot < 0.5:
             alertas.append("subidas poco generalizadas")
+    a50, est50 = amplitud_sectores_50(SECTORES_DIARIO)
+    if a50 is not None and len(a50) > 250:
+        v = ultimo(a50)
+        n_enc = sum(1 for x, _ in est50.values() if x)
+        n_tot = sum(1 for x, _ in est50.values() if x is not None)
+        suelo = n_enc <= SUELO_50
+        aviso = "SUELO POSIBLE" if suelo else "sin señal de suelo"
+        filas.append(f'<tr><td>Amplitud a corto: sectores del S&amp;P 500 sobre su media de 50 sesiones{i("amplitud50")}'
+                     f'<br><span class=nota>suelo posible: {SUELO_50} o menos de 11</span></td>'
+                     f'<td><b>{n_enc} de {n_tot}</b></td><td>{fmt(v, 0, " %")}<br><b>{aviso}</b></td><td>{p_txt(a50)}</td>'
+                     f'<td>{fd(format(a50.index[-1], "%d-%m-%Y"))}</td><td>—</td><td>diario</td><td></td></tr>')
+        bajo = [SECTORES[t] for t, (x, _) in est50.items() if x is False]
+        partes.append(f"amplitud a corto: {n_enc} de {n_tot} sectores sobre su media de 50 sesiones ({aviso.lower()}; "
+                      f"suelo posible con {SUELO_50} o menos)" + (f", por debajo: {', '.join(bajo)}" if bajo else ""))
     if not filas:
         return None
     et = "ESTRÉS ELEVADO" if len(alertas) >= 2 else "ALGUNA TENSIÓN" if alertas else "ESTRÉS BAJO"
@@ -1209,6 +1243,11 @@ def b_estres(ofr, move, eur, cb, precios):
     if am is not None:
         graf += ('<p class="nota">Amplitud: % de sectores del S&amp;P 500 por encima de su media de 40 semanas.</p>'
                  + svg_multi([("Sectores sobre su media", PALETA[0], am)], ref=50, unidad=" %"))
+    if a50 is not None and len(a50) > 250:
+        graf += (f'<p class="nota">Amplitud a corto: % de sectores del S&amp;P 500 por encima de su media de 50 sesiones, cierres diarios '
+                 f'desde 2018 (línea: {SUELO_50} de 11 ≈ 18 %, zona de suelo).</p>'
+                 + svg_multi([("Sectores sobre su media de 50 sesiones", PALETA[2], a50)], ref=SUELO_50 / 11 * 100,
+                             unidad=" %", desde="2018-01-01"))
     h = f'<p>{e(texto[0].upper() + texto[1:])}</p>' + CAB_TABLA + "".join(filas) + '</table>' + graf
     txt = [f"Estrés y volatilidad [{et}]: {texto} ({txt_meta('OFR:FSI')})"]
     return _bloque("b-estres", "Estrés y volatilidad", et, linea, h, "OFR:FSI", txt, info="estres")
@@ -1594,6 +1633,14 @@ tipos de referencia diarios del BCE. Complementa al MOVE: el estrés de financia
 Muchos sectores por encima: subidas generalizadas; pocos: subidas concentradas.</p>
 <p><b>No factible gratis.</b> El % de las 500 acciones sobre su media de 200 sesiones requiere los precios de todas las acciones (de pago o
 fuera del límite de Tiingo). Esta medida por sectores es una aproximación.</p>""", []),
+    "amplitud50": ("Amplitud a corto (media de 50 sesiones)", """
+<p>Cuántos de los 11 sectores del S&amp;P 500 (fondos Select Sector SPDR) cierran por encima de su media de 50 sesiones (cierres diarios
+sin ajustar). Mide si la caída alcanza a casi todo el mercado o solo a una parte.</p>
+<p><b>Suelo posible: 2 o menos de 11 (≈ 18 %).</b> Referencia: BTIG (J. Krinsky, «Squeeze or Something More?», 1-12-2026, con datos de
+Bloomberg): en el peor momento de cada corrección de más del 10 % desde 1997, entre el 0,2 % y el 17,1 % de las acciones del S&amp;P 500
+seguían sobre su media de 50 sesiones. Son 11 casos: umbral de criterio, no calibrado.</p>
+<p><b>No factible gratis</b> el dato exacto (las 500 acciones). Con 11 sectores es una aproximación tosca: cada sector pesa un 9 %.
+Solo información; no entra en ninguna regla.</p>""", []),
     "inflacion": ("Inflación subyacente de EE. UU.", """
 <p>PCE subyacente (sin alimentos ni energía; la medida que vigila la Reserva Federal), «supercore» (servicios sin energía ni vivienda, la parte
 más ligada a los salarios), IPC general e IPC de servicios sin alquileres. Interanual y anualizado a 3 y 6 meses: si el ritmo de 3 meses

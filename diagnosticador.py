@@ -515,6 +515,8 @@ MOTORES = [
     ("DBMF", "Managed futures"), ("VIXY", "Volatilidad"),
 ]
 REFERENCIA = "BIL"
+# Se descargan en diario (mismas consultas): SPY y los 11 sectores (amplitud sobre la media de 50 sesiones)
+DIARIOS_TIINGO = {"SPY", "XLK", "XLF", "XLV", "XLY", "XLP", "XLE", "XLI", "XLB", "XLU", "XLRE", "XLC"}
 OTROS_TIINGO = ["CPER", "URTH", "IEMG", "SHY",
                 "BIZD", "JBBB", "JAAA",                                   # crédito privado (aproximación)
                 "XLK", "XLF", "XLV", "XLY", "XLP", "XLI", "XLB", "XLU", "XLRE", "XLC"]   # amplitud por sectores (XLE ya es motor)
@@ -2433,7 +2435,7 @@ def main():
         s = None
         if disponibles >= 2:          # siempre queda 1 para los precios de la semana en curso
             disponibles -= 1
-            s = seguro(f"Precio {t}", tiingo, t, "daily" if t == "SPY" else "weekly")
+            s = seguro(f"Precio {t}", tiingo, t, "daily" if t in DIARIOS_TIINGO else "weekly")
             if s is not None:
                 copia[t] = (s, BRUTO.get(t, s))
             time.sleep(0.5)
@@ -2834,6 +2836,16 @@ def main():
     # ------------------------------------------------------------------------
     # HTML
     # ------------------------------------------------------------------------
+    # Cierres diarios SIN ajustar de los 11 sectores (+ cierre de hoy por IEX si Tiingo aún no lo ha publicado)
+    SECT_D = {}
+    for t in bloques.SECTORES:
+        b = BRUTO.get(t)
+        if b is None or len(b) < 60 or b.index.to_series().diff().dt.days.tail(30).median() > 4:
+            continue          # sin serie diaria (p. ej. copia guardada semanal)
+        if SESION_CERRADA and ult and t in ult and ult[t][0] == HOY_NY and ult[t][0] > b.index[-1]:
+            b = pd.concat([b, pd.Series([ult[t][1]], index=[ult[t][0]])])
+        SECT_D[t] = b[b.index <= HOY]
+    bloques.SECTORES_DIARIO = SECT_D
     bloques.calcular(DB, fr, W, sh, move)
     H = []
     rrg_datos = {}
