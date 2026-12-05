@@ -1,0 +1,226 @@
+{
+"T10YIE": [
+304,
+"Interest Rate Spreads"
+],
+"CPIAUCSL": [
+10,
+"Consumer Price Index"
+],
+"DFII10": [
+18,
+"H.15 Selected Interest Rates"
+],
+"ICSA": [
+180,
+"Unemployment Insurance Weekly Claims Report"
+],
+"SAHMREALTIME": [
+456,
+"Sahm Rule Recession Indicator"
+],
+"GACDFSA066MSFRBPHI": [
+351,
+"Manufacturing Business Outlook Survey"
+],
+"GACDISA066MSFRBNY": [
+321,
+"Empire State Manufacturing Survey"
+],
+"BAMLH0A0HYM2": [
+209,
+"ICE BofA Indices"
+],
+"BAA10Y": [
+304,
+"Interest Rate Spreads"
+],
+"T10Y3M": [
+304,
+"Interest Rate Spreads"
+],
+"NFCI": [
+221,
+"Chicago Fed National Financial Conditions Index"
+],
+"STLFSI4": [
+187,
+"St. Louis Fed Financial Stress Index"
+],
+"WALCL": [
+20,
+"H.4.1 Factors Affecting Reserve Balances"
+],
+"WTREGEN": [
+20,
+"H.4.1 Factors Affecting Reserve Balances"
+],
+"RRPONTSYD": [
+379,
+"Temporary Open Market Operations"
+],
+"DTWEXBGS": [
+17,
+"H.10 Foreign Exchange Rates"
+],
+"M2SL": [
+21,
+"H.6 Money Stock Measures"
+],
+"TOTLL": [
+22,
+"H.8 Assets and Liabilities of Commercial Banks in the United States"
+],
+"TOTCI": [
+22,
+"H.8 Assets and Liabilities of Commercial Banks in the United States"
+],
+"CREACBW027SBOG": [
+22,
+"H.8 Assets and Liabilities of Commercial Banks in the United States"
+],
+"CLSACBW027SBOG": [
+22,
+"H.8 Assets and Liabilities of Commercial Banks in the United States"
+],
+"CCLACBW027SBOG": [
+22,
+"H.8 Assets and Liabilities of Commercial Banks in the United States"
+],
+"RREACBW027SBOG": [
+22,
+"H.8 Assets and Liabilities of Commercial Banks in the United States"
+],
+"DPSACBW027SBOG": [
+22,
+"H.8 Assets and Liabilities of Commercial Banks in the United States"
+],
+"DRTSCILM": [
+191,
+"Senior Loan Officer Opinion Survey on Bank Lending Practices"
+],
+"DRTSCIS": [
+191,
+"Senior Loan Officer Opinion Survey on Bank Lending Practices"
+],
+"SUBLPDRCSN": [
+191,
+"Senior Loan Officer Opinion Survey on Bank Lending Practices"
+],
+"SUBLPDRCSC": [
+191,
+"Senior Loan Officer Opinion Survey on Bank Lending Practices"
+],
+"SUBLPDRCSM": [
+191,
+"Senior Loan Officer Opinion Survey on Bank Lending Practices"
+],
+"SUBLPDHMSENQ": [
+191,
+"Senior Loan Officer Opinion Survey on Bank Lending Practices"
+],
+"DRTSCLCC": [
+191,
+"Senior Loan Officer Opinion Survey on Bank Lending Practices"
+],
+"STDSAUTO": [
+191,
+"Senior Loan Officer Opinion Survey on Bank Lending Practices"
+],
+"DRSDCILM": [
+191,
+"Senior Loan Officer Opinion Survey on Bank Lending Practices"
+],
+"DRSDCIS": [
+191,
+"Senior Loan Officer Opinion Survey on Bank Lending Practices"
+],
+"SUBLPDRCDN": [
+191,
+"Senior Loan Officer Opinion Survey on Bank Lending Practices"
+],
+"SUBLPDRCDC": [
+191,
+"Senior Loan Officer Opinion Survey on Bank Lending Practices"
+],
+"SUBLPDHMDENQ": [
+191,
+"Senior Loan Officer Opinion Survey on Bank Lending Practices"
+],
+"DRISCFS": [
+191,
+"Senior Loan Officer Opinion Survey on Bank Lending Practices"
+],
+"DRCCLACBS": [
+231,
+"Charge-Off and Delinquency Rates on Loans and Leases at Commercial Banks"
+],
+"DRSFRMACBS": [
+231,
+"Charge-Off and Delinquency Rates on Loans and Leases at Commercial Banks"
+],
+"DRCLACBS": [
+231,
+"Charge-Off and Delinquency Rates on Loans and Leases at Commercial Banks"
+],
+"TDSP": [
+89,
+"Household Debt Service Ratios"
+],
+"MDSP": [
+89,
+"Household Debt Service Ratios"
+],
+"CDSP": [
+89,
+"Household Debt Service Ratios"
+],
+"DRCRELEXFACBS": [
+231,
+"Charge-Off and Delinquency Rates on Loans and Leases at Commercial Banks"
+],
+"CORCREXFACBS": [
+231,
+"Charge-Off and Delinquency Rates on Loans and Leases at Commercial Banks"
+],
+"PCEPILFE": [
+54,
+"Personal Income and Outlays"
+],
+"IA001260M": [
+54,
+"Personal Income and Outlays"
+],
+"CUSR0000SASL2RS": [
+10,
+"Consumer Price Index"
+],
+"AWHAETP": [
+50,
+"Employment Situation"
+],
+"TEMPHELPS": [
+50,
+"Employment Situation"
+],
+"THREEFYTP10": [
+354,
+"An Arbitrage-Free Three-Factor Term Structure Model and the Recent Behavior of Long-Term Yields and Distant-Horizon Forward Rates"
+],
+"DGS10": [
+18,
+"H.15 Selected Interest Rates"
+],
+"GDP": [
+53,
+"Gross Domestic Product"
+],
+"SOFR": [
+445,
+"Secured Overnight Financing Rate Data"
+],
+"CP": [
+53,
+"Gross Domestic Product"
+]
+}
