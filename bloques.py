@@ -104,12 +104,6 @@ FRED_NUEVAS = {
     "DRBLACBS": "Morosidad préstamos a empresas (bancos)",
     "CORBLACBS": "Fallidos préstamos a empresas (bancos)",
     "CORCCACBS": "Fallidos tarjetas (bancos)",
-    # Liquidez excedente (ronda 15)
-    "INDPRO": "Producción industrial EE. UU.",
-    "M1SL": "Masa monetaria M1 EE. UU.",
-    "CURRSL": "Efectivo en circulación (M1)",
-    "DEMDEPSL": "Depósitos a la vista (M1)",
-    "SP500": "S&P 500 (cierre diario)",
 }
 
 _FRED_ULT = [0.0]
@@ -1748,7 +1742,6 @@ def descargar(fr):
     D["eur"] = seguro("Tipos de cambio, €STR, SPF y BLS (BCE)", ecb_europa)
     D["fs"] = seguro("Beneficios (FactSet Earnings Insight)", factset)
     D["tga"] = seguro("Cuenta del Tesoro diaria (Daily Treasury Statement)", tga_diaria)
-    D["ea_liq"] = seguro("M1, IPCA y producción industrial de la zona euro (BCE y Eurostat)", datos_liquidez_ea)
     for clave, nombre in (("ofr", "Estrés financiero (OFR)"), ("deuda", "Deuda del Tesoro (Debt to the Penny)")):
         x = D.get(clave)
         if x is not None:
@@ -1762,8 +1755,7 @@ def descargar(fr):
 def calcular(D, fr, precios, sh, move):
     BLOQUES.clear()
     nv = D.get("nv") or {}
-    pasos = [("Liquidez excedente", b_liquidez_excedente, (nv, fr, D.get("ea_liq"), sh)),
-             ("Liquidez efectiva", b_liquidez, (fr, nv, D.get("tga"))), ("Transmisión del crédito", b_transmision, (nv,)),
+    pasos = [("Liquidez efectiva", b_liquidez, (fr, nv, D.get("tga"))), ("Transmisión del crédito", b_transmision, (nv,)),
              ("Mapa de riesgo de crédito", b_riesgo, (nv, D.get("hhdc"))),
              ("Crédito bancario", b_credito, (nv, fr)), ("SLOOS", b_sloos, (nv,)), ("Hogares", b_hogares, (nv, D.get("hhdc"))),
              ("Inmobiliario comercial y no bancaria", b_cre_nobancaria, (nv, precios)),
@@ -2071,165 +2063,3 @@ bancaria: se usan las entradas en morosidad grave del informe de la Fed de Nueva
         [("Reserva Federal: morosidad y fallidos", "https://www.federalreserve.gov/releases/chargeoff/"),
          ("Fed de Nueva York: Household Debt and Credit", "https://www.newyorkfed.org/microeconomics/hhdc")]),
 })
-
-
-# ----------------------------------------------------------------------------
-# RONDA 15: LIQUIDEZ EXCEDENTE (APROXIMACIÓN A LA DE SIMON WHITE CON EE. UU. Y ZONA EURO)
-# ----------------------------------------------------------------------------
-PESOS_LIQ = {"us": 0.65, "ea": 0.35}      # PIB nominal en dólares, 2025 (aprox.): EE. UU. ≈ 30,5 billones; zona euro ≈ 16,5
-
-
-def _eurostat_mensual(dataset, params):
-    p = [("format", "JSON"), ("lang", "EN")] + list(params)
-    j = get(f"https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/{dataset}", params=p, timeout=(10, 60)).json()
-    tt = sorted(j["dimension"]["time"]["category"]["index"].items(), key=lambda x: x[1])
-    s = pd.Series({pd.Timestamp(t + "-01"): float(j["value"][str(k)]) for t, k in tt if str(k) in j["value"]}).sort_index()
-    if len(s) == 0:
-        raise RuntimeError(f"{dataset} vacío")
-    return s
-
-
-def datos_liquidez_ea():
-    """Zona euro: crecimiento interanual de M1 (BCE), IPCA general (BCE hasta 2025 y Eurostat ECOICOP 2 desde 2026) y producción industrial (Eurostat)."""
-    m1 = ecb_serie("BSI/M.U2.Y.V.M10.X.I.U2.2300.Z01.A", "1998-01")
-    h_ant = ecb_serie("ICP/M.U2.N.000000.4.ANR", "1998-01")
-    h_nue = _eurostat_mensual("prc_hicp_minr", [("geo", "EA"), ("unit", "RCH_A"), ("coicop18", "TOTAL"), ("sinceTimePeriod", "2025-01")])
-    hicp = pd.concat([h_ant[h_ant.index < h_nue.index[0]], h_nue]).sort_index()
-    ip = _eurostat_mensual("sts_inpr_m", [("geo", "EA20"), ("nace_r2", "B-D"), ("s_adj", "SCA"), ("unit", "I21"), ("sinceTimePeriod", "1997-01")])
-    meta_simple("EA:LIQ", "BCE y Eurostat", min(m1.index[-1], hicp.index[-1], ip.index[-1]), "M",
-                publicacion="M1 (BCE), IPCA y producción industrial (Eurostat) de la zona euro",
-                url="https://data.ecb.europa.eu/data/datasets/BSI")
-    return {"m1": m1, "hicp": hicp, "ip": ip}
-
-
-def _m1_eeuu(nv):
-    """M1 de EE. UU. con la ruptura de mayo de 2020 (entrada de los depósitos de ahorro) neutralizada:
-    ese mes se usa el crecimiento del efectivo y los depósitos a la vista."""
-    m1 = nv["M1SL"].copy()
-    g = m1.pct_change()
-    f = pd.Timestamp("2020-05-01")
-    if f in g.index and "CURRSL" in nv and "DEMDEPSL" in nv:
-        nucleo = nv["CURRSL"] + nv["DEMDEPSL"]
-        g.loc[f] = float(nucleo.loc[f] / nucleo.loc[pd.Timestamp("2020-04-01")] - 1)
-    idx = (1 + g.fillna(0)).cumprod() * float(m1.iloc[0])
-    return idx
-
-
-def serie_sp500_mensual(sh, nv):
-    """S&P 500, media mensual de cierres: Shiller (histórico) empalmado con FRED SP500 (últimos 10 años)."""
-    partes = []
-    if sh is not None and "P" in sh:
-        p = sh["P"].dropna()
-        p.index = pd.to_datetime(p.index).to_period("M").to_timestamp()
-        partes.append(p)
-    if "SP500" in nv:
-        d = nv["SP500"].resample("MS").mean().dropna()
-        if partes:
-            partes[0] = partes[0][partes[0].index < d.index[0]]
-        partes.append(d)
-    if not partes:
-        return None
-    return pd.concat(partes).sort_index()
-
-
-def b_liquidez_excedente(nv, fr, ea, sh):
-    if ea is None or not all(k in nv for k in ("M1SL", "INDPRO")) or "CPIAUCSL" not in fr:
-        return None
-    yoy = lambda s: (s / s.shift(12) - 1) * 100
-    cpi = mensual(fr["CPIAUCSL"])
-    el_us = (yoy(_m1_eeuu(nv) / cpi) - yoy(nv["INDPRO"])).dropna()
-    el_ea = (ea["m1"] - ea["hicp"].reindex(ea["m1"].index) - yoy(ea["ip"]).reindex(ea["m1"].index)).dropna()
-    g = pd.concat([el_us, el_ea], axis=1, keys=["us", "ea"]).dropna()
-    el = (PESOS_LIQ["us"] * g["us"] + PESOS_LIQ["ea"] * g["ea"]).rename("el")
-    if len(el) < 120:
-        return None
-    sp = serie_sp500_mensual(sh, nv)
-    spy = yoy(sp).dropna() if sp is not None else None
-    v, f = float(el.iloc[-1]), el.index[-1]
-    v3 = float(el.iloc[-4]) if len(el) > 4 else None
-    tend = v - v3 if v3 is not None else 0.0
-    # Comprobación con los datos: ¿cuánto anticipa al S&P 500?
-    corr, reg, signo = {}, None, None
-    if spy is not None:
-        for k in range(0, 19):
-            x = pd.concat([el, spy.shift(-k)], axis=1).dropna()
-            if len(x) > 60:
-                corr[k] = float(x.iloc[:, 0].corr(x.iloc[:, 1]))
-        x = pd.concat([el, spy.shift(-9)], axis=1, keys=["el", "sp"]).dropna()
-        if len(x) > 60:
-            b, a = np.polyfit(x["el"], x["sp"], 1)
-            res = x["sp"] - (a + b * x["el"])
-            reg = {"a": a, "b": b, "r2": float(x["el"].corr(x["sp"]) ** 2), "sd": float(res.std()), "n": len(x),
-                   "desde": x.index[0], "hasta": x.index[-1]}
-            neg, pos = x[x["el"] < 0], x[x["el"] > 0]
-            signo = {"n_neg": len(neg), "neg_cae": int((neg["sp"] < 0).sum()), "media_neg": float(neg["sp"].mean()) if len(neg) else None,
-                     "n_pos": len(pos), "pos_sube": int((pos["sp"] > 0).sum()), "media_pos": float(pos["sp"].mean()) if len(pos) else None,
-                     "media": float(x["sp"].mean())}
-        sub = {}
-        for nom, d0, d1 in (("1999–2012", "1999-01-01", "2012-12-31"), ("2013–hoy", "2013-01-01", "2100-01-01")):
-            sub[nom] = {}
-            for k in (3, 9):
-                x = pd.concat([el, spy.shift(-k)], axis=1).dropna()
-                x = x[(x.index >= d0) & (x.index <= d1)]
-                sub[nom][k] = float(x.iloc[:, 0].corr(x.iloc[:, 1])) if len(x) > 30 else None
-    k_max = max(corr, key=lambda k: corr[k]) if corr else None
-    pred = reg["a"] + reg["b"] * v if reg else None
-    et = ("NEGATIVA Y CAYENDO" if v < 0 and tend < 0 else "NEGATIVA" if v < 0 else "POSITIVA PERO CAYENDO" if tend < 0
-          else "POSITIVA Y SUBIENDO")
-    f_obj = f + pd.DateOffset(months=9)
-    linea = (f"{fmt(v, 1, ' p.p.')} ({sg(tend, 1, ' p.p.')} en 3 meses); con ella, el S&P 500 a {f_obj:%m-%Y} se estima en "
-             f"{sg(pred, 0)} interanual ± {fmt(reg['sd'], 0)} p.p." if reg else f"{fmt(v, 1, ' p.p.')}")
-    fiab = ""
-    if reg:
-        fiab = (f"Fiabilidad comprobada con los datos ({reg['desde']:%m-%Y} a {reg['hasta']:%m-%Y}, {reg['n']} meses): a 9 meses explica el "
-                f"{fmt(reg['r2'] * 100, 0)} % de las variaciones del S&P 500 (correlación {fmt(corr.get(9), 2)}); la mejor anticipación es a "
-                f"{k_max} meses (correlación {fmt(corr[k_max], 2)}). Correlación a 9 meses: {fmt(sub['1999–2012'][9], 2)} en 1999–2012 y "
-                f"{fmt(sub['2013–hoy'][9], 2)} desde 2013 (a 3 meses: {fmt(sub['1999–2012'][3], 2)} y {fmt(sub['2013–hoy'][3], 2)}).")
-        if signo and signo["n_neg"]:
-            fiab += (f" Con liquidez excedente negativa, el S&P 500 estaba en negativo 9 meses después en {signo['neg_cae']} de {signo['n_neg']} meses "
-                     f"(subida media {sg(signo['media_neg'])} frente a {sg(signo['media_pos'])} con liquidez positiva y {sg(signo['media'])} de media).")
-    texto = (f"Liquidez excedente (EE. UU. {fmt(PESOS_LIQ['us'] * 100, 0)} % y zona euro {fmt(PESOS_LIQ['ea'] * 100, 0)} %) en {f:%m-%Y}: "
-             f"{fmt(v, 1, ' p.p.')} ({sg(tend, 1, ' p.p.')} en 3 meses; EE. UU. {fmt(ultimo(el_us), 1)}, zona euro {fmt(ultimo(el_ea), 1)}). "
-             + (f"Estimación del S&P 500 interanual a {f_obj:%m-%Y}: {sg(pred, 0)} ± {fmt(reg['sd'], 0)} p.p. (una desviación típica del error). " if reg else "")
-             + fiab)
-    filas = [fila("Liquidez excedente (EE. UU. + zona euro)", fmt(v, 2, " p.p."), f'{sg(tend, 2, " p.p.")} <span class="nota">en 3 meses</span>',
-                  p_txt(el), "EA:LIQ", info="liq_excedente"),
-             fila("· EE. UU.: M1 real − producción industrial", fmt(ultimo(el_us), 2, " p.p."),
-                  f'M1 real {sg(ultimo(yoy(_m1_eeuu(nv) / cpi)))}; producción {sg(ultimo(yoy(nv["INDPRO"])))}', p_txt(el_us), "FRED:M1SL",
-                  info="liq_excedente"),
-             fila("· Zona euro: M1 real − producción industrial", fmt(ultimo(el_ea), 2, " p.p."),
-                  f'M1 {sg(ultimo(ea["m1"]))}; IPCA {sg(ultimo(ea["hicp"]))}; producción {sg(ultimo(yoy(ea["ip"])))}', p_txt(el_ea), "EA:LIQ",
-                  info="liq_excedente")]
-    tabla_corr = ""
-    if corr:
-        tabla_corr = ('<table><tr><th>Adelanto (meses)</th>' + "".join(f"<th>{k}</th>" for k in (0, 3, 6, 9, 12, 15, 18)) + '</tr><tr><td>Correlación con el '
-                      'S&amp;P 500 interanual</td>' + "".join(f"<td>{fmt(corr.get(k), 2)}</td>" for k in (0, 3, 6, 9, 12, 15, 18)) + '</tr></table>')
-    graf = ""
-    if spy is not None:
-        adel = el.copy()
-        adel.index = adel.index + pd.DateOffset(months=9)
-        graf = ('<p class="nota">S&amp;P 500, % interanual (escala de la izquierda en %) y liquidez excedente adelantada 9 meses (p.p.), desde 1999. '
-                'La parte de la línea de liquidez que va más allá de hoy es lo que «anticipa».</p>'
-                + svg_multi([("S&P 500 interanual", PALETA[5], spy), ("Liquidez excedente ×5, adelantada 9 meses", PALETA[3], adel * 5)],
-                            ref=0, desde="1999-01-01"))
-    h = (f'<p>{e(texto)}</p>' + CAB_TABLA + "".join(filas) + '</table>' + tabla_corr + graf
-         + '<p class="nota">En el gráfico, la liquidez se multiplica por 5 solo para verla en la misma escala que el S&amp;P 500.</p>')
-    txt = [f"Liquidez excedente [{et}]: {texto} ({txt_meta('EA:LIQ')})"]
-    return _bloque("b-liq-excedente", "Liquidez excedente (M1 real − crecimiento)", et, linea, h, "EA:LIQ", txt, info="liq_excedente")
-
-
-INFO_BLOQUES["liq_excedente"] = ("Liquidez excedente", """
-<p><b>Qué es.</b> Crecimiento real del dinero en sentido estricto (M1 descontada la inflación) menos el crecimiento de la economía (producción industrial),
-ambos interanuales. Positiva: hay más dinero del que absorbe la economía real y el sobrante tiende a ir a los activos financieros. Negativa: la economía
-«compite» por el dinero con los mercados. Es la idea que populariza Simon White (Bloomberg) con los países del G10.</p>
-<p><b>Esta versión.</b> No es la de White (su cálculo exacto no es público y los datos de M1 y producción de la OCDE para Japón, Reino Unido, Canadá,
-Suiza y Suecia dejaron de publicarse en FRED en 2023-2024). Aquí: EE. UU. (65 %) y zona euro (35 %), por su PIB, que son la mayor parte del G10.
-EE. UU.: M1 de la Reserva Federal sin el salto de mayo de 2020 (cuando se añadieron los depósitos de ahorro), IPC y producción industrial.
-Zona euro: crecimiento de M1 del BCE, IPCA y producción industrial de Eurostat.</p>
-<p><b>Qué anticipa.</b> La web comprueba cada día con los datos desde 1999 cuánto se relaciona con el S&amp;P 500 interanual con 0 a 18 meses de
-adelanto, y estima el S&amp;P 500 dentro de 9 meses con una recta de regresión y su error típico. La relación es débil e inestable entre periodos: es un
-dato de contexto, no una predicción fiable. Que un gráfico con un adelanto elegido a ojo encaje bien no demuestra capacidad de anticipación.</p>""" + _NI, [
-    ("BCE: agregados monetarios (BSI)", "https://data.ecb.europa.eu/data/datasets/BSI"),
-    ("Reserva Federal: H.6 (M1)", "https://www.federalreserve.gov/releases/h6/"),
-    ("Eurostat: producción industrial", "https://ec.europa.eu/eurostat/web/short-term-business-statistics"),
-    ("Janus Henderson (Simon Ward): exceso de dinero, dos medidas", "https://www.janushenderson.com/en-be/advisor/article/less-favourable-monetary-conditions-for-markets/")])
