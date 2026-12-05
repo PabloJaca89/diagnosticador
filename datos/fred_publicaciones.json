@@ -258,5 +258,25 @@
 "CORCCACBS": [
 231,
 "Charge-Off and Delinquency Rates on Loans and Leases at Commercial Banks"
+],
+"INDPRO": [
+13,
+"G.17 Industrial Production and Capacity Utilization"
+],
+"M1SL": [
+21,
+"H.6 Money Stock Measures"
+],
+"CURRSL": [
+21,
+"H.6 Money Stock Measures"
+],
+"DEMDEPSL": [
+21,
+"H.6 Money Stock Measures"
+],
+"SP500": [
+189,
+"Standard & Poors"
 ]
 }
