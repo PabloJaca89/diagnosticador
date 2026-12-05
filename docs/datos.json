@@ -1,16 +1,6 @@
 {
- "actualizado": "2026-12-05 18:12 UTC",
+ "actualizado": "2026-12-05 19:38 UTC",
  "bloques": [
-  {
-   "id": "b-liq-excedente",
-   "titulo": "Liquidez excedente (M1 real − crecimiento)",
-   "etiqueta": "POSITIVA PERO CAYENDO",
-   "linea": "0,4 p.p. (−0,6 p.p. en 3 meses); con ella, el S&P 500 a 06-2027 se estima en +7 % interanual ± 15 p.p.",
-   "meta": "EA:LIQ",
-   "texto": [
-    "Liquidez excedente [POSITIVA PERO CAYENDO]: Liquidez excedente (EE. UU. 65 % y zona euro 35 %) en 09-2026: 0,4 p.p. (−0,6 p.p. en 3 meses; EE. UU. 0,8, zona euro -0,2). Estimación del S&P 500 interanual a 06-2027: +7 % ± 15 p.p. (una desviación típica del error). Fiabilidad comprobada con los datos (01-1998 a 03-2026, 338 meses): a 9 meses explica el 7 % de las variaciones del S&P 500 (correlación 0,27); la mejor anticipación es a 11 meses (correlación 0,30). Correlación a 9 meses: 0,36 en 1999–2012 y 0,23 desde 2013 (a 3 meses: -0,16 y 0,16). Con liquidez excedente negativa, el S&P 500 estaba en negativo 9 meses después en 37 de 119 meses (subida media +5,0 % frente a +10,3 % con liquidez positiva y +8,4 % de media). (dato 09-2026; PENDIENTE)"
-   ]
-  },
   {
    "id": "b-liquidez",
    "titulo": "Liquidez efectiva (TGA, reservas y repo inverso)",
@@ -98,7 +88,7 @@
    "linea": "estrés OFR -1,78 (por debajo de lo normal; percentil 42); MOVE 90,4; volatilidad real EUR/USD 5,0 % (percentil 10)",
    "meta": "OFR:FSI",
    "texto": [
-    "Estrés y volatilidad [ESTRÉS BAJO]: estrés OFR -1,78 (por debajo de lo normal; percentil 42); aportaciones: crédito -0,83, valoración bursátil -0,40, activos refugio -0,29, financiación -0,06, volatilidad -0,20; MOVE 90,4; volatilidad real EUR/USD 5,0 % (percentil 10); volatilidad real USD/JPY 6,2 % (percentil 22); amplitud: 8 de 11 sectores sobre su media de 40 semanas (por debajo: Tecnología, Industria, Comunicaciones). (dato 02-12-2026; ACTUALIZADO)"
+    "Estrés y volatilidad [ESTRÉS BAJO]: estrés OFR -1,78 (por debajo de lo normal; percentil 42); aportaciones: crédito -0,83, valoración bursátil -0,40, activos refugio -0,29, financiación -0,06, volatilidad -0,20; MOVE 90,4; volatilidad real EUR/USD 5,0 % (percentil 10); volatilidad real USD/JPY 6,2 % (percentil 22); amplitud: 8 de 11 sectores sobre su media de 40 semanas (por debajo: Tecnología, Industria, Comunicaciones); amplitud a corto: 9 de 11 sectores sobre su media de 50 sesiones (sin señal de suelo; suelo posible con 2 o menos), por debajo: Tecnología, Energía. (dato 02-12-2026; ACTUALIZADO)"
    ]
   },
   {
@@ -405,18 +395,6 @@
    "url": "https://fiscaldata.treasury.gov/datasets/daily-treasury-statement/",
    "publicacion": "Daily Treasury Statement (saldo de la TGA)",
    "estado": "ACTUALIZADO"
-  },
-  "EA:LIQ": {
-   "fuente": "BCE y Eurostat",
-   "id": "EA:LIQ",
-   "obs": "2026-09-01",
-   "frecuencia": "M",
-   "pub": null,
-   "prox": null,
-   "valor_estado": "",
-   "url": "https://data.ecb.europa.eu/data/datasets/BSI",
-   "publicacion": "M1 (BCE), IPCA y producción industrial (Eurostat) de la zona euro",
-   "estado": "PENDIENTE"
   },
   "FRED:T10YIE": {
    "fuente": "FRED",
@@ -1262,75 +1240,10 @@
    "publicacion": "Charge-Off and Delinquency Rates on Loans and Leases at Commercial Banks",
    "prox": null,
    "pub": "2026-12-01"
-  },
-  "FRED:INDPRO": {
-   "fuente": "FRED",
-   "id": "INDPRO",
-   "obs": "2026-10-01",
-   "estado": "ACTUALIZADO",
-   "valor_estado": "REVISADO",
-   "frecuencia": "M",
-   "url": "https://fred.stlouisfed.org/series/INDPRO",
-   "actualizada": "2026-11-24",
-   "publicacion": "G.17 Industrial Production and Capacity Utilization",
-   "prox": "2026-12-16",
-   "pub": "2026-11-17"
-  },
-  "FRED:M1SL": {
-   "fuente": "FRED",
-   "id": "M1SL",
-   "obs": "2026-10-01",
-   "estado": "ACTUALIZADO",
-   "valor_estado": "PROVISIONAL",
-   "frecuencia": "M",
-   "url": "https://fred.stlouisfed.org/series/M1SL",
-   "actualizada": "2026-11-24",
-   "publicacion": "H.6 Money Stock Measures",
-   "prox": "2026-12-22",
-   "pub": "2026-11-24"
-  },
-  "FRED:CURRSL": {
-   "fuente": "FRED",
-   "id": "CURRSL",
-   "obs": "2026-10-01",
-   "estado": "ACTUALIZADO",
-   "valor_estado": "PROVISIONAL",
-   "frecuencia": "M",
-   "url": "https://fred.stlouisfed.org/series/CURRSL",
-   "actualizada": "2026-11-24",
-   "publicacion": "H.6 Money Stock Measures",
-   "prox": "2026-12-22",
-   "pub": "2026-11-24"
-  },
-  "FRED:DEMDEPSL": {
-   "fuente": "FRED",
-   "id": "DEMDEPSL",
-   "obs": "2026-10-01",
-   "estado": "ACTUALIZADO",
-   "valor_estado": "PROVISIONAL",
-   "frecuencia": "M",
-   "url": "https://fred.stlouisfed.org/series/DEMDEPSL",
-   "actualizada": "2026-11-24",
-   "publicacion": "H.6 Money Stock Measures",
-   "prox": "2026-12-22",
-   "pub": "2026-11-24"
-  },
-  "FRED:SP500": {
-   "fuente": "FRED",
-   "id": "SP500",
-   "obs": "2026-12-03",
-   "estado": "ACTUALIZADO",
-   "valor_estado": "",
-   "frecuencia": "D",
-   "url": "https://fred.stlouisfed.org/series/SP500",
-   "actualizada": "2026-12-04",
-   "publicacion": "Standard & Poors",
-   "prox": null,
-   "pub": "2026-12-04"
   }
  },
  "resumen": [
-  "DIAGNOSTICADOR DE MERCADOS · actualizado 05-12-2026 19:12 (hora peninsular aprox.)",
+  "DIAGNOSTICADOR DE MERCADOS · actualizado 05-12-2026 20:38 (hora peninsular aprox.)",
   "Web: https://pablojaca89.github.io/diagnosticador/ · texto: https://pablojaca89.github.io/diagnosticador/resumen.txt",
   "RESUMEN 05-12-2026",
   "Condiciones: MSCI World=MALAS (puerta 0/6, tramo 0); S&P 500=MALAS (puerta 0/6, tramo 0); S&P 500 equiponderado=MALAS (puerta 0/6, tramo 0); Nasdaq 100=REGULAR-OPTIMISTA (puerta 0/6, tramo 0); Europa=MUY MALAS (puerta 0/6, tramo 0); Emergentes (MSCI EM IMI)=MUY MALAS (puerta 0/6, tramo 0); valoración EE. UU.=MUY CARA (ECY 0,96 %); veto=no",
@@ -1345,7 +1258,6 @@
   "Blackout estimado=no",
   "",
   "PANORAMA POR BLOQUES (lecturas descriptivas; no cambian ninguna regla)",
-  "Liquidez excedente [POSITIVA PERO CAYENDO]: Liquidez excedente (EE. UU. 65 % y zona euro 35 %) en 09-2026: 0,4 p.p. (−0,6 p.p. en 3 meses; EE. UU. 0,8, zona euro -0,2). Estimación del S&P 500 interanual a 06-2027: +7 % ± 15 p.p. (una desviación típica del error). Fiabilidad comprobada con los datos (01-1998 a 03-2026, 338 meses): a 9 meses explica el 7 % de las variaciones del S&P 500 (correlación 0,27); la mejor anticipación es a 11 meses (correlación 0,30). Correlación a 9 meses: 0,36 en 1999–2012 y 0,23 desde 2013 (a 3 meses: -0,16 y 0,16). Con liquidez excedente negativa, el S&P 500 estaba en negativo 9 meses después en 37 de 119 meses (subida media +5,0 % frente a +10,3 % con liquidez positiva y +8,4 % de media). (dato 09-2026; PENDIENTE)",
   "Liquidez efectiva [LIQUIDEZ ESTABLE · RESERVAS JUSTAS]: liquidez neta 5.774 mil M$ (+5 mil M$ en 13 semanas: balance +1, TGA −5, repo inverso +0); reservas 2.905 mil M$; reservas / activos de los bancos 11,1 % (septiembre de 2019, tensión en los repos: 8,0 %; mínimo desde 2010: 8,0 %); SOFR − IORB 3 p.b. (media de 20 sesiones 3,3; 14 de 20 por encima de 0); el repo inverso está casi a cero: ya no amortigua, así que las subidas de la TGA o la reducción del balance salen directamente de las reservas de los bancos. (dato 02-12-2026, publicado 03-12-2026; ACTUALIZADO; próximo 10-12-2026; TGA diaria: dato 03-12-2026; ACTUALIZADO)",
   "Transmisión del crédito (H.8 + SLOOS) [RESTRICCIÓN EN INMOBILIARIO COMERCIAL]: Empresas (C&I): freno por demanda (endurecen +3,4 %, demanda −11,8 %, préstamos +11,5 % interanual); Inmobiliario comercial: restricción de oferta (endurecen +11,0 %, demanda −18,2 %, préstamos +3,7 % interanual); Hipotecas: freno por demanda (endurecen +0,0 %, demanda −32,1 %, préstamos +1,1 % interanual); Tarjetas: neutral (endurecen +4,0 %, demanda +10,2 %, préstamos +4,4 % interanual); Coches: freno por demanda (endurecen −2,1 %, demanda −12,5 %, préstamos +4,7 % interanual). Desde 1990, el endurecimiento para grandes empresas se relaciona sobre todo con el crecimiento de los préstamos a empresas 5 trimestres después (correlación -0,79, 142 trimestres). (encuesta: dato T4 2026, publicado 02-11-2026; ACTUALIZADO; préstamos: dato 25-11-2026, publicado 04-12-2026; ACTUALIZADO, PROVISIONAL; próximo 11-12-2026)",
   "Mapa de riesgo de crédito [DETERIORO LOCALIZADO]: Empeora en: Hipotecas. Tarjetas: contenido (morosidad 2,83 %, −0,15 p.p. en un año; entradas en morosidad grave 6,87 %, −0,18 p.p. en un año; crédito +4,4 %); Coches: nivel alto (morosidad 3,02 %, +0,03 p.p. en un año; crédito +4,7 %); Hipotecas: empeora (morosidad 1,81 %, +0,02 p.p. en un año; entradas en morosidad grave 1,60 %, +0,32 p.p. en un año; crédito +1,1 %); Inmobiliario comercial: contenido (morosidad 1,48 %, −0,09 p.p. en un año; crédito +3,7 %); Empresas (C&I): contenido (morosidad 1,27 %, −0,06 p.p. en un año; crédito +11,5 %); Préstamos de estudios: mejora (morosidad 7,72 %, −6,54 p.p. en un año). Servicio de la deuda de los hogares: 11,1 % de la renta disponible.",
@@ -1354,12 +1266,12 @@
   "Solvencia de los hogares [ESTABLE]: 1 indicador empeora y 1 mejora frente a hace un año; servicio de la deuda 11,1 % de la renta. Morosidad de tarjetas (bancos) 2,83 % (−0,15 p.p. en un año); morosidad de hipotecas (bancos) 1,81 % (+0,02 p.p. en un año); morosidad del crédito al consumo (bancos) 2,62 % (−0,10 p.p. en un año); nuevas entradas en morosidad grave: coches 3,02 % (+0,03 p.p. en un año); nuevas entradas en morosidad grave: tarjetas 6,87 % (−0,18 p.p. en un año); nuevas entradas en morosidad grave: hipotecas 1,60 % (+0,32 p.p. en un año); nuevas entradas en morosidad grave: préstamos de estudios 7,72 % (−6,54 p.p. en un año). (morosidad bancaria: dato T3 2026, publicado 01-12-2026; ACTUALIZADO, PROVISIONAL; Fed NY: dato T3 2026, publicado 11-2026; ACTUALIZADO)",
   "Inmobiliario comercial y financiación no bancaria [SIN SEÑALES DE TENSIÓN]: Sin señales en morosidad CRE ni en las aproximaciones de deuda privada. Morosidad de préstamos CRE (bancos) 1,48 %; fallidos de préstamos CRE (bancos, anualizado) 0,12 %; bancos que endurecen para CRE no residencial 8,8 %; BDC (BIZD) frente a high yield (HYG) +4,6 % en 26 semanas; CLO BBB (JBBB) frente a CLO AAA (JAAA) +0,0 % en 26 semanas. (dato T3 2026, publicado 01-12-2026; ACTUALIZADO, PROVISIONAL)",
   "Beneficios empresariales [REVISIONES AL ALZA]: BPA de T4 2026 revisado +1,5 % desde el 30 de septiembre (media de 5 años −2,3 %): de 93,52 a 94,94 $; desde el 30 de septiembre: BPA a 12 meses +4,8 %, precio −3,2 %, los beneficios esperados suben más que la cotización (el PER se comprime); margen neto estimado 15,0 % (media de 5 años 12,6 %); 52 % de las empresas que dan previsiones las dan positivas (media de 5 años 40 %); PER a 12 meses 17,5 (medias de 5 y 10 años 19,7 y 19,1); crecimiento del BPA esperado T4 2026: +29,5 %; año 2026 +34,4 %, 2027 +16,5 %. (FactSet Earnings Insight del 04-12-2026)",
-  "Estrés y volatilidad [ESTRÉS BAJO]: estrés OFR -1,78 (por debajo de lo normal; percentil 42); aportaciones: crédito -0,83, valoración bursátil -0,40, activos refugio -0,29, financiación -0,06, volatilidad -0,20; MOVE 90,4; volatilidad real EUR/USD 5,0 % (percentil 10); volatilidad real USD/JPY 6,2 % (percentil 22); amplitud: 8 de 11 sectores sobre su media de 40 semanas (por debajo: Tecnología, Industria, Comunicaciones). (dato 02-12-2026; ACTUALIZADO)",
+  "Estrés y volatilidad [ESTRÉS BAJO]: estrés OFR -1,78 (por debajo de lo normal; percentil 42); aportaciones: crédito -0,83, valoración bursátil -0,40, activos refugio -0,29, financiación -0,06, volatilidad -0,20; MOVE 90,4; volatilidad real EUR/USD 5,0 % (percentil 10); volatilidad real USD/JPY 6,2 % (percentil 22); amplitud: 8 de 11 sectores sobre su media de 40 semanas (por debajo: Tecnología, Industria, Comunicaciones); amplitud a corto: 9 de 11 sectores sobre su media de 50 sesiones (sin señal de suelo; suelo posible con 2 o menos), por debajo: Tecnología, Energía. (dato 02-12-2026; ACTUALIZADO)",
   "Inflación subyacente EE. UU. [REACELERA · POR ENCIMA DEL 2 %]: PCE subyacente 3,3 % interanual, 3,6 % anualizado a 3 meses; PCE servicios sin energía ni vivienda 3,7 % interanual, 4,2 % anualizado a 3 meses; IPC general 4,1 % interanual, 5,7 % anualizado a 3 meses; IPC servicios sin alquileres 3,7 % interanual, 4,3 % anualizado a 3 meses. (dato 10-2026, publicado 25-11-2026; ACTUALIZADO, PROVISIONAL; próximo 23-12-2026)",
   "Mercado laboral adelantado [SÓLIDO]: horas semanales 34,4 (+0,1 h en un año); empleo temporal +1,8 % interanual; regla de Sahm -0,03. (dato 11-2026, publicado 04-12-2026; ACTUALIZADO, PROVISIONAL)",
   "Tesoro y prima por plazo [PRIMA NORMAL]: prima por plazo 0,87 % (percentil 56; +0,00 p.p. en 13 semanas); bono a 10 años 5,08 %; emisión neta del Tesoro 2.223 mil M$ en 12 meses (6,7 % del PIB), 643 mil M$ en los últimos 3 meses. (prima: dato 27-11-2026, publicado 01-12-2026; ACTUALIZADO; deuda: dato 03-12-2026; ACTUALIZADO)",
   "Contexto europeo [TENSIÓN DE FRAGMENTACIÓN]: Alerta: prima de riesgo de Francia en su 10 % más alto desde 2010. Prima de riesgo de Italia 100 p.b. (+19 en 3 meses; percentil 12 desde 2010); prima de riesgo de España 53 p.b. (+9 en 3 meses; percentil 6 desde 2010); prima de riesgo de Francia 130 p.b. (+44 en 3 meses; percentil 98 desde 2010); Bund 3,23 % frente a Treasury 5,02 %; EUR/USD 1,0801 (−7,4 % en un año); tipo real europeo ≈ 1,22 % frente a 2,95 % en EE. UU.; inflación subyacente 2,4 % (general 3,7 %); bancos que endurecen el crédito a empresas 8,6 %; demanda de crédito de empresas -6,4 %. (bonos: dato 04-12-2026; ACTUALIZADO; IPCA: dato 11-2026, publicado 01-12-2026; ACTUALIZADO, PROVISIONAL)",
   "Treasury para un inversor en euros [TREASURY CUBIERTO MEJOR QUE EL BUND]: Treasury cubierto 3,53 % frente a Bund 3,23 % (+0,30 p.p.); sin cubrir 5,02 %. Cubrir el dólar cuesta ≈ 1,49 p.p. al año. Sin cubrir, el Treasury rinde +1,78 p.p. más que el Bund: si el dólar cae más que eso al año frente al euro, el inversor en euros pierde la ventaja. Frente a la deuda periférica: España 3,76 % (−0,23 p.p. el Treasury cubierto); Italia 4,23 % (−0,70 p.p. el Treasury cubierto). (SOFR: dato 03-12-2026, publicado 04-12-2026; ACTUALIZADO; próximo 07-12-2026; €STR: dato 03-12-2026; ACTUALIZADO)",
-  "ESTADO DE LOS DATOS: 92 series; pendientes: EA:LIQ; provisionales: EUROSTAT:HICP, FRED:ICSA, FRED:STLFSI4, FRED:M2SL, FRED:TOTLL, FRED:TOTCI, FRED:CREACBW027SBOG, FRED:CLSACBW027SBOG, FRED:CCLACBW027SBOG, FRED:RREACBW027SBOG, FRED:DPSACBW027SBOG, FRED:DRCCLACBS, FRED:DRSFRMACBS, FRED:DRCLACBS, FRED:TDSP, FRED:MDSP, FRED:CDSP, FRED:DRCRELEXFACBS, FRED:CORCREXFACBS, FRED:PCEPILFE, FRED:IA001260M, FRED:TEMPHELPS, FRED:CP, FRED:TLAACBW027SBOG, FRED:CARACBW027SBOG, FRED:DRBLACBS, FRED:CORBLACBS, FRED:CORCCACBS, FRED:M1SL, FRED:CURRSL, FRED:DEMDEPSL; revisadas: FRED:GDP, FRED:INDPRO."
+  "ESTADO DE LOS DATOS: 86 series; pendientes: ninguna; provisionales: EUROSTAT:HICP, FRED:ICSA, FRED:STLFSI4, FRED:M2SL, FRED:TOTLL, FRED:TOTCI, FRED:CREACBW027SBOG, FRED:CLSACBW027SBOG, FRED:CCLACBW027SBOG, FRED:RREACBW027SBOG, FRED:DPSACBW027SBOG, FRED:DRCCLACBS, FRED:DRSFRMACBS, FRED:DRCLACBS, FRED:TDSP, FRED:MDSP, FRED:CDSP, FRED:DRCRELEXFACBS, FRED:CORCREXFACBS, FRED:PCEPILFE, FRED:IA001260M, FRED:TEMPHELPS, FRED:CP, FRED:TLAACBW027SBOG, FRED:CARACBW027SBOG, FRED:DRBLACBS, FRED:CORBLACBS, FRED:CORCCACBS; revisadas: FRED:GDP."
  ]
 }
