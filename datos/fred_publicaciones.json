@@ -222,5 +222,41 @@
 "CP": [
 53,
 "Gross Domestic Product"
+],
+"WRESBAL": [
+20,
+"H.4.1 Factors Affecting Reserve Balances"
+],
+"IORB": [
+185,
+"Interest Rate on Reserve Balances"
+],
+"TLAACBW027SBOG": [
+22,
+"H.8 Assets and Liabilities of Commercial Banks in the United States"
+],
+"DEMCC": [
+191,
+"Senior Loan Officer Opinion Survey on Bank Lending Practices"
+],
+"DEMAUTO": [
+191,
+"Senior Loan Officer Opinion Survey on Bank Lending Practices"
+],
+"CARACBW027SBOG": [
+22,
+"H.8 Assets and Liabilities of Commercial Banks in the United States"
+],
+"DRBLACBS": [
+231,
+"Charge-Off and Delinquency Rates on Loans and Leases at Commercial Banks"
+],
+"CORBLACBS": [
+231,
+"Charge-Off and Delinquency Rates on Loans and Leases at Commercial Banks"
+],
+"CORCCACBS": [
+231,
+"Charge-Off and Delinquency Rates on Loans and Leases at Commercial Banks"
 ]
 }

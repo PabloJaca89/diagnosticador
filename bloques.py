@@ -93,6 +93,17 @@ FRED_NUEVAS = {
     "GDP": "PIB nominal EE. UU.",
     "SOFR": "SOFR (tipo a un día en dólares)",
     "CP": "Beneficios empresariales (BEA)",
+    # Liquidez efectiva (ronda 14)
+    "WRESBAL": "Reservas de los bancos en la Fed (H.4.1)",
+    "IORB": "Tipo de interés de las reservas (IORB)",
+    "TLAACBW027SBOG": "Activos totales de los bancos (H.8)",
+    # Transmisión y mapa de riesgo (ronda 14)
+    "DEMCC": "SLOOS: demanda de tarjetas",
+    "DEMAUTO": "SLOOS: demanda de préstamos de coche",
+    "CARACBW027SBOG": "Préstamos de coche (H.8)",
+    "DRBLACBS": "Morosidad préstamos a empresas (bancos)",
+    "CORBLACBS": "Fallidos préstamos a empresas (bancos)",
+    "CORCCACBS": "Fallidos tarjetas (bancos)",
 }
 
 _FRED_ULT = [0.0]
@@ -441,6 +452,27 @@ def tesoro_deuda():
         raise RuntimeError("serie corta")
     meta_simple("TESORO:DEUDA", "Tesoro de EE. UU.", s.index[-1], "D",
                 url="https://fiscaldata.treasury.gov/datasets/debt-to-the-penny/", publicacion="Debt to the Penny")
+    return s
+
+
+def tga_diaria():
+    """Saldo de la cuenta del Tesoro en la Fed (TGA) al cierre de cada día, Daily Treasury Statement (millones de $)."""
+    r = get("https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v1/accounting/dts/operating_cash_balance",
+            params={"filter": "record_date:gte:2022-01-01", "sort": "record_date", "page[size]": "10000"}, timeout=(10, 60))
+    d = {}
+    for x in r.json().get("data", []):
+        tipo = str(x.get("account_type", ""))
+        if "Closing Balance" in tipo and "TGA" in tipo:
+            v = pd.to_numeric(x.get("close_today_bal"), errors="coerce")
+            if pd.isna(v):
+                v = pd.to_numeric(x.get("open_today_bal"), errors="coerce")
+            if pd.notna(v):
+                d[pd.Timestamp(x["record_date"])] = float(v)
+    s = pd.Series(d, dtype=float).sort_index()
+    if len(s) < 100:
+        raise RuntimeError("serie corta")
+    meta_simple("TESORO:TGA", "Tesoro de EE. UU.", s.index[-1], "D", url="https://fiscaldata.treasury.gov/datasets/daily-treasury-statement/",
+                publicacion="Daily Treasury Statement (saldo de la TGA)")
     return s
 
 
@@ -1709,6 +1741,7 @@ def descargar(fr):
     D["bonos"] = seguro("Bonos a 10 años de EE. UU. y Europa (CNBC)", cnbc_bonos)
     D["eur"] = seguro("Tipos de cambio, €STR, SPF y BLS (BCE)", ecb_europa)
     D["fs"] = seguro("Beneficios (FactSet Earnings Insight)", factset)
+    D["tga"] = seguro("Cuenta del Tesoro diaria (Daily Treasury Statement)", tga_diaria)
     for clave, nombre in (("ofr", "Estrés financiero (OFR)"), ("deuda", "Deuda del Tesoro (Debt to the Penny)")):
         x = D.get(clave)
         if x is not None:
@@ -1722,7 +1755,9 @@ def descargar(fr):
 def calcular(D, fr, precios, sh, move):
     BLOQUES.clear()
     nv = D.get("nv") or {}
-    pasos = [("Crédito bancario", b_credito, (nv, fr)), ("SLOOS", b_sloos, (nv,)), ("Hogares", b_hogares, (nv, D.get("hhdc"))),
+    pasos = [("Liquidez efectiva", b_liquidez, (fr, nv, D.get("tga"))), ("Transmisión del crédito", b_transmision, (nv,)),
+             ("Mapa de riesgo de crédito", b_riesgo, (nv, D.get("hhdc"))),
+             ("Crédito bancario", b_credito, (nv, fr)), ("SLOOS", b_sloos, (nv,)), ("Hogares", b_hogares, (nv, D.get("hhdc"))),
              ("Inmobiliario comercial y no bancaria", b_cre_nobancaria, (nv, precios)),
              ("Beneficios", b_beneficios, (D.get("fs"), nv, sh, fr)),
              ("Estrés y volatilidad", b_estres, (D.get("ofr"), move, D.get("eur"), None, precios)),
@@ -1736,3 +1771,295 @@ def calcular(D, fr, precios, sh, move):
             import traceback
             traceback.print_exc()
             ERRORES.append((f"Bloque {nom}", f"{type(ex).__name__}: {str(ex)[:150]}"))
+
+
+# ----------------------------------------------------------------------------
+# RONDA 14: LIQUIDEZ EFECTIVA, TRANSMISIÓN DEL CRÉDITO Y MAPA DE RIESGO
+# ----------------------------------------------------------------------------
+def b_liquidez(fr, nv, tga_d):
+    """Balance de la Fed − TGA − repo inverso, reservas bancarias y tensión en el mercado monetario (SOFR − IORB)."""
+    if not all(k in fr for k in ("WALCL", "WTREGEN", "RRPONTSYD")):
+        return None
+    bal, tga = fr["WALCL"] / 1000, fr["WTREGEN"] / 1000                  # miles de millones de $
+    rrp = fr["RRPONTSYD"]
+    df = pd.DataFrame({"bal": bal, "tga": tga}).dropna()
+    df["rrp"] = rrp.reindex(df.index, method="ffill")
+    df = df.dropna()
+    df["liq"] = df["bal"] - df["tga"] - df["rrp"]
+    u = df.iloc[-1]
+
+    def cambio(col, sem):
+        return float(df[col].iloc[-1] - df[col].iloc[-1 - sem]) if len(df) > sem else None
+    d13 = {c: cambio(c, 13) for c in ("liq", "bal", "tga", "rrp")}
+    filas, partes = [], []
+    filas.append(fila("Liquidez neta = balance de la Fed − TGA − repo inverso", fmt(u["liq"], 0, " mil M$"),
+                      f'{sg(cambio("liq", 4), 0, " mil M$")} <span class="nota">4 sem.</span><br>{sg(d13["liq"], 0, " mil M$")} '
+                      f'<span class="nota">13 sem.</span><br>{sg(cambio("liq", 52), 0, " mil M$")} <span class="nota">52 sem.</span>',
+                      p_txt(df["liq"][df.index >= "2008-01-01"]), "FRED:WALCL", info="liquidez"))
+    filas.append(fila("· Balance de la Fed", fmt(u["bal"], 0, " mil M$"), f'{sg(d13["bal"], 0, " mil M$")} <span class="nota">13 sem.</span>',
+                      "—", "FRED:WALCL", info="liquidez"))
+    filas.append(fila("· Cuenta del Tesoro en la Fed (TGA, semanal)", fmt(u["tga"], 0, " mil M$"),
+                      f'{sg(d13["tga"], 0, " mil M$")} <span class="nota">13 sem. (sube = drena liquidez)</span>', "—", "FRED:WTREGEN", info="liquidez"))
+    filas.append(fila("· Repo inverso a un día (ON RRP)", fmt(ultimo(rrp), 1, " mil M$"),
+                      f'{sg(d13["rrp"], 0, " mil M$")} <span class="nota">13 sem.</span>', "—", "FRED:RRPONTSYD", info="liquidez"))
+    est_diaria = None
+    if tga_d is not None and len(tga_d):
+        t_d = float(tga_d.iloc[-1]) / 1000
+        est_diaria = float(bal.iloc[-1]) - t_d - float(rrp.iloc[-1])
+        filas.append(fila("TGA diaria (Daily Treasury Statement)", fmt(t_d, 0, " mil M$"),
+                          f'liquidez neta estimada con ella: {fmt(est_diaria, 0, " mil M$")}', "—", "TESORO:TGA", info="liquidez"))
+    partes.append(f"liquidez neta {fmt(u['liq'], 0)} mil M$ ({sg(d13['liq'], 0, ' mil M$')} en 13 semanas: balance {sg(d13['bal'], 0, '')}, "
+                  f"TGA {sg(d13['tga'], 0, '')}, repo inverso {sg(d13['rrp'], 0, '')})")
+    # Reservas
+    ratio_txt, justas = "", False
+    if "WRESBAL" in nv:
+        res = nv["WRESBAL"] / 1000
+        r13 = hace(res, 91)
+        celda_pct = p_txt(res[res.index >= "2010-01-01"])
+        nota = ""
+        if "TLAACBW027SBOG" in nv:
+            act = nv["TLAACBW027SBOG"].reindex(res.index, method="ffill")
+            ratio = (res / act * 100).dropna()
+            ratio = ratio[ratio.index >= "2010-01-01"]
+            ref = ratio[ratio.index <= "2019-09-18"]
+            ref19 = float(ref.iloc[-1]) if len(ref) else None
+            v_r = ultimo(ratio)
+            justas = ref19 is not None and v_r <= ref19 + 1
+            nota = (f"reservas / activos de los bancos {fmt(v_r, 1, ' %')}"
+                    + (f" (septiembre de 2019, tensión en los repos: {fmt(ref19, 1, ' %')}; mínimo desde 2010: {fmt(float(ratio.min()), 1, ' %')})" if ref19 else ""))
+            celda_pct = p_txt(ratio) + ' <span class="nota">(sobre activos)</span>'
+            ratio_txt = nota
+        filas.append(fila("Reservas de los bancos en la Fed", fmt(ultimo(res), 0, " mil M$"),
+                          f'{sg(ultimo(res) - r13, 0, " mil M$")} <span class="nota">13 sem.</span>' + (f'<br><span class="nota">{e(nota)}</span>' if nota else ""),
+                          celda_pct, "FRED:WRESBAL", info="reservas"))
+        partes.append(f"reservas {fmt(ultimo(res), 0)} mil M$" + (f"; {nota}" if nota else ""))
+    # SOFR − IORB
+    tension = None
+    if "SOFR" in nv and "IORB" in nv:
+        dif = ((nv["SOFR"] - nv["IORB"].reindex(nv["SOFR"].index, method="ffill")) * 100).dropna()
+        dif = dif[dif.index >= "2021-07-29"]
+        m20, n_pos = float(dif.iloc[-20:].mean()), int((dif.iloc[-20:] > 0).sum())
+        tension = m20 > 0 or n_pos >= 5
+        filas.append(fila("SOFR − tipo de las reservas (IORB)", fmt(ultimo(dif), 0, " p.b."),
+                          f'media de 20 sesiones {fmt(m20, 1, " p.b.")}<br>{n_pos} de 20 sesiones por encima de 0', p_txt(dif), "FRED:SOFR",
+                          info="sofr_iorb"))
+        partes.append(f"SOFR − IORB {fmt(ultimo(dif), 0)} p.b. (media de 20 sesiones {fmt(m20, 1)}; {n_pos} de 20 por encima de 0)")
+    dl = d13["liq"]
+    et = "LIQUIDEZ AL ALZA" if dl > 100 else "LIQUIDEZ A LA BAJA" if dl < -100 else "LIQUIDEZ ESTABLE"
+    if justas or tension:
+        et += " · RESERVAS JUSTAS"
+    colchon = ultimo(rrp) < 50
+    if colchon:
+        partes.append("el repo inverso está casi a cero: ya no amortigua, así que las subidas de la TGA o la reducción del balance "
+                      "salen directamente de las reservas de los bancos")
+    linea = f"Liquidez neta {sg(dl, 0, ' mil M$')} en 13 semanas" + (f"; {ratio_txt.split(' (')[0]}" if ratio_txt else "")
+    texto = "; ".join(partes) + "."
+    graf = svg_multi([("Liquidez neta", PALETA[0], df["liq"]), ("Reservas", PALETA[2], nv["WRESBAL"] / 1000 if "WRESBAL" in nv else None),
+                      ("TGA", PALETA[1], df["tga"]), ("Repo inverso", PALETA[3], rrp)], unidad="", desde="2019-01-01")
+    graf2 = ""
+    if "SOFR" in nv and "IORB" in nv:
+        graf2 = ('<p class="nota">SOFR − IORB (puntos básicos) desde 2021: por encima de 0, el dinero a un día cuesta más que lo que la Fed paga '
+                 'por las reservas, señal de que las reservas empiezan a escasear.</p>'
+                 + svg_multi([("SOFR − IORB", PALETA[1], dif)], ref=0))
+    h = (f'<p>{e(texto[0].upper() + texto[1:])}</p>' + CAB_TABLA + "".join(filas) + '</table>'
+         + '<p class="nota">Miles de millones de dólares desde 2019 (balance de la Fed y TGA del miércoles; repo inverso diario).</p>' + graf + graf2)
+    txt = [f"Liquidez efectiva [{et}]: {texto} ({txt_meta('FRED:WALCL')}; TGA diaria: {txt_meta('TESORO:TGA')})"]
+    return _bloque("b-liquidez", "Liquidez efectiva (TGA, reservas y repo inverso)", et, linea, h, "FRED:WALCL", txt, info="liquidez")
+
+
+TRAMOS_CREDITO = [
+    # (nombre, endurecimiento, demanda, préstamos H.8)
+    ("Empresas (C&I)", ["DRTSCILM", "DRTSCIS"], ["DRSDCILM", "DRSDCIS"], "TOTCI"),
+    ("Inmobiliario comercial", ["SUBLPDRCSN", "SUBLPDRCSC", "SUBLPDRCSM"], ["SUBLPDRCDN", "SUBLPDRCDC"], "CREACBW027SBOG"),
+    ("Hipotecas", ["SUBLPDHMSENQ"], ["SUBLPDHMDENQ"], "RREACBW027SBOG"),
+    ("Tarjetas", ["DRTSCLCC"], ["DEMCC"], "CCLACBW027SBOG"),
+    ("Coches", ["STDSAUTO"], ["DEMAUTO"], "CARACBW027SBOG"),
+]
+
+
+def _media_ult(nv, sids):
+    v = [ultimo(nv[s]) for s in sids if s in nv]
+    return sum(v) / len(v) if v else None
+
+
+def b_transmision(nv):
+    """Cruce SLOOS (oferta y demanda) con el crecimiento real de los préstamos (H.8) por tipo de crédito."""
+    filas, partes, restr, freno = [], [], [], []
+    for nom, s_of, s_de, s_h8 in TRAMOS_CREDITO:
+        of, de = _media_ult(nv, s_of), _media_ult(nv, s_de)
+        if s_h8 not in nv or of is None:
+            continue
+        s = nv[s_h8]
+        y, a13 = ultimo(interanual(s, 52)), ultimo(anualizado(s, 13, 52))
+        tend = a13 - y
+        if of >= 10:
+            lect = "RESTRICCIÓN DE OFERTA"
+            restr.append(nom)
+        elif de is not None and de <= -10 and tend < 0:
+            lect = "FRENO POR DEMANDA"
+            freno.append(nom)
+        elif of <= 0 and (de is None or de >= 0):
+            lect = "TRANSMISIÓN FLUIDA"
+        elif de is not None and de <= -10:
+            lect = "DEMANDA DÉBIL"
+        else:
+            lect = "NEUTRAL"
+        filas.append(f'<tr><td>{e(nom)}</td><td>{sg(of)}</td><td>{sg(de)}</td><td>{sg(y)}</td><td>{sg(a13)}</td>'
+                     f'<td><b>{lect}</b></td><td>{fd(f_obs(META.get("FRED:" + s_of[0], {"obs": nv[s_of[0]].index[-1], "frecuencia": "Q"})))}'
+                     f' · {fd(format(s.index[-1], "%d-%m-%Y"))}</td></tr>')
+        partes.append(f"{nom}: {lect.lower()} (endurecen {sg(of)}, demanda {sg(de)}, préstamos {sg(y)} interanual)")
+    if not filas:
+        return None
+    # ¿Cuánto adelanta el endurecimiento al crédito? (empresas grandes y medianas, desde 1990)
+    adel = ""
+    if "DRTSCILM" in nv and "TOTCI" in nv:
+        st = nv["DRTSCILM"]
+        g = interanual(nv["TOTCI"], 52).resample("QS").last().reindex(st.index)
+        mejor = None
+        for k in range(0, 7):
+            x = pd.concat([st, g.shift(-k)], axis=1).dropna()
+            x = x[x.index >= "1990-01-01"]
+            if len(x) > 40:
+                c = float(x.iloc[:, 0].corr(x.iloc[:, 1]))
+                if mejor is None or c < mejor[1]:
+                    mejor = (k, c, len(x))
+        if mejor:
+            adel = (f"Desde 1990, el endurecimiento para grandes empresas se relaciona sobre todo con el crecimiento de los préstamos a empresas "
+                    f"{mejor[0]} trimestres después (correlación {fmt(mejor[1], 2)}, {mejor[2]} trimestres).")
+    et = ("RESTRICCIÓN DEL CRÉDITO" if len(restr) >= 2 else f"RESTRICCIÓN EN {restr[0].upper()}" if restr else
+          "CRÉDITO FRENADO POR LA DEMANDA" if len(freno) >= 2 else "TRANSMISIÓN SIN RESTRICCIONES")
+    linea = (f"Restricción de oferta en: {', '.join(restr)}" if restr else
+             f"Freno por demanda en: {', '.join(freno)}" if freno else "Ningún tipo de crédito con restricción de oferta")
+    texto = "; ".join(partes) + "." + (" " + adel if adel else "")
+    graf = ""
+    if "DRTSCILM" in nv and "TOTCI" in nv:
+        graf = ('<p class="nota">Empresas: % neto de bancos que endurecen (grandes y medianas) y crecimiento interanual de los préstamos C&amp;I, '
+                'desde 1990. El crédito suele frenarse unos trimestres después de que los bancos endurezcan.</p>'
+                + svg_multi([("Endurecen (C&I grandes)", PALETA[1], nv["DRTSCILM"]),
+                             ("Préstamos C&I, interanual", PALETA[0], interanual(nv["TOTCI"], 52).resample("QS").last())],
+                            ref=0, unidad=" %", desde="1990-01-01"))
+    h = (f'<p>{e(texto)}</p><table class="bloque-t"><tr><th>Tipo de crédito</th><th>Bancos que endurecen (neto, SLOOS)</th>'
+         '<th>Demanda (neto, SLOOS)</th><th>Préstamos, interanual (H.8)</th><th>Préstamos, anualizado 13 sem.</th><th>Lectura</th>'
+         '<th>Fecha (encuesta · préstamos)</th></tr>' + "".join(filas) + '</table>'
+         + '<p class="nota">Criterio (descriptivo): restricción de oferta si el neto que endurece es del 10 % o más; freno por demanda si la '
+           'demanda neta es −10 % o menos y el crédito se frena (13 semanas por debajo del interanual); transmisión fluida si no se endurece '
+           'y la demanda no cae; demanda débil si cae pero el crédito no se frena; si no, neutral. Con varias series SLOOS se usa su media.</p>' + graf)
+    txt = [f"Transmisión del crédito (H.8 + SLOOS) [{et}]: {texto} (encuesta: {txt_meta('FRED:DRTSCILM')}; préstamos: {txt_meta('FRED:TOTCI')})"]
+    return _bloque("b-transmision", "Transmisión del crédito (H.8 + SLOOS)", et, linea, h, "FRED:DRTSCILM", txt, info="transmision")
+
+
+TRAMOS_RIESGO = [
+    # (nombre, morosidad, umbral p.p., fallidos, préstamos H.8, endurecimiento SLOOS, columna Fed NY)
+    ("Tarjetas", "DRCCLACBS", 0.15, "CORCCACBS", "CCLACBW027SBOG", "DRTSCLCC", "CC"),
+    ("Coches", None, 0.25, None, "CARACBW027SBOG", "STDSAUTO", "AUTO"),
+    ("Hipotecas", "DRSFRMACBS", 0.10, None, "RREACBW027SBOG", "SUBLPDHMSENQ", "MORTGAGE"),
+    ("Inmobiliario comercial", "DRCRELEXFACBS", 0.20, "CORCREXFACBS", "CREACBW027SBOG", "SUBLPDRCSN", None),
+    ("Empresas (C&I)", "DRBLACBS", 0.10, "CORBLACBS", "TOTCI", "DRTSCILM", None),
+    ("Préstamos de estudios", None, 0.25, None, None, None, "STUDENT LOAN"),
+]
+
+
+def b_riesgo(nv, hh):
+    """Dónde se acumula el riesgo: morosidad, fallidos, crecimiento del crédito y endurecimiento por tipo de préstamo."""
+    ng = (hh or {}).get("nuevos_graves", {})
+    filas, partes, acumula, empeora, alto = [], [], [], [], []
+    for nom, s_m, umb, s_f, s_h8, s_of, col in TRAMOS_RIESGO:
+        if s_m and s_m in nv:
+            mor, fuente_m, clave = nv[s_m], "bancos, 30+ días", "FRED:" + s_m
+        elif col and col in ng:
+            mor, fuente_m, clave = ng[col], "Fed NY, entradas en 90+ días", "NYFED:HHDC"
+        else:
+            continue
+        v, a1 = ultimo(mor), hace(mor, 360)
+        d = v - a1 if a1 is not None else 0.0
+        pc = pct(mor)
+        flujo = ng.get(col) if col and s_m else None
+        f_v = ultimo(flujo) if flujo is not None and len(flujo) else None
+        f_d = (f_v - hace(flujo, 360)) if f_v is not None and hace(flujo, 360) is not None else None
+        crec = ultimo(interanual(nv[s_h8], 52)) if s_h8 and s_h8 in nv else None
+        of = ultimo(nv[s_of]) if s_of and s_of in nv else None
+        fal = ultimo(nv[s_f]) if s_f and s_f in nv else None
+        sube = d > umb or (f_d is not None and f_d > 0.25)
+        if sube and crec is not None and crec > 5:
+            lect = "RIESGO ACUMULÁNDOSE"
+            acumula.append(nom)
+        elif sube:
+            lect = "EMPEORA"
+            empeora.append(nom)
+        elif pc >= 80:
+            lect = "NIVEL ALTO"
+            alto.append(nom)
+        elif d < -umb:
+            lect = "MEJORA"
+        else:
+            lect = "CONTENIDO"
+        filas.append(f'<tr><td>{e(nom)}</td><td><b>{fmt(v, 2, " %")}</b> <span class="nota">{e(fuente_m)}</span><br>'
+                     f'{sg(d, 2, " p.p.")} <span class="nota">en un año; percentil {fmt(pc, 0)}</span></td>'
+                     f'<td>{fmt(f_v, 2, " %") + "<br>" + sg(f_d, 2, " p.p.") if f_v is not None else "—"}</td>'
+                     f'<td>{fmt(fal, 2, " %") if fal is not None else "—"}</td><td>{sg(crec)}</td><td>{sg(of)}</td><td><b>{lect}</b></td>'
+                     f'<td>{fd(f_obs(META.get(clave, {"obs": mor.index[-1], "frecuencia": "Q"})))}</td></tr>')
+        partes.append(f"{nom}: {lect.lower()} (morosidad {fmt(v, 2, ' %')}, {sg(d, 2, ' p.p.')} en un año"
+                      + (f"; entradas en morosidad grave {fmt(f_v, 2, ' %')}, {sg(f_d, 2, ' p.p.')} en un año" if f_v is not None and f_d is not None else "")
+                      + (f"; crédito {sg(crec)}" if crec is not None else "") + ")")
+    if not filas:
+        return None
+    if acumula:
+        et, linea = "RIESGO ACUMULÁNDOSE", "Se acumula en: " + ", ".join(acumula)
+    elif empeora:
+        et, linea = "DETERIORO LOCALIZADO", "Empeora en: " + ", ".join(empeora)
+    elif alto:
+        et, linea = "NIVELES ALTOS SIN DETERIORO", "Nivel alto en: " + ", ".join(alto)
+    else:
+        et, linea = "RIESGO CONTENIDO", "Ningún tipo de préstamo con morosidad al alza"
+    dsr = ultimo(nv.get("TDSP"))
+    texto = linea + ". " + "; ".join(partes) + "." + (f" Servicio de la deuda de los hogares: {fmt(dsr, 1, ' %')} de la renta disponible." if dsr else "")
+    h = (f'<p>{e(texto)}</p><table class="bloque-t"><tr><th>Tipo de préstamo</th><th>Morosidad</th><th>Entradas en morosidad grave (Fed NY)</th>'
+         '<th>Fallidos (anualizado)</th><th>Crédito, interanual (H.8)</th><th>Bancos que endurecen (SLOOS)</th><th>Lectura</th><th>Fecha del dato</th></tr>'
+         + "".join(filas) + '</table>'
+         + '<p class="nota">Criterio (descriptivo): riesgo acumulándose si la morosidad sube más del umbral en un año (tarjetas 0,15 p.p., hipotecas 0,10, '
+           'inmobiliario comercial 0,20, empresas 0,10; entradas en morosidad grave de la Fed de Nueva York 0,25) y a la vez el crédito de ese tipo crece más '
+           'de un 5 % interanual; empeora si sube sin crecer tanto el crédito; nivel alto si está en su 20 % más alto sin empeorar.</p>')
+    txt = [f"Mapa de riesgo de crédito [{et}]: {texto}"]
+    return _bloque("b-riesgo", "Mapa de riesgo de crédito (morosidad y solvencia)", et, linea, h, "FRED:DRCCLACBS", txt, info="riesgo_mapa")
+
+
+INFO_BLOQUES.update({
+    "liquidez": ("Liquidez efectiva", """
+<p><b>Qué es.</b> Balance de la Reserva Federal menos el dinero que el Tesoro guarda en la Fed (TGA) y menos el repo inverso a un día (ON RRP).
+La TGA y el repo inverso son dinero aparcado en la Fed que no circula: cuando suben, retiran liquidez del sistema; cuando bajan, la devuelven.</p>
+<p><b>Datos.</b> Balance y TGA: miércoles de cada semana (H.4.1, publicado el jueves). Repo inverso: diario (Fed de Nueva York). TGA diaria: Daily
+Treasury Statement del Tesoro (más reciente; con ella se estima la liquidez neta de hoy).</p>
+<p><b>Etiqueta (criterio).</b> Al alza / a la baja: más de 100.000 millones de $ de cambio en 13 semanas. «Reservas justas»: reservas sobre activos de los
+bancos a menos de 1 punto del nivel de septiembre de 2019, o SOFR por encima del IORB (media de 20 sesiones positiva o 5 sesiones de 20).</p>
+<p><b>Cuidado.</b> La relación entre esta liquidez y la bolsa es una heurística popular desde 2020 con poca evidencia académica.</p>""" + _NI,
+        [("Reserva Federal: H.4.1", "https://www.federalreserve.gov/releases/h41/"),
+         ("Fed de Nueva York: repo inverso", "https://www.newyorkfed.org/markets/desk-operations/reverse-repo"),
+         ("Tesoro: Daily Treasury Statement", "https://fiscaldata.treasury.gov/datasets/daily-treasury-statement/")]),
+    "reservas": ("Reservas bancarias", """
+<p>Saldo que los bancos tienen en la Reserva Federal (media semanal, H.4.1). Se compara con los activos totales de los bancos comerciales (H.8): en
+septiembre de 2019 las reservas cayeron hasta un nivel que tensionó el mercado de repos y obligó a la Fed a intervenir. La Fed quiere mantener reservas
+«amplias»; no publica una cifra mínima.</p>""",
+        [("FRED: WRESBAL", FRED_DOC + "WRESBAL"), ("FRED: TLAACBW027SBOG", FRED_DOC + "TLAACBW027SBOG"),
+         ("Reserva Federal: tensión en el mercado de repos de septiembre de 2019", "https://www.federalreserve.gov/econres/notes/feds-notes/what-happened-in-money-markets-in-september-2019-20200227.html")]),
+    "sofr_iorb": ("SOFR − IORB", """
+<p>Diferencia entre el tipo de los repos a un día con garantía de deuda pública (SOFR) y el tipo que la Fed paga a los bancos por sus reservas (IORB).
+Con reservas abundantes, el SOFR queda por debajo; cuando se acerca o supera al IORB, el efectivo escasea en el mercado monetario.</p>""",
+        [("Fed de Nueva York: SOFR", "https://www.newyorkfed.org/markets/reference-rates/sofr"), ("FRED: IORB", FRED_DOC + "IORB")]),
+    "transmision": ("Transmisión del crédito (H.8 + SLOOS)", """
+<p><b>Qué es.</b> Cruza, para cada tipo de préstamo, lo que dicen los bancos en la encuesta SLOOS (si endurecen la oferta y cómo ven la demanda) con lo
+que de verdad prestan según su balance semanal (H.8).</p>
+<p><b>Para qué.</b> Distinguir si el crédito se frena porque los bancos cierran el grifo (restricción de oferta, más peligrosa: precede a los impagos) o
+porque familias y empresas piden menos (freno por demanda). El endurecimiento suele adelantarse varios trimestres a la caída de los préstamos
+(Lown y Morgan, 2006); la tabla calcula ese adelanto con los datos desde 1990.</p>""" + _NI,
+        [("Reserva Federal: SLOOS", "https://www.federalreserve.gov/data/sloos.htm"), ("Reserva Federal: H.8", "https://www.federalreserve.gov/releases/h8/"),
+         ("Lown y Morgan (2006)", "https://doi.org/10.1353/mcb.2006.0086")]),
+    "riesgo_mapa": ("Mapa de riesgo de crédito", """
+<p><b>Qué es.</b> Una fila por tipo de préstamo con su morosidad (y su cambio en un año), fallidos, entradas en morosidad grave (Fed de Nueva York),
+crecimiento del crédito y endurecimiento de los bancos.</p>
+<p><b>Para qué.</b> Ver dónde se está acumulando el riesgo: el peor caso es morosidad subiendo mientras el crédito de ese tipo sigue creciendo deprisa
+(más exposición a préstamos que empiezan a fallar).</p>
+<p><b>Datos.</b> Morosidad y fallidos de todos los bancos comerciales (Reserva Federal, trimestral). Coches y préstamos de estudios no tienen serie
+bancaria: se usan las entradas en morosidad grave del informe de la Fed de Nueva York (toda la deuda de los hogares).</p>""" + _NI,
+        [("Reserva Federal: morosidad y fallidos", "https://www.federalreserve.gov/releases/chargeoff/"),
+         ("Fed de Nueva York: Household Debt and Credit", "https://www.newyorkfed.org/microeconomics/hhdc")]),
+})
