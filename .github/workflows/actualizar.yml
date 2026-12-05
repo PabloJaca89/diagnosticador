@@ -40,7 +40,7 @@ jobs:
 
       - name: Instalar librerías
         if: steps.hora.outputs.seguir == 'si'
-        run: pip install pandas numpy requests xlrd
+        run: pip install pandas numpy requests xlrd openpyxl pypdf
 
       - name: Ejecutar diagnosticador
         if: steps.hora.outputs.seguir == 'si'

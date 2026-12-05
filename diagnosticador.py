@@ -18,6 +18,8 @@ import numpy as np
 import pandas as pd
 import requests
 
+import bloques
+
 
 # ----------------------------------------------------------------------------
 # TEXTOS DE AYUDA (ⓘ)
@@ -513,7 +515,9 @@ MOTORES = [
     ("DBMF", "Managed futures"), ("VIXY", "Volatilidad"),
 ]
 REFERENCIA = "BIL"
-OTROS_TIINGO = ["CPER", "URTH", "IEMG", "SHY"]
+OTROS_TIINGO = ["CPER", "URTH", "IEMG", "SHY",
+                "BIZD", "JBBB", "JAAA",                                   # crédito privado (aproximación)
+                "XLK", "XLF", "XLV", "XLY", "XLP", "XLI", "XLB", "XLU", "XLRE", "XLC"]   # amplitud por sectores (XLE ya es motor)
 
 # Índices para las condiciones de indexación: (ticker, nombre, ¿EE. UU.?)
 INDICES_COND = [("URTH", "MSCI World", False), ("SPY", "S&P 500", True),
@@ -582,6 +586,13 @@ DESC = {
     "URTH": "iShares MSCI World: bolsa de países desarrollados.",
     "IEMG": "iShares Core MSCI Emerging Markets: emergentes de empresas grandes, medianas y pequeñas (índice IMI).",
     "CPER": "United States Copper Index Fund: futuros de cobre.",
+    "BIZD": "VanEck BDC Income ETF: sociedades de desarrollo empresarial (BDC), que prestan a empresas medianas. Aproximación al crédito privado.",
+    "JBBB": "Janus Henderson B-BBB CLO ETF: tramos BBB y BB de titulizaciones de préstamos apalancados (CLO).",
+    "JAAA": "Janus Henderson AAA CLO ETF: tramos AAA de CLO.",
+    "XLK": "Sector tecnología del S&P 500.", "XLF": "Sector financiero del S&P 500.", "XLV": "Sector salud del S&P 500.",
+    "XLY": "Sector consumo discrecional del S&P 500.", "XLP": "Sector consumo básico del S&P 500.", "XLI": "Sector industria del S&P 500.",
+    "XLB": "Sector materiales del S&P 500.", "XLU": "Sector servicios públicos del S&P 500.", "XLRE": "Sector inmobiliario del S&P 500.",
+    "XLC": "Sector comunicaciones del S&P 500.",
 }
 
 
@@ -938,6 +949,10 @@ def shiller():
     idx = pd.to_datetime(pd.DataFrame({"year": anio, "month": mes, "day": 1}))
     out = pd.DataFrame({"P": col(1).values, "CPI": col(k_cpi).values,
                         "GS10": col(k_gs10).values, "CAPE": col(k_cape).values}, index=idx.values)
+    e_col = col(3).values                      # E: beneficios por acción de los últimos 12 meses
+    pe = pd.Series(col(1).values / e_col).replace([np.inf, -np.inf], np.nan).dropna()
+    if len(pe) and 3 < pe.iloc[-1] < 150:
+        out["E"] = e_col
     infl10 = (out["CPI"] / out["CPI"].shift(120)) ** 0.1 - 1
     out["ECY"] = 100 / out["CAPE"] - (out["GS10"] - 100 * infl10)
     if k_ecy is not None:                      # cifra publicada por Shiller, si existe
@@ -2499,6 +2514,23 @@ def main():
     move = seguro("MOVE (CNBC)", descargar_move)
     if move is not None:
         registrar("Volatilidad de los tipos (MOVE)", move)
+    # --- Bloques ampliados (ronda 13) y estado de cada dato
+    bloques.iniciar(globals())
+    for n, s_ in cb.items():
+        bloques.meta_simple(f"CBOE:{n}", "Cboe", s_.index[-1], "D", publicacion=f"Índice {n}",
+                            url=f"https://www.cboe.com/us/indices/dashboard/{n.lower()}/")
+    if move is not None:
+        bloques.meta_simple("CNBC:MOVE", "CNBC", move.index[-1], "D", publicacion="ICE BofA MOVE", url="https://www.cnbc.com/quotes/.MOVE")
+    if fci is not None:
+        bloques.meta_simple("FED:FCIG", "Reserva Federal", fci.index[-1], "M", publicacion="FCI-G",
+                            url="https://www.federalreserve.gov/econres/notes/feds-notes/a-new-index-to-measure-us-financial-conditions-20230630.html")
+    if sh is not None:
+        bloques.meta_simple("SHILLER", "Robert Shiller", sh["CAPE"].dropna().index[-1], "M", publicacion="CAPE y ECY",
+                            url="https://shillerdata.com/")
+    if precios:
+        bloques.meta_simple("TIINGO", "Tiingo", min(s_.index[-1] for s_ in precios.values()), "W",
+                            publicacion=f"Precios de {len(precios)} fondos cotizados (cierre semanal)", url="https://www.tiingo.com/")
+    DB = bloques.descargar(fr)
     # --- Series semanales (solo semanas cerradas: las reglas usan siempre estas)
     W = {t: semanal(s) for t, s in precios.items()}
     ref_w = W.get(REFERENCIA)
@@ -2802,9 +2834,12 @@ def main():
     # ------------------------------------------------------------------------
     # HTML
     # ------------------------------------------------------------------------
+    bloques.calcular(DB, fr, W, sh, move)
     H = []
     rrg_datos = {}
-    H.append(CABECERA.replace("{{FECHA}}", f"{AHORA + pd.Timedelta(hours=1):%d-%m-%Y %H:%M}"))
+    H.append(CABECERA.replace("{{FECHA}}", f"{AHORA + pd.Timedelta(hours=1):%d-%m-%Y %H:%M}")
+             .replace("</style>", bloques.CSS + "</style>"))
+    H.append("<!--RESUMEN_TEXTO-->")
 
     # ===== PESTAÑA 1: DIAGNOSTICADOR
     H.append('<section id="t1" class="pest activa">')
@@ -2877,6 +2912,7 @@ def main():
         H.append(f'<div class="aguja"><div class="t">{e(nom)}</div>{svg_aguja(v, pal, iz, de)}'
                  f'<div class="v">{e(txt)}</div><div class="s">{e(det)}</div></div>')
     H.append('</div>')
+    H.append(bloques.panorama_html())
 
     # ===== INDEXACIÓN: condiciones, plan de entrada, contexto y detalle
     H.append(f'<h2>Indexación · condiciones por índice (plazo de 6 a 12 meses){i("condiciones")}</h2>')
@@ -3105,8 +3141,11 @@ def main():
                       + ". Fase " + nombre_fase(mac[k]["fase"]).lower() + ". Pulsa para ver qué significa.",
                "x": [round(float(v), 1) for v in mac[k]["rx"]], "y": [round(float(v), 1) for v in mac[k]["ry"]]}
               for k in clave if k in mac and len(mac[k]["rx"]) >= 1]}
+    H.append('</section>')
+    # ===== PESTAÑA «MACRO Y CRÉDITO»
+    H.append('<section id="t4" class="pest">')
     if reg:
-        H.append(f'<h2>Régimen macro{i("regimen")}</h2>')
+        H.append(f'<h2 class="primero">Régimen macro{i("regimen")}</h2>')
         H.append(f'<div class="tarjeta regimen"><div class="v">{reg["nombre"]}</div>'
                  f'<div class="s">{e(reg["desc"])} · inflación {fmt(reg["inf"], 1)} % ({fd(format(reg["f_inf"], "%m-%Y"))}) · '
                  f'encuestas de actividad {fmt(reg["cre"], 1)} ({fd(format(reg["f_cre"], "%m-%Y"))})</div>'
@@ -3115,6 +3154,7 @@ def main():
                     'actividad como «más tipos» (buenas noticias = malas) y los flojos como «bajadas de tipos» (malas noticias = buenas), '
                     'mientras no haya recesión.</p>' if reg["inf_alta"] else "")
                  + '</div>')
+    H.append(bloques.detalle_html())
     H.append(f'<h2>Mapa macro{i("mapa_macro")}</h2><p class="nota">Eje horizontal: nivel{i("nivel_macro")} · eje vertical: impulso{i("impulso_macro")}. '
              'Los dos ejes, de 0 a 100, son percentiles sobre <b>toda la historia</b> de cada variable; el rastro solo enseña el camino '
              'de las últimas 24 semanas (□ inicio · ● ahora; los datos mensuales tienen un punto por mes). '
@@ -3128,17 +3168,30 @@ def main():
              + "".join(f'<option value="{e(k)}">{e(k)}</option>' for k in exp_macro) + '</select></label>')
     H.append('<div id="exp-mapa-macro" class="explica" data-mapa="mapa-macro" hidden></div>')
 
-    H.append(f'<h2>Variables{i("variables")}</h2><table class="ord"><tr><th>Variable</th><th>Valor</th><th>Fecha</th><th>Percentil histórico{i("nivel_macro")}</th><th>Cambio reciente{i("impulso_macro")}</th><th>Fase</th></tr>')
+    VAR_META = {"Inflación (IPC interanual, %)": "FRED:CPIAUCSL", "Crecimiento (encuestas Fed, media 3 meses)": "FRED:GACDFSA066MSFRBPHI",
+                "Estrés de crédito: diferencial Baa − Tesoro 10 años (puntos)": "FRED:BAA10Y", "Liquidez neta de la Fed (billones $)": "FRED:WALCL",
+                "Dólar (índice amplio)": "FRED:DTWEXBGS", "Peticiones de subsidio (media 4 semanas)": "FRED:ICSA",
+                "Regla de Sahm": "FRED:SAHMREALTIME", "Condiciones financieras FCI-G (Fed)": "FED:FCIG", "Cobre / oro": "TIINGO",
+                "Estructura del VIX (VIX/VIX3M)": "CBOE:VIX3M", "Dispersión (DSPX)": "CBOE:DSPX", "Correlación implícita (COR3M)": "CBOE:COR3M",
+                "Diferencial high yield (solo 3 años)": "FRED:BAMLH0A0HYM2", "Equiponderado / capitalización (RSP/SPY)": "TIINGO",
+                "Volatilidad de los bonos largos (Cboe VXTLT)": "CBOE:VXTLT", "Volatilidad de los tipos (MOVE)": "CNBC:MOVE",
+                "Masa monetaria M2 (crecimiento interanual, %)": "FRED:M2SL"}
+    VAR_META.update({FRED_SERIES[k]: "FRED:" + k for k in ("NFCI", "STLFSI4", "T10Y3M", "DFII10", "T10YIE")})
+    H.append(f'<h2>Variables{i("variables")}</h2><table class="ord"><tr><th>Variable</th><th>Valor</th><th>Fecha del dato</th>'
+             f'<th>Publicado</th><th>Estado{i("estado_datos")}</th><th>Percentil histórico{i("nivel_macro")}</th><th>Cambio reciente{i("impulso_macro")}</th><th>Fase</th></tr>')
     for v in macro:
         f_ref = v["fecha"] + pd.offsets.MonthEnd(0) if v["frecuencia"] == "m" else v["fecha"]
         viejo = not antiguedad_ok(f_ref, "m" if v["frecuencia"] == "m" else "s")
         unidad = " %" if v["modo"] == "pct" else ""
         per = f'{v["periodos"]} {"meses" if v["frecuencia"] == "m" else "sem."}'
         H.append(f'<tr><td>{e(v["nombre"])}{i(v["nombre"])}</td><td>{fmt(v["valor"], 0 if abs(v["valor"]) >= 1000 else 2)}</td>'
-                 f'<td class="{"viejo" if viejo else ""}">{fd(format(v["fecha"], "%d-%m-%Y"))}{" ⚠" if viejo else ""}</td>'
+                 f'<td>{fd(format(v["fecha"], "%m-%Y" if v["frecuencia"] == "m" else "%d-%m-%Y"))}</td>'
+                 f'<td>{fd(bloques.f_pub(bloques.META.get(VAR_META.get(v["nombre"]), {})))}</td>'
+                 f'<td>{bloques.chips(bloques.META.get(VAR_META.get(v["nombre"])))}</td>'
                  f'<td>{fmt(v["nivel"], 0)} <span class="nota">desde {fd(v["desde"])}</span></td><td>{fmt(v["impulso"], 2, unidad)} ({per})</td>'
                  f'<td><span class="fase" style="background:{COLOR_FASE[v["fase"]]}">{nombre_fase_macro(v["fase"])}</span></td></tr>')
-    H.append('</table><p class="nota">⚠ = dato desfasado.</p>')
+    H.append('</table><p class="nota">Fecha del dato: semana (viernes) o mes al que se refiere. Publicado: día en que la fuente lo publicó por '
+             'primera vez (en las series diarias, última actualización). Estado: ver ⓘ.</p>')
     if vxtlt_w is not None and len(vxtlt_w) > 50:
         mv = float(vxtlt_w.mean())
         q25, q75, q90 = (float(vxtlt_w.quantile(q)) for q in (0.25, 0.75, 0.90))
@@ -3354,6 +3407,7 @@ def main():
     if ERRORES:
         H.append('<details><summary>Detalle de los fallos</summary><ul>'
                  + "".join(f'<li>{e(n)}: <code>{e(m)}</code></li>' for n, m in ERRORES) + '</ul></details>')
+    H.append(bloques.estado_html())
     H.append('<details><summary>Última fecha de cada fuente</summary><table>')
     for k in sorted(FECHAS):
         H.append(f'<tr><td>{e(k)}</td><td>{fd(format(pd.Timestamp(FECHAS[k]), "%d-%m-%Y"))}</td></tr>')
@@ -3380,7 +3434,17 @@ def main():
     R.append(f"Blackout estimado={'sí' if en_blackout else 'no'}")
     if ERRORES:
         R.append("Fallos: " + ", ".join(n for n, _ in ERRORES))
-    H.append('<pre class="resumen">' + con_fechas("\n".join(R)) + '</pre>')
+    TXT = ([f"DIAGNOSTICADOR DE MERCADOS · actualizado {AHORA + pd.Timedelta(hours=1):%d-%m-%Y %H:%M} (hora peninsular aprox.)",
+            "Web: https://pablojaca89.github.io/diagnosticador/ · texto: https://pablojaca89.github.io/diagnosticador/resumen.txt"]
+           + R + [""] + bloques.texto_resumen())
+    txt_html = ('<details class="resumen-txt"><summary>Resumen completo en texto (para copiar o enviar; también en '
+                '<a href="resumen.txt">resumen.txt</a> y <a href="datos.json">datos.json</a>)</summary><pre>'
+                + con_fechas("\n".join(TXT)) + '</pre></details>')
+    H[H.index("<!--RESUMEN_TEXTO-->")] = txt_html
+    with open(os.path.join(CARPETA_WEB, "resumen.txt"), "w", encoding="utf-8") as f_t:
+        f_t.write("\n".join(TXT) + "\n")
+    with open(os.path.join(CARPETA_WEB, "datos.json"), "w", encoding="utf-8") as f_j:
+        f_j.write(bloques.datos_json({"resumen": TXT}))
 
     H.append('<div id="modal" class="modal"><div class="caja"><button class="cerrar" aria-label="Cerrar">×</button>'
              '<h3 id="modal-t"></h3><div id="modal-c"></div></div></div>')
@@ -3522,7 +3586,7 @@ svg.historico{max-width:760px;width:100%;background:var(--panel);border-radius:8
 <label class="apariencia">Apariencia
 <select id="tema"><option value="azul">Azul suave</option><option value="gris">Gris claro</option><option value="arena">Arena</option><option value="blanco">Blanco</option></select></label>
 </header>
-<nav><button class="activa" data-t="t1">Diagnosticador</button><button data-t="t2">Opciones</button><button data-t="t3">Calendario</button></nav>
+<nav><button class="activa" data-t="t1">Diagnosticador</button><button data-t="t4">Macro y crédito</button><button data-t="t2">Opciones</button><button data-t="t3">Calendario</button></nav>
 """
 
 PIE = r"""
@@ -3549,6 +3613,9 @@ PIE = r"""
    m.dispatchEvent(new Event('change'));});});});})();
 document.querySelectorAll('.rastros').forEach(function(c){c.addEventListener('change',function(){
  var m=document.getElementById(c.getAttribute('data-mapa'));if(m)m.classList.toggle('sin-rastro',!c.checked);});});
+document.addEventListener('click',function(ev){var p=ev.target.closest&&ev.target.closest('.pan');if(!p)return;
+ var b=document.querySelector('nav button[data-t="t4"]');if(b)b.click();var d=document.getElementById(p.getAttribute('data-ir'));
+ if(d){d.open=true;setTimeout(function(){d.scrollIntoView({behavior:'smooth',block:'start'});},60);}});
 document.querySelectorAll('nav button').forEach(function(b){b.addEventListener('click',function(){
  document.querySelectorAll('nav button').forEach(function(x){x.classList.remove('activa')});
  document.querySelectorAll('.pest').forEach(function(x){x.classList.remove('activa')});
