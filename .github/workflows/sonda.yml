@@ -1,0 +1,17 @@
+name: Sonda (temporal)
+on:
+  push:
+    branches: [pruebas-amplitud]
+    paths: [sonda/sonda.py]
+permissions:
+  contents: write
+jobs:
+  s:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install requests pandas numpy xlrd openpyxl pypdf
+      - run: python sonda/sonda.py 2>&1 | tee sonda/sonda.log
+      - run: |
+          git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
+          git add sonda; git commit -m "Resultado de la sonda" || echo nada; git push
