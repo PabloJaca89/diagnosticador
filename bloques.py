@@ -1344,20 +1344,6 @@ def b_estres(ofr, move, eur, cb, precios, fr=None):
                       + (f" (por debajo: {', '.join(bajo)})" if bajo else ""))
         if n_tot and n_enc / n_tot < 0.5:
             alertas.append("subidas poco generalizadas")
-    a50, est50 = amplitud_sectores_50(SECTORES_DIARIO)
-    if a50 is not None and len(a50) > 250:
-        v = ultimo(a50)
-        n_enc = sum(1 for x, _ in est50.values() if x)
-        n_tot = sum(1 for x, _ in est50.values() if x is not None)
-        suelo = n_enc <= SUELO_50
-        aviso = "SUELO POSIBLE" if suelo else "sin señal de suelo"
-        filas.append(f'<tr><td>Amplitud a corto: sectores del S&amp;P 500 sobre su media de 50 sesiones{i("amplitud50")}'
-                     f'<br><span class=nota>suelo posible: {SUELO_50} o menos de 11</span></td>'
-                     f'<td><b>{n_enc} de {n_tot}</b></td><td>{fmt(v, 0, " %")}<br><b>{aviso}</b></td><td>{p_txt(a50)}</td>'
-                     f'<td>{fd(format(a50.index[-1], "%d-%m-%Y"))}</td><td>—</td><td>diario</td><td></td></tr>')
-        bajo = [SECTORES[t] for t, (x, _) in est50.items() if x is False]
-        partes.append(f"amplitud a corto: {n_enc} de {n_tot} sectores sobre su media de 50 sesiones ({aviso.lower()}; "
-                      f"suelo posible con {SUELO_50} o menos)" + (f", por debajo: {', '.join(bajo)}" if bajo else ""))
     if not filas:
         return None
     et = "ESTRÉS ELEVADO" if len(alertas) >= 2 else "ALGUNA TENSIÓN" if alertas else "ESTRÉS BAJO"
@@ -1370,11 +1356,6 @@ def b_estres(ofr, move, eur, cb, precios, fr=None):
     if am is not None:
         graf += ('<p class="nota">Amplitud: % de sectores del S&amp;P 500 por encima de su media de 40 semanas.</p>'
                  + svg_multi([("Sectores sobre su media", PALETA[0], am)], ref=50, unidad=" %"))
-    if a50 is not None and len(a50) > 250:
-        graf += (f'<p class="nota">Amplitud a corto: % de sectores del S&amp;P 500 por encima de su media de 50 sesiones, cierres diarios '
-                 f'desde 2018 (línea: {SUELO_50} de 11 ≈ 18 %, zona de suelo).</p>'
-                 + svg_multi([("Sectores sobre su media de 50 sesiones", PALETA[2], a50)], ref=SUELO_50 / 11 * 100,
-                             unidad=" %", desde="2018-01-01"))
     h = f'<p>{e(texto[0].upper() + texto[1:])}</p>' + CAB_TABLA + "".join(filas) + '</table>' + graf
     txt = [f"Estrés y volatilidad [{et}]: {texto} ({txt_meta('OFR:FSI')})"]
     return _bloque("b-estres", "Estrés y volatilidad", et, linea, h, "OFR:FSI", txt, info="estres")
