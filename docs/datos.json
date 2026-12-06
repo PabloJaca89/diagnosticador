@@ -1,5 +1,5 @@
 {
- "actualizado": "2026-12-06 11:41 UTC",
+ "actualizado": "2026-12-06 12:16 UTC",
  "bloques": [
   {
    "id": "b-liquidez",
@@ -78,7 +78,7 @@
    "linea": "diferencial high yield 3,48 puntos (+83 p.b. en 13 semanas; mínimo de su historia disponible 2,59, máximo 4,61); aportaciones: crédito -0,83, valoración bursátil -0,40, activos refugio -0,29, financiación -0,06, volatilidad -0,20; MOVE 90,4",
    "meta": "OFR:FSI",
    "texto": [
-    "Estrés y volatilidad [ESTRÉS BAJO]: diferencial high yield 3,48 puntos (+83 p.b. en 13 semanas; mínimo de su historia disponible 2,59, máximo 4,61); estrés OFR -1,78 (por debajo de lo normal; percentil 42); aportaciones: crédito -0,83, valoración bursátil -0,40, activos refugio -0,29, financiación -0,06, volatilidad -0,20; MOVE 90,4; volatilidad real EUR/USD 5,0 % (percentil 10); volatilidad real USD/JPY 6,2 % (percentil 22); amplitud: 8 de 11 sectores sobre su media de 40 semanas (por debajo: Tecnología, Industria, Comunicaciones); amplitud a corto: 9 de 11 sectores sobre su media de 50 sesiones (sin señal de suelo; suelo posible con 2 o menos), por debajo: Tecnología, Energía. (dato 02-12-2026; ACTUALIZADO)"
+    "Estrés y volatilidad [ESTRÉS BAJO]: diferencial high yield 3,48 puntos (+83 p.b. en 13 semanas; mínimo de su historia disponible 2,59, máximo 4,61); estrés OFR -1,78 (por debajo de lo normal; percentil 42); aportaciones: crédito -0,83, valoración bursátil -0,40, activos refugio -0,29, financiación -0,06, volatilidad -0,20; MOVE 90,4; amplitud: 8 de 11 sectores sobre su media de 40 semanas (por debajo: Tecnología, Industria, Comunicaciones); amplitud a corto: 9 de 11 sectores sobre su media de 50 sesiones (sin señal de suelo; suelo posible con 2 o menos), por debajo: Tecnología, Energía. (dato 02-12-2026; ACTUALIZADO)"
    ]
   },
   {
@@ -118,17 +118,7 @@
    "linea": "prima de riesgo de Francia en su 10 % más alto desde 2010",
    "meta": "CNBC:BONOS",
    "texto": [
-    "Contexto europeo [TENSIÓN DE FRAGMENTACIÓN]: Alerta: prima de riesgo de Francia en su 10 % más alto desde 2010. Prima de riesgo de Italia 100 p.b. (+19 en 3 meses; percentil 12 desde 2010); prima de riesgo de España 53 p.b. (+9 en 3 meses; percentil 6 desde 2010); prima de riesgo de Francia 130 p.b. (+44 en 3 meses; percentil 98 desde 2010); Bund 3,23 % frente a Treasury 5,02 %; EUR/USD 1,0801 (−7,4 % en un año); tipo real europeo ≈ 1,22 % frente a 2,95 % en EE. UU.; inflación subyacente 2,4 % (general 3,7 %); bancos que endurecen el crédito a empresas 8,6 %; demanda de crédito de empresas -6,4 %. (bonos: dato 04-12-2026; ACTUALIZADO; IPCA: dato 11-2026, publicado 01-12-2026; ACTUALIZADO, PROVISIONAL)"
-   ]
-  },
-  {
-   "id": "b-cobertura",
-   "titulo": "Treasury para un inversor en euros",
-   "etiqueta": "TREASURY CUBIERTO MEJOR QUE EL BUND",
-   "linea": "Treasury cubierto 3,53 % frente a Bund 3,23 % (+0,30 p.p.); sin cubrir 5,02 %",
-   "meta": "CNBC:BONOS",
-   "texto": [
-    "Treasury para un inversor en euros [TREASURY CUBIERTO MEJOR QUE EL BUND]: Treasury cubierto 3,53 % frente a Bund 3,23 % (+0,30 p.p.); sin cubrir 5,02 %. Cubrir el dólar cuesta ≈ 1,49 p.p. al año. Sin cubrir, el Treasury rinde +1,78 p.p. más que el Bund: si el dólar cae más que eso al año frente al euro, el inversor en euros pierde la ventaja. Frente a la deuda periférica: España 3,76 % (−0,23 p.p. el Treasury cubierto); Italia 4,23 % (−0,70 p.p. el Treasury cubierto). (SOFR: dato 03-12-2026, publicado 04-12-2026; ACTUALIZADO; próximo 07-12-2026; €STR: dato 03-12-2026; ACTUALIZADO)"
+    "Contexto europeo [TENSIÓN DE FRAGMENTACIÓN]: Alerta: prima de riesgo de Francia en su 10 % más alto desde 2010. Prima de riesgo de Italia 100 p.b. (+19 en 3 meses; percentil 12 desde 2010); prima de riesgo de España 53 p.b. (+9 en 3 meses; percentil 6 desde 2010); prima de riesgo de Francia 130 p.b. (+44 en 3 meses; percentil 98 desde 2010); Bund 3,23 % frente a Treasury 5,02 %; inflación subyacente 2,4 % (general 3,7 %). (bonos: dato 04-12-2026; ACTUALIZADO; IPCA: dato 11-2026, publicado 01-12-2026; ACTUALIZADO, PROVISIONAL)"
    ]
   }
  ],
@@ -312,54 +302,6 @@
    "valor_estado": "",
    "url": "https://www.cnbc.com/bonds/",
    "publicacion": "Rentabilidades de referencia a 10 años",
-   "estado": "ACTUALIZADO"
-  },
-  "BCE:EXR": {
-   "fuente": "BCE",
-   "id": "BCE:EXR",
-   "obs": "2026-12-04",
-   "frecuencia": "D",
-   "pub": null,
-   "prox": null,
-   "valor_estado": "",
-   "url": "https://data.ecb.europa.eu/data/datasets/EXR",
-   "publicacion": "Tipos de cambio de referencia del BCE",
-   "estado": "ACTUALIZADO"
-  },
-  "BCE:ESTR": {
-   "fuente": "BCE",
-   "id": "BCE:ESTR",
-   "obs": "2026-12-03",
-   "frecuencia": "D",
-   "pub": null,
-   "prox": null,
-   "valor_estado": "",
-   "url": "https://www.ecb.europa.eu/stats/financial_markets_and_interest_rates/euro_short-term_rate/html/index.en.html",
-   "publicacion": "€STR",
-   "estado": "ACTUALIZADO"
-  },
-  "BCE:SPF": {
-   "fuente": "BCE",
-   "id": "BCE:SPF",
-   "obs": "2026-10-01",
-   "frecuencia": "Q",
-   "pub": null,
-   "prox": null,
-   "valor_estado": "",
-   "url": "https://www.ecb.europa.eu/stats/ecb_surveys/survey_of_professional_forecasters/html/index.en.html",
-   "publicacion": "Encuesta a expertos en previsión (SPF)",
-   "estado": "ACTUALIZADO"
-  },
-  "BCE:BLS": {
-   "fuente": "BCE",
-   "id": "BCE:BLS",
-   "obs": "2026-10-01",
-   "frecuencia": "Q",
-   "pub": null,
-   "prox": null,
-   "valor_estado": "",
-   "url": "https://www.ecb.europa.eu/stats/ecb_surveys/bank_lending_survey/html/index.en.html",
-   "publicacion": "Encuesta de préstamos bancarios (BLS)",
    "estado": "ACTUALIZADO"
   },
   "FACTSET": {
@@ -1233,11 +1175,12 @@
   }
  },
  "resumen": [
-  "DIAGNOSTICADOR DE MERCADOS · actualizado 06-12-2026 12:41 (hora peninsular aprox.)",
+  "DIAGNOSTICADOR DE MERCADOS · actualizado 06-12-2026 13:16 (hora peninsular aprox.)",
   "Web: https://pablojaca89.github.io/diagnosticador/ · texto: https://pablojaca89.github.io/diagnosticador/resumen.txt",
   "RESUMEN 06-12-2026",
   "Condiciones: MSCI World=MALAS (puerta 0/6, tramo 0); S&P 500=MALAS (puerta 0/6, tramo 0); S&P 500 equiponderado=MALAS (puerta 0/6, tramo 0); Nasdaq 100=REGULAR-OPTIMISTA (puerta 0/6, tramo 0); Europa=MUY MALAS (puerta 0/6, tramo 0); Emergentes (MSCI EM IMI)=MUY MALAS (puerta 0/6, tramo 0); valoración EE. UU.=MUY CARA (ECY 0,96 %); veto=no",
   "Top salir: VTV, RSP · ampliar: UUP, XLE · construir: MTUM, EEM, IWM",
+  "TOP 3 · por qué: VTV (Salir · n.º 1: fuerza 100,9 e impulso 100,0 (≥ 100), pero cansancio que cuenta: divergencia; orden: giro antes que madurez; después, más impulso perdido en 4 semanas (+0,5)); RSP (Salir · n.º 2: fuerza 101,4 e impulso 100,8 (≥ 100), pero cansancio que cuenta: divergencia; orden: giro antes que madurez; después, más impulso perdido en 4 semanas (+0,5)); UUP (Ampliar · n.º 1: fuerza 103,8 e impulso 101,9 (≥ 100), sin frenar 3 semanas y sin cansancio que cuente; orden: mayor impulso (101,9)); XLE (Ampliar · n.º 2: fuerza 101,8 e impulso 100,8 (≥ 100), sin frenar 3 semanas y sin cansancio que cuente; orden: mayor impulso (100,8)); MTUM (Construir · n.º 1: fuerza 88,7 (< 100: aún peor que la liquidez) pero impulso 107,7 (≥ 100: mejorando); orden: mayor impulso (107,7)); EEM (Construir · n.º 2: fuerza 90,7 (< 100: aún peor que la liquidez) pero impulso 101,5 (≥ 100: mejorando); orden: mayor impulso (101,5)); IWM (Construir · n.º 3: fuerza 95,5 (< 100: aún peor que la liquidez) pero impulso 101,4 (≥ 100: mejorando); orden: mayor impulso (101,4))",
   "Convicción=NINGUNA; votos=A · Ciclo económico:+1, B · Estrés:+1, C · Liquidez:+0, E+F+G · Valoración, técnico y sentimiento:+0; dirección RV global=BAJISTA FRENTE A LA LIQUIDEZ; beta/alfa=Favorable a selección de valores (alfa); sentimiento=47",
   "Motores: ACWI=BAJISTA FRENTE A LA LIQUIDEZ; SPY=BAJISTA FRENTE A LA LIQUIDEZ; RSP=MADUREZ; VGK=BAJISTA FRENTE A LA LIQUIDEZ; EEM=ARRANQUE; QQQ=ARRANQUE; IWM=ARRANQUE; VTV=MADUREZ; VUG=SUELO; MTUM=ARRANQUE; QUAL=SUELO; BTAL=GIRO A LA BAJA; TLT=BAJISTA FRENTE A LA LIQUIDEZ; IEF=BAJISTA FRENTE A LA LIQUIDEZ; TIP=BAJISTA FRENTE A LA LIQUIDEZ; HYG=BAJISTA FRENTE A LA LIQUIDEZ; DBC=BAJISTA FRENTE A LA LIQUIDEZ; XLE=ACELERACIÓN; GLD=BAJISTA FRENTE A LA LIQUIDEZ; URA=ARRANQUE; UUP=ACELERACIÓN; FXE=BAJISTA FRENTE A LA LIQUIDEZ; DBMF=ACELERACIÓN; VIXY=BAJISTA FRENTE A LA LIQUIDEZ",
   "Macro: Inflación (IPC interanual, %)=ACELERACIÓN (p71); Crecimiento (encuestas Fed, media 3 meses)=ACELERACIÓN (p77); Estrés de crédito: diferencial Baa − Tesoro 10 años (puntos)=TENDENCIA BAJISTA (p7); Liquidez neta de la Fed (billones $)=ACELERACIÓN (p77); Condiciones financieras (Chicago Fed)=ARRANQUE (p48); Estrés financiero (St. Louis Fed)=ACELERACIÓN (p56); Curva 10 años − 3 meses=TENDENCIA BAJISTA (p28); Tipo real 10 años (TIPS)=ACELERACIÓN (p100); Inflación implícita 10 años=TENDENCIA BAJISTA (p38); Dólar (índice amplio)=ACELERACIÓN (p96); Peticiones de subsidio (media 4 semanas)=TENDENCIA BAJISTA (p1); Regla de Sahm=TENDENCIA BAJISTA (p33); Condiciones financieras FCI-G (Fed)=ARRANQUE (p31); Cobre / oro=TENDENCIA BAJISTA (p8); Estructura del VIX (VIX/VIX3M)=GIRO A LA BAJA (p85); Dispersión (DSPX)=ACELERACIÓN (p98); Correlación implícita (COR3M)=ARRANQUE (p8); Equiponderado / capitalización (RSP/SPY)=ARRANQUE (p9); Volatilidad de los bonos largos (Cboe VXTLT)=ARRANQUE (p43); Volatilidad de los tipos (MOVE)=ACELERACIÓN (p51); Masa monetaria M2 (crecimiento interanual, %)=ARRANQUE (p41)",
@@ -1246,6 +1189,7 @@
   "MOVE=90,4 (04-12-2026)",
   "Gamma=negativa, giro=7.466, S&P=7.297",
   "Blackout estimado=no",
+  "Fallos: Tipos de cambio, €STR, SPF y BLS (BCE)",
   "",
   "PANORAMA POR BLOQUES (lecturas descriptivas; no cambian ninguna regla)",
   "Liquidez efectiva [LIQUIDEZ: ACELERACIÓN · RESERVAS JUSTAS]: liquidez neta 5.774 mil M$ (+5 mil M$ en 13 semanas: balance +1, TGA −5, repo inverso +0); reservas 2.905 mil M$; reservas / activos de los bancos 11,1 % (septiembre de 2019, tensión en los repos: 8,0 %; mínimo desde 2010: 8,0 %); SOFR − IORB 3 p.b. (media de 20 sesiones 3,3; 14 de 20 por encima de 0); el repo inverso está casi a cero: ya no amortigua, así que las subidas de la TGA o la reducción del balance salen directamente de las reservas de los bancos. (dato 02-12-2026, publicado 03-12-2026; ACTUALIZADO; próximo 10-12-2026; TGA diaria: dato 03-12-2026; ACTUALIZADO)",
@@ -1255,12 +1199,11 @@
   "Condiciones de crédito SLOOS [SIN CAMBIOS RELEVANTES]: Encuesta de octubre de 2026: neto que endurece: +1,7 % grandes, +5,1 % pequeñas; demanda de crédito de empresas débil (−11,7 %). Endurecimiento en CRE no residencial +8,8 %; hipotecas +0,0 %; tarjetas +4,0 %; coches −2,1 %. Picos de endurecimiento para grandes empresas en recesiones anteriores: 1990–91: 54 %, 2000–01: 60 %, 2008–09: 84 %, 2020: 71 %. (dato T4 2026, publicado 02-11-2026; ACTUALIZADO)",
   "Inmobiliario comercial y financiación no bancaria [SIN SEÑALES DE TENSIÓN]: Sin señales en morosidad CRE ni en las aproximaciones de deuda privada. Morosidad de préstamos CRE (bancos) 1,48 %; fallidos de préstamos CRE (bancos, anualizado) 0,12 %; bancos que endurecen para CRE no residencial 8,8 %; BDC (BIZD) frente a high yield (HYG) +4,6 % en 26 semanas; CLO BBB (JBBB) frente a CLO AAA (JAAA) +0,0 % en 26 semanas. (dato T3 2026, publicado 01-12-2026; ACTUALIZADO, PROVISIONAL)",
   "Beneficios empresariales [REVISIONES AL ALZA]: BPA de T4 2026 revisado +1,5 % desde el 30 de septiembre (media de 5 años −2,3 %): de 93,52 a 94,94 $; desde el 30 de septiembre: BPA a 12 meses +4,8 %, precio −3,2 %, los beneficios esperados suben más que la cotización (el PER se comprime); margen neto estimado 15,0 % (media de 5 años 12,6 %); 52 % de las empresas que dan previsiones las dan positivas (media de 5 años 40 %); PER a 12 meses 17,5 (medias de 5 y 10 años 19,7 y 19,1); crecimiento del BPA esperado T4 2026: +29,5 %; año 2026 +34,4 %, 2027 +16,5 %. (FactSet Earnings Insight del 04-12-2026)",
-  "Estrés y volatilidad [ESTRÉS BAJO]: diferencial high yield 3,48 puntos (+83 p.b. en 13 semanas; mínimo de su historia disponible 2,59, máximo 4,61); estrés OFR -1,78 (por debajo de lo normal; percentil 42); aportaciones: crédito -0,83, valoración bursátil -0,40, activos refugio -0,29, financiación -0,06, volatilidad -0,20; MOVE 90,4; volatilidad real EUR/USD 5,0 % (percentil 10); volatilidad real USD/JPY 6,2 % (percentil 22); amplitud: 8 de 11 sectores sobre su media de 40 semanas (por debajo: Tecnología, Industria, Comunicaciones); amplitud a corto: 9 de 11 sectores sobre su media de 50 sesiones (sin señal de suelo; suelo posible con 2 o menos), por debajo: Tecnología, Energía. (dato 02-12-2026; ACTUALIZADO)",
+  "Estrés y volatilidad [ESTRÉS BAJO]: diferencial high yield 3,48 puntos (+83 p.b. en 13 semanas; mínimo de su historia disponible 2,59, máximo 4,61); estrés OFR -1,78 (por debajo de lo normal; percentil 42); aportaciones: crédito -0,83, valoración bursátil -0,40, activos refugio -0,29, financiación -0,06, volatilidad -0,20; MOVE 90,4; amplitud: 8 de 11 sectores sobre su media de 40 semanas (por debajo: Tecnología, Industria, Comunicaciones); amplitud a corto: 9 de 11 sectores sobre su media de 50 sesiones (sin señal de suelo; suelo posible con 2 o menos), por debajo: Tecnología, Energía. (dato 02-12-2026; ACTUALIZADO)",
   "Inflación subyacente EE. UU. [REACELERA · POR ENCIMA DEL 2 %]: PCE subyacente 3,3 % interanual, 3,6 % anualizado a 3 meses; PCE servicios sin energía ni vivienda 3,7 % interanual, 4,2 % anualizado a 3 meses; IPC general 4,1 % interanual, 5,7 % anualizado a 3 meses; IPC servicios sin alquileres 3,7 % interanual, 4,3 % anualizado a 3 meses. (dato 10-2026, publicado 25-11-2026; ACTUALIZADO, PROVISIONAL; próximo 23-12-2026)",
   "Mercado laboral adelantado [SÓLIDO]: horas semanales 34,4 (+0,1 h en un año); empleo temporal +1,8 % interanual; regla de Sahm -0,03. (dato 11-2026, publicado 04-12-2026; ACTUALIZADO, PROVISIONAL)",
   "Tesoro y prima por plazo [PRIMA NORMAL]: prima por plazo 0,87 % (percentil 56; +0,00 p.p. en 13 semanas); emisión neta del Tesoro 2.223 mil M$ en 12 meses (6,7 % del PIB), 643 mil M$ en los últimos 3 meses. (prima: dato 27-11-2026, publicado 01-12-2026; ACTUALIZADO; deuda: dato 03-12-2026; ACTUALIZADO)",
-  "Contexto europeo [TENSIÓN DE FRAGMENTACIÓN]: Alerta: prima de riesgo de Francia en su 10 % más alto desde 2010. Prima de riesgo de Italia 100 p.b. (+19 en 3 meses; percentil 12 desde 2010); prima de riesgo de España 53 p.b. (+9 en 3 meses; percentil 6 desde 2010); prima de riesgo de Francia 130 p.b. (+44 en 3 meses; percentil 98 desde 2010); Bund 3,23 % frente a Treasury 5,02 %; EUR/USD 1,0801 (−7,4 % en un año); tipo real europeo ≈ 1,22 % frente a 2,95 % en EE. UU.; inflación subyacente 2,4 % (general 3,7 %); bancos que endurecen el crédito a empresas 8,6 %; demanda de crédito de empresas -6,4 %. (bonos: dato 04-12-2026; ACTUALIZADO; IPCA: dato 11-2026, publicado 01-12-2026; ACTUALIZADO, PROVISIONAL)",
-  "Treasury para un inversor en euros [TREASURY CUBIERTO MEJOR QUE EL BUND]: Treasury cubierto 3,53 % frente a Bund 3,23 % (+0,30 p.p.); sin cubrir 5,02 %. Cubrir el dólar cuesta ≈ 1,49 p.p. al año. Sin cubrir, el Treasury rinde +1,78 p.p. más que el Bund: si el dólar cae más que eso al año frente al euro, el inversor en euros pierde la ventaja. Frente a la deuda periférica: España 3,76 % (−0,23 p.p. el Treasury cubierto); Italia 4,23 % (−0,70 p.p. el Treasury cubierto). (SOFR: dato 03-12-2026, publicado 04-12-2026; ACTUALIZADO; próximo 07-12-2026; €STR: dato 03-12-2026; ACTUALIZADO)",
-  "ESTADO DE LOS DATOS: 86 series; pendientes: ninguna; provisionales: EUROSTAT:HICP, FRED:ICSA, FRED:STLFSI4, FRED:M2SL, FRED:TOTLL, FRED:TOTCI, FRED:CREACBW027SBOG, FRED:CLSACBW027SBOG, FRED:CCLACBW027SBOG, FRED:RREACBW027SBOG, FRED:DPSACBW027SBOG, FRED:DRCCLACBS, FRED:DRSFRMACBS, FRED:DRCLACBS, FRED:TDSP, FRED:MDSP, FRED:CDSP, FRED:DRCRELEXFACBS, FRED:CORCREXFACBS, FRED:PCEPILFE, FRED:IA001260M, FRED:TEMPHELPS, FRED:CP, FRED:TLAACBW027SBOG, FRED:CARACBW027SBOG, FRED:DRBLACBS, FRED:CORBLACBS, FRED:CORCCACBS; revisadas: FRED:GDP."
+  "Contexto europeo [TENSIÓN DE FRAGMENTACIÓN]: Alerta: prima de riesgo de Francia en su 10 % más alto desde 2010. Prima de riesgo de Italia 100 p.b. (+19 en 3 meses; percentil 12 desde 2010); prima de riesgo de España 53 p.b. (+9 en 3 meses; percentil 6 desde 2010); prima de riesgo de Francia 130 p.b. (+44 en 3 meses; percentil 98 desde 2010); Bund 3,23 % frente a Treasury 5,02 %; inflación subyacente 2,4 % (general 3,7 %). (bonos: dato 04-12-2026; ACTUALIZADO; IPCA: dato 11-2026, publicado 01-12-2026; ACTUALIZADO, PROVISIONAL)",
+  "ESTADO DE LOS DATOS: 82 series; pendientes: ninguna; provisionales: EUROSTAT:HICP, FRED:ICSA, FRED:STLFSI4, FRED:M2SL, FRED:TOTLL, FRED:TOTCI, FRED:CREACBW027SBOG, FRED:CLSACBW027SBOG, FRED:CCLACBW027SBOG, FRED:RREACBW027SBOG, FRED:DPSACBW027SBOG, FRED:DRCCLACBS, FRED:DRSFRMACBS, FRED:DRCLACBS, FRED:TDSP, FRED:MDSP, FRED:CDSP, FRED:DRCRELEXFACBS, FRED:CORCREXFACBS, FRED:PCEPILFE, FRED:IA001260M, FRED:TEMPHELPS, FRED:CP, FRED:TLAACBW027SBOG, FRED:CARACBW027SBOG, FRED:DRBLACBS, FRED:CORBLACBS, FRED:CORCCACBS; revisadas: FRED:GDP."
  ]
 }
