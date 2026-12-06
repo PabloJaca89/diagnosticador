@@ -611,6 +611,7 @@ FRED_SERIES = {
     "GACDFSA066MSFRBPHI": "Encuesta Fed Filadelfia",
     "GACDISA066MSFRBNY": "Encuesta Fed Nueva York",
     "BAA10Y": "Diferencial Baa − bono 10 años",
+    "BAMLH0A0HYM2": "Diferencial high yield (ICE BofA)",
     "T10Y3M": "Curva 10 años − 3 meses",
     "NFCI": "Condiciones financieras (Chicago Fed)",
     "STLFSI4": "Estrés financiero (St. Louis Fed)",
