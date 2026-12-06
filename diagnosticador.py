@@ -3206,16 +3206,32 @@ def main():
 
     # Detalle: tendencia por motor
     if tend:
-        H.append(f'<h2>Tendencia por motor{i("ind_tend")}</h2><p class="nota">Cierre del mes {fd(format(mes_ref, "%m-%Y"))} frente a la media '
-                 'de los 10 últimos cierres de mes (precio con dividendos) y momentum a 12 meses frente a la liquidez. Las dos señales: EN TENDENCIA '
-                 '(posición completa); una: A MEDIAS (la mitad); ninguna: FUERA (liquidez). «Ahora» usa el último cierre semanal y es provisional: '
-                 'la decisión se toma con el cierre de mes.</p>')
+        liq12 = None
+        if ref_w is not None:
+            cm_ = ref_w.resample("ME").last()
+            cm_ = cm_[cm_.index <= mes_ref].dropna()
+            if len(cm_) > 13:
+                liq12 = (cm_.iloc[-1] / cm_.iloc[-13] - 1) * 100
+        H.append(f'<h2>Tendencia por motor{i("ind_tend")}</h2>')
+        H.append('<div class="explica-tabla"><p><b>Cómo se lee.</b> Cada fila es un tipo de inversión (bolsa de EE. UU., bonos, oro…), medido con un '
+                 'fondo que la representa. Para cada uno se hacen dos preguntas sencillas con el precio del último cierre de mes '
+                 f'({fd(format(mes_ref, "%m-%Y"))}):</p><ol>'
+                 '<li><b>¿Está por encima de su precio medio de los últimos 10 meses?</b> Si sí (✔), el precio va hacia arriba.</li>'
+                 '<li><b>¿Ha ganado en el último año más que la liquidez?</b> La liquidez (letras del Tesoro, como un depósito) ganó '
+                 f'{fmt(liq12, 1, " %")} en esos 12 meses. Si el fondo ganó más (✔), ha merecido la pena tenerlo.</li></ol>'
+                 '<p><b>Resultado:</b> dos ✔ = <b class="si">EN TENDENCIA</b> → posición completa · un ✔ = <b class="medias">A MEDIAS</b> → '
+                 'la mitad · ningún ✔ = <b class="no">FUERA</b> → a liquidez. Se mira una vez al mes; entre medias no se toca nada.</p>'
+                 '<p class="nota">«Precio hoy» repite la pregunta 1 con el último cierre de la semana: es solo un avance de cómo puede salir el '
+                 'próximo cierre de mes. Las columnas en euros hacen lo mismo con el precio pasado a euros (si no cubres la divisa, es lo que '
+                 'de verdad ganas o pierdes).</p></div>')
         COL = {"EN TENDENCIA": "si", "A MEDIAS": "medias", "FUERA": "no"}
-        H.append('<table class="ord"><tr><th>Motor</th><th>Nombre</th><th>Estado (dólares)</th><th>Precio frente a su media de 10 meses</th>'
-                 '<th>Ahora (provisional)</th><th>Momentum 12 meses</th><th>Estado (euros)</th><th>Media de 10 meses (€)</th><th>Momentum (€)</th></tr>')
+        H.append('<table class="ord"><tr><th>Tipo de inversión</th><th>Fondo que la mide</th><th>Resultado (en dólares)</th>'
+                 '<th>1 · Precio frente a su media de 10 meses</th><th>Precio hoy frente a esa media (avance)</th>'
+                 f'<th>2 · Ganancia en 12 meses (liquidez: {fmt(liq12, 1, " %")})</th><th>Resultado (en euros)</th>'
+                 '<th>1 · En euros</th><th>2 · En euros</th></tr>')
         for x in sorted(tend, key=lambda z: (-PESO[z["est"]], -z["dist"])):
             ee = x["est_eur"]
-            H.append(f'<tr><td><b>{tk(x["t"])}</b></td><td>{e(x["nombre"])}</td>'
+            H.append(f'<tr><td>{e(x["nombre"])}</td><td><b>{tk(x["t"])}</b></td>'
                      f'<td><b class="{COL[x["est"]]}">{x["est"]}</b></td><td>{_con_signo(x["dist"])} {"✔" if x["ok"] else "✘"}</td>'
                      f'<td>{_con_signo(x["ahora"])}</td><td>{_con_signo(x["mom"])} {"✔" if x["mom_ok"] else "✘" if x["mom_ok"] is False else ""}</td>'
                      f'<td>{"—" if ee is None else f"<b class={COL[ee]}>{ee}</b>"}</td><td>{_con_signo(x["dist_eur"])}</td>'
@@ -3585,6 +3601,7 @@ h2{font-size:1.05em;margin:22px 0 8px}
 .ind{background:var(--panel);border:1px solid var(--b);border-radius:12px;padding:12px 14px}.ind.alerta{background:#fff1ec;border-color:#f3b49b}
 .ind .v{font-size:1.35em;font-weight:700;margin:4px 0}.ind .s{font-size:.9em}.ind .ev{font-size:.78em;color:var(--s);margin-top:6px}
 b.medias{color:#b7791f}
+.explica-tabla{background:var(--panel);border:1px solid var(--b);border-radius:10px;padding:8px 14px;margin-bottom:8px;font-size:.9em}
 .ind details{margin-top:6px;font-size:.82em}.ind table{font-size:.95em}
 b.si{color:#1f7a45}b.no{color:#b03a2e}
 .tarjetas{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
