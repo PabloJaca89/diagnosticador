@@ -1124,8 +1124,30 @@ def vol_realizada(s, n=21):
     return (r.rolling(n).std() * math.sqrt(252) * 100).dropna()
 
 
-def b_estres(ofr, move, eur, cb, precios):
+def serie_hy(fr):
+    """Diferencial high yield (FRED solo da 3 años): se guarda un histórico propio que crece cada día (datos/hy.csv)."""
+    s = fr.get("BAMLH0A0HYM2")
+    h = leer_hist("hy.csv")
+    viejo = h["hy"].dropna() if "hy" in h else pd.Series(dtype=float)
+    if s is not None and len(s):
+        s = s.dropna()
+        viejo = pd.concat([viejo[viejo.index < s.index[0]], s]) if len(viejo) else s
+        guardar_hist("hy.csv", pd.DataFrame({"hy": viejo}))
+    return viejo if len(viejo) else None
+
+
+def b_estres(ofr, move, eur, cb, precios, fr=None):
     filas, partes, alertas = [], [], []
+    hy = serie_hy(fr or {})
+    if hy is not None and len(hy) > 70:
+        v, a13 = ultimo(hy), hace(hy, 91)
+        anos = (hy.index[-1] - hy.index[0]).days / 365.25
+        pc = p_txt(hy) if anos >= 10 else f'— <span class="nota">historia desde {fd(format(hy.index[0], "%m-%Y"))}: sin percentil hasta tener 10 años</span>'
+        filas.append(fila("Diferencial high yield (bonos de alto rendimiento frente al Tesoro)", fmt(v, 2, " puntos"),
+                          f'{sg((v - a13) * 100, 0, " p.b.") if a13 is not None else "—"} <span class="nota">en 13 sem.</span>', pc,
+                          "FRED:BAMLH0A0HYM2", info="hy"))
+        partes.append(f"diferencial high yield {fmt(v, 2)} puntos ({sg((v - a13) * 100, 0, ' p.b.')} en 13 semanas; mínimo de su historia disponible "
+                      f"{fmt(float(hy.min()), 2)}, máximo {fmt(float(hy.max()), 2)})" if a13 is not None else f"diferencial high yield {fmt(v, 2)} puntos")
     if ofr is not None:
         f = ofr["OFR FSI"].dropna()
         v, a13 = ultimo(f), hace(f, 91)
@@ -1580,6 +1602,12 @@ tipos de referencia diarios del BCE. Complementa al MOVE: el estrés de financia
 Muchos sectores por encima: subidas generalizadas; pocos: subidas concentradas.</p>
 <p><b>No factible gratis.</b> El % de las 500 acciones sobre su media de 200 sesiones requiere los precios de todas las acciones (de pago o
 fuera del límite de Tiingo). Esta medida por sectores es una aproximación.</p>""", []),
+    "hy": ("Diferencial high yield", """
+<p>Rentabilidad extra que pagan los bonos corporativos de alto rendimiento (peor calificación) frente a la deuda del Tesoro (ICE BofA US High Yield,
+diferencial ajustado por opciones). Sube cuando el mercado teme impagos; suele adelantarse a la bolsa en las crisis de crédito.</p>
+<p><b>Sin percentil.</b> FRED solo da los últimos 3 años por la licencia de ICE: un percentil sobre 3 años no es representativo. La web guarda su
+propio histórico desde el 06-12-2026 y mostrará el percentil cuando tenga 10 años. Para la historia larga, ver el diferencial Baa − Tesoro (desde 1986),
+que es el que usan las reglas. Solo información.</p>""", [("FRED: BAMLH0A0HYM2", FRED_DOC + "BAMLH0A0HYM2")]),
     "amplitud50": ("Amplitud a corto (media de 50 sesiones)", """
 <p>Cuántos de los 11 sectores del S&amp;P 500 (fondos Select Sector SPDR) cierran por encima de su media de 50 sesiones (cierres diarios
 sin ajustar). Mide si la caída alcanza a casi todo el mercado o solo a una parte.</p>
@@ -1758,7 +1786,7 @@ def calcular(D, fr, precios, sh, move):
              ("Crédito bancario", b_credito, (nv, fr)), ("SLOOS", b_sloos, (nv,)),
              ("Inmobiliario comercial y no bancaria", b_cre_nobancaria, (nv, precios)),
              ("Beneficios", b_beneficios, (D.get("fs"), nv, sh, fr)),
-             ("Estrés y volatilidad", b_estres, (D.get("ofr"), move, D.get("eur"), None, precios)),
+             ("Estrés y volatilidad", b_estres, (D.get("ofr"), move, D.get("eur"), None, precios, fr)),
              ("Inflación", b_inflacion, (nv, fr)), ("Empleo", b_empleo, (nv, fr)), ("Tesoro", b_tesoro, (nv, D.get("deuda"))),
              ("Europa", b_europa, (D.get("bonos"), D.get("eur"), D.get("hicp"), fr)),
              ("Treasury en euros", b_cobertura, (D.get("bonos"), D.get("eur"), nv))]
