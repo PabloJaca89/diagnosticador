@@ -211,6 +211,10 @@ INFO = {
     "top_construir": ("Podrían iniciar tendencia alcista · empezar a construir", """
 <p>Motores en fase de <b>arranque</b>: todavía lo hacen peor que la liquidez (fuerza por debajo de 100), pero su impulso ya es positivo. Es donde está el margen: al principio del ciclo.</p>
 <p>Orden: de mayor a menor impulso. Recuerda construir poco a poco: muchos arranques fallan. No incluye volatilidad, managed futures ni anti-beta.</p>""", []),
+    "top_porque": ("TOP 3 · por qué", """
+<p>Para cada motor: en qué lista del TOP 3 está y en qué puesto, o por qué no entra. Muestra los valores que deciden su fase (fuerza e impulso frente
+a 100, impulso frenando 3 semanas, señales de cansancio que cuentan) y el criterio de orden de cada lista: <b>salir</b>, giro antes que madurez y
+después el que más impulso ha perdido en 4 semanas (cambio más negativo); <b>ampliar</b> y <b>construir</b>, de mayor a menor impulso. Fases y columnas con la semana cerrada.</p>""", []),
     "nivel_macro": ("Nivel (percentil histórico)", """
 <p>Qué parte de <b>toda la historia</b> de la variable queda por debajo de su valor actual. 0 = mínimo histórico, 100 = máximo histórico, 50 = su valor típico (mediana).</p>
 <p>Cada variable empieza en un año distinto: la tabla de variables indica desde cuándo. El rastro del mapa solo enseña por dónde ha pasado en las últimas 24 semanas, pero cada punto se compara siempre con toda la historia.</p>""", []),
@@ -2639,6 +2643,7 @@ def main():
                             "fechas": fechas, "r_m": r_m, "r_ref": r_ref, "rents": rents,
                             "prov": prov, "fase_prov": f_prov, "fecha_cerrada": X.index[-1],
                             "dy4": float(Y.iloc[-1] - Y.iloc[-5]),
+                            "baja3": bool((Y.diff().iloc[-3:] < 0).all()),
                             "fase": f, "rsi": extra["rsi"], "alc": extra["alc"], "baj": extra["baj"],
                             "s_alc": extra["s_alc"], "s_baj": extra["s_baj"], "c_alc": extra["c_alc"], "c_baj": extra["c_baj"],
                             "v_alc": extra["v_alc"], "v_baj": extra["v_baj"], "f_alc": extra["f_alc"], "f_baj": extra["f_baj"],
@@ -2684,6 +2689,47 @@ def main():
     top_ampliar = sorted([m for m in cand_top if m["fase"] == "ACELERACIÓN" and not m["c_alc"]],
                          key=lambda z: -z["Y"])[:3]
     top_construir = sorted([m for m in cand_top if m["fase"] == "ARRANQUE"], key=lambda z: -z["Y"])[:3]
+
+    # Por qué está (o no) cada motor en el TOP 3
+    def motivo_fase(m):
+        X_, Y_ = fmt(m["X"], 1), fmt(m["Y"], 1)
+        if m["fase"] == "GIRO":
+            return f"fuerza {X_} (≥ 100: mejor que la liquidez) pero impulso {Y_} (< 100: se da la vuelta)"
+        if m["fase"] == "MADUREZ":
+            por = []
+            if m.get("baja3"):
+                por.append("impulso bajando 3 semanas seguidas")
+            if m["c_alc"]:
+                por.append("cansancio que cuenta: " + ", ".join(NOMBRE_SENAL[k] for k in m["c_alc"]))
+            return f"fuerza {X_} e impulso {Y_} (≥ 100), pero " + " y ".join(por)
+        if m["fase"] == "ACELERACIÓN":
+            return f"fuerza {X_} e impulso {Y_} (≥ 100), sin frenar 3 semanas y sin cansancio que cuente"
+        if m["fase"] == "ARRANQUE":
+            return f"fuerza {X_} (< 100: aún peor que la liquidez) pero impulso {Y_} (≥ 100: mejorando)"
+        if m["fase"] == "SUELO":
+            return f"fuerza {X_} e impulso {Y_} (< 100) con señal de suelo; falta que el impulso pase de 100"
+        return f"fuerza {X_} e impulso {Y_} (< 100) sin señal de suelo"
+
+    TOP_MOTIVO = {}
+    for nom_top, lista, orden_txt in (
+            ("Salir", top_salir, lambda m: (f'orden: {"en giro (va antes que madurez)" if m["fase"] == "GIRO" else "en madurez (detrás de los que están en giro)"}; '
+                        f'dentro de su fase, cambio del impulso en 4 semanas {_con_signo(m["dy4"], 2, "")} (cuanto más negativo, antes)')),
+            ("Ampliar", top_ampliar, lambda m: f'orden: mayor impulso ({fmt(m["Y"], 1)})'),
+            ("Construir", top_construir, lambda m: f'orden: mayor impulso ({fmt(m["Y"], 1)})')):
+        for k, m in enumerate(lista, 1):
+            TOP_MOTIVO[m["t"]] = (f"{nom_top} · n.º {k}", motivo_fase(m) + "; " + orden_txt(m))
+    for m in motores:
+        if m["t"] in TOP_MOTIVO:
+            continue
+        if GRUPO.get(m["t"]) in EXCLUIR_TOP:
+            TOP_MOTIVO[m["t"]] = ("No entra", "cobertura o estrategia: solo referencia")
+        elif m["fase"] in ("GIRO", "MADUREZ"):
+            TOP_MOTIVO[m["t"]] = ("Fuera (salir)", motivo_fase(m) + f'; hay 3 con más prioridad (cambio del impulso en 4 semanas {_con_signo(m["dy4"], 2, "")})')
+        elif m["fase"] in ("ACELERACIÓN", "ARRANQUE"):
+            TOP_MOTIVO[m["t"]] = (f'Fuera ({"ampliar" if m["fase"] == "ACELERACIÓN" else "construir"})',
+                                  motivo_fase(m) + f'; hay 3 con más impulso')
+        else:
+            TOP_MOTIVO[m["t"]] = ("No entra", motivo_fase(m))
 
     # Vista en base 100 (cierres semanales normalizados; nunca precios)
     b100 = None
@@ -3046,7 +3092,8 @@ def main():
     def lista_top(ms):
         if not ms:
             return '<p class="nota">Ningún motor cumple ahora el criterio.</p>'
-        return "<ol>" + "".join(f'<li>{tk(m["t"])} <span class="nota">{e(m["nombre"])}</span></li>' for m in ms) + "</ol>"
+        return "<ol>" + "".join(f'<li>{tk(m["t"])} <span class="nota">{e(m["nombre"])}</span>'
+                                f'<br><span class="nota por-que">{e(TOP_MOTIVO[m["t"]][1])}</span></li>' for m in ms) + "</ol>"
     H.append('<h2>Rotación de motores · TOP 3</h2>')
     H.append('<div class="tarjetas tops">')
     H.append(f'<div class="tarjeta top salir"><div class="t">Cerca de fin de ciclo · ir saliendo{i("top_salir")}</div>{lista_top(top_salir)}</div>')
@@ -3092,7 +3139,7 @@ def main():
     H.append('<div id="exp-mapa-motores" class="explica" data-mapa="mapa-motores" hidden></div>')
     H.append(f'<table class="ord"><tr><th>Motor</th><th>Nombre</th><th>Grupo</th><th>Fase{i("fases")}</th><th>Qué hacer</th>'
              f'<th>Fuerza{i("fuerza")}</th><th>Impulso{i("impulso")}</th><th>RSI sem.</th><th>Distancia a su media de 40 sem.{i("agotamiento")}</th><th>Divergencia{i("agotamiento")}</th>'
-             f'<th>Agotamiento que cuenta{i("agotamiento")}</th></tr>')
+             f'<th>Agotamiento que cuenta{i("agotamiento")}</th><th>TOP 3 · por qué{i("top_porque")}</th></tr>')
 
     def dist_txt(m):
         v, p = m.get("dist40"), m.get("p_dist40")
@@ -3130,7 +3177,8 @@ def main():
                  f'<td><span class="chip" style="background:{COLOR_GRUPO.get(g, "#555")}"></span>{e(g)}</td>'
                  f'<td><span class="fase" style="background:{COLOR_FASE[m["fase"]]}">{nombre_fase(m["fase"])}</span></td>'
                  f'<td>{"Solo referencia" if g in EXCLUIR_TOP else ACCION[m["fase"]]}</td><td>{fmt(m["X"], 1)}</td><td>{fmt(m["Y"], 1)}</td>'
-                 f'<td>{fmt(m["rsi"], 0)}</td><td>{dist_txt(m)}</td><td>{div_txt(m)}</td><td>{agot_txt(m)}</td></tr>')
+                 f'<td>{fmt(m["rsi"], 0)}</td><td>{dist_txt(m)}</td><td>{div_txt(m)}</td><td>{agot_txt(m)}</td>'
+                 f'<td><b>{e(TOP_MOTIVO.get(m["t"], ("—", ""))[0])}</b><br><span class="nota">{e(TOP_MOTIVO.get(m["t"], ("", ""))[1])}</span></td></tr>')
     H.append('</table>')
     if motores:
         fp = max((m["fechas"][-1] for m in motores if m["prov"]), default=None)
@@ -3433,6 +3481,8 @@ def main():
          + f"; valoración EE. UU.={val_txt} (ECY {fmt(ecy, 2)} %); veto={'sí' if comun['veto'] else 'no'}",
          "Top salir: " + ", ".join(m["t"] for m in top_salir) + " · ampliar: " + ", ".join(m["t"] for m in top_ampliar)
          + " · construir: " + ", ".join(m["t"] for m in top_construir),
+         "TOP 3 · por qué: " + "; ".join(f"{t_} ({TOP_MOTIVO[t_][0]}: {TOP_MOTIVO[t_][1]})"
+                                          for t_ in [m["t"] for m in top_salir + top_ampliar + top_construir]),
          f"Convicción={conv}; votos=" + ", ".join(f"{k}:{v:+d}" for k, v in votos.items()) + f"; dirección RV global={nombre_fase(fase_acwi) if fase_acwi else None}; beta/alfa={d_txt}; sentimiento={fmt(sent, 0)}",
          "Motores: " + "; ".join(f"{m['t']}={nombre_fase(m['fase'])}" for m in motores),
          "Macro: " + "; ".join(f"{v['nombre']}={nombre_fase_macro(v['fase'])} (p{fmt(v['nivel'], 0)})" for v in macro)]
