@@ -1,0 +1,325 @@
+{
+ "tendencia": {
+  "Sin filtro (todos a partes iguales)": {
+   "desde": "2004-01-31",
+   "cagr": 8.43,
+   "vol": 11.27,
+   "sharpe": 0.63,
+   "max_caida": -32.3,
+   "2008": -31.1,
+   "2020": -15.2,
+   "2022": -10.6,
+   "2009-2019": 167.7
+  },
+  "Faber: precio sobre su media de 10 meses": {
+   "desde": "2004-01-31",
+   "cagr": 6.97,
+   "vol": 6.79,
+   "sharpe": 0.78,
+   "max_caida": -14.1,
+   "2008": -2.0,
+   "2020": -4.7,
+   "2022": -2.1,
+   "2009-2019": 69.7
+  },
+  "Momentum 12 meses frente a liquidez (Moskowitz)": {
+   "desde": "2004-01-31",
+   "cagr": 6.62,
+   "vol": 7.24,
+   "sharpe": 0.69,
+   "max_caida": -12.5,
+   "2008": -3.9,
+   "2020": -6.6,
+   "2022": -4.6,
+   "2009-2019": 65.3
+  },
+  "S&P 500": {
+   "desde": "2004-01-31",
+   "cagr": 10.6,
+   "vol": 15.35,
+   "sharpe": 0.63,
+   "max_caida": -50.5,
+   "2008": -50.5,
+   "2020": -20.7,
+   "2022": -18.2,
+   "2009-2019": 444.0
+  }
+ },
+ "voto_B_estres": {
+  "+1 (crédito bajando y VIX en contango)": {
+   "semanas": 521,
+   "f13": 3.3,
+   "f26": 7.0,
+   "f52": 14.8,
+   "f52_neg_%": 11.0
+  },
+  "0": {
+   "semanas": 330,
+   "f13": 3.1,
+   "f26": 6.3,
+   "f52": 13.5,
+   "f52_neg_%": 11.0
+  },
+  "−1 (crédito subiendo y VIX invertido)": {
+   "semanas": 47,
+   "f13": 9.1,
+   "f26": 16.5,
+   "f52": 25.3,
+   "f52_neg_%": 2.0
+  },
+  "todas": {
+   "semanas": 1766,
+   "f13": 2.9,
+   "f26": 5.8,
+   "f52": 12.1,
+   "f52_neg_%": 18.0
+  }
+ },
+ "veto_credito": {
+  "veto activo": {
+   "semanas": 31,
+   "f13": 6.9,
+   "f26": 10.4,
+   "f52": 12.9,
+   "f52_neg_%": 35.0
+  },
+  "sin veto": {
+   "semanas": 1735,
+   "f13": 2.8,
+   "f26": 5.8,
+   "f52": 12.1,
+   "f52_neg_%": 18.0
+  },
+  "todas": {
+   "semanas": 1766,
+   "f13": 2.9,
+   "f26": 5.8,
+   "f52": 12.1,
+   "f52_neg_%": 18.0
+  }
+ },
+ "baa_tendencia": {
+  "Baa sobre su media de 40 sem.": {
+   "semanas": 763,
+   "f13": 2.6,
+   "f26": 4.8,
+   "f52": 9.7,
+   "f52_neg_%": 25.0
+  },
+  "Baa bajo su media": {
+   "semanas": 1003,
+   "f13": 3.0,
+   "f26": 6.7,
+   "f52": 13.9,
+   "f52_neg_%": 13.0
+  },
+  "todas": {
+   "semanas": 1766,
+   "f13": 2.9,
+   "f26": 5.8,
+   "f52": 12.1,
+   "f52_neg_%": 18.0
+  }
+ },
+ "voto_A_ciclo": {
+  "+1": {
+   "semanas": 452,
+   "f13": 3.3,
+   "f26": 7.2,
+   "f52": 11.2,
+   "f52_neg_%": 18.0
+  },
+  "0": {
+   "semanas": 713,
+   "f13": 3.5,
+   "f26": 6.5,
+   "f52": 13.4,
+   "f52_neg_%": 13.0
+  },
+  "−1": {
+   "semanas": 601,
+   "f13": 1.8,
+   "f26": 4.2,
+   "f52": 11.1,
+   "f52_neg_%": 25.0
+  },
+  "todas": {
+   "semanas": 1766,
+   "f13": 2.9,
+   "f26": 5.8,
+   "f52": 12.1,
+   "f52_neg_%": 18.0
+  }
+ },
+ "voto_C_liquidez": {
+  "+1": {
+   "semanas": 424,
+   "f13": 3.5,
+   "f26": 7.1,
+   "f52": 14.8,
+   "f52_neg_%": 7.0
+  },
+  "0": {
+   "semanas": 582,
+   "f13": 2.9,
+   "f26": 6.4,
+   "f52": 12.3,
+   "f52_neg_%": 17.0
+  },
+  "−1": {
+   "semanas": 237,
+   "f13": 2.5,
+   "f26": 3.9,
+   "f52": 7.6,
+   "f52_neg_%": 24.0
+  },
+  "todas": {
+   "semanas": 1766,
+   "f13": 2.9,
+   "f26": 5.8,
+   "f52": 12.1,
+   "f52_neg_%": 18.0
+  }
+ },
+ "regimen": {
+  "Bolsa EE. UU. (SPY)": {
+   "RECUPERACIÓN": {
+    "meses": 84,
+    "exceso_12m": 11.7
+   },
+   "SOBRECALENTAMIENTO": {
+    "meses": 102,
+    "exceso_12m": 7.9
+   },
+   "ESTANFLACIÓN": {
+    "meses": 107,
+    "exceso_12m": 7.9
+   },
+   "DESACELERACIÓN": {
+    "meses": 101,
+    "exceso_12m": 11.5
+   },
+   "todas": 9.6
+  },
+  "Bonos 7-10 (IEF)": {
+   "RECUPERACIÓN": {
+    "meses": 56,
+    "exceso_12m": 2.4
+   },
+   "SOBRECALENTAMIENTO": {
+    "meses": 75,
+    "exceso_12m": 1.5
+   },
+   "ESTANFLACIÓN": {
+    "meses": 78,
+    "exceso_12m": 1.5
+   },
+   "DESACELERACIÓN": {
+    "meses": 71,
+    "exceso_12m": 2.0
+   },
+   "todas": 1.8
+  },
+  "Bonos largos (TLT)": {
+   "RECUPERACIÓN": {
+    "meses": 56,
+    "exceso_12m": 3.5
+   },
+   "SOBRECALENTAMIENTO": {
+    "meses": 75,
+    "exceso_12m": 2.3
+   },
+   "ESTANFLACIÓN": {
+    "meses": 78,
+    "exceso_12m": 2.1
+   },
+   "DESACELERACIÓN": {
+    "meses": 71,
+    "exceso_12m": 2.2
+   },
+   "todas": 2.5
+  },
+  "Materias primas (DBC)": {
+   "RECUPERACIÓN": {
+    "meses": 47,
+    "exceso_12m": 0.0
+   },
+   "SOBRECALENTAMIENTO": {
+    "meses": 66,
+    "exceso_12m": 8.1
+   },
+   "ESTANFLACIÓN": {
+    "meses": 57,
+    "exceso_12m": -1.8
+   },
+   "DESACELERACIÓN": {
+    "meses": 67,
+    "exceso_12m": 4.8
+   },
+   "todas": 3.2
+  },
+  "Energía (XLE)": {
+   "RECUPERACIÓN": {
+    "meses": 65,
+    "exceso_12m": 10.6
+   },
+   "SOBRECALENTAMIENTO": {
+    "meses": 88,
+    "exceso_12m": 14.3
+   },
+   "ESTANFLACIÓN": {
+    "meses": 89,
+    "exceso_12m": 8.0
+   },
+   "DESACELERACIÓN": {
+    "meses": 81,
+    "exceso_12m": 5.8
+   },
+   "todas": 9.7
+  },
+  "Oro (GLD)": {
+   "RECUPERACIÓN": {
+    "meses": 47,
+    "exceso_12m": 10.9
+   },
+   "SOBRECALENTAMIENTO": {
+    "meses": 67,
+    "exceso_12m": 7.6
+   },
+   "ESTANFLACIÓN": {
+    "meses": 68,
+    "exceso_12m": 10.5
+   },
+   "DESACELERACIÓN": {
+    "meses": 70,
+    "exceso_12m": 15.2
+   },
+   "todas": 11.1
+  },
+  "Value (VTV)": {
+   "RECUPERACIÓN": {
+    "meses": 50,
+    "exceso_12m": 14.2
+   },
+   "SOBRECALENTAMIENTO": {
+    "meses": 72,
+    "exceso_12m": 7.4
+   },
+   "ESTANFLACIÓN": {
+    "meses": 70,
+    "exceso_12m": 5.1
+   },
+   "DESACELERACIÓN": {
+    "meses": 70,
+    "exceso_12m": 11.1
+   },
+   "todas": 9.1
+  }
+ },
+ "regimen_meses": {
+  "ESTANFLACIÓN": 198,
+  "DESACELERACIÓN": 170,
+  "RECUPERACIÓN": 168,
+  "SOBRECALENTAMIENTO": 163
+ }
+}
