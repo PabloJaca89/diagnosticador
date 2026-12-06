@@ -3267,7 +3267,7 @@ def main():
     col3 = {"FAVORABLE": "verde", "NEUTRAL": "ambar", "DESFAVORABLE": "rojo"}.get(ind3_v, "gris")
     col4 = {"TRANQUILO": "verde", "EMPEORANDO": "rojo", "ESTRÉS EXTREMO": "verde"}.get(ind4_v, "gris")
     col5 = {"MUY CARA": "rojo", "CARA": "ambar", "RAZONABLE": "verde", "BARATA": "verde"}.get(val_txt, "gris")
-    col6 = "verde" if sc else "gris"
+    col6 = "verde" if sc else "rojo"
     ETQ = {"1": col1, "3": col3, "4": col4, "5": col5, "6": col6}
     if tend:
         ETQ["2"] = None
@@ -3275,16 +3275,24 @@ def main():
                    f'<span class="etq rojo">{len(fuera)} FUERA</span>')
     MED = {}
     if dist_baa is not None:
-        lim = max(15.0, min(40.0, abs(dist_baa) * 1.3))
-        MED["4"] = (svg_medidor(-dist_baa, -lim, lim, [(0, ROJO), (lim, VERDE)], marcas=[0], izq="empeora", der="mejora"),
-                    f"Diferencial {_con_signo(dist_baa)} frente a su media de 40 semanas (por encima = empeora)"
-                    + (" · ESTRÉS EXTREMO: señal de compra, prevalece sobre la aguja" if extremo else ""))
+        # Escala de conveniencia de comprar: rojo = crédito empeorando (quieto) · verde = tranquilo · verde intenso = estrés extremo (comprar)
+        lim = max(10.0, abs(dist_baa))
+        if extremo:
+            pos = 2.5
+        elif dist_baa > 0:
+            pos = 1 - min(dist_baa / lim, 1) * 0.9
+        else:
+            pos = 1 + min(-dist_baa / lim, 1) * 0.9
+        MED["4"] = (svg_medidor(pos, 0, 3, [(1, ROJO), (2, "#8bc34a"), (3, VERDE)], marcas=[1, 2],
+                                fmt_marca=lambda x: {1: "media", 2: "extremo"}[x], izq="quieto", der="comprar"),
+                    f"Diferencial {_con_signo(dist_baa)} frente a su media de 40 semanas · rojo: por encima (empeora) · "
+                    "verde: por debajo · verde intenso: estrés extremo (comprar)")
     if ecy is not None:
         MED["5"] = (svg_medidor(ecy, 0, 7, [(1.5, ROJO), (3, AMBAR), (4.5, "#8bc34a"), (7, VERDE)], marcas=[1.5, 3, 4.5],
-                                izq="cara", der="barata"),
+                                izq="quieto", der="comprar"),
                     f"ECY {fmt(ecy, 2, ' %')} · veto/tope: por debajo de 1,5 nada, 1/3 hasta 3, 2/3 hasta 4,5, todo por encima")
     if cap_c:
-        MED["6"] = (svg_medidor(cap_c["n"], 0, 8, [(6, GRIS), (8, VERDE)], marcas=[6], fmt_marca=lambda x: "6", izq="0", der="8"),
+        MED["6"] = (svg_medidor(cap_c["n"], 0, 8, [(6, ROJO), (8, VERDE)], marcas=[6], fmt_marca=lambda x: "6", izq="quieto", der="comprar"),
                     f"{cap_c['n']} de 8 indicios de pánico (señal con 6)")
     CARDS = {}
     for num, nom, plazo, clave_i, v, a, ev, det, alerta in INDS:
