@@ -18,7 +18,7 @@ def faber(s, m): x = s.loc[:m]; return x.iloc[-1] > x.iloc[-10:].mean()
 def mom(s, m): x = s.loc[:m]; c = cm.loc[:m]; return (x.iloc[-1] / x.iloc[-13]) > (c.iloc[-1] / c.iloc[-13])
 reglas = {"Sin filtro": lambda s, m: 1.0, "Faber (sí/no)": lambda s, m: float(faber(s, m)),
           "Momentum 12 m (sí/no)": lambda s, m: float(mom(s, m)),
-          "Término medio: 2 señales 100 %, 1 señal 50 %, 0 liquidez": lambda s, m: (faber(s, m) + mom(s, m)) / 2,
+          "Término medio: 2 señales 100 %, 1 señal 50 %, 0 liquidez": lambda s, m: (int(faber(s, m)) + int(mom(s, m))) / 2,
           "Exigente: las 2 señales a la vez": lambda s, m: float(faber(s, m) and mom(s, m))}
 PER = {"2008": ("2007-10-31", "2009-02-28"), "2020": ("2020-01-31", "2020-03-31"), "2022": ("2021-12-31", "2022-12-31"), "2009-2019": ("2009-02-28", "2020-01-31")}
 OUT = {}
