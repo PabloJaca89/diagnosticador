@@ -49,11 +49,12 @@ abre tramos de 1/3; 3) cada tramo es un tercio del techo que permite la valoraci
 10 aperturas: bien en 2011, 2016, 2018, 2020, 2022, 2023 y 2025; mal en 1999, 2001 y 2008. Plan completo: 7,2 % anual con caída máxima −29 %
 (S&amp;P 500: 9,2 % y −55 %). Capitulación a largo: 4 avisos (2002, 2003, 2008, 2020), todos positivos a 3 y 5 años.</p>""", []),
     "ind_tend": ("2 · Tendencia por motor", """
-<p>Regla de Faber: un motor está en tendencia si su cierre de mes supera la media de sus 10 últimos cierres de mes. En tendencia → mantener;
-fuera → a liquidez. Se revisa una vez al mes. El momentum a 12 meses frente a la liquidez (Moskowitz, Ooi y Pedersen) se muestra como segunda opinión.</p>
-<p><b>Comprobación (mismos motores, 2004–2026):</b> 7,0 % anual con volatilidad 6,8 % y caída máxima −14 %, frente a 8,4 %, 11,3 % y −32 % sin filtro
-(Sharpe 0,78 frente a 0,63). 2008: −2 % frente a −31 %; 2022: −2 % frente a −11 %; 2009–2019: +70 % frente a +168 %. El momentum a 12 meses dio
-un resultado parecido (6,6 %, −12,5 %), lo que indica que la regla es robusta y no un ajuste a medida.</p>""",
+<p>Dos señales por motor, con cierres de mes: 1) precio por encima de la media de sus 10 últimos cierres de mes (Faber); 2) rentabilidad de los
+últimos 12 meses mayor que la de la liquidez (momentum, Moskowitz, Ooi y Pedersen). Las dos: <b>EN TENDENCIA</b>, posición completa; una:
+<b>A MEDIAS</b>, la mitad; ninguna: <b>FUERA</b>, a liquidez. Se revisa una vez al mes.</p>
+<p><b>Comprobación (mismos motores, 2004–2026):</b> 6,6 % anual, volatilidad 6,8 %, caída máxima −12 % (sin filtro: 8,4 %, 11,3 % y −32 %).
+2008: −3 % frente a −31 %; 2022: −3 % frente a −11 %; 2009–2019: +65 % frente a +168 %. Con una sola señal (Faber) el resultado es casi
+igual (6,8 %, −14 %), pero el término medio mueve menos la cartera (rotación anual 160 % frente a 184 %) y entra y sale por mitades.</p>""",
         [("Faber (2007): A Quantitative Approach to Tactical Asset Allocation", "https://papers.ssrn.com/abstract=962461"),
          ("Moskowitz, Ooi y Pedersen (2012): Time series momentum", "https://papers.ssrn.com/abstract=2089463")]),
     "ind_liq": ("3 · Liquidez", """
@@ -3038,13 +3039,17 @@ def main():
         ind1_a = (f"Indexar hasta el {fmt(100 * objetivo, 0)} % de lo que quieras tener indexado (techo por valoración: {t_txt})"
                   + (" · miedo: construir poco a poco" if miedo else "") + ".")
     elif tramo_spy:
-        ind1_v, ind1_a = "PUERTA ABIERTA, TECHO NADA", f"La puerta se abre (tramo {tramo_spy}), pero con la valoración actual el techo es nada: no ampliar."
+        ind1_v, ind1_a = "PUERTA ABIERTA, PERO DEMASIADO CARO", (f"Hay señales de suelo (tramo {tramo_spy}), pero con la bolsa de EE. UU. tan cara "
+                                                              "(ECY por debajo del 1,5 %) la regla no deja indexar nada: no ampliar.")
     else:
-        ind1_v, ind1_a = "NO AMPLIAR", f"Puerta cerrada (0 de 3 tramos) y techo por valoración: {t_txt}."
+        ind1_v = "NO AMPLIAR"
+        ind1_a = ("Puerta cerrada (0 de 3 tramos): no hay señales de suelo."
+                  + (" Y aunque se abriera, con la bolsa de EE. UU. tan cara (ECY por debajo del 1,5 %) la regla no deja indexar nada." if t_val == 0
+                     else f" Cuando se abra, el máximo que permite la valoración es {t_txt} de lo que quieras tener indexado."))
     ind1_ev = ("1998–2026: con la puerta abierta el S&P 500 subió de media un 12,7 % el año siguiente (cerrada: 8,8 %) y un 38 % a 3 años "
                "(24 %); 7 de 10 aperturas salieron bien (fallaron 1999, 2001 y 2008). Aplicando el plan, caída máxima −29 % frente a −55 %.")
     ind1_det = [("Puerta del S&P 500", f'{c_spy["puntos"]}/6 puntos · tramo {tramo_spy} de 3' if c_spy else "sin dato"),
-                ("Valoración EE. UU. (ECY)", f"{fmt(ecy, 2, ' %')} · {val_txt} · techo {t_txt}"),
+                ("Valoración EE. UU. (ECY) y máximo indexable", f"{fmt(ecy, 2, ' %')} · {val_txt} · máximo: {t_txt} de lo que quieras tener indexado"),
                 ("Capitulación a largo (sentimiento con ECY < 20)", f"{fmt(sent_ecy, 0)} · {'SÍ' if cap_l else 'no'}"),
                 ("Miedo (sentimiento sin CAPE < 20)", f"{fmt(sent, 0)} · {'SÍ' if miedo else 'no'}"),
                 ("Veto por crédito (tramo máximo 1)", "ACTIVO" if comun["veto"] else "no")]
@@ -3069,27 +3074,43 @@ def main():
             ahora = (s.iloc[-1] / (m_.iloc[-9:].sum() + s.iloc[-1]) * 10 - 1) * 100
             mom = (m_.iloc[-1] / m_.iloc[-13] - 1) * 100
             return ok, dist, ahora, mom, m_.index[-1]
+        def mom_ok(r_, caja_w):
+            if r_ is None or caja_w is None:
+                return None
+            cm = caja_w.resample("ME").last()
+            cm = cm[cm.index <= r_[4]].dropna()
+            if len(cm) <= 13:
+                return None
+            return bool(r_[3] > (cm.iloc[-1] / cm.iloc[-13] - 1) * 100)
+
+        def estado(r_, m_ok):
+            if r_ is None:
+                return None
+            n = int(r_[0]) + int(bool(m_ok))
+            return {2: "EN TENDENCIA", 1: "A MEDIAS", 0: "FUERA"}[n]
         r_usd = filtro(W[t])
         r_eur = filtro((W[t] / fx_w.reindex(W[t].index).ffill()).dropna()) if fx_w is not None and t != "FXE" else None
         if r_usd is None:
             continue
-        mom_caja = None
-        if caja_m is not None:
-            cm = caja_m[caja_m.index <= r_usd[4]]
-            if len(cm) > 13:
-                mom_caja = (cm.iloc[-1] / cm.iloc[-13] - 1) * 100
+        m_usd = mom_ok(r_usd, ref_w)
+        m_eur = mom_ok(r_eur, caja_eur)
         tend.append({"t": t, "nombre": nombre, "ok": r_usd[0], "dist": r_usd[1], "ahora": r_usd[2], "mom": r_usd[3], "mes": r_usd[4],
-                     "mom_ok": bool(r_usd[3] > mom_caja) if mom_caja is not None else None,
-                     "ok_eur": bool(r_eur[0]) if r_eur else None, "dist_eur": r_eur[1] if r_eur else None})
-    en_t = [x for x in tend if x["ok"]]
-    en_t_eur = [x for x in tend if x["ok_eur"]]
+                     "mom_ok": m_usd, "est": estado(r_usd, m_usd),
+                     "ok_eur": bool(r_eur[0]) if r_eur else None, "dist_eur": r_eur[1] if r_eur else None,
+                     "mom_eur": r_eur[3] if r_eur else None, "est_eur": estado(r_eur, m_eur)})
+    PESO = {"EN TENDENCIA": 100, "A MEDIAS": 50, "FUERA": 0}
+    en_t = [x for x in tend if x["est"] == "EN TENDENCIA"]
+    medias = [x for x in tend if x["est"] == "A MEDIAS"]
+    fuera = [x for x in tend if x["est"] == "FUERA"]
+    en_t_eur = [x for x in tend if x["est_eur"] == "EN TENDENCIA"]
+    medias_eur = [x for x in tend if x["est_eur"] == "A MEDIAS"]
     mes_ref = tend[0]["mes"] if tend else None
-    ind2_v = f"{len(en_t)} DE {len(tend)} MOTORES EN TENDENCIA" if tend else "sin dato"
-    ind2_a = ("Mantener los motores en tendencia; los que no lo están, a liquidez. Revisar una vez al mes, con el cierre de mes."
-              + (f" En euros: {len(en_t_eur)} de {len(tend)}." if en_t_eur or fx_w is not None else ""))
-    ind2_ev = ("Aplicado a los mismos motores desde 2004: 7,0 % anual frente a 8,4 % sin filtro, con la volatilidad casi a la mitad "
-               "(6,8 % frente a 11,3 %) y caída máxima −14 % frente a −32 % (2008: −2 % frente a −31 %). Cuesta rentabilidad en subidas largas "
-               "(2009–2019: +70 % frente a +168 %). Sustituye al mapa de rotación y al TOP 3, que lo hacían peor que no hacer nada.")
+    ind2_v = f"{len(en_t)} EN TENDENCIA · {len(medias)} A MEDIAS · {len(fuera)} FUERA" if tend else "sin dato"
+    ind2_a = ("Cada motor: en tendencia, posición completa; a medias, la mitad; fuera, a liquidez. Revisar una vez al mes, con el cierre de mes."
+              + (f" En euros: {len(en_t_eur)} en tendencia y {len(medias_eur)} a medias de {len(tend)}." if fx_w is not None else ""))
+    ind2_ev = ("Mismos motores desde 2004, dos señales (precio sobre su media de 10 meses y momentum a 12 meses frente a la liquidez): 6,6 % anual "
+               "frente a 8,4 % sin filtro, con la volatilidad casi a la mitad (6,8 % frente a 11,3 %) y caída máxima −12 % frente a −32 % "
+               "(2008: −3 % frente a −31 %). Cuesta rentabilidad en subidas largas (2009–2019: +65 % frente a +168 %).")
 
     # --- 3. Liquidez (liquidez neta de la Fed + condiciones financieras de Chicago)
     vc = votos.get("C · Liquidez")
@@ -3128,8 +3149,9 @@ def main():
                          ("b-transmision", "Transmisión del crédito bancario")):
             if bid in BLQ:
                 ind4_det.append((nom, BLQ[bid]["etiqueta"]))
-    ind4_ev = ("1998–2026: con el diferencial por encima de su media de 40 semanas, el S&P 500 subió +9,7 % al año siguiente con un 25 % de "
-               "años negativos; por debajo, +13,9 % y 13 %. El estrés extremo (crédito subiendo y VIX invertido, 47 semanas) precedió a "
+    ind4_ev = ("1998–2026: en las semanas en que el diferencial estaba por encima de su media (crédito empeorando), el S&P 500 ganó de media "
+               "un 9,7 % en los 12 meses siguientes y 1 de cada 4 veces acabó en pérdidas; cuando estaba por debajo, ganó un 13,9 % y solo "
+               "1 de cada 8 veces acabó en pérdidas. El estrés extremo (crédito subiendo y VIX invertido, 47 semanas) precedió a "
                "+25 % de media a un año: es momento de comprar, no de vender. Gilchrist y Zakrajšek (2012).")
 
     # --- 5. Valoración (rentabilidad esperada a 10 años)
@@ -3164,7 +3186,7 @@ def main():
     ind6_ev = ("Capitulación a corto: 14 avisos desde 1997; a 3 meses +10,6 % de media (base +3,7 %), pero 4 de 14 negativos a un año. "
                "Amplitud: marcó suelo en 8 de 9 correcciones, aunque el 15 % de los días está en esa zona.")
 
-    INDS = [("1", "Indexación", "largo plazo", "ind_index", ind1_v, ind1_a, ind1_ev, ind1_det, ind1_v not in ("NO AMPLIAR", "PUERTA ABIERTA, TECHO NADA")),
+    INDS = [("1", "Indexación", "largo plazo", "ind_index", ind1_v, ind1_a, ind1_ev, ind1_det, ind1_v not in ("NO AMPLIAR", "PUERTA ABIERTA, PERO DEMASIADO CARO")),
             ("2", "Tendencia por motor", "medio plazo · revisión mensual", "ind_tend", ind2_v, ind2_a, ind2_ev, None, False),
             ("3", "Liquidez", "6–12 meses", "ind_liq", ind3_v, ind3_a, ind3_ev, ind3_det, vc == -1),
             ("4", "Crédito", "6–12 meses", "ind_cred", ind4_v, ind4_a, ind4_ev, ind4_det, ind4_v in ("EMPEORANDO", "ESTRÉS EXTREMO")),
@@ -3185,15 +3207,19 @@ def main():
     # Detalle: tendencia por motor
     if tend:
         H.append(f'<h2>Tendencia por motor{i("ind_tend")}</h2><p class="nota">Cierre del mes {fd(format(mes_ref, "%m-%Y"))} frente a la media '
-                 'de los 10 últimos cierres de mes (precio con dividendos). «Ahora» usa el último cierre semanal y es provisional: la decisión se '
-                 'toma con el cierre de mes. El momentum a 12 meses frente a la liquidez es una segunda opinión (Moskowitz, Ooi y Pedersen, 2012).</p>')
-        H.append('<table class="ord"><tr><th>Motor</th><th>Nombre</th><th>En dólares</th><th>Distancia a la media</th><th>Ahora (provisional)</th>'
-                 '<th>Momentum 12 meses</th><th>En euros</th><th>Distancia (€)</th></tr>')
-        for x in sorted(tend, key=lambda z: (not z["ok"], -z["dist"])):
+                 'de los 10 últimos cierres de mes (precio con dividendos) y momentum a 12 meses frente a la liquidez. Las dos señales: EN TENDENCIA '
+                 '(posición completa); una: A MEDIAS (la mitad); ninguna: FUERA (liquidez). «Ahora» usa el último cierre semanal y es provisional: '
+                 'la decisión se toma con el cierre de mes.</p>')
+        COL = {"EN TENDENCIA": "si", "A MEDIAS": "medias", "FUERA": "no"}
+        H.append('<table class="ord"><tr><th>Motor</th><th>Nombre</th><th>Estado (dólares)</th><th>Precio frente a su media de 10 meses</th>'
+                 '<th>Ahora (provisional)</th><th>Momentum 12 meses</th><th>Estado (euros)</th><th>Media de 10 meses (€)</th><th>Momentum (€)</th></tr>')
+        for x in sorted(tend, key=lambda z: (-PESO[z["est"]], -z["dist"])):
+            ee = x["est_eur"]
             H.append(f'<tr><td><b>{tk(x["t"])}</b></td><td>{e(x["nombre"])}</td>'
-                     f'<td><b class="{"si" if x["ok"] else "no"}">{"EN TENDENCIA" if x["ok"] else "FUERA"}</b></td><td>{_con_signo(x["dist"])}</td>'
-                     f'<td>{_con_signo(x["ahora"])}</td><td>{_con_signo(x["mom"])}{" ✔" if x["mom_ok"] else " ✘" if x["mom_ok"] is False else ""}</td>'
-                     f'<td>{"—" if x["ok_eur"] is None else ("<b class=si>EN TENDENCIA</b>" if x["ok_eur"] else "<b class=no>FUERA</b>")}</td><td>{_con_signo(x["dist_eur"])}</td></tr>')
+                     f'<td><b class="{COL[x["est"]]}">{x["est"]}</b></td><td>{_con_signo(x["dist"])} {"✔" if x["ok"] else "✘"}</td>'
+                     f'<td>{_con_signo(x["ahora"])}</td><td>{_con_signo(x["mom"])} {"✔" if x["mom_ok"] else "✘" if x["mom_ok"] is False else ""}</td>'
+                     f'<td>{"—" if ee is None else f"<b class={COL[ee]}>{ee}</b>"}</td><td>{_con_signo(x["dist_eur"])}</td>'
+                     f'<td>{_con_signo(x["mom_eur"])}</td></tr>')
         H.append('</table><p class="nota">Sin volatilidad, managed futures ni anti-beta (coberturas). En euros: precio convertido con el cambio del BCE '
                  '(sin comprobación histórica propia). Si cubres la divisa, mira la columna en dólares.</p>')
 
@@ -3481,9 +3507,11 @@ def main():
     for num, nom, plazo, clave_i, v, a_, ev, det, alerta in INDS:
         R.append(f"{num}. {nom} ({plazo}) = {v}: {a_}" + (" [" + "; ".join(f"{k}: {x}" for k, x in det) + "]" if det else ""))
     if tend:
-        R.append(f"Tendencia por motor (cierre de {mes_ref:%m-%Y}; media de 10 meses): en tendencia " + (", ".join(x["t"] for x in en_t) or "ninguno")
-                 + " · fuera " + (", ".join(x["t"] for x in tend if not x["ok"]) or "ninguno")
-                 + " · en euros en tendencia " + (", ".join(x["t"] for x in en_t_eur) or "ninguno"))
+        R.append(f"Tendencia por motor (cierre de {mes_ref:%m-%Y}; media de 10 meses + momentum 12 meses): en tendencia "
+                 + (", ".join(x["t"] for x in en_t) or "ninguno") + " · a medias " + (", ".join(x["t"] for x in medias) or "ninguno")
+                 + " · fuera " + (", ".join(x["t"] for x in fuera) or "ninguno")
+                 + " · en euros: en tendencia " + (", ".join(x["t"] for x in en_t_eur) or "ninguno")
+                 + " · a medias " + (", ".join(x["t"] for x in medias_eur) or "ninguno"))
     if cap_c:
         R.append(f"Capitulación a corto: {cap_c['n']} de 8 indicios")
     if vx_txt:
@@ -3556,6 +3584,7 @@ h2{font-size:1.05em;margin:22px 0 8px}
 .inds{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-bottom:14px}
 .ind{background:var(--panel);border:1px solid var(--b);border-radius:12px;padding:12px 14px}.ind.alerta{background:#fff1ec;border-color:#f3b49b}
 .ind .v{font-size:1.35em;font-weight:700;margin:4px 0}.ind .s{font-size:.9em}.ind .ev{font-size:.78em;color:var(--s);margin-top:6px}
+b.medias{color:#b7791f}
 .ind details{margin-top:6px;font-size:.82em}.ind table{font-size:.95em}
 b.si{color:#1f7a45}b.no{color:#b03a2e}
 .tarjetas{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
