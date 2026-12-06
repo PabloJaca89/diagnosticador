@@ -105,11 +105,11 @@ Alimentan o dan contexto a los 6 indicadores. Sus etiquetas son descriptivas: ni
 <li><b>Muy malas:</b> tendencia bajista y, además, crédito deteriorándose con rapidez o precio todavía a más de un 10 % de su media de 200 semanas (le queda recorrido a la baja).</li>
 <li><b>Malas:</b> tendencia alcista pero con señales de fin de ciclo (fase de madurez o giro, o una señal de cansancio de las que cuentan); o sin tendencia, con el impulso débil y lejos de la zona de suelo.</li>
 <li><b>Regular-pesimista:</b> bajista pero ya cerca de la zona de suelo, sin señales suficientes; o sin tendencia y con el impulso débil.</li>
-<li><b>Regular-optimista:</b> sin tendencia pero con el impulso mejorando; tendencia alcista pero perdiendo fuerza frente a la liquidez (fase de rezagado o suelo en el mapa); o bajista cerca del suelo con la puerta en tramo 2 o más.</li>
+<li><b>Regular-optimista:</b> sin tendencia pero con el impulso mejorando; tendencia alcista pero perdiendo fuerza frente a la liquidez (fase de rezagado o suelo en el mapa); o bajista cerca del suelo con la entrada en tramo 2 o más.</li>
 <li><b>Buenas:</b> tendencia alcista sana: fase de arranque o aceleración en el mapa y sin señales de fin de ciclo.</li>
 <li><b>Muy buenas:</b> lo anterior y, además, precio atractivo: como mucho a un 10 % de su media de 200 semanas y, en los índices de EE. UU., ECY de al menos el 3 %.</li></ul>
-<p><b>Plazo.</b> De 6 a 12 meses. Todo se calcula con cierres semanales: la tendencia con la media de 40 semanas (unos 9 meses), la fase del mapa con 26 semanas, la puerta con la media de 200 semanas (unos 4 años) y con una memoria de 13 semanas. No sirven para decidir a días o semanas: para eso está la pestaña Opciones.</p>
-<p><b>Puerta:</b> puntos de suelo y tramo que corresponde construir. <b>Cuidado:</b> reglas de criterio propio, no calibradas.</p>""", []),
+<p><b>Plazo.</b> De 6 a 12 meses. Todo se calcula con cierres semanales: la tendencia con la media de 40 semanas (unos 9 meses), la fase del mapa con 26 semanas, la entrada con la media de 200 semanas (unos 4 años) y con una memoria de 13 semanas. No sirven para decidir a días o semanas: para eso está la pestaña Opciones.</p>
+<p><b>Entrada:</b> puntos de suelo y tramo que corresponde construir. <b>Cuidado:</b> reglas de criterio propio, no calibradas.</p>""", []),
 
     "puntos": ("Señales de entrada", """
 <p><b>Qué es.</b> Suma de condiciones típicas de suelo de mercado, cumplidas en cualquier orden en las últimas 13 semanas. Se calcula para cada índice:</p>
@@ -190,10 +190,10 @@ Alimentan o dan contexto a los 6 indicadores. Sus etiquetas son descriptivas: ni
     "plan": ("Plan de entrada", """
 <p>Resume, en un orden fijo, qué hacer con la indexación:</p>
 <ul><li><b>1. Capitulación a largo.</b> Si está activa, manda sobre todo lo demás: todo a la indexación (aceptando que aún podría caer un 30–40&nbsp;% más, como en 2008).</li>
-<li><b>2. Cuánto (puerta).</b> Si no hay capitulación a largo, la puerta de cada índice dice cuántos tercios de la posición se pueden construir.</li>
+<li><b>2. Cuánto (entrada).</b> Si no hay capitulación a largo, la entrada de cada índice dice cuántos tercios de la posición se pueden construir.</li>
 <li><b>3. A qué ritmo (convicción).</b> Cuántos bloques coinciden con la dirección del mapa: 0–1 no construir; 2–3 completar el tramo en 2–3 meses; 4 en 1 mes.</li>
-<li><b>Apoyo: miedo.</b> Sentimiento sin CAPE por debajo de 20: refuerza la puerta, pero solo para construir poco a poco.</li>
-<li><b>Freno: veto por crédito.</b> Si está activo, la puerta no pasa del tramo 1.</li></ul>
+<li><b>Apoyo: miedo.</b> Sentimiento sin CAPE por debajo de 20: refuerza la entrada, pero solo para construir poco a poco.</li>
+<li><b>Freno: veto por crédito.</b> Si está activo, la entrada no pasa del tramo 1.</li></ul>
 <p>La capitulación a corto no forma parte del plan: es para la parte especulativa (apartado Táctico).</p>""", []),
     "cap_corto": ("Capitulación a corto (rebote)", """
 <p><b>Qué es.</b> Se activa cuando el mismo día se cumplen al menos 6 de estos 8 indicios de pánico en el S&amp;P 500 (cierres diarios):</p>
@@ -278,7 +278,7 @@ resultado en euros: si los bonos de EE. UU. suben un 3 % pero el dólar cae un 5
 <p>Esta vista pasa el precio de cada fondo a euros con el cambio de referencia diario del BCE y lo compara con la liquidez en euros (€STR; antes de
 octubre de 2019, EONIA). Las fases se calculan con las mismas reglas que en dólares (fuerza a largo plazo de 6 meses, a corto de 8 semanas,
 señales de agotamiento con el precio en euros).</p>
-<p><b>Cuidado.</b> Es información: las reglas, la puerta y el TOP 3 principal siguen en dólares. Si inviertes con cobertura de divisa, la vista
+<p><b>Cuidado.</b> Es información: las reglas, la entrada y el TOP 3 principal siguen en dólares. Si inviertes con cobertura de divisa, la vista
 en dólares es la que se parece a tu resultado (menos el coste de la cobertura, que se ve en «Treasury para un inversor en euros»).</p>""", []),
     "top_porque": ("TOP 3 · por qué", """
 <p>Para cada motor: en qué lista del TOP 3 está y en qué puesto, o por qué no entra. Muestra los valores que deciden su fase (fuerza a largo y a corto
@@ -411,7 +411,7 @@ después el que más ha caído su fuerza a corto plazo en el último mes; <b>amp
 <p>Solo información: no cambia ninguna regla.</p>""", [("Serie M2SL (FRED)", FRED + "M2SL")]),
     "Estructura del VIX (VIX/VIX3M)": ("Estructura del VIX (VIX/VIX3M)", """
 <p>Volatilidad esperada a 1 mes frente a la de 3 meses.</p>
-<p><b>Lectura.</b> Por debajo de 1 (contango) es lo normal. Por encima de 1 (inversión) indica miedo agudo a corto plazo. La vuelta por debajo de 0,95 tras una inversión cuenta como punto en la puerta.</p>""",
+<p><b>Lectura.</b> Por debajo de 1 (contango) es lo normal. Por encima de 1 (inversión) indica miedo agudo a corto plazo. La vuelta por debajo de 0,95 tras una inversión cuenta como punto en la entrada.</p>""",
         [("VIX3M (Macroption)", "https://www.macroption.com/vix3m/")]),
     "Dispersión (DSPX)": ("Dispersión (Cboe DSPX)", """
 <p>Mide cuánto se espera que difieran entre sí los valores del S&amp;P 500 en los próximos 30 días, a partir de opciones del índice y de opciones de sus valores. Lo publican Cboe y S&amp;P DJI desde 2023, con historia retrocalculada desde 2014.</p>
@@ -1766,7 +1766,7 @@ def puerta_comun(baa_w, ratio_vix_w):
 
 
 def puerta_indice(px_w, comun):
-    """Puntos de la puerta para un índice: su media de 200 semanas y su RSI + condiciones comunes."""
+    """Puntos de la entrada para un índice: su media de 200 semanas y su RSI + condiciones comunes."""
     res = {"ma200": None, "rsi": None, "dist": None, "caida": None, "rsi_v": None, "puntos": 0, "tramo": 0}
     V = V_MEMORIA
     if px_w is not None and len(px_w) > 210:
@@ -2419,7 +2419,7 @@ def lectura_macro(corto, v, reg):
             t = "Menos miedo a impagos: entorno favorable para la bolsa y el crédito."
             if niv >= 80:
                 t += (" El diferencial sigue alto pero ya baja: es la señal típica de que lo peor del estrés ha pasado "
-                      "(condición «crédito girando» de la puerta).")
+                      "(condición «crédito girando» de la entrada).")
             elif niv <= 20:
                 t += " Pero está muy bajo para su historia: complacencia, queda poco margen de mejora."
         return t
@@ -3250,7 +3250,7 @@ def main():
         H.append(f'</table><p class="nota">S&amp;P 500 y VIX, cierre del {fd(format(cap_c["fecha"], "%d-%m-%Y"))}. Se activa con 6 o más.</p></details>')
 
     _i2 = len(H)
-    # Detalle: puerta por índice
+    # Detalle: entrada por índice
     def si_no(v, dato=""):
         if v is None:
             return "<td>sin dato</td>"
