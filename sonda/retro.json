@@ -1,0 +1,422 @@
+{
+ "referencias": {
+  "S&P 500 (SPY) comprar y mantener": {
+   "nombre": "S&P 500 (SPY) comprar y mantener",
+   "desde": "2004-01-02",
+   "cagr": 10.6,
+   "vol": 17.32,
+   "sharpe": 0.57,
+   "max_caida": -54.6,
+   "periodos": {
+    "2003-2007 subida": 52.5,
+    "2008 crisis (oct07-mar09)": -54.6,
+    "2009-2019 subida": 504.9,
+    "2020 covid (feb-mar)": -23.5,
+    "2022 (año)": -18.2,
+    "2023-2026": 99.7
+   }
+  },
+  "60/40 SPY/IEF (rebalanceo semanal)": {
+   "nombre": "60/40 SPY/IEF (rebalanceo semanal)",
+   "desde": "2004-01-02",
+   "cagr": 8.05,
+   "vol": 10.16,
+   "sharpe": 0.64,
+   "max_caida": -31.4,
+   "periodos": {
+    "2003-2007 subida": 36.6,
+    "2008 crisis (oct07-mar09)": -31.4,
+    "2009-2019 subida": 266.5,
+    "2020 covid (feb-mar)": -12.2,
+    "2022 (año)": -16.5,
+    "2023-2026": 59.1
+   }
+  },
+  "Liquidez": {
+   "nombre": "Liquidez",
+   "desde": "2004-01-02",
+   "cagr": 1.71,
+   "vol": 0.35,
+   "sharpe": NaN,
+   "max_caida": -0.5,
+   "periodos": {
+    "2003-2007 subida": 14.0,
+    "2008 crisis (oct07-mar09)": 2.6,
+    "2009-2019 subida": 4.5,
+    "2020 covid (feb-mar)": 0.2,
+    "2022 (año)": 1.4,
+    "2023-2026": 18.8
+   }
+  }
+ },
+ "rotacion_8sem": {
+  "Fases (semanal)": {
+   "nombre": "Fases (semanal) [corto plazo 8 sem.]",
+   "desde": "2004-01-09",
+   "cagr": 6.33,
+   "vol": 10.49,
+   "sharpe": 0.47,
+   "max_caida": -21.7,
+   "periodos": {
+    "2003-2007 subida": 29.5,
+    "2008 crisis (oct07-mar09)": -11.2,
+    "2009-2019 subida": 122.7,
+    "2020 covid (feb-mar)": -5.1,
+    "2022 (año)": -11.4,
+    "2023-2026": 47.2
+   },
+   "en_liquidez_%": 2.0
+  },
+  "Fases (mensual)": {
+   "nombre": "Fases (mensual) [corto plazo 8 sem.]",
+   "desde": "2004-01-09",
+   "cagr": 3.59,
+   "vol": 10.97,
+   "sharpe": 0.22,
+   "max_caida": -29.6,
+   "periodos": {
+    "2003-2007 subida": 31.4,
+    "2008 crisis (oct07-mar09)": -23.8,
+    "2009-2019 subida": 57.6,
+    "2020 covid (feb-mar)": -0.2,
+    "2022 (año)": -14.0,
+    "2023-2026": 35.2
+   },
+   "en_liquidez_%": 2.0
+  },
+  "TOP 3 ampliar+construir (semanal)": {
+   "nombre": "TOP 3 ampliar+construir (semanal) [corto plazo 8 sem.]",
+   "desde": "2004-01-09",
+   "cagr": 4.89,
+   "vol": 12.47,
+   "sharpe": 0.31,
+   "max_caida": -33.4,
+   "periodos": {
+    "2003-2007 subida": 38.0,
+    "2008 crisis (oct07-mar09)": -18.3,
+    "2009-2019 subida": 70.6,
+    "2020 covid (feb-mar)": -4.5,
+    "2022 (año)": -20.9,
+    "2023-2026": 64.2
+   },
+   "en_liquidez_%": 2.0
+  },
+  "TOP 3 (mensual)": {
+   "nombre": "TOP 3 (mensual) [corto plazo 8 sem.]",
+   "desde": "2004-01-09",
+   "cagr": 3.59,
+   "vol": 12.84,
+   "sharpe": 0.21,
+   "max_caida": -29.8,
+   "periodos": {
+    "2003-2007 subida": 51.7,
+    "2008 crisis (oct07-mar09)": -26.3,
+    "2009-2019 subida": 19.1,
+    "2020 covid (feb-mar)": 1.7,
+    "2022 (año)": -13.6,
+    "2023-2026": 55.2
+   },
+   "en_liquidez_%": 2.0
+  },
+  "Todos los motores a partes iguales (mensual)": {
+   "nombre": "Todos los motores a partes iguales (mensual) [corto plazo 8 sem.]",
+   "desde": "2004-01-09",
+   "cagr": 8.46,
+   "vol": 12.06,
+   "sharpe": 0.59,
+   "max_caida": -35.0,
+   "periodos": {
+    "2003-2007 subida": 70.1,
+    "2008 crisis (oct07-mar09)": -32.8,
+    "2009-2019 subida": 185.2,
+    "2020 covid (feb-mar)": -17.3,
+    "2022 (año)": -10.3,
+    "2023-2026": 64.6
+   },
+   "en_liquidez_%": 0.0
+  }
+ },
+ "rotacion_4sem": {
+  "Fases (semanal)": {
+   "nombre": "Fases (semanal) [corto plazo 4 sem.]",
+   "desde": "2004-01-09",
+   "cagr": 1.7,
+   "vol": 10.87,
+   "sharpe": 0.05,
+   "max_caida": -32.4,
+   "periodos": {
+    "2003-2007 subida": 42.4,
+    "2008 crisis (oct07-mar09)": -28.8,
+    "2009-2019 subida": 27.9,
+    "2020 covid (feb-mar)": -3.5,
+    "2022 (año)": -21.1,
+    "2023-2026": 21.1
+   },
+   "en_liquidez_%": 1.0
+  },
+  "Fases (mensual)": {
+   "nombre": "Fases (mensual) [corto plazo 4 sem.]",
+   "desde": "2004-01-09",
+   "cagr": 5.39,
+   "vol": 10.59,
+   "sharpe": 0.39,
+   "max_caida": -24.2,
+   "periodos": {
+    "2003-2007 subida": 55.1,
+    "2008 crisis (oct07-mar09)": -23.1,
+    "2009-2019 subida": 68.5,
+    "2020 covid (feb-mar)": 1.3,
+    "2022 (año)": -13.1,
+    "2023-2026": 37.3
+   },
+   "en_liquidez_%": 1.0
+  },
+  "TOP 3 ampliar+construir (semanal)": {
+   "nombre": "TOP 3 ampliar+construir (semanal) [corto plazo 4 sem.]",
+   "desde": "2004-01-09",
+   "cagr": 1.26,
+   "vol": 12.32,
+   "sharpe": 0.03,
+   "max_caida": -39.6,
+   "periodos": {
+    "2003-2007 subida": 49.9,
+    "2008 crisis (oct07-mar09)": -25.0,
+    "2009-2019 subida": 1.3,
+    "2020 covid (feb-mar)": 1.7,
+    "2022 (año)": -24.5,
+    "2023-2026": 26.7
+   },
+   "en_liquidez_%": 1.0
+  },
+  "TOP 3 (mensual)": {
+   "nombre": "TOP 3 (mensual) [corto plazo 4 sem.]",
+   "desde": "2004-01-09",
+   "cagr": 5.2,
+   "vol": 12.11,
+   "sharpe": 0.34,
+   "max_caida": -32.9,
+   "periodos": {
+    "2003-2007 subida": 52.4,
+    "2008 crisis (oct07-mar09)": -18.1,
+    "2009-2019 subida": 45.2,
+    "2020 covid (feb-mar)": 2.7,
+    "2022 (año)": -12.5,
+    "2023-2026": 42.5
+   },
+   "en_liquidez_%": 1.0
+  },
+  "Todos los motores a partes iguales (mensual)": {
+   "nombre": "Todos los motores a partes iguales (mensual) [corto plazo 4 sem.]",
+   "desde": "2004-01-09",
+   "cagr": 8.41,
+   "vol": 12.07,
+   "sharpe": 0.59,
+   "max_caida": -35.2,
+   "periodos": {
+    "2003-2007 subida": 70.4,
+    "2008 crisis (oct07-mar09)": -32.8,
+    "2009-2019 subida": 182.1,
+    "2020 covid (feb-mar)": -17.3,
+    "2022 (año)": -10.3,
+    "2023-2026": 64.6
+   },
+   "en_liquidez_%": 0.0
+  }
+ },
+ "indexacion": {
+  "desde": "1998-01-02",
+  "base_media": {
+   "f26": 5.0,
+   "f52": 10.3,
+   "f156": 30.8
+  },
+  "por_nivel": {
+   "MUY MALAS": {
+    "semanas": 98,
+    "%": 6.5,
+    "f26": 3.0,
+    "f52": 8.1,
+    "f156": 40.2,
+    "f52_neg_%": 28.0
+   },
+   "MALAS": {
+    "semanas": 543,
+    "%": 36.0,
+    "f26": 5.9,
+    "f52": 10.2,
+    "f156": 26.7,
+    "f52_neg_%": 18.0
+   },
+   "REGULAR-PESIMISTA": {
+    "semanas": 175,
+    "%": 11.6,
+    "f26": 3.4,
+    "f52": 7.6,
+    "f156": 37.3,
+    "f52_neg_%": 35.0
+   },
+   "REGULAR-OPTIMISTA": {
+    "semanas": 204,
+    "%": 13.5,
+    "f26": 4.4,
+    "f52": 10.1,
+    "f156": 36.0,
+    "f52_neg_%": 28.0
+   },
+   "BUENAS": {
+    "semanas": 448,
+    "%": 29.7,
+    "f26": 5.1,
+    "f52": 12.1,
+    "f156": 26.2,
+    "f52_neg_%": 14.0
+   },
+   "MUY BUENAS": {
+    "semanas": 41,
+    "%": 2.7,
+    "f26": 8.4,
+    "f52": 9.3,
+    "f156": 47.4,
+    "f52_neg_%": 2.0
+   }
+  },
+  "por_tramo": {
+   "0": {
+    "semanas": 883,
+    "f26": 4.4,
+    "f52": 8.8,
+    "f156": 23.6,
+    "f52_neg_%": 22.0
+   },
+   "1": {
+    "semanas": 506,
+    "f26": 6.5,
+    "f52": 12.7,
+    "f156": 38.4,
+    "f52_neg_%": 15.0
+   },
+   "2": {
+    "semanas": 120,
+    "f26": 2.8,
+    "f52": 10.2,
+    "f156": 44.1,
+    "f52_neg_%": 30.0
+   }
+  },
+  "episodios_tramo": [
+   {
+    "fecha": "1999-02-12",
+    "tramo": 1,
+    "puntos": 2,
+    "ecy": 1.05,
+    "f26": 8.3,
+    "f52": 13.4,
+    "f156": -7.9
+   },
+   {
+    "fecha": "2001-02-23",
+    "tramo": 1,
+    "puntos": 2,
+    "ecy": 0.1,
+    "f26": -4.2,
+    "f52": -11.1,
+    "f156": -3.9
+   },
+   {
+    "fecha": "2008-01-18",
+    "tramo": 1,
+    "puntos": 2,
+    "ecy": 2.41,
+    "f26": -3.7,
+    "f52": -34.1,
+    "f156": 4.6
+   },
+   {
+    "fecha": "2011-08-05",
+    "tramo": 1,
+    "puntos": 3,
+    "ecy": 3.93,
+    "f26": 13.3,
+    "f52": 18.5,
+    "f156": 70.7
+   },
+   {
+    "fecha": "2016-02-12",
+    "tramo": 1,
+    "puntos": 3,
+    "ecy": 3.47,
+    "f26": 18.3,
+    "f52": 26.7,
+    "f156": 53.8
+   },
+   {
+    "fecha": "2018-12-21",
+    "tramo": 1,
+    "puntos": 3,
+    "ecy": 1.63,
+    "f26": 23.3,
+    "f52": 35.8,
+    "f156": 101.0
+   },
+   {
+    "fecha": "2020-03-13",
+    "tramo": 1,
+    "puntos": 4,
+    "ecy": 3.23,
+    "f26": 25.4,
+    "f52": 49.1,
+    "f156": 50.4
+   },
+   {
+    "fecha": "2022-06-17",
+    "tramo": 1,
+    "puntos": 3,
+    "ecy": 2.51,
+    "f26": 5.7,
+    "f52": 22.1,
+    "f156": 69.8
+   },
+   {
+    "fecha": "2023-10-27",
+    "tramo": 1,
+    "puntos": 2,
+    "ecy": 1.89,
+    "f26": 24.7,
+    "f52": 42.9,
+    "f156": 91.9
+   },
+   {
+    "fecha": "2025-05-09",
+    "tramo": 1,
+    "puntos": 2,
+    "ecy": 1.67,
+    "f26": 19.6,
+    "f52": 32.2,
+    "f156": null
+   }
+  ],
+  "plan_puerta_techo": {
+   "nombre": "Plan de entrada (puerta × techo ECY, sin vender)",
+   "desde": "1998-01-09",
+   "cagr": 7.15,
+   "vol": 9.34,
+   "sharpe": 0.56,
+   "max_caida": -28.6
+  },
+  "plan_invertido_final": 0.67,
+  "plan_fechas_subida": {
+   "2001-11-02": 0.11,
+   "2001-11-23": 0.22,
+   "2008-06-13": 0.44,
+   "2009-02-06": 0.67
+  },
+  "spy_mismo_periodo": {
+   "nombre": "S&P 500 mismo periodo",
+   "desde": "1998-01-02",
+   "cagr": 9.2,
+   "vol": 17.84,
+   "sharpe": 0.46,
+   "max_caida": -54.6
+  }
+ }
+}
