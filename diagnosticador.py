@@ -40,8 +40,8 @@ Se conserva solo el de liquidez; el de estrés pasa al indicador de crédito com
 <li><b>Agujas, régimen macro y mapa macro</b>: el régimen no acertaba qué activos irían mejor salvo materias primas y energía en sobrecalentamiento.</li>
 <li><b>Indexación o stock picking</b>: sin datos para comprobarlo; la evidencia publicada es débil (SPIVA).</li>
 <li><b>Veto por crédito</b> y <b>amplitud a corto</b>: sin diferencia clara en la comprobación.</li>
-<li>En Datos de apoyo, variables repetidas o que solo alimentaban piezas retiradas (FCI-G, estrés de St. Louis, VXTLT, cobre/oro, RSP/SPY,
-dispersión y correlación).</li></ul>
+<li>En Datos de apoyo, variables repetidas (FCI-G y estrés de St. Louis repiten el NFCI; VXTLT repite el MOVE). Cobre/oro, equiponderado
+frente a capitalización, dispersión y correlación siguen como consulta, sin influir en ninguna decisión.</li></ul>
 <p><b>Límites de la comprobación:</b> en dólares, con los fondos elegidos en 2026 y sin costes fiscales. Inclina probabilidades; no asegura.</p>""", []),
     "ind_index": ("Indexación", """
 <p>Cuánto indexarse. Orden fijo: 1) <b>capitulación a largo</b> (sentimiento con ECY por debajo de 20) → todo a la indexación; 2) si no, las
@@ -2917,12 +2917,14 @@ def main():
         pass  # FCI-G retirado de la vista (redundante con el NFCI)
     if "CPER" in W and "GLD" in W and W["CPER"] is not None and W["GLD"] is not None:
         cg = (W["CPER"] / W["GLD"]).dropna()
-        pass  # cobre/oro retirado (alimentaba el régimen macro, retirado)
+        add(variable_macro("Cobre / oro", cg, "s", 13, "pct"))
     if ratio_vix_w is not None:
         add(variable_macro("Estructura del VIX (VIX/VIX3M)", ratio_vix_w, "s", 4))
-    # DSPX y COR3M retirados de la vista (indexación o stock picking: sin comprobación posible)
+    for n, nom in (("DSPX", "Dispersión (DSPX)"), ("COR3M", "Correlación implícita (COR3M)")):
+        if n in cb:
+            add(variable_macro(nom, semanal(cb[n]), "s", 13))
     if "RSP" in W and "SPY" in W and W["RSP"] is not None and W["SPY"] is not None:
-        pass  # RSP/SPY retirado (alimentaba decisiones retiradas)
+        add(variable_macro("Equiponderado / capitalización (RSP/SPY)", (W["RSP"] / W["SPY"]).dropna(), "s", 13, "pct"))
     vxtlt_w = semanal(cb["VXTLT"]) if "VXTLT" in cb else None
     if vxtlt_w is not None:
         pass  # VXTLT retirado (redundante con el MOVE)
