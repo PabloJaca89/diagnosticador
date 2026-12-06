@@ -1,0 +1,110 @@
+{
+ "status": 200,
+ "tipo": "application/octet-stream",
+ "bytes": 225107,
+ "columnas": [
+  "price",
+  "dix",
+  "gex"
+ ],
+ "primera": "2011-05-02",
+ "ultima": "2026-12-04",
+ "ultimas_filas": [
+  [
+   "2026-11-30",
+   "7344.73",
+   "0.45059768807908673",
+   "3673138975.5999966"
+  ],
+  [
+   "2026-12-01",
+   "7404.2",
+   "0.46624305821330514",
+   "4168246275.7099977"
+  ],
+  [
+   "2026-12-02",
+   "7401.26",
+   "0.4540192624061036",
+   "3590415875.2699976"
+  ],
+  [
+   "2026-12-03",
+   "7405.98",
+   "0.45419344631041747",
+   "2868214114.8899984"
+  ],
+  [
+   "2026-12-04",
+   "7297.07",
+   "0.4351142146963962",
+   "2604207907.720001"
+  ]
+ ],
+ "gex_negativa": {
+  "dias": 349,
+  "vol_real_5d": 28.2,
+  "cambio_vix_5d": -1.93,
+  "vixy_5d_%": -0.4,
+  "vixy_5d_sube_%": 43.0,
+  "vol_real_20d": 25.0,
+  "cambio_vix_20d": -4.54,
+  "vixy_20d_%": -0.1,
+  "vixy_20d_sube_%": 43.0
+ },
+ "gex_positiva": {
+  "dias": 3574,
+  "vol_real_5d": 12.3,
+  "cambio_vix_5d": 0.19,
+  "vixy_5d_%": -0.6,
+  "vixy_5d_sube_%": 36.0,
+  "vol_real_20d": 13.6,
+  "cambio_vix_20d": 0.48,
+  "vixy_20d_%": -0.9,
+  "vixy_20d_sube_%": 32.0
+ },
+ "todos": {
+  "dias": 3923,
+  "vol_real_5d": 13.7,
+  "cambio_vix_5d": 0.0,
+  "vixy_5d_%": -0.6,
+  "vixy_5d_sube_%": 37.0,
+  "vol_real_20d": 14.6,
+  "cambio_vix_20d": 0.03,
+  "vixy_20d_%": -0.8,
+  "vixy_20d_sube_%": 33.0
+ },
+ "vix_18_25_gex_neg": {
+  "dias": 123,
+  "vol_real_5d": 18.2,
+  "cambio_vix_5d": -1.38,
+  "vixy_5d_%": -3.9,
+  "vixy_5d_sube_%": 33.0,
+  "vol_real_20d": 17.6,
+  "cambio_vix_20d": -3.13,
+  "vixy_20d_%": -16.4,
+  "vixy_20d_sube_%": 14.0
+ },
+ "vix_18_25_gex_pos": {
+  "dias": 872,
+  "vol_real_5d": 15.8,
+  "cambio_vix_5d": -0.24,
+  "vixy_5d_%": -1.3,
+  "vixy_5d_sube_%": 34.0,
+  "vol_real_20d": 16.4,
+  "cambio_vix_20d": -0.43,
+  "vixy_20d_%": -3.9,
+  "vixy_20d_sube_%": 30.0
+ },
+ "primer_dia_negativa": {
+  "dias": 44,
+  "vol_real_5d": 23.7,
+  "cambio_vix_5d": -2.23,
+  "vixy_5d_%": 1.2,
+  "vixy_5d_sube_%": 50.0,
+  "vol_real_20d": 20.4,
+  "cambio_vix_20d": -3.42,
+  "vixy_20d_%": null,
+  "vixy_20d_sube_%": null
+ }
+}
