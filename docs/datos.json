@@ -1,5 +1,5 @@
 {
- "actualizado": "2026-12-06 22:34 UTC",
+ "actualizado": "2026-12-06 22:48 UTC",
  "bloques": [
   {
    "id": "b-liquidez",
@@ -1334,7 +1334,7 @@
   }
  },
  "resumen": [
-  "DIAGNOSTICADOR DE MERCADOS · actualizado 06-12-2026 23:34 (hora peninsular aprox.)",
+  "DIAGNOSTICADOR DE MERCADOS · actualizado 06-12-2026 23:48 (hora peninsular aprox.)",
   "Web: https://pablojaca89.github.io/diagnosticador/ · texto: https://pablojaca89.github.io/diagnosticador/resumen.txt",
   "RESUMEN 06-12-2026 · 6 INDICADORES POR PLAZO (todos comprobados con la historia)",
   "LARGO PLAZO (Núcleo indexado: cuándo y cuánto indexarse. Se compra en las caídas aunque la tendencia esté en contra, y no se vende de forma automática. La valoración marca hasta dónde.)",
@@ -1343,7 +1343,7 @@
   "MEDIO PLAZO (Resto de motores: cada mes, posición completa, la mitad o liquidez según su tendencia. Liquidez y crédito no deciden: avisan de si el entorno acompaña.)",
   "- Tendencia por motor (medio plazo · revisión mensual) = 6 EN TENDENCIA · 6 A MEDIAS · 9 FUERA: Cada motor: en tendencia, posición completa; a medias, la mitad; fuera, a liquidez. Revisar una vez al mes, con el cierre de mes. En euros: 15 en tendencia y 3 a medias de 21.",
   "- Liquidez (6–12 meses) = NEUTRAL: Señales mixtas: no condiciona. [Liquidez neta de la Fed (balance − TGA − repo inverso): 5,775 billones $ · sube en 13 semanas; Condiciones financieras de Chicago (NFCI): -0,41 · se endurecen en 13 semanas; Reservas y mercado monetario: LIQUIDEZ: ACELERACIÓN · RESERVAS JUSTAS]",
-  "- Crédito (6–12 meses) = TRANQUILO: MANTENER. El diferencial de crédito está por debajo de su media de 40 semanas: el crédito acompaña a la subida. No es señal de compra por sí solo. [Diferencial Baa − Tesoro 10 años: 1,52 puntos · media de 40 semanas 1,59 · percentil 7 desde 1986; Estructura del VIX (VIX/VIX3M): 0,96; Estrés financiero y high yield: ESTRÉS BAJO; Morosidad por tipo de préstamo: DETERIORO LOCALIZADO; Transmisión del crédito bancario: RESTRICCIÓN EN INMOBILIARIO COMERCIAL]",
+  "- Crédito (6–12 meses) = SIN SEÑAL: Sin estrés extremo. Fuera de ese caso, el crédito no ha marcado diferencias claras: no cambia nada. [Diferencial Baa − Tesoro 10 años: 1,52 puntos · media de 40 semanas 1,59 · percentil 7 desde 1986; Estructura del VIX (VIX/VIX3M): 0,96; Estrés financiero y high yield: ESTRÉS BAJO; Morosidad por tipo de préstamo: DETERIORO LOCALIZADO; Transmisión del crédito bancario: RESTRICCIÓN EN INMOBILIARIO COMERCIAL]",
   "CORTO PLAZO (Solo la parte especulativa: rebotes de 1 a 3 meses tras una capitulación.)",
   "- Táctico (1–3 meses · parte especulativa) = SIN SEÑAL: Capitulación a corto: 0 de 8 indicios de pánico (hacen falta 6).",
   "Tendencia por motor (cierre de 11-2026; media de 10 meses + momentum 12 meses): en tendencia SPY, RSP, VTV, QUAL, XLE, UUP · a medias ACWI, VGK, EEM, QQQ, IWM, DBC · fuera VUG, MTUM, TLT, IEF, TIP, HYG, GLD, URA, FXE · en euros: en tendencia ACWI, SPY, RSP, VGK, QQQ, IWM, VTV, VUG, QUAL, IEF, TIP, HYG, DBC, XLE, UUP · a medias EEM, MTUM, TLT",
