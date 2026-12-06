@@ -38,15 +38,23 @@ Sustituidos por el filtro de tendencia de 10 meses.</li>
 <li><b>Convicción</b>: el bloque de ciclo económico no aportaba nada y el de estrés iba al revés (el estrés extremo precedió a subidas).
 Se conserva solo el de liquidez; el de estrés pasa al indicador de crédito como señal de oportunidad.</li>
 <li><b>Agujas, régimen macro y mapa macro</b>: el régimen no acertaba qué activos irían mejor salvo materias primas y energía en sobrecalentamiento.</li>
-<li><b>Indexación o stock picking</b>: sin datos para comprobarlo; la evidencia publicada es débil (SPIVA).</li></ul>
+<li><b>Indexación o stock picking</b>: sin datos para comprobarlo; la evidencia publicada es débil (SPIVA).</li>
+<li><b>Veto por crédito</b> y <b>amplitud a corto</b>: sin diferencia clara en la comprobación.</li>
+<li>En Datos de apoyo, variables repetidas (FCI-G y estrés de St. Louis repiten el NFCI; VXTLT repite el MOVE). Cobre/oro, equiponderado
+frente a capitalización, dispersión y correlación siguen como consulta, sin influir en ninguna decisión.</li></ul>
 <p><b>Límites de la comprobación:</b> en dólares, con los fondos elegidos en 2026 y sin costes fiscales. Inclina probabilidades; no asegura.</p>""", []),
     "ind_index": ("Indexación", """
 <p>Cuánto indexarse. Orden fijo: 1) <b>capitulación a largo</b> (sentimiento con ECY por debajo de 20) → todo a la indexación; 2) si no, las
 <b>señales de entrada</b> del S&amp;P 500 (precio cerca de su media de 200 semanas, crédito girando a la baja desde un pico, VIX vuelve a contango,
 RSI semanal en sobreventa) abren tramos de 1/3; 3) el <b>veto/tope por valoración</b> limita cuánto: con ECY por debajo del 1,5 % no se indexa nada
 (veto); entre 1,5 % y 3 %, como máximo un tercio de lo que quieras tener indexado; entre 3 % y 4,5 %, dos tercios; por encima del 4,5 %, todo.
-Cada tramo es un tercio de ese tope. Con miedo (sentimiento sin CAPE &lt; 20), construir poco a poco. Nunca se vende de forma automática.</p>
-<p><b>Comprobación (S&amp;P 500, 1998–2026):</b> con la entrada abierta, +12,7 % de media el año siguiente y +38 % a 3 años (cerrada: +8,8 % y +24 %).
+Cada tramo es un tercio de ese tope. 4) <b>Confirmación:</b> solo se compra cuando el S&amp;P 500 vuelve a estar por encima de su media
+de 40 semanas (unos 9 meses), para no comprar demasiado pronto en caídas largas como 2001 o 2008. Con miedo (sentimiento sin CAPE &lt; 20), construir poco a poco. Nunca se vende de forma automática.</p>
+<p><b>Comprobación (S&amp;P 500, 1998–2026):</b> con la entrada abierta, +12,2 % de media el año siguiente y pérdidas el 18 % de las veces; con la
+confirmación de tendencia, +15,0 % y pérdidas solo el 4 %. Sin confirmación, el plan entraba en 11-2001 (−16 % y −18 % al año siguiente) y en 06-2008 (−28 %);
+con ella, en 03-2003 (+26 %), 05-2009 (+21 %) y 05-2020 (+40 %). Plan completo con confirmación: caída máxima −24 % (sin ella −29 %; S&amp;P 500 −55 %).
+Otras confirmaciones probadas y descartadas: crédito mejorando (seguía entrando en 2001) y regla de Sahm (perdía demasiada rentabilidad).
+Entrada sin confirmación, a 3 años: +38 % frente a +24 % con la entrada cerrada.
 10 aperturas: bien en 2011, 2016, 2018, 2020, 2022, 2023 y 2025; mal en 1999, 2001 y 2008. Plan completo: 7,2 % anual con caída máxima −29 %
 (S&amp;P 500: 9,2 % y −55 %). Capitulación a largo: 4 avisos (2002, 2003, 2008, 2020), todos positivos a 3 y 5 años. El antiguo veto por crédito se retiró: solo
 31 semanas desde 1998 y sin resultado concluyente.</p>""", []),
@@ -69,7 +77,8 @@ la Fed; fuera de él hay poca evidencia académica.</p>""", [("Chicago Fed: NFCI
 <p>Diferencial de los bonos corporativos Baa frente al Tesoro a 10 años (desde 1986) comparado con su media de 40 semanas. Por encima: el crédito empeora.
 Estrés extremo: el diferencial sube en 13 semanas y a la vez el VIX está invertido (VIX por encima del VIX a 3 meses).</p>
 <p><b>Comprobación (1998–2026):</b> diferencial por encima de su media → S&amp;P 500 +9,7 % el año siguiente, 25 % de años negativos; por debajo → +13,9 %,
-13 %. Estrés extremo (47 semanas) → +25 % de media a un año y solo 2 % de años negativos: históricamente fue momento de comprar. El antiguo veto por crédito (subida del 30 % en 13 semanas) se retiró: solo 31 semanas desde 1998, sin resultado concluyente.</p>""",
+13 %. Estrés extremo (47 semanas) → +25 % de media a un año y solo 2 % de años negativos: históricamente fue momento de comprar. El antiguo veto por crédito (subida del 30 % en 13 semanas) se retiró: solo 31 semanas desde 1998, sin resultado concluyente. El high yield (fondo HYG frente a bonos del Tesoro IEF, misma regla, 2008–2026) no añadió nada: con él empeorando, +13,4 % al año siguiente
+frente a +14,0 % tranquilo; cuando solo empeoraba el high yield y no el Baa (60 semanas), el S&amp;P 500 subió +16,5 %. Queda como dato de consulta.</p>""",
         [("Gilchrist y Zakrajšek (2012): Credit Spreads and Business Cycle Fluctuations", "https://doi.org/10.1257/aer.102.4.1692")]),
     "ind_val": ("Valoración", """
 <p>Rentabilidad esperada a largo plazo: ECY de Shiller para EE. UU., PER esperado de Europa y emergentes frente a EE. UU. (MSCI) y rentabilidad real del
@@ -79,10 +88,10 @@ sino para fijar el veto/tope por valoración de la indexación.</p>""",
         [("Campbell y Shiller (1998): Valuation Ratios and the Long-Run Stock Market Outlook", "https://doi.org/10.3905/jpm.24.2.11"),
          ("Datos de Shiller", "https://shillerdata.com/")]),
     "ind_tact": ("Táctico", """
-<p>Para la parte especulativa de la cartera (rebotes de 1–3 meses): capitulación a corto (6 o más de 8 indicios diarios de pánico en el S&amp;P 500 y el VIX)
-y amplitud a corto (2 o menos de los 11 sectores sobre su media de 50 sesiones).</p>
-<p><b>Comprobación:</b> capitulación, 14 avisos desde 1997: +5,6 % a un mes y +10,6 % a tres (base +1,4 % y +3,7 %); a un año, 4 de 14 negativos.
-Amplitud: en zona de suelo en 8 de 9 mínimos de corrección (falla en 2000), pero el 15 % de los días está en esa zona: confirma, no anticipa.</p>""", []),
+<p>Para la parte especulativa de la cartera (rebotes de 1–3 meses): capitulación a corto, 6 o más de 8 indicios diarios de pánico en el S&amp;P 500
+y el VIX el mismo día.</p>
+<p><b>Comprobación:</b> 14 avisos desde 1997: +5,6 % a un mes y +10,6 % a tres (en un periodo cualquiera, +1,4 % y +3,7 %); a un año, 4 de 14
+negativos. La amplitud a corto (sectores sobre su media de 50 sesiones) se retiró: tras sus avisos el mercado hizo lo mismo que cualquier día.</p>""", []),
     "apoyo": ("Datos de apoyo", """
 <p>Los bloques de datos (liquidez, crédito, beneficios, valoración, estrés, inflación, empleo, Tesoro, Europa…) con sus fuentes, fechas y estado.
 Alimentan o dan contexto a los 6 indicadores. Sus etiquetas son descriptivas: ninguna se ha comprobado como señal por sí sola.</p>""", []),
@@ -431,18 +440,20 @@ después el que más ha caído su fuerza a corto plazo en el último mes; <b>amp
 <p><b>Lectura.</b> Subiendo = la subida se extiende a más empresas (amplitud sana). Bajando = mandan unas pocas grandes (concentración). Sustituye a las medidas de amplitud y concentración, que no tienen fuente gratuita.</p>""", []),
 
     # ---------------- OPCIONES ----------------
-    "gamma": ("Gamma de los creadores de mercado (aproximada)", """
-<p><b>Qué es.</b> Estimación de cómo tendrán que cubrirse los creadores de mercado de opciones del S&amp;P 500 cuando el índice se mueva.</p>
+    "gamma": ("Gamma de los creadores de mercado (SqueezeMetrics)", """
+<p><b>Qué es.</b> Cuánto tendrían que comprar o vender los creadores de mercado de opciones del S&amp;P 500 por cada 1 % que se mueva el índice
+para mantener cubiertas sus posiciones. Dato diario gratuito de SqueezeMetrics (GEX), con histórico desde 2011; se actualiza al día siguiente.</p>
 <ul><li><b>Positiva:</b> compran en las caídas y venden en las subidas → amortiguan los movimientos.</li>
 <li><b>Negativa:</b> venden en las caídas y compran en las subidas → amplifican los movimientos.</li></ul>
-<p><b>Cuidado.</b> Se basa en un supuesto simplificado y estándar (los creadores tienen las calls compradas y las puts vendidas). No predice la dirección del mercado, solo cómo de nervioso puede estar. Excluye las opciones que vencen el mismo día.</p>""",
-        [("SpotGamma: qué es la exposición gamma", "https://spotgamma.com/gamma-exposure-explained/")]),
-    "giro": ("Nivel de giro de la gamma", """
-<p>Nivel del S&amp;P 500 en el que la gamma estimada cambia de signo.</p>
-<p><b>Lectura.</b> Por encima del giro, el mercado tiende a estar amortiguado; por debajo, los movimientos tienden a amplificarse.</p>""", []),
-    "muros": ("Muros de opciones", """
-<p>Precios de ejercicio con más interés abierto en los próximos 70 días: el de puts por debajo del precio actual y el de calls por encima.</p>
-<p><b>Lectura.</b> Suelen actuar como soporte (put) y resistencia (call) a corto plazo. Pierden fuerza tras los vencimientos.</p>""", []),
+<p><b>Comprobación (2011–2026):</b> con la gamma negativa, la volatilidad de los 5 días siguientes fue más del doble (28 % frente a 12 %), pero el VIX
+<b>bajó</b> de media 1,9 puntos en 5 días y 4,5 en 20, y el fondo de futuros del VIX (VIXY) subió solo el 43 % de las veces. La gamma negativa
+llega cuando el susto ya ha empezado: no sirve como señal para comprar volatilidad. Solo información.</p>
+<p>Sustituye al cálculo propio anterior, que usaba un supuesto simplificado y lo contradecía Citadel Securities (el mayor creador de mercado).</p>""",
+        [("SqueezeMetrics: monitor de DIX y GEX", "https://squeezemetrics.com/monitor/dix"),
+         ("SqueezeMetrics: informe técnico de la GEX", "https://squeezemetrics.com/download/white_paper.pdf")]),
+    "dix": ("DIX (SqueezeMetrics)", """
+<p>Proporción de las operaciones en mercados opacos (dark pools) sobre acciones del S&amp;P 500 que son compras. Dato diario gratuito de
+SqueezeMetrics desde 2011. Solo consulta: no se ha comprobado como señal.</p>""", [("SqueezeMetrics: DIX", "https://squeezemetrics.com/monitor/dix")]),
     "skew": ("SKEW (Cboe)", """
 <p><b>Qué es.</b> Mide el precio de las opciones put muy fuera de dinero sobre el S&amp;P 500 frente a las opciones en dinero, a 30 días. Con rentabilidades "normales" valdría 100; sube cuanto más se paga por protegerse de caídas extremas. Suele moverse entre 100 y 150.</p>
 <ul><li><b>Alto (más de 140):</b> los grandes inversores pagan mucho por cubrirse del riesgo de cola. Proteger la cartera con puts lejanas sale caro; venderlas paga más prima, a cambio de asumir ese riesgo.</li>
@@ -1983,6 +1994,48 @@ COLORES_AGUJA = {"rv": ["#c0392b", "#e67e22", "#f1c40f", "#8bc34a", "#2e7d32"],
                  "neutro": ["#2f6db5", "#7f9fcc", "#b9bec6", "#ab8fcb", "#7d4fb0"]}
 
 
+def svg_medidor(valor, vmin, vmax, tramos, marcas=(), fmt_marca=lambda x: f"{x:g}".replace(".", ","), izq="", der=""):
+    """Semicírculo con tramos de color proporcionales a la escala real y aguja.
+    tramos: lista de (hasta, color) en orden creciente; marcas: valores frontera que se rotulan."""
+    import math
+    cx, cy, r, g = 90, 84, 66, 14
+
+    def ang(x):
+        x = max(vmin, min(vmax, float(x)))
+        return 180 - 180 * (x - vmin) / (vmax - vmin)
+
+    def punto(a, rad):
+        a = math.radians(a)
+        return cx + rad * math.cos(a), cy - rad * math.sin(a)
+    partes = ['<svg class="medidor-svg" viewBox="0 -8 180 112" role="img">']
+    desde = vmin
+    for hasta, col in tramos:
+        a1, a2 = ang(desde), ang(hasta)
+        if a1 - a2 > 0.1:
+            x1, y1 = punto(a1, r)
+            x2, y2 = punto(a2, r)
+            grande = 1 if a1 - a2 > 180 else 0
+            partes.append(f'<path d="M{x1:.1f},{y1:.1f} A{r},{r} 0 {grande} 1 {x2:.1f},{y2:.1f}" stroke="{col}" stroke-width="{g}" fill="none"/>')
+        desde = hasta
+    for m in marcas:
+        a = ang(m)
+        x1, y1 = punto(a, r - g / 2 - 1)
+        x2, y2 = punto(a, r + g / 2 + 1)
+        xt, yt = punto(a, r + g / 2 + 8)
+        partes.append(f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="#fff" stroke-width="2"/>')
+        partes.append(f'<text x="{xt:.1f}" y="{yt + 3:.1f}" font-size="8.5" fill="#5b6776" text-anchor="middle">{e(fmt_marca(m))}</text>')
+    if valor is not None:
+        xt, yt = punto(ang(valor), r - 4)
+        partes.append(f'<line x1="{cx}" y1="{cy}" x2="{xt:.1f}" y2="{yt:.1f}" stroke="#1d2733" stroke-width="3" stroke-linecap="round"/>')
+        partes.append(f'<circle cx="{cx}" cy="{cy}" r="5" fill="#1d2733"/>')
+    if izq:
+        partes.append(f'<text x="14" y="101" font-size="8.5" fill="#5b6776">{e(izq)}</text>')
+    if der:
+        partes.append(f'<text x="166" y="101" font-size="8.5" fill="#5b6776" text-anchor="end">{e(der)}</text>')
+    partes.append('</svg>')
+    return "".join(partes)
+
+
 def svg_aguja(valor, paleta="rv", izq="", der=""):
     """Semicírculo de 5 tramos y aguja; valor de 0 (izquierda) a 100 (derecha)."""
     import math
@@ -2627,7 +2680,14 @@ def main():
             precios["SPY"] = pd.concat([precios["SPY"], pd.Series([v_s * r_aj], index=[f_s])])
             registrar("Precio SPY", precios["SPY"])
     spy_ult = float(BRUTO["SPY"].iloc[-1]) if "SPY" in BRUTO and len(BRUTO["SPY"]) else None
-    gm = seguro("Gamma SPX (Cboe)", gamma_spx, spy_ult)
+    gm = None   # cálculo propio de la gamma retirado (06-12-2026): supuesto simplificado contradicho por Citadel Securities
+
+    def squeeze_gex():
+        r_ = get("https://squeezemetrics.com/monitor/static/DIX.csv", timeout=(10, 60))
+        d_ = pd.read_csv(io.BytesIO(r_.content), parse_dates=["date"]).set_index("date").sort_index()
+        registrar("GEX SqueezeMetrics", d_["gex"])
+        return d_
+    sq = seguro("Gamma de los creadores de mercado (SqueezeMetrics)", squeeze_gex)
     for t in [m for m, _ in MOTORES] + [REFERENCIA]:
         if W.get(t) is None:
             continue
@@ -2896,7 +2956,7 @@ def main():
         add(variable_macro("Estrés de crédito: diferencial Baa − Tesoro 10 años (puntos)", baa_w, "s", 13))
     if liq_w is not None:
         add(variable_macro("Liquidez neta de la Fed (billones $)", liq_w, "s", 13, "pct"))
-    for sid, per in (("NFCI", 13), ("STLFSI4", 13), ("T10Y3M", 13), ("DFII10", 13), ("T10YIE", 13)):
+    for sid, per in (("NFCI", 13), ("T10Y3M", 13), ("DFII10", 13), ("T10YIE", 13)):
         if sid in fr:
             add(variable_macro(FRED_SERIES[sid], semanal(fr[sid]), "s", per))
     if "DTWEXBGS" in fr:
@@ -2906,7 +2966,7 @@ def main():
     if "SAHMREALTIME" in fr:
         add(variable_macro("Regla de Sahm", mensual(fr["SAHMREALTIME"]), "m", 6))
     if fci is not None:
-        add(variable_macro("Condiciones financieras FCI-G (Fed)", mensual(fci), "m", 6))
+        pass  # FCI-G retirado de la vista (redundante con el NFCI)
     if "CPER" in W and "GLD" in W and W["CPER"] is not None and W["GLD"] is not None:
         cg = (W["CPER"] / W["GLD"]).dropna()
         add(variable_macro("Cobre / oro", cg, "s", 13, "pct"))
@@ -2919,7 +2979,7 @@ def main():
         add(variable_macro("Equiponderado / capitalización (RSP/SPY)", (W["RSP"] / W["SPY"]).dropna(), "s", 13, "pct"))
     vxtlt_w = semanal(cb["VXTLT"]) if "VXTLT" in cb else None
     if vxtlt_w is not None:
-        add(variable_macro("Volatilidad de los bonos largos (Cboe VXTLT)", vxtlt_w, "s", 13))
+        pass  # VXTLT retirado (redundante con el MOVE)
     move_w = semanal(move) if move is not None else None
     if move_w is not None:
         add(variable_macro("Volatilidad de los tipos (MOVE)", move_w, "s", 13))
@@ -3032,8 +3092,15 @@ def main():
     t_val, t_txt = techo_ecy(ecy)
     c_spy = cond_t.get("SPY")
     tramo_spy = c_spy["tramo"] if c_spy else 0
+    spy_pr = precio("SPY") if W.get("SPY") is not None else None
+    tend_ok = bool(spy_pr is not None and len(spy_pr) > 41 and spy_pr.iloc[-1] > spy_pr.rolling(40).mean().iloc[-1])
+    dist40 = (spy_pr.iloc[-1] / spy_pr.rolling(40).mean().iloc[-1] - 1) * 100 if spy_pr is not None and len(spy_pr) > 41 else None
     if cap_l:
         ind1_v, ind1_a = "TODO A LA INDEXACIÓN", "Capitulación a largo: entrar aunque pueda caer un 30–40 % más (2008)."
+    elif tramo_spy and t_val and not tend_ok:
+        ind1_v = "ENTRADA ABIERTA · ESPERAR A LA TENDENCIA"
+        ind1_a = (f"Hay señales de entrada (tramo {tramo_spy}), pero el S&P 500 sigue por debajo de su media de 40 semanas: esperar a que la supere "
+                  "para no comprar demasiado pronto (2001, 2008).")
     elif tramo_spy and t_val:
         objetivo = t_val * tramo_spy / 3
         ind1_v = f"TRAMO {tramo_spy} DE 3"
@@ -3047,9 +3114,12 @@ def main():
         ind1_a = ("Entrada cerrada (0 de 3 tramos): no hay señales de suelo."
                   + (" Y aunque se abriera, con la bolsa de EE. UU. tan cara (ECY por debajo del 1,5 %) la regla no deja indexar nada." if t_val == 0
                      else f" Cuando se abra, el veto/tope por valoración permite como máximo {t_txt} de lo que quieras tener indexado."))
-    ind1_ev = ("1998–2026: con la entrada abierta el S&P 500 subió de media un 12,7 % el año siguiente (cerrada: 8,8 %) y un 38 % a 3 años "
-               "(24 %); 7 de 10 aperturas salieron bien (fallaron 1999, 2001 y 2008). Aplicando el plan, caída máxima −29 % frente a −55 %.")
+    ind1_ev = ("1998–2026: con la entrada abierta, el S&P 500 subió de media un 12,2 % el año siguiente y acabó en pérdidas el 18 % de las "
+               "veces; esperando además a que recupere su media de 40 semanas, un 15,0 % y solo el 4 %. Esperar evitó las entradas de 2001 y "
+               "2008 (−16 % a −28 % al año siguiente). Plan completo: caída máxima −24 % frente a −55 % del S&P 500. Capitulación a largo: "
+               "4 de 4 avisos positivos a 3–5 años.")
     ind1_det = [("Entrada del S&P 500", f'{c_spy["puntos"]}/6 puntos · tramo {tramo_spy} de 3' if c_spy else "sin dato"),
+                ("Confirmación: S&P 500 sobre su media de 40 semanas", f"{'SÍ' if tend_ok else 'no'} ({_con_signo(dist40)})"),
                 ("Valoración EE. UU. (ECY) y veto/tope por valoración", f"{fmt(ecy, 2, ' %')} · {val_txt} · máximo: {t_txt} de lo que quieras tener indexado"),
                 ("Capitulación a largo (sentimiento con ECY < 20)", f"{fmt(sent_ecy, 0)} · {'SÍ' if cap_l else 'no'}"),
                 ("Miedo (sentimiento sin CAPE < 20)", f"{fmt(sent, 0)} · {'SÍ' if miedo else 'no'}")]
@@ -3131,16 +3201,20 @@ def main():
         ind3_det.append(("Reservas y mercado monetario", BLQ["b-liquidez"]["etiqueta"]))
 
     # --- 4. Crédito
-    ind4_v, ind4_a, extremo = "sin dato", "", False
+    ind4_v, ind4_a, extremo, dist_baa = "sin dato", "", False, None
     ind4_det = []
     if baa_w is not None and len(baa_w) > 45:
         ma40b = baa_w.rolling(40).mean()
         empeora = bool(baa_w.iloc[-1] > ma40b.iloc[-1])
+        dist_baa = (baa_w.iloc[-1] / ma40b.iloc[-1] - 1) * 100
         extremo = bool(baa_w.iloc[-1] > baa_w.iloc[-14] and ratio_vix_w is not None and ratio_vix_w.iloc[-1] > 1)
         ind4_v = "ESTRÉS EXTREMO" if extremo else "EMPEORANDO" if empeora else "TRANQUILO"
-        ind4_a = ("Crédito empeorando con el VIX invertido: históricamente, oportunidad de compra más que de venta." if extremo else
-                  "El diferencial de crédito está por encima de su media de 40 semanas: más riesgo de caídas." if empeora else
-                  "Diferencial de crédito por debajo de su media de 40 semanas: sin presión del crédito.")
+        ind4_a = ("COMPRAR. El crédito lleva 13 semanas empeorando y el VIX está invertido (pánico): históricamente, el S&P 500 subió "
+                  "un 25 % de media al año siguiente y casi nunca acabó en pérdidas." if extremo else
+                  "ESTARSE QUIETO: no ampliar. El diferencial de crédito está por encima de su media de 40 semanas (empeora). No es señal "
+                  "de venta: aun así, el S&P 500 ganó de media un 9,7 % el año siguiente, pero con más años en pérdidas." if empeora else
+                  "MANTENER. El diferencial de crédito está por debajo de su media de 40 semanas: el crédito acompaña a la subida. "
+                  "No es señal de compra por sí solo.")
         ind4_det = [("Diferencial Baa − Tesoro 10 años", f"{fmt(baa_w.iloc[-1], 2)} puntos · media de 40 semanas {fmt(ma40b.iloc[-1], 2)} · "
                      f"percentil {fmt(pct(baa_w), 0)} desde 1986"),
                     ("Estructura del VIX (VIX/VIX3M)", fmt(ratio_vix_w.iloc[-1], 2) if ratio_vix_w is not None else "sin dato")]
@@ -3173,28 +3247,54 @@ def main():
                 ("Treasury para un inversor en euros", BLQ["b-cobertura"]["etiqueta"] if "b-cobertura" in BLQ else "sin dato")]
 
     # --- 6. Táctico (1–3 meses, solo la parte especulativa)
-    am50, est50 = bloques.amplitud_sectores_50(bloques.SECTORES_DIARIO)
-    n50 = sum(1 for x, _ in est50.values() if x) if est50 else None
     sc = bool(cap_c and cap_c["n"] >= 6)
-    suelo50 = n50 is not None and n50 <= bloques.SUELO_50
-    ind6_v = "SEÑAL DE REBOTE" if sc else "SUELO POSIBLE (AMPLITUD)" if suelo50 else "SIN SEÑAL"
+    ind6_v = "SEÑAL DE REBOTE" if sc else "SIN SEÑAL"
     ind6_a = ("Capitulación a corto: posible rebote de 1–3 meses. Solo la parte especulativa." if sc else
-              "Casi ningún sector sobre su media de 50 sesiones: confirma un suelo, no lo anticipa." if suelo50 else
-              f"Capitulación {cap_c['n'] if cap_c else '—'} de 8 indicios (hacen falta 6) · {n50 if n50 is not None else '—'} de 11 sectores sobre "
-              f"su media de 50 sesiones (suelo con 2 o menos).")
-    ind6_ev = ("Capitulación a corto: 14 avisos desde 1997; a 3 meses +10,6 % de media (base +3,7 %), pero 4 de 14 negativos a un año. "
-               "Amplitud: marcó suelo en 8 de 9 correcciones, aunque el 15 % de los días está en esa zona.")
+              f"Capitulación a corto: {cap_c['n'] if cap_c else '—'} de 8 indicios de pánico (hacen falta 6).")
+    ind6_ev = ("14 avisos desde 1997: a 3 meses +10,6 % de media (en un periodo cualquiera, +3,7 %), pero 4 de 14 negativos a un año.")
 
     INDS = [("1", "Indexación", "largo plazo", "ind_index", ind1_v, ind1_a, ind1_ev, ind1_det, ind1_v not in ("NO AMPLIAR", "ENTRADA ABIERTA, PERO DEMASIADO CARO")),
             ("2", "Tendencia por motor", "medio plazo · revisión mensual", "ind_tend", ind2_v, ind2_a, ind2_ev, None, False),
             ("3", "Liquidez", "6–12 meses", "ind_liq", ind3_v, ind3_a, ind3_ev, ind3_det, vc == -1),
-            ("4", "Crédito", "6–12 meses", "ind_cred", ind4_v, ind4_a, ind4_ev, ind4_det, ind4_v in ("EMPEORANDO", "ESTRÉS EXTREMO")),
+            ("4", "Crédito", "6–12 meses", "ind_cred", ind4_v, ind4_a, ind4_ev, ind4_det, ind4_v == "EMPEORANDO"),
             ("5", "Valoración", "10 años", "ind_val", ind5_v, ind5_a, ind5_ev, ind5_det, False),
-            ("6", "Táctico", "1–3 meses · parte especulativa", "ind_tact", ind6_v, ind6_a, ind6_ev, None, sc or suelo50)]
+            ("6", "Táctico", "1–3 meses · parte especulativa", "ind_tact", ind6_v, ind6_a, ind6_ev, None, sc)]
+    VERDE, AMBAR, ROJO, GRIS = "#2e7d32", "#e0a100", "#c0392b", "#b9bec6"
+    # Color de la etiqueta de cada indicador (verde favorable · ámbar a medias / esperar · rojo desfavorable · gris sin señal)
+    if ind1_v.startswith("TODO") or ind1_v.startswith("TRAMO"):
+        col1 = "verde"
+    elif ind1_v.startswith("ENTRADA ABIERTA"):
+        col1 = "ambar"
+    else:
+        col1 = "rojo"
+    col3 = {"FAVORABLE": "verde", "NEUTRAL": "ambar", "DESFAVORABLE": "rojo"}.get(ind3_v, "gris")
+    col4 = {"TRANQUILO": "verde", "EMPEORANDO": "rojo", "ESTRÉS EXTREMO": "verde"}.get(ind4_v, "gris")
+    col5 = {"MUY CARA": "rojo", "CARA": "ambar", "RAZONABLE": "verde", "BARATA": "verde"}.get(val_txt, "gris")
+    col6 = "verde" if sc else "rojo"
+    ETQ = {"1": col1, "3": col3, "4": col4, "5": col5, "6": col6}
+    if tend:
+        ETQ["2"] = None
+        v2_html = (f'<span class="etq verde">{len(en_t)} EN TENDENCIA</span> <span class="etq ambar">{len(medias)} A MEDIAS</span> '
+                   f'<span class="etq rojo">{len(fuera)} FUERA</span>')
+    MED = {}
+    if ecy is not None:
+        MED["5"] = (svg_medidor(ecy, 0, 7, [(1.5, ROJO), (3, AMBAR), (4.5, "#8bc34a"), (7, VERDE)], marcas=[1.5, 3, 4.5],
+                                izq="quieto", der="comprar"),
+                    f"ECY {fmt(ecy, 2, ' %')} · veto/tope: por debajo de 1,5 nada, 1/3 hasta 3, 2/3 hasta 4,5, todo por encima")
+    if cap_c:
+        MED["6"] = (svg_medidor(cap_c["n"], 0, 8, [(6, ROJO), (8, VERDE)], marcas=[6], fmt_marca=lambda x: "6", izq="quieto", der="comprar"),
+                    f"{cap_c['n']} de 8 indicios de pánico (señal con 6)")
     CARDS = {}
     for num, nom, plazo, clave_i, v, a, ev, det, alerta in INDS:
+        if num == "2" and tend:
+            v_html = f'<div class="v">{v2_html}</div>'
+        else:
+            v_html = f'<div class="v"><span class="etq {ETQ.get(num) or "gris"}">{e(v)}</span></div>'
+        med_html = ""
+        if num in MED:
+            med_html = f'<div class="medidor">{MED[num][0]}<div class="nota">{e(MED[num][1])}</div></div>'
         c_ = [f'<div class="ind {"alerta" if alerta else ""}"><div class="t"><b>{e(nom)}</b> <span class="nota">· {e(plazo)}</span>{i(clave_i)}</div>'
-              f'<div class="v">{e(v)}</div><div class="s">{e(a)}</div><div class="ev"><b>Comprobado:</b> {e(ev)}</div>']
+              f'{v_html}{med_html}<div class="s">{e(a)}</div><div class="ev"><b>Comprobado:</b> {e(ev)}</div>']
         if det:
             c_.append('<details><summary>En qué se basa</summary><table>' + "".join(f'<tr><td>{e(k)}</td><td>{e(str(x))}</td></tr>' for k, x in det)
                       + '</table></details>')
@@ -3311,7 +3411,7 @@ def main():
                  f'<td>{fmt(v["nivel"], 0)} <span class="nota">desde {fd(v["desde"])}</span></td><td>{fmt(v["impulso"], 2, unidad)} ({per})</td></tr>')
     H.append('</table><p class="nota">Fecha del dato: semana (viernes) o mes al que se refiere. Publicado: día en que la fuente lo publicó por '
              'primera vez (en las series diarias, última actualización). Estado: ver ⓘ.</p>')
-    if vxtlt_w is not None and len(vxtlt_w) > 50:
+    if False and vxtlt_w is not None and len(vxtlt_w) > 50:   # VXTLT retirado (redundante con el MOVE)
         mv = float(vxtlt_w.mean())
         q25, q75, q90 = (float(vxtlt_w.quantile(q)) for q in (0.25, 0.75, 0.90))
         ahora = float(vxtlt_w.iloc[-1])
@@ -3380,22 +3480,18 @@ def main():
     H.append('<section id="t2" class="pest">')
     H.append('<p class="nota">Señales de días a semanas: sirven para elegir el momento de cada tramo, no para el régimen.</p>')
     H.append('<div class="tarjetas">')
-    if gm:
-        signo = "POSITIVA" if gm["gex_mm"] > 0 else "NEGATIVA"
-        efecto = "amortigua los movimientos" if gm["gex_mm"] > 0 else "amplifica los movimientos"
-        hg = gm["hist"]["gex_mm"].dropna()
-        inten = (f"intensidad: percentil {fmt(pct(hg), 0)} de su histórico propio (desde {fd(format(hg.index[0], '%m-%Y'))})"
-                 if len(hg) >= 20 else "intensidad: histórico aún corto")
-        H.append(f'<div class="tarjeta {"alerta" if gm["gex_mm"] < 0 else ""}"><div class="t">Gamma de los creadores de mercado (aprox.){i("gamma")}</div>'
-                 f'<div class="v">{signo}</div><div class="s">{efecto} · {inten}</div></div>')
-        if gm["giro"]:
-            dist = (gm["spot"] / gm["giro"] - 1) * 100
-            H.append(f'<div class="tarjeta"><div class="t">Nivel de giro de la gamma{i("giro")}</div><div class="v">{fmt(gm["giro"], 0)}</div>'
-                     f'<div class="s">S&P 500 a {fmt(dist, 1, " %")} del giro</div></div>')
-        H.append(f'<div class="tarjeta"><div class="t">Muros (próximos 70 días){i("muros")}</div><div class="v">{fmt(gm["muro_put"], 0)} – {fmt(gm["muro_call"], 0)}</div>'
-                 f'<div class="s">soporte put · resistencia call</div></div>')
+    if sq is not None and len(sq) > 250:
+        gx = sq["gex"].dropna()
+        signo = "POSITIVA" if gx.iloc[-1] > 0 else "NEGATIVA"
+        efecto = "amortigua los movimientos" if gx.iloc[-1] > 0 else "amplifica los movimientos"
+        H.append(f'<div class="tarjeta {"alerta" if gx.iloc[-1] < 0 else ""}"><div class="t">Gamma de los creadores de mercado (SqueezeMetrics){i("gamma")}</div>'
+                 f'<div class="v">{signo}</div><div class="s">{fmt(gx.iloc[-1] / 1e9, 1)} mil M$ por 1 % · {efecto} · percentil {fmt(pct(gx), 0)} '
+                 f'desde 2011 · {fd(format(gx.index[-1], "%d-%m-%Y"))}</div></div>')
+        dx = sq["dix"].dropna()
+        H.append(f'<div class="tarjeta"><div class="t">DIX (compras en mercados opacos){i("dix")}</div><div class="v">{fmt(100 * dx.iloc[-1], 1, " %")}</div>'
+                 f'<div class="s">media de 10 días {fmt(100 * dx.iloc[-10:].mean(), 1, " %")} · percentil {fmt(pct(dx), 0)} desde 2011</div></div>')
     else:
-        H.append('<div class="tarjeta"><div class="t">Gamma</div><div class="v">sin dato</div></div>')
+        H.append('<div class="tarjeta"><div class="t">Gamma de los creadores de mercado</div><div class="v">sin dato</div></div>')
     if "SKEW" in cb:
         sk = cb["SKEW"]
         sk1 = sk[sk.index >= sk.index[-1] - pd.Timedelta(days=365)]
@@ -3465,9 +3561,9 @@ def main():
         if "acciones" in pc.columns:
             H.append(svg_linea(pc["acciones"].rolling(10).mean().dropna().iloc[-250:]))
             H.append('<p class="nota">Put/call de acciones, media de 10 días, último año.</p>')
-    if gm and len(gm["hist"]) > 5:
-        H.append(svg_linea(gm["hist"]["gex_mm"].dropna(), ref=0, color="#7a3fd1"))
-        H.append('<p class="nota">Gamma neta, histórico propio.</p>')
+    if sq is not None and len(sq) > 250:
+        H.append(svg_linea((sq["gex"].dropna() / 1e9).iloc[-250:], ref=0, color="#7a3fd1"))
+        H.append('<p class="nota">Gamma de los creadores de mercado (SqueezeMetrics, mil M$ por cada 1 % de movimiento), último año.</p>')
 
     if cot_series:
         H.append(f'<h2>Posicionamiento (CFTC, semanal){i("cot")}</h2><table><tr><th>Mercado · grupo</th><th>Neto (% del interés abierto)</th>'
@@ -3556,7 +3652,10 @@ def main():
     if move is not None:
         R.append(f"MOVE={fmt(float(move.iloc[-1]), 1)} ({move.index[-1]:%d-%m-%Y})")
     if gm:
-        R.append(f"Gamma={'positiva' if gm['gex_mm'] > 0 else 'negativa'}, giro={fmt(gm['giro'], 0)}, S&P={fmt(gm['spot'], 0)}")
+        pass
+    if sq is not None and len(sq):
+        R.append(f"Gamma de los creadores de mercado (SqueezeMetrics, {sq.index[-1]:%d-%m-%Y}) = {fmt(sq['gex'].iloc[-1] / 1e9, 1)} mil M$ por 1 % "
+                 f"({'positiva' if sq['gex'].iloc[-1] > 0 else 'negativa'}); DIX {fmt(100 * sq['dix'].iloc[-1], 1, ' %')}")
     R.append(f"Blackout estimado={'sí' if en_blackout else 'no'}")
     if ERRORES:
         R.append("Fallos: " + ", ".join(n for n, _ in ERRORES))
@@ -3620,6 +3719,9 @@ h2{font-size:1.05em;margin:22px 0 8px}
 .ind .v{font-size:1.35em;font-weight:700;margin:4px 0}.ind .s{font-size:.9em}.ind .ev{font-size:.78em;color:var(--s);margin-top:6px}
 b.medias{color:#b7791f}
 .explica-tabla{background:var(--panel);border:1px solid var(--b);border-radius:10px;padding:8px 14px;margin-bottom:8px;font-size:.9em}
+.etq{display:inline-block;padding:2px 10px;border-radius:999px;color:#fff;font-size:.8em;letter-spacing:.02em;margin:2px 4px 2px 0}
+.etq.verde{background:#2e7d32}.etq.ambar{background:#c98a00}.etq.rojo{background:#c0392b}.etq.gris{background:#8a94a1}
+.medidor{text-align:center;margin:2px 0 6px}.medidor-svg{width:100%;max-width:220px;display:block;margin:0 auto}.medidor .nota{font-size:.78em}
 .ind details{margin-top:6px;font-size:.82em}.ind table{font-size:.95em}
 b.si{color:#1f7a45}b.no{color:#b03a2e}
 .tarjetas{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
