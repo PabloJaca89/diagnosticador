@@ -1131,7 +1131,7 @@ def serie_hy(fr):
     viejo = h["hy"].dropna() if "hy" in h else pd.Series(dtype=float)
     if s is not None and len(s):
         s = s.dropna()
-        viejo = pd.concat([viejo[viejo.index < s.index[0]], s])
+        viejo = pd.concat([viejo[viejo.index < s.index[0]], s]) if len(viejo) else s
         guardar_hist("hy.csv", pd.DataFrame({"hy": viejo}))
     return viejo if len(viejo) else None
 
