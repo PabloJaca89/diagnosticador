@@ -38,15 +38,23 @@ Sustituidos por el filtro de tendencia de 10 meses.</li>
 <li><b>Convicción</b>: el bloque de ciclo económico no aportaba nada y el de estrés iba al revés (el estrés extremo precedió a subidas).
 Se conserva solo el de liquidez; el de estrés pasa al indicador de crédito como señal de oportunidad.</li>
 <li><b>Agujas, régimen macro y mapa macro</b>: el régimen no acertaba qué activos irían mejor salvo materias primas y energía en sobrecalentamiento.</li>
-<li><b>Indexación o stock picking</b>: sin datos para comprobarlo; la evidencia publicada es débil (SPIVA).</li></ul>
+<li><b>Indexación o stock picking</b>: sin datos para comprobarlo; la evidencia publicada es débil (SPIVA).</li>
+<li><b>Veto por crédito</b> y <b>amplitud a corto</b>: sin diferencia clara en la comprobación.</li>
+<li>En Datos de apoyo, variables repetidas o que solo alimentaban piezas retiradas (FCI-G, estrés de St. Louis, VXTLT, cobre/oro, RSP/SPY,
+dispersión y correlación).</li></ul>
 <p><b>Límites de la comprobación:</b> en dólares, con los fondos elegidos en 2026 y sin costes fiscales. Inclina probabilidades; no asegura.</p>""", []),
     "ind_index": ("Indexación", """
 <p>Cuánto indexarse. Orden fijo: 1) <b>capitulación a largo</b> (sentimiento con ECY por debajo de 20) → todo a la indexación; 2) si no, las
 <b>señales de entrada</b> del S&amp;P 500 (precio cerca de su media de 200 semanas, crédito girando a la baja desde un pico, VIX vuelve a contango,
 RSI semanal en sobreventa) abren tramos de 1/3; 3) el <b>veto/tope por valoración</b> limita cuánto: con ECY por debajo del 1,5 % no se indexa nada
 (veto); entre 1,5 % y 3 %, como máximo un tercio de lo que quieras tener indexado; entre 3 % y 4,5 %, dos tercios; por encima del 4,5 %, todo.
-Cada tramo es un tercio de ese tope. Con miedo (sentimiento sin CAPE &lt; 20), construir poco a poco. Nunca se vende de forma automática.</p>
-<p><b>Comprobación (S&amp;P 500, 1998–2026):</b> con la entrada abierta, +12,7 % de media el año siguiente y +38 % a 3 años (cerrada: +8,8 % y +24 %).
+Cada tramo es un tercio de ese tope. 4) <b>Confirmación:</b> solo se compra cuando el S&amp;P 500 vuelve a estar por encima de su media
+de 40 semanas (unos 9 meses), para no comprar demasiado pronto en caídas largas como 2001 o 2008. Con miedo (sentimiento sin CAPE &lt; 20), construir poco a poco. Nunca se vende de forma automática.</p>
+<p><b>Comprobación (S&amp;P 500, 1998–2026):</b> con la entrada abierta, +12,2 % de media el año siguiente y pérdidas el 18 % de las veces; con la
+confirmación de tendencia, +15,0 % y pérdidas solo el 4 %. Sin confirmación, el plan entraba en 11-2001 (−16 % y −18 % al año siguiente) y en 06-2008 (−28 %);
+con ella, en 03-2003 (+26 %), 05-2009 (+21 %) y 05-2020 (+40 %). Plan completo con confirmación: caída máxima −24 % (sin ella −29 %; S&amp;P 500 −55 %).
+Otras confirmaciones probadas y descartadas: crédito mejorando (seguía entrando en 2001) y regla de Sahm (perdía demasiada rentabilidad).
+Entrada sin confirmación, a 3 años: +38 % frente a +24 % con la entrada cerrada.
 10 aperturas: bien en 2011, 2016, 2018, 2020, 2022, 2023 y 2025; mal en 1999, 2001 y 2008. Plan completo: 7,2 % anual con caída máxima −29 %
 (S&amp;P 500: 9,2 % y −55 %). Capitulación a largo: 4 avisos (2002, 2003, 2008, 2020), todos positivos a 3 y 5 años. El antiguo veto por crédito se retiró: solo
 31 semanas desde 1998 y sin resultado concluyente.</p>""", []),
@@ -79,10 +87,10 @@ sino para fijar el veto/tope por valoración de la indexación.</p>""",
         [("Campbell y Shiller (1998): Valuation Ratios and the Long-Run Stock Market Outlook", "https://doi.org/10.3905/jpm.24.2.11"),
          ("Datos de Shiller", "https://shillerdata.com/")]),
     "ind_tact": ("Táctico", """
-<p>Para la parte especulativa de la cartera (rebotes de 1–3 meses): capitulación a corto (6 o más de 8 indicios diarios de pánico en el S&amp;P 500 y el VIX)
-y amplitud a corto (2 o menos de los 11 sectores sobre su media de 50 sesiones).</p>
-<p><b>Comprobación:</b> capitulación, 14 avisos desde 1997: +5,6 % a un mes y +10,6 % a tres (base +1,4 % y +3,7 %); a un año, 4 de 14 negativos.
-Amplitud: en zona de suelo en 8 de 9 mínimos de corrección (falla en 2000), pero el 15 % de los días está en esa zona: confirma, no anticipa.</p>""", []),
+<p>Para la parte especulativa de la cartera (rebotes de 1–3 meses): capitulación a corto, 6 o más de 8 indicios diarios de pánico en el S&amp;P 500
+y el VIX el mismo día.</p>
+<p><b>Comprobación:</b> 14 avisos desde 1997: +5,6 % a un mes y +10,6 % a tres (en un periodo cualquiera, +1,4 % y +3,7 %); a un año, 4 de 14
+negativos. La amplitud a corto (sectores sobre su media de 50 sesiones) se retiró: tras sus avisos el mercado hizo lo mismo que cualquier día.</p>""", []),
     "apoyo": ("Datos de apoyo", """
 <p>Los bloques de datos (liquidez, crédito, beneficios, valoración, estrés, inflación, empleo, Tesoro, Europa…) con sus fuentes, fechas y estado.
 Alimentan o dan contexto a los 6 indicadores. Sus etiquetas son descriptivas: ninguna se ha comprobado como señal por sí sola.</p>""", []),
@@ -2896,7 +2904,7 @@ def main():
         add(variable_macro("Estrés de crédito: diferencial Baa − Tesoro 10 años (puntos)", baa_w, "s", 13))
     if liq_w is not None:
         add(variable_macro("Liquidez neta de la Fed (billones $)", liq_w, "s", 13, "pct"))
-    for sid, per in (("NFCI", 13), ("STLFSI4", 13), ("T10Y3M", 13), ("DFII10", 13), ("T10YIE", 13)):
+    for sid, per in (("NFCI", 13), ("T10Y3M", 13), ("DFII10", 13), ("T10YIE", 13)):
         if sid in fr:
             add(variable_macro(FRED_SERIES[sid], semanal(fr[sid]), "s", per))
     if "DTWEXBGS" in fr:
@@ -2906,20 +2914,18 @@ def main():
     if "SAHMREALTIME" in fr:
         add(variable_macro("Regla de Sahm", mensual(fr["SAHMREALTIME"]), "m", 6))
     if fci is not None:
-        add(variable_macro("Condiciones financieras FCI-G (Fed)", mensual(fci), "m", 6))
+        pass  # FCI-G retirado de la vista (redundante con el NFCI)
     if "CPER" in W and "GLD" in W and W["CPER"] is not None and W["GLD"] is not None:
         cg = (W["CPER"] / W["GLD"]).dropna()
-        add(variable_macro("Cobre / oro", cg, "s", 13, "pct"))
+        pass  # cobre/oro retirado (alimentaba el régimen macro, retirado)
     if ratio_vix_w is not None:
         add(variable_macro("Estructura del VIX (VIX/VIX3M)", ratio_vix_w, "s", 4))
-    for n, nom in (("DSPX", "Dispersión (DSPX)"), ("COR3M", "Correlación implícita (COR3M)")):
-        if n in cb:
-            add(variable_macro(nom, semanal(cb[n]), "s", 13))
+    # DSPX y COR3M retirados de la vista (indexación o stock picking: sin comprobación posible)
     if "RSP" in W and "SPY" in W and W["RSP"] is not None and W["SPY"] is not None:
-        add(variable_macro("Equiponderado / capitalización (RSP/SPY)", (W["RSP"] / W["SPY"]).dropna(), "s", 13, "pct"))
+        pass  # RSP/SPY retirado (alimentaba decisiones retiradas)
     vxtlt_w = semanal(cb["VXTLT"]) if "VXTLT" in cb else None
     if vxtlt_w is not None:
-        add(variable_macro("Volatilidad de los bonos largos (Cboe VXTLT)", vxtlt_w, "s", 13))
+        pass  # VXTLT retirado (redundante con el MOVE)
     move_w = semanal(move) if move is not None else None
     if move_w is not None:
         add(variable_macro("Volatilidad de los tipos (MOVE)", move_w, "s", 13))
@@ -3032,8 +3038,15 @@ def main():
     t_val, t_txt = techo_ecy(ecy)
     c_spy = cond_t.get("SPY")
     tramo_spy = c_spy["tramo"] if c_spy else 0
+    spy_pr = precio("SPY") if W.get("SPY") is not None else None
+    tend_ok = bool(spy_pr is not None and len(spy_pr) > 41 and spy_pr.iloc[-1] > spy_pr.rolling(40).mean().iloc[-1])
+    dist40 = (spy_pr.iloc[-1] / spy_pr.rolling(40).mean().iloc[-1] - 1) * 100 if spy_pr is not None and len(spy_pr) > 41 else None
     if cap_l:
         ind1_v, ind1_a = "TODO A LA INDEXACIÓN", "Capitulación a largo: entrar aunque pueda caer un 30–40 % más (2008)."
+    elif tramo_spy and t_val and not tend_ok:
+        ind1_v = "ENTRADA ABIERTA · ESPERAR A LA TENDENCIA"
+        ind1_a = (f"Hay señales de entrada (tramo {tramo_spy}), pero el S&P 500 sigue por debajo de su media de 40 semanas: esperar a que la supere "
+                  "para no comprar demasiado pronto (2001, 2008).")
     elif tramo_spy and t_val:
         objetivo = t_val * tramo_spy / 3
         ind1_v = f"TRAMO {tramo_spy} DE 3"
@@ -3047,9 +3060,12 @@ def main():
         ind1_a = ("Entrada cerrada (0 de 3 tramos): no hay señales de suelo."
                   + (" Y aunque se abriera, con la bolsa de EE. UU. tan cara (ECY por debajo del 1,5 %) la regla no deja indexar nada." if t_val == 0
                      else f" Cuando se abra, el veto/tope por valoración permite como máximo {t_txt} de lo que quieras tener indexado."))
-    ind1_ev = ("1998–2026: con la entrada abierta el S&P 500 subió de media un 12,7 % el año siguiente (cerrada: 8,8 %) y un 38 % a 3 años "
-               "(24 %); 7 de 10 aperturas salieron bien (fallaron 1999, 2001 y 2008). Aplicando el plan, caída máxima −29 % frente a −55 %.")
+    ind1_ev = ("1998–2026: con la entrada abierta, el S&P 500 subió de media un 12,2 % el año siguiente y acabó en pérdidas el 18 % de las "
+               "veces; esperando además a que recupere su media de 40 semanas, un 15,0 % y solo el 4 %. Esperar evitó las entradas de 2001 y "
+               "2008 (−16 % a −28 % al año siguiente). Plan completo: caída máxima −24 % frente a −55 % del S&P 500. Capitulación a largo: "
+               "4 de 4 avisos positivos a 3–5 años.")
     ind1_det = [("Entrada del S&P 500", f'{c_spy["puntos"]}/6 puntos · tramo {tramo_spy} de 3' if c_spy else "sin dato"),
+                ("Confirmación: S&P 500 sobre su media de 40 semanas", f"{'SÍ' if tend_ok else 'no'} ({_con_signo(dist40)})"),
                 ("Valoración EE. UU. (ECY) y veto/tope por valoración", f"{fmt(ecy, 2, ' %')} · {val_txt} · máximo: {t_txt} de lo que quieras tener indexado"),
                 ("Capitulación a largo (sentimiento con ECY < 20)", f"{fmt(sent_ecy, 0)} · {'SÍ' if cap_l else 'no'}"),
                 ("Miedo (sentimiento sin CAPE < 20)", f"{fmt(sent, 0)} · {'SÍ' if miedo else 'no'}")]
@@ -3173,24 +3189,18 @@ def main():
                 ("Treasury para un inversor en euros", BLQ["b-cobertura"]["etiqueta"] if "b-cobertura" in BLQ else "sin dato")]
 
     # --- 6. Táctico (1–3 meses, solo la parte especulativa)
-    am50, est50 = bloques.amplitud_sectores_50(bloques.SECTORES_DIARIO)
-    n50 = sum(1 for x, _ in est50.values() if x) if est50 else None
     sc = bool(cap_c and cap_c["n"] >= 6)
-    suelo50 = n50 is not None and n50 <= bloques.SUELO_50
-    ind6_v = "SEÑAL DE REBOTE" if sc else "SUELO POSIBLE (AMPLITUD)" if suelo50 else "SIN SEÑAL"
+    ind6_v = "SEÑAL DE REBOTE" if sc else "SIN SEÑAL"
     ind6_a = ("Capitulación a corto: posible rebote de 1–3 meses. Solo la parte especulativa." if sc else
-              "Casi ningún sector sobre su media de 50 sesiones: confirma un suelo, no lo anticipa." if suelo50 else
-              f"Capitulación {cap_c['n'] if cap_c else '—'} de 8 indicios (hacen falta 6) · {n50 if n50 is not None else '—'} de 11 sectores sobre "
-              f"su media de 50 sesiones (suelo con 2 o menos).")
-    ind6_ev = ("Capitulación a corto: 14 avisos desde 1997; a 3 meses +10,6 % de media (base +3,7 %), pero 4 de 14 negativos a un año. "
-               "Amplitud: marcó suelo en 8 de 9 correcciones, aunque el 15 % de los días está en esa zona.")
+              f"Capitulación a corto: {cap_c['n'] if cap_c else '—'} de 8 indicios de pánico (hacen falta 6).")
+    ind6_ev = ("14 avisos desde 1997: a 3 meses +10,6 % de media (en un periodo cualquiera, +3,7 %), pero 4 de 14 negativos a un año.")
 
     INDS = [("1", "Indexación", "largo plazo", "ind_index", ind1_v, ind1_a, ind1_ev, ind1_det, ind1_v not in ("NO AMPLIAR", "ENTRADA ABIERTA, PERO DEMASIADO CARO")),
             ("2", "Tendencia por motor", "medio plazo · revisión mensual", "ind_tend", ind2_v, ind2_a, ind2_ev, None, False),
             ("3", "Liquidez", "6–12 meses", "ind_liq", ind3_v, ind3_a, ind3_ev, ind3_det, vc == -1),
             ("4", "Crédito", "6–12 meses", "ind_cred", ind4_v, ind4_a, ind4_ev, ind4_det, ind4_v in ("EMPEORANDO", "ESTRÉS EXTREMO")),
             ("5", "Valoración", "10 años", "ind_val", ind5_v, ind5_a, ind5_ev, ind5_det, False),
-            ("6", "Táctico", "1–3 meses · parte especulativa", "ind_tact", ind6_v, ind6_a, ind6_ev, None, sc or suelo50)]
+            ("6", "Táctico", "1–3 meses · parte especulativa", "ind_tact", ind6_v, ind6_a, ind6_ev, None, sc)]
     CARDS = {}
     for num, nom, plazo, clave_i, v, a, ev, det, alerta in INDS:
         c_ = [f'<div class="ind {"alerta" if alerta else ""}"><div class="t"><b>{e(nom)}</b> <span class="nota">· {e(plazo)}</span>{i(clave_i)}</div>'
@@ -3311,7 +3321,7 @@ def main():
                  f'<td>{fmt(v["nivel"], 0)} <span class="nota">desde {fd(v["desde"])}</span></td><td>{fmt(v["impulso"], 2, unidad)} ({per})</td></tr>')
     H.append('</table><p class="nota">Fecha del dato: semana (viernes) o mes al que se refiere. Publicado: día en que la fuente lo publicó por '
              'primera vez (en las series diarias, última actualización). Estado: ver ⓘ.</p>')
-    if vxtlt_w is not None and len(vxtlt_w) > 50:
+    if False and vxtlt_w is not None and len(vxtlt_w) > 50:   # VXTLT retirado (redundante con el MOVE)
         mv = float(vxtlt_w.mean())
         q25, q75, q90 = (float(vxtlt_w.quantile(q)) for q in (0.25, 0.75, 0.90))
         ahora = float(vxtlt_w.iloc[-1])
