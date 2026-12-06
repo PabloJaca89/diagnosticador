@@ -1994,6 +1994,48 @@ COLORES_AGUJA = {"rv": ["#c0392b", "#e67e22", "#f1c40f", "#8bc34a", "#2e7d32"],
                  "neutro": ["#2f6db5", "#7f9fcc", "#b9bec6", "#ab8fcb", "#7d4fb0"]}
 
 
+def svg_medidor(valor, vmin, vmax, tramos, marcas=(), fmt_marca=lambda x: f"{x:g}".replace(".", ","), izq="", der=""):
+    """Semicírculo con tramos de color proporcionales a la escala real y aguja.
+    tramos: lista de (hasta, color) en orden creciente; marcas: valores frontera que se rotulan."""
+    import math
+    cx, cy, r, g = 90, 84, 66, 14
+
+    def ang(x):
+        x = max(vmin, min(vmax, float(x)))
+        return 180 - 180 * (x - vmin) / (vmax - vmin)
+
+    def punto(a, rad):
+        a = math.radians(a)
+        return cx + rad * math.cos(a), cy - rad * math.sin(a)
+    partes = ['<svg class="medidor-svg" viewBox="0 -8 180 112" role="img">']
+    desde = vmin
+    for hasta, col in tramos:
+        a1, a2 = ang(desde), ang(hasta)
+        if a1 - a2 > 0.1:
+            x1, y1 = punto(a1, r)
+            x2, y2 = punto(a2, r)
+            grande = 1 if a1 - a2 > 180 else 0
+            partes.append(f'<path d="M{x1:.1f},{y1:.1f} A{r},{r} 0 {grande} 1 {x2:.1f},{y2:.1f}" stroke="{col}" stroke-width="{g}" fill="none"/>')
+        desde = hasta
+    for m in marcas:
+        a = ang(m)
+        x1, y1 = punto(a, r - g / 2 - 1)
+        x2, y2 = punto(a, r + g / 2 + 1)
+        xt, yt = punto(a, r + g / 2 + 8)
+        partes.append(f'<line x1="{x1:.1f}" y1="{y1:.1f}" x2="{x2:.1f}" y2="{y2:.1f}" stroke="#fff" stroke-width="2"/>')
+        partes.append(f'<text x="{xt:.1f}" y="{yt + 3:.1f}" font-size="8.5" fill="#5b6776" text-anchor="middle">{e(fmt_marca(m))}</text>')
+    if valor is not None:
+        xt, yt = punto(ang(valor), r - 4)
+        partes.append(f'<line x1="{cx}" y1="{cy}" x2="{xt:.1f}" y2="{yt:.1f}" stroke="#1d2733" stroke-width="3" stroke-linecap="round"/>')
+        partes.append(f'<circle cx="{cx}" cy="{cy}" r="5" fill="#1d2733"/>')
+    if izq:
+        partes.append(f'<text x="14" y="101" font-size="8.5" fill="#5b6776">{e(izq)}</text>')
+    if der:
+        partes.append(f'<text x="166" y="101" font-size="8.5" fill="#5b6776" text-anchor="end">{e(der)}</text>')
+    partes.append('</svg>')
+    return "".join(partes)
+
+
 def svg_aguja(valor, paleta="rv", izq="", der=""):
     """Semicírculo de 5 tramos y aguja; valor de 0 (izquierda) a 100 (derecha)."""
     import math
@@ -3159,11 +3201,12 @@ def main():
         ind3_det.append(("Reservas y mercado monetario", BLQ["b-liquidez"]["etiqueta"]))
 
     # --- 4. Crédito
-    ind4_v, ind4_a, extremo = "sin dato", "", False
+    ind4_v, ind4_a, extremo, dist_baa = "sin dato", "", False, None
     ind4_det = []
     if baa_w is not None and len(baa_w) > 45:
         ma40b = baa_w.rolling(40).mean()
         empeora = bool(baa_w.iloc[-1] > ma40b.iloc[-1])
+        dist_baa = (baa_w.iloc[-1] / ma40b.iloc[-1] - 1) * 100
         extremo = bool(baa_w.iloc[-1] > baa_w.iloc[-14] and ratio_vix_w is not None and ratio_vix_w.iloc[-1] > 1)
         ind4_v = "ESTRÉS EXTREMO" if extremo else "EMPEORANDO" if empeora else "TRANQUILO"
         ind4_a = ("Crédito empeorando con el VIX invertido: históricamente, oportunidad de compra más que de venta." if extremo else
@@ -3213,10 +3256,46 @@ def main():
             ("4", "Crédito", "6–12 meses", "ind_cred", ind4_v, ind4_a, ind4_ev, ind4_det, ind4_v in ("EMPEORANDO", "ESTRÉS EXTREMO")),
             ("5", "Valoración", "10 años", "ind_val", ind5_v, ind5_a, ind5_ev, ind5_det, False),
             ("6", "Táctico", "1–3 meses · parte especulativa", "ind_tact", ind6_v, ind6_a, ind6_ev, None, sc)]
+    VERDE, AMBAR, ROJO, GRIS = "#2e7d32", "#e0a100", "#c0392b", "#b9bec6"
+    # Color de la etiqueta de cada indicador (verde favorable · ámbar a medias / esperar · rojo desfavorable · gris sin señal)
+    if ind1_v.startswith("TODO") or ind1_v.startswith("TRAMO"):
+        col1 = "verde"
+    elif ind1_v.startswith("ENTRADA ABIERTA"):
+        col1 = "ambar"
+    else:
+        col1 = "rojo"
+    col3 = {"FAVORABLE": "verde", "NEUTRAL": "ambar", "DESFAVORABLE": "rojo"}.get(ind3_v, "gris")
+    col4 = {"TRANQUILO": "verde", "EMPEORANDO": "rojo", "ESTRÉS EXTREMO": "ambar"}.get(ind4_v, "gris")
+    col5 = {"MUY CARA": "rojo", "CARA": "ambar", "RAZONABLE": "verde", "BARATA": "verde"}.get(val_txt, "gris")
+    col6 = "verde" if sc else "gris"
+    ETQ = {"1": col1, "3": col3, "4": col4, "5": col5, "6": col6}
+    if tend:
+        ETQ["2"] = None
+        v2_html = (f'<span class="etq verde">{len(en_t)} EN TENDENCIA</span> <span class="etq ambar">{len(medias)} A MEDIAS</span> '
+                   f'<span class="etq rojo">{len(fuera)} FUERA</span>')
+    MED = {}
+    if dist_baa is not None:
+        lim = max(15.0, min(40.0, abs(dist_baa) * 1.3))
+        MED["4"] = (svg_medidor(-dist_baa, -lim, lim, [(0, ROJO), (lim, VERDE)], marcas=[0], izq="empeora", der="mejora"),
+                    f"Diferencial {_con_signo(dist_baa)} frente a su media de 40 semanas (por encima = empeora)")
+    if ecy is not None:
+        MED["5"] = (svg_medidor(ecy, 0, 7, [(1.5, ROJO), (3, AMBAR), (4.5, "#8bc34a"), (7, VERDE)], marcas=[1.5, 3, 4.5],
+                                izq="cara", der="barata"),
+                    f"ECY {fmt(ecy, 2, ' %')} · veto/tope: por debajo de 1,5 nada, 1/3 hasta 3, 2/3 hasta 4,5, todo por encima")
+    if cap_c:
+        MED["6"] = (svg_medidor(cap_c["n"], 0, 8, [(6, GRIS), (8, VERDE)], marcas=[6], fmt_marca=lambda x: "6", izq="0", der="8"),
+                    f"{cap_c['n']} de 8 indicios de pánico (señal con 6)")
     CARDS = {}
     for num, nom, plazo, clave_i, v, a, ev, det, alerta in INDS:
+        if num == "2" and tend:
+            v_html = f'<div class="v">{v2_html}</div>'
+        else:
+            v_html = f'<div class="v"><span class="etq {ETQ.get(num) or "gris"}">{e(v)}</span></div>'
+        med_html = ""
+        if num in MED:
+            med_html = f'<div class="medidor">{MED[num][0]}<div class="nota">{e(MED[num][1])}</div></div>'
         c_ = [f'<div class="ind {"alerta" if alerta else ""}"><div class="t"><b>{e(nom)}</b> <span class="nota">· {e(plazo)}</span>{i(clave_i)}</div>'
-              f'<div class="v">{e(v)}</div><div class="s">{e(a)}</div><div class="ev"><b>Comprobado:</b> {e(ev)}</div>']
+              f'{v_html}{med_html}<div class="s">{e(a)}</div><div class="ev"><b>Comprobado:</b> {e(ev)}</div>']
         if det:
             c_.append('<details><summary>En qué se basa</summary><table>' + "".join(f'<tr><td>{e(k)}</td><td>{e(str(x))}</td></tr>' for k, x in det)
                       + '</table></details>')
@@ -3641,6 +3720,9 @@ h2{font-size:1.05em;margin:22px 0 8px}
 .ind .v{font-size:1.35em;font-weight:700;margin:4px 0}.ind .s{font-size:.9em}.ind .ev{font-size:.78em;color:var(--s);margin-top:6px}
 b.medias{color:#b7791f}
 .explica-tabla{background:var(--panel);border:1px solid var(--b);border-radius:10px;padding:8px 14px;margin-bottom:8px;font-size:.9em}
+.etq{display:inline-block;padding:2px 10px;border-radius:999px;color:#fff;font-size:.8em;letter-spacing:.02em;margin:2px 4px 2px 0}
+.etq.verde{background:#2e7d32}.etq.ambar{background:#c98a00}.etq.rojo{background:#c0392b}.etq.gris{background:#8a94a1}
+.medidor{text-align:center;margin:2px 0 6px}.medidor-svg{width:100%;max-width:220px;display:block;margin:0 auto}.medidor .nota{font-size:.78em}
 .ind details{margin-top:6px;font-size:.82em}.ind table{font-size:.95em}
 b.si{color:#1f7a45}b.no{color:#b03a2e}
 .tarjetas{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
