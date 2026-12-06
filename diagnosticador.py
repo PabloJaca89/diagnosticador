@@ -3209,9 +3209,12 @@ def main():
         dist_baa = (baa_w.iloc[-1] / ma40b.iloc[-1] - 1) * 100
         extremo = bool(baa_w.iloc[-1] > baa_w.iloc[-14] and ratio_vix_w is not None and ratio_vix_w.iloc[-1] > 1)
         ind4_v = "ESTRÉS EXTREMO" if extremo else "EMPEORANDO" if empeora else "TRANQUILO"
-        ind4_a = ("Crédito empeorando con el VIX invertido: históricamente, oportunidad de compra más que de venta." if extremo else
-                  "El diferencial de crédito está por encima de su media de 40 semanas: más riesgo de caídas." if empeora else
-                  "Diferencial de crédito por debajo de su media de 40 semanas: sin presión del crédito.")
+        ind4_a = ("COMPRAR. El crédito lleva 13 semanas empeorando y el VIX está invertido (pánico): históricamente, el S&P 500 subió "
+                  "un 25 % de media al año siguiente y casi nunca acabó en pérdidas." if extremo else
+                  "ESTARSE QUIETO: no ampliar. El diferencial de crédito está por encima de su media de 40 semanas (empeora). No es señal "
+                  "de venta: aun así, el S&P 500 ganó de media un 9,7 % el año siguiente, pero con más años en pérdidas." if empeora else
+                  "MANTENER. El diferencial de crédito está por debajo de su media de 40 semanas: el crédito acompaña a la subida. "
+                  "No es señal de compra por sí solo.")
         ind4_det = [("Diferencial Baa − Tesoro 10 años", f"{fmt(baa_w.iloc[-1], 2)} puntos · media de 40 semanas {fmt(ma40b.iloc[-1], 2)} · "
                      f"percentil {fmt(pct(baa_w), 0)} desde 1986"),
                     ("Estructura del VIX (VIX/VIX3M)", fmt(ratio_vix_w.iloc[-1], 2) if ratio_vix_w is not None else "sin dato")]
@@ -3274,19 +3277,6 @@ def main():
         v2_html = (f'<span class="etq verde">{len(en_t)} EN TENDENCIA</span> <span class="etq ambar">{len(medias)} A MEDIAS</span> '
                    f'<span class="etq rojo">{len(fuera)} FUERA</span>')
     MED = {}
-    if dist_baa is not None:
-        # Escala de conveniencia de comprar: rojo = crédito empeorando (quieto) · verde = tranquilo · verde intenso = estrés extremo (comprar)
-        lim = max(10.0, abs(dist_baa))
-        if extremo:
-            pos = 2.5
-        elif dist_baa > 0:
-            pos = 1 - min(dist_baa / lim, 1) * 0.9
-        else:
-            pos = 1 + min(-dist_baa / lim, 1) * 0.9
-        MED["4"] = (svg_medidor(pos, 0, 3, [(1, ROJO), (2, "#8bc34a"), (3, VERDE)], marcas=[1, 2],
-                                fmt_marca=lambda x: {1: "media", 2: "extremo"}[x], izq="quieto", der="comprar"),
-                    f"Diferencial {_con_signo(dist_baa)} frente a su media de 40 semanas · rojo: por encima (empeora) · "
-                    "verde: por debajo · verde intenso: estrés extremo (comprar)")
     if ecy is not None:
         MED["5"] = (svg_medidor(ecy, 0, 7, [(1.5, ROJO), (3, AMBAR), (4.5, "#8bc34a"), (7, VERDE)], marcas=[1.5, 3, 4.5],
                                 izq="quieto", der="comprar"),
