@@ -45,12 +45,11 @@ Se conserva solo el de liquidez; el de estrés pasa al indicador de crédito com
 <b>señales de entrada</b> del S&amp;P 500 (precio cerca de su media de 200 semanas, crédito girando a la baja desde un pico, VIX vuelve a contango,
 RSI semanal en sobreventa) abren tramos de 1/3; 3) el <b>veto/tope por valoración</b> limita cuánto: con ECY por debajo del 1,5 % no se indexa nada
 (veto); entre 1,5 % y 3 %, como máximo un tercio de lo que quieras tener indexado; entre 3 % y 4,5 %, dos tercios; por encima del 4,5 %, todo.
-Cada tramo es un tercio de ese tope. 4) El <b>veto por crédito</b> (el diferencial Baa sube un 30 % o más en 13 semanas y acelerando) limita a un
-tramo. Con miedo (sentimiento sin CAPE &lt; 20), construir poco a poco. Nunca se vende de forma automática.</p>
+Cada tramo es un tercio de ese tope. Con miedo (sentimiento sin CAPE &lt; 20), construir poco a poco. Nunca se vende de forma automática.</p>
 <p><b>Comprobación (S&amp;P 500, 1998–2026):</b> con la entrada abierta, +12,7 % de media el año siguiente y +38 % a 3 años (cerrada: +8,8 % y +24 %).
 10 aperturas: bien en 2011, 2016, 2018, 2020, 2022, 2023 y 2025; mal en 1999, 2001 y 2008. Plan completo: 7,2 % anual con caída máxima −29 %
-(S&amp;P 500: 9,2 % y −55 %). Capitulación a largo: 4 avisos (2002, 2003, 2008, 2020), todos positivos a 3 y 5 años. Veto por crédito: solo 31
-semanas desde 1998, sin resultado concluyente.</p>""", []),
+(S&amp;P 500: 9,2 % y −55 %). Capitulación a largo: 4 avisos (2002, 2003, 2008, 2020), todos positivos a 3 y 5 años. El antiguo veto por crédito se retiró: solo
+31 semanas desde 1998 y sin resultado concluyente.</p>""", []),
     "ind_tend": ("Tendencia por motor", """
 <p>Dos señales por motor, con cierres de mes: 1) precio por encima de la media de sus 10 últimos cierres de mes (Faber); 2) rentabilidad de los
 últimos 12 meses mayor que la de la liquidez (momentum, Moskowitz, Ooi y Pedersen). Las dos: <b>EN TENDENCIA</b>, posición completa; una:
@@ -70,8 +69,7 @@ la Fed; fuera de él hay poca evidencia académica.</p>""", [("Chicago Fed: NFCI
 <p>Diferencial de los bonos corporativos Baa frente al Tesoro a 10 años (desde 1986) comparado con su media de 40 semanas. Por encima: el crédito empeora.
 Estrés extremo: el diferencial sube en 13 semanas y a la vez el VIX está invertido (VIX por encima del VIX a 3 meses).</p>
 <p><b>Comprobación (1998–2026):</b> diferencial por encima de su media → S&amp;P 500 +9,7 % el año siguiente, 25 % de años negativos; por debajo → +13,9 %,
-13 %. Estrés extremo (47 semanas) → +25 % de media a un año y solo 2 % de años negativos: históricamente fue momento de comprar. El veto (subida del
-30 % en 13 semanas, acelerando) solo se dio 31 semanas y no fue concluyente.</p>""",
+13 %. Estrés extremo (47 semanas) → +25 % de media a un año y solo 2 % de años negativos: históricamente fue momento de comprar. El antiguo veto por crédito (subida del 30 % en 13 semanas) se retiró: solo 31 semanas desde 1998, sin resultado concluyente.</p>""",
         [("Gilchrist y Zakrajšek (2012): Credit Spreads and Business Cycle Fluctuations", "https://doi.org/10.1257/aer.102.4.1692")]),
     "ind_val": ("Valoración", """
 <p>Rentabilidad esperada a largo plazo: ECY de Shiller para EE. UU., PER esperado de Europa y emergentes frente a EE. UU. (MSCI) y rentabilidad real del
@@ -1781,7 +1779,7 @@ def puerta_indice(px_w, comun):
     pts = 2 * bool(res["ma200"]) + 2 * bool(comun["credito"]) + bool(comun["vix"]) + bool(res["rsi"])
     res["puntos"] = int(pts)
     tramo = 3 if pts >= 6 else 2 if pts >= 4 else 1 if pts >= 2 else 0
-    res["tramo"] = min(tramo, 1) if comun["veto"] else tramo
+    res["tramo"] = tramo        # veto por crédito retirado (06-12-2026): comprobación no concluyente
     return res
 
 
@@ -3054,8 +3052,7 @@ def main():
     ind1_det = [("Entrada del S&P 500", f'{c_spy["puntos"]}/6 puntos · tramo {tramo_spy} de 3' if c_spy else "sin dato"),
                 ("Valoración EE. UU. (ECY) y veto/tope por valoración", f"{fmt(ecy, 2, ' %')} · {val_txt} · máximo: {t_txt} de lo que quieras tener indexado"),
                 ("Capitulación a largo (sentimiento con ECY < 20)", f"{fmt(sent_ecy, 0)} · {'SÍ' if cap_l else 'no'}"),
-                ("Miedo (sentimiento sin CAPE < 20)", f"{fmt(sent, 0)} · {'SÍ' if miedo else 'no'}"),
-                ("Veto por crédito (tramo máximo 1)", "ACTIVO" if comun["veto"] else "no")]
+                ("Miedo (sentimiento sin CAPE < 20)", f"{fmt(sent, 0)} · {'SÍ' if miedo else 'no'}")]
     ind1_det += [(f"Entrada de {c['nombre']}", f"{c['puntos']}/6 · tramo {c['tramo']}") for c in conds if c["t"] != "SPY"]
 
     # --- 2. Tendencia por motor (filtro de 10 meses, revisión a fin de mes)
@@ -3146,7 +3143,6 @@ def main():
                   "Diferencial de crédito por debajo de su media de 40 semanas: sin presión del crédito.")
         ind4_det = [("Diferencial Baa − Tesoro 10 años", f"{fmt(baa_w.iloc[-1], 2)} puntos · media de 40 semanas {fmt(ma40b.iloc[-1], 2)} · "
                      f"percentil {fmt(pct(baa_w), 0)} desde 1986"),
-                    ("Veto por crédito (subida brusca)", "ACTIVO" if comun["veto"] else "no"),
                     ("Estructura del VIX (VIX/VIX3M)", fmt(ratio_vix_w.iloc[-1], 2) if ratio_vix_w is not None else "sin dato")]
         for bid, nom in (("b-estres", "Estrés financiero y high yield"), ("b-riesgo", "Morosidad por tipo de préstamo"),
                          ("b-transmision", "Transmisión del crédito bancario")):
