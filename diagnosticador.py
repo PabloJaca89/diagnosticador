@@ -205,7 +205,7 @@ En los mapas RRG originales se llama «impulso» (momentum).</p>
 <p>Fase en la que está el ACWI (bolsa mundial) en el mapa de rotación. Suelo, arranque o aceleración cuentan como dirección favorable al riesgo; madurez, giro o rezagado, como desfavorable. La convicción mide cuántos bloques coinciden con esta dirección.</p>""", []),
     "top_salir": ("Cerca de fin de ciclo · ir saliendo", """
 <p>Motores en fase de <b>giro</b> (fuerza a largo plazo alta pero fuerza a corto plazo ya por debajo de 100) o de <b>madurez</b> (fuerza a corto plazo bajando 3 semanas o una señal de cansancio de las que cuentan).</p>
-<p>Orden: primero los que están en giro y, dentro de cada fase, los que más fuerza a corto plazo han perdido en las últimas 4 semanas.</p>
+<p>Orden: primero los que están en giro y, dentro de cada fase, el que más ha caído su fuerza a corto plazo en el último mes.</p>
 <p>No incluye volatilidad (VIXY), managed futures (DBMF) ni anti-beta (BTAL): son coberturas o estrategias, no motores que se roten por tendencia. Siguen en el mapa y en la tabla como referencia.</p>""", []),
     "top_ampliar": ("Tendencia alcista con recorrido · ampliar", """
 <p>Motores en fase de <b>aceleración</b> (fuerza a largo y a corto plazo por encima de 100, sin frenar) y sin señales de cansancio de las que cuentan: la tendencia está viva.</p>
@@ -213,10 +213,18 @@ En los mapas RRG originales se llama «impulso» (momentum).</p>
     "top_construir": ("Podrían iniciar tendencia alcista · empezar a construir", """
 <p>Motores en fase de <b>arranque</b>: todavía lo hacen peor que la liquidez (fuerza a largo plazo por debajo de 100), pero su fuerza a corto plazo ya está por encima de 100. Es donde está el margen: al principio del ciclo.</p>
 <p>Orden: de mayor a menor fuerza a corto plazo. Recuerda construir poco a poco: muchos arranques fallan. No incluye volatilidad, managed futures ni anti-beta.</p>""", []),
+    "vista_eur": ("Vista en euros", """
+<p>Los motores se miden con fondos cotizados en dólares frente a las letras del Tesoro de EE. UU. Para un inversor en euros, lo que cuenta es el
+resultado en euros: si los bonos de EE. UU. suben un 3 % pero el dólar cae un 5 %, en euros se pierde.</p>
+<p>Esta vista pasa el precio de cada fondo a euros con el cambio de referencia diario del BCE y lo compara con la liquidez en euros (€STR; antes de
+octubre de 2019, EONIA). Las fases se calculan con las mismas reglas que en dólares (fuerza a largo plazo de 6 meses, a corto de 8 semanas,
+señales de agotamiento con el precio en euros).</p>
+<p><b>Cuidado.</b> Es información: las reglas, la puerta y el TOP 3 principal siguen en dólares. Si inviertes con cobertura de divisa, la vista
+en dólares es la que se parece a tu resultado (menos el coste de la cobertura, que se ve en «Treasury para un inversor en euros»).</p>""", []),
     "top_porque": ("TOP 3 · por qué", """
 <p>Para cada motor: en qué lista del TOP 3 está y en qué puesto, o por qué no entra. Muestra los valores que deciden su fase (fuerza a largo y a corto
 plazo frente a 100, fuerza a corto plazo bajando 3 semanas, señales de cansancio que cuentan) y el criterio de orden de cada lista: <b>salir</b>, giro antes que madurez y
-después el que más fuerza a corto plazo ha perdido en 4 semanas (cambio más negativo); <b>ampliar</b> y <b>construir</b>, de mayor a menor fuerza a corto plazo. Fases y columnas con la semana cerrada.</p>""", []),
+después el que más ha caído su fuerza a corto plazo en el último mes; <b>ampliar</b> y <b>construir</b>, de mayor a menor fuerza a corto plazo. Fases y columnas con la semana cerrada.</p>""", []),
     "nivel_macro": ("Nivel (percentil histórico)", """
 <p>Qué parte de <b>toda la historia</b> de la variable queda por debajo de su valor actual. 0 = mínimo histórico, 100 = máximo histórico, 50 = su valor típico (mediana).</p>
 <p>Cada variable empieza en un año distinto: la tabla de variables indica desde cuándo. El rastro del mapa solo enseña por dónde ha pasado en las últimas 24 semanas, pero cada punto se compara siempre con toda la historia.</p>""", []),
@@ -2655,6 +2663,46 @@ def main():
                             "p_rs": extra["p_rs"], "div_alc": extra["div_alc"], "div_baj": extra["div_baj"],
                             "fecha": X.index[-1]})
 
+    # --- Vista en euros: motores pasados a euros y comparados con la liquidez en euros (€STR; antes de 10-2019, EONIA)
+    motores_eur = []
+    eur_d = DB.get("eur") or {}
+    caja_eur = None
+    if ref_w is not None and isinstance(eur_d, dict) and "usd" in eur_d:
+        tasas = [eur_d[k] for k in ("estr", "eonia", "dfr") if k in eur_d and eur_d[k] is not None]
+        if tasas:
+            r_ = tasas[0]
+            for t_ in tasas[1:]:
+                r_ = r_.combine_first(t_)
+            dias = pd.date_range(r_.index[0], HOY, freq="D")
+            r_ = r_.reindex(dias).ffill()
+            caja_eur = semanal((1 + r_ / 100 / 360).cumprod())
+        eurusd_w = semanal(eur_d["usd"])
+        for t, nombre in MOTORES:
+            if t == "FXE" or W.get(t) is None or caja_eur is None:
+                continue
+            fx = eurusd_w.reindex(W[t].index).ffill()
+            px = (W[t] / fx).dropna()
+            pb = (precio(t) / fx).dropna()
+            if len(px) < 60:
+                continue
+            rs, X, Y = rrg(px, caja_eur)
+            XY = pd.concat([X, Y], axis=1).dropna()
+            if len(XY) < 12:
+                continue
+            X, Y = XY.iloc[:, 0], XY.iloc[:, 1]
+            f, extra = fase_motor(pb.loc[:rs.index[-1]], rs, X, Y, t)
+            m_usd = next((m for m in motores if m["t"] == t), None)
+            motores_eur.append({"t": t, "nombre": nombre, "X": X.iloc[-1], "Y": Y.iloc[-1], "fase": f, "c_alc": extra["c_alc"],
+                                "xs": list(X.iloc[-24:].values), "ys": list(Y.iloc[-24:].values), "fecha": X.index[-1],
+                                "dy4": float(Y.iloc[-1] - Y.iloc[-5]), "fase_usd": m_usd["fase"] if m_usd else None})
+
+    def tops(lista):
+        cand = [m for m in lista if GRUPO.get(m["t"]) not in EXCLUIR_TOP]
+        return (sorted([m for m in cand if m["fase"] in ("GIRO", "MADUREZ")], key=lambda z: (0 if z["fase"] == "GIRO" else 1, z["dy4"]))[:3],
+                sorted([m for m in cand if m["fase"] == "ACELERACIÓN" and not m["c_alc"]], key=lambda z: -z["Y"])[:3],
+                sorted([m for m in cand if m["fase"] == "ARRANQUE"], key=lambda z: -z["Y"])[:3])
+    top_eur = tops(motores_eur) if motores_eur else ([], [], [])
+
     # --- Variables
     baa_w = semanal(fr.get("BAA10Y"))
     vix_w = semanal(cb.get("VIX"))
@@ -2714,10 +2762,17 @@ def main():
             return f"largo plazo {X_} y corto plazo {Y_} (< 100) con señal de suelo; falta que el corto plazo pase de 100"
         return f"largo plazo {X_} y corto plazo {Y_} (< 100) sin señal de suelo"
 
+    def cambio_cp(m):
+        d = m["dy4"]
+        if abs(d) < 0.05:
+            return "en el último mes su fuerza a corto plazo apenas ha cambiado"
+        return (f'en el último mes su fuerza a corto plazo ha {"subido" if d > 0 else "bajado"} {fmt(abs(d), 2)} puntos '
+                f'({"se recupera" if d > 0 else "se deteriora"})')
+
     TOP_MOTIVO = {}
     for nom_top, lista, orden_txt in (
-            ("Salir", top_salir, lambda m: (f'orden: {"en giro (va antes que madurez)" if m["fase"] == "GIRO" else "en madurez (detrás de los que están en giro)"}; '
-                        f'dentro de su fase, cambio del corto plazo en 4 semanas {_con_signo(m["dy4"], 2, "")} (cuanto más negativo, antes)')),
+            ("Salir", top_salir, lambda m: (f'orden: {"en giro (va antes que los que están en madurez)" if m["fase"] == "GIRO" else "en madurez (va detrás de los que están en giro)"}; '
+                        + cambio_cp(m) + '; en la lista va antes el que más cae')),
             ("Ampliar", top_ampliar, lambda m: f'orden: mayor fuerza a corto plazo ({fmt(m["Y"], 1)})'),
             ("Construir", top_construir, lambda m: f'orden: mayor fuerza a corto plazo ({fmt(m["Y"], 1)})')):
         for k, m in enumerate(lista, 1):
@@ -2728,7 +2783,7 @@ def main():
         if GRUPO.get(m["t"]) in EXCLUIR_TOP:
             TOP_MOTIVO[m["t"]] = ("No entra", "cobertura o estrategia: solo referencia")
         elif m["fase"] in ("GIRO", "MADUREZ"):
-            TOP_MOTIVO[m["t"]] = ("Fuera (salir)", motivo_fase(m) + f'; hay 3 con más prioridad (cambio del corto plazo en 4 semanas {_con_signo(m["dy4"], 2, "")})')
+            TOP_MOTIVO[m["t"]] = ("Fuera (salir)", motivo_fase(m) + '; ' + cambio_cp(m) + '; hay 3 que caen más deprisa o están en giro')
         elif m["fase"] in ("ACELERACIÓN", "ARRANQUE"):
             TOP_MOTIVO[m["t"]] = (f'Fuera ({"ampliar" if m["fase"] == "ACELERACIÓN" else "construir"})',
                                   motivo_fase(m) + '; hay 3 con más fuerza a corto plazo')
@@ -3104,6 +3159,11 @@ def main():
     H.append(f'<div class="tarjeta top ampliar"><div class="t">Tendencia alcista con recorrido · ampliar{i("top_ampliar")}</div>{lista_top(top_ampliar)}</div>')
     H.append(f'<div class="tarjeta top construir"><div class="t">Podrían iniciar tendencia alcista · empezar a construir{i("top_construir")}</div>{lista_top(top_construir)}</div>')
     H.append('</div>')
+    if motores_eur:
+        def _l(ms):
+            return ", ".join(m["t"] for m in ms) or "ninguno"
+        H.append(f'<p class="nota"><b>Visto en euros</b>{i("vista_eur")} (motores pasados a euros frente a la liquidez en euros): salir {_l(top_eur[0])} · '
+                 f'ampliar {_l(top_eur[1])} · construir {_l(top_eur[2])}. Las reglas y el TOP 3 de arriba siguen en dólares.</p>')
 
     # Mapa motores
     H.append(f'<h2>Mapa de rotación de motores{i("mapa")}</h2>')
@@ -3111,6 +3171,9 @@ def main():
              f'<label><input type="radio" name="vista-motores" value="b100"> Evolución en base 100</label>{i("base100")}'
              '<label class="periodo" hidden>Periodo <select id="b100-per"><option value="24">24 semanas</option>'
              '<option value="52">1 año</option><option value="156">3 años</option><option value="260">5 años</option></select></label></div>')
+    if motores_eur:
+        H.append(f'<div class="vista solo-mapa">Moneda: <label><input type="radio" name="moneda" value="usd" checked> Dólares (frente a letras del Tesoro)</label>'
+                 f'<label><input type="radio" name="moneda" value="eur"> Euros (frente a la liquidez en euros)</label>{i("vista_eur")}</div>')
     H.append(f'<p class="nota solo-mapa">Eje horizontal: fuerza a largo plazo (6 meses){i("fuerza")} · eje vertical: fuerza a corto plazo (8 semanas){i("impulso")}. '
              'Rastro de 24 semanas con cierres semanales: □ inicio · ● ahora (○ con línea discontinua = provisional, semana en curso; '
              'pasa el cursor por el final del vector para ver la fecha del último dato). La escala se ajusta a los motores marcados '
@@ -3132,6 +3195,14 @@ def main():
                       + (" (provisional, semana en curso)" if m["prov"] else " (semana cerrada)") + ". " + DESC.get(m["t"], "")
                       + " Fase: " + nombre_fase(m["fase"]).lower() + ". Pulsa para ver su dinámica.", "p": bool(m["prov"]),
                "x": [round(float(v), 2) for v in m["xs"]], "y": [round(float(v), 2) for v in m["ys"]]} for m in motores]}
+    if motores_eur:
+        rrg_datos["mapa-motores-eur"] = {
+            "c": 100, "q": CUAD_MOTOR, "tx": "Fuerza a largo plazo en euros frente a la liquidez en euros (100 = su media de 6 meses)",
+            "ty": "Fuerza a corto plazo en euros (100 = sin cambio en 8 semanas)",
+            "s": [{"k": m["t"], "g": GRUPO.get(m["t"], ""), "c": COLOR_GRUPO.get(GRUPO.get(m["t"], ""), "#555"),
+                   "tip": m["t"] + " en euros · semana cerrada del " + f'{m["fecha"]:%d-%m-%Y}' + ". Fase en euros: " + nombre_fase(m["fase"]).lower()
+                          + (" (en dólares: " + nombre_fase(m["fase_usd"]).lower() + ")" if m["fase_usd"] else ""), "p": False,
+                   "x": [round(float(v), 2) for v in m["xs"]], "y": [round(float(v), 2) for v in m["ys"]]} for m in motores_eur]}
     H.append('<div id="mapa-motores" class="solo-mapa" data-exp="mapa-motores"></div>')
     H.append('<div id="b100" class="solo-b100" data-exp="mapa-motores" hidden><div class="b100-graf"></div>'
              '<div class="b100-rank"></div></div>')
@@ -3188,8 +3259,22 @@ def main():
         fp = max((m["fechas"][-1] for m in motores if m["prov"]), default=None)
         H.append(f'<p class="nota">Reglas, fases y columnas de esta tabla: semana cerrada del {fd(format(motores[0]["fecha"], "%d-%m-%Y"))}.'
                  + (f' Mapa, explicaciones y base 100: datos provisionales hasta el {fd(format(fp, "%d-%m-%Y"))} (semana en curso).' if fp else '')
-                 + ' Proxies en dólares (el euro se ve con FXE). '
+                 + ' Proxies en dólares (más abajo, la vista en euros). '
                  'Stock picking: ver bloque D. Market neutral: sin proxy. Volatilidad, managed futures y anti-beta: solo referencia (no entran en el TOP 3).</p>')
+
+    if motores_eur:
+        H.append(f'<h3>Motores vistos en euros{i("vista_eur")}</h3>')
+        H.append('<table class="ord"><tr><th>Motor</th><th>Nombre</th><th>Fase en dólares</th><th>Fase en euros</th>'
+                 '<th>Fuerza a largo plazo (€)</th><th>Fuerza a corto plazo (€)</th><th>¿Cambia?</th></tr>')
+        for m in sorted(motores_eur, key=lambda z: orden.index(z["fase"])):
+            cambia = m["fase_usd"] and m["fase_usd"] != m["fase"]
+            H.append(f'<tr><td><b>{tk(m["t"])}</b></td><td>{e(m["nombre"])}</td>'
+                     + (f'<td><span class="fase" style="background:{COLOR_FASE[m["fase_usd"]]}">{nombre_fase(m["fase_usd"])}</span></td>' if m["fase_usd"] else '<td>—</td>')
+                     + f'<td><span class="fase" style="background:{COLOR_FASE[m["fase"]]}">{nombre_fase(m["fase"])}</span></td>'
+                     f'<td>{fmt(m["X"], 1)}</td><td>{fmt(m["Y"], 1)}</td><td>{"<b>Sí</b>" if cambia else "No"}</td></tr>')
+        H.append('</table>')
+        H.append(f'<p class="nota">Semana cerrada del {fd(format(motores_eur[0]["fecha"], "%d-%m-%Y"))}. Precio en dólares convertido con el '
+                 'cambio de referencia del BCE; liquidez en euros: €STR (antes de octubre de 2019, EONIA). FXE (euro) no aparece: en euros no tiene sentido.</p>')
 
     # Mapa macro
     clave = ["Inflación (IPC interanual, %)", "Crecimiento (encuestas Fed, media 3 meses)",
@@ -3487,6 +3572,10 @@ def main():
          + " · construir: " + ", ".join(m["t"] for m in top_construir),
          "TOP 3 · por qué: " + "; ".join(f"{t_} ({TOP_MOTIVO[t_][0]}: {TOP_MOTIVO[t_][1]})"
                                           for t_ in [m["t"] for m in top_salir + top_ampliar + top_construir]),
+         ("Motores en euros (frente a la liquidez en euros): " + "; ".join(f"{m['t']}={nombre_fase(m['fase'])}" for m in motores_eur)
+          + " · cambian de fase frente a la vista en dólares: " + (", ".join(m["t"] for m in motores_eur if m["fase_usd"] and m["fase_usd"] != m["fase"]) or "ninguno")
+          + " · TOP 3 en euros: salir " + ", ".join(m["t"] for m in top_eur[0]) + " · ampliar " + ", ".join(m["t"] for m in top_eur[1])
+          + " · construir " + ", ".join(m["t"] for m in top_eur[2])) if motores_eur else "Motores en euros: sin dato",
          f"Convicción={conv}; votos=" + ", ".join(f"{k}:{v:+d}" for k, v in votos.items()) + f"; dirección RV global={nombre_fase(fase_acwi) if fase_acwi else None}; beta/alfa={d_txt}; sentimiento={fmt(sent, 0)}",
          "Motores: " + "; ".join(f"{m['t']}={nombre_fase(m['fase'])}" for m in motores),
          "Macro: " + "; ".join(f"{v['nombre']}={nombre_fase_macro(v['fase'])} (p{fmt(v['nivel'], 0)})" for v in macro)]
@@ -3694,6 +3783,7 @@ document.querySelectorAll('nav button').forEach(function(b){b.addEventListener('
  function num(v){return String(+v.toFixed(2)).replace('.',',');}
  function paso(m){var c=[0.5,1,2,2.5,5,10,20,25,50];for(var i=0;i<c.length;i++)if(m/c[i]<=4)return c[i];return 100;}
  function dibujar(id){var cont=document.getElementById(id),D=R[id];if(!cont||!D)return;
+  if(id==='mapa-motores'&&window.MONEDA_EUR&&R['mapa-motores-eur'])D=R['mapa-motores-eur'];
   var ser=D.s||[];
   if(id==='mapa-motores'){var vis={};document.querySelectorAll('.fm').forEach(function(c){if(c.checked)vis[c.value]=1;});
    ser=ser.filter(function(z){return vis[z.k];});}
@@ -3742,6 +3832,8 @@ document.querySelectorAll('nav button').forEach(function(b){b.addEventListener('
   o.push('</svg>');cont.innerHTML=o.join('');
   var cj=document.getElementById('exp-'+id);if(cj&&!cj.hidden&&window.expFijar)window.expFijar(id,cj.getAttribute('data-k'));}
  window.rrgDibujar=dibujar;dibujar('mapa-motores');dibujar('mapa-macro');
+ document.querySelectorAll('input[name="moneda"]').forEach(function(r){r.addEventListener('change',function(){
+  window.MONEDA_EUR=(r.value==='eur'&&r.checked);dibujar('mapa-motores');});});
  var pend=false;document.querySelectorAll('.fm').forEach(function(ch){ch.addEventListener('change',function(){if(pend)return;pend=true;
   requestAnimationFrame(function(){pend=false;dibujar('mapa-motores');});});});})();
 document.querySelectorAll('table.ord').forEach(function(tb){tb.querySelectorAll('th').forEach(function(th,i){
