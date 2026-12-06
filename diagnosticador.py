@@ -29,6 +29,61 @@ import bloques
 FRED = "https://fred.stlouisfed.org/series/"
 
 INFO = {
+    "decision": ("Decisión · 6 indicadores", """
+<p>La página se ha rediseñado (06-12-2026) tras comprobar cada pieza con la historia (1998–2026 y 2004–2026; detalle en el proyecto,
+documento «diagnosticador-retro»). Se han quitado las piezas que no superaron la comprobación:</p>
+<ul><li><b>Condiciones de indexación</b> (muy malas… muy buenas): no anticipaban la rentabilidad (con «malas», el S&amp;P 500 subió lo mismo que la media).</li>
+<li><b>Mapa de rotación, fases y TOP 3</b>: rotar con ellos rindió menos que repartir a partes iguales y era muy sensible a los parámetros.
+Sustituidos por el filtro de tendencia de 10 meses.</li>
+<li><b>Convicción</b>: el bloque de ciclo económico no aportaba nada y el de estrés iba al revés (el estrés extremo precedió a subidas).
+Se conserva solo el de liquidez (indicador 3); el de estrés pasa al indicador de crédito como señal de oportunidad.</li>
+<li><b>Agujas, régimen macro y mapa macro</b>: el régimen no acertaba qué activos irían mejor salvo materias primas y energía en sobrecalentamiento.</li>
+<li><b>Indexación o stock picking</b>: sin datos para comprobarlo; la evidencia publicada es débil (SPIVA).</li></ul>
+<p><b>Límites de la comprobación:</b> en dólares, con los fondos elegidos en 2026 y sin costes fiscales. Inclina probabilidades; no asegura.</p>""", []),
+    "ind_index": ("1 · Indexación", """
+<p>Cuánto indexarse. Orden fijo: 1) capitulación a largo (sentimiento con ECY por debajo de 20) → todo a la indexación; 2) si no, la puerta del
+S&amp;P 500 (precio cerca de su media de 200 semanas, crédito girando a la baja desde un pico, VIX vuelve a contango, RSI semanal en sobreventa)
+abre tramos de 1/3; 3) cada tramo es un tercio del techo que permite la valoración (ECY: &lt; 1,5 % nada; 1,5–3 % un tercio; 3–4,5 % dos tercios;
+≥ 4,5 % todo). El veto por crédito limita a un tramo. Con miedo (sentimiento sin CAPE &lt; 20), construir poco a poco. Nunca se vende de forma automática.</p>
+<p><b>Comprobación (S&amp;P 500, 1998–2026):</b> con la puerta abierta, +12,7 % de media el año siguiente y +38 % a 3 años (cerrada: +8,8 % y +24 %).
+10 aperturas: bien en 2011, 2016, 2018, 2020, 2022, 2023 y 2025; mal en 1999, 2001 y 2008. Plan completo: 7,2 % anual con caída máxima −29 %
+(S&amp;P 500: 9,2 % y −55 %). Capitulación a largo: 4 avisos (2002, 2003, 2008, 2020), todos positivos a 3 y 5 años.</p>""", []),
+    "ind_tend": ("2 · Tendencia por motor", """
+<p>Regla de Faber: un motor está en tendencia si su cierre de mes supera la media de sus 10 últimos cierres de mes. En tendencia → mantener;
+fuera → a liquidez. Se revisa una vez al mes. El momentum a 12 meses frente a la liquidez (Moskowitz, Ooi y Pedersen) se muestra como segunda opinión.</p>
+<p><b>Comprobación (mismos motores, 2004–2026):</b> 7,0 % anual con volatilidad 6,8 % y caída máxima −14 %, frente a 8,4 %, 11,3 % y −32 % sin filtro
+(Sharpe 0,78 frente a 0,63). 2008: −2 % frente a −31 %; 2022: −2 % frente a −11 %; 2009–2019: +70 % frente a +168 %. El momentum a 12 meses dio
+un resultado parecido (6,6 %, −12,5 %), lo que indica que la regla es robusta y no un ajuste a medida.</p>""",
+        [("Faber (2007): A Quantitative Approach to Tactical Asset Allocation", "https://papers.ssrn.com/abstract=962461"),
+         ("Moskowitz, Ooi y Pedersen (2012): Time series momentum", "https://papers.ssrn.com/abstract=2089463")]),
+    "ind_liq": ("3 · Liquidez", """
+<p>Favorable si la liquidez neta de la Fed (balance − cuenta del Tesoro − repo inverso) sube en 13 semanas y las condiciones financieras de Chicago
+(NFCI) se relajan; desfavorable si ocurre lo contrario; neutral en los demás casos.</p>
+<p><b>Comprobación (2003–2026):</b> favorable → S&amp;P 500 +14,8 % el año siguiente, 7 % de años negativos; neutral → +12,3 %, 17 %;
+desfavorable → +7,6 %, 24 %. Es el único bloque de la antigua convicción que aportaba algo. Cuidado: casi todo el periodo es de compras de bonos de
+la Fed; fuera de él hay poca evidencia académica.</p>""", [("Chicago Fed: NFCI", "https://www.chicagofed.org/research/data/nfci/current-data")]),
+    "ind_cred": ("4 · Crédito", """
+<p>Diferencial de los bonos corporativos Baa frente al Tesoro a 10 años (desde 1986) comparado con su media de 40 semanas. Por encima: el crédito empeora.
+Estrés extremo: el diferencial sube en 13 semanas y a la vez el VIX está invertido (VIX por encima del VIX a 3 meses).</p>
+<p><b>Comprobación (1998–2026):</b> diferencial por encima de su media → S&amp;P 500 +9,7 % el año siguiente, 25 % de años negativos; por debajo → +13,9 %,
+13 %. Estrés extremo (47 semanas) → +25 % de media a un año y solo 2 % de años negativos: históricamente fue momento de comprar. El veto (subida del
+30 % en 13 semanas, acelerando) solo se dio 31 semanas y no fue concluyente.</p>""",
+        [("Gilchrist y Zakrajšek (2012): Credit Spreads and Business Cycle Fluctuations", "https://doi.org/10.1257/aer.102.4.1692")]),
+    "ind_val": ("5 · Valoración", """
+<p>Rentabilidad esperada a largo plazo: ECY de Shiller para EE. UU., PER esperado de Europa y emergentes frente a EE. UU. (MSCI) y rentabilidad real del
+bono de EE. UU. a 10 años (TIPS).</p>
+<p><b>Evidencia:</b> la valoración explica buena parte de la rentabilidad a 10 años, pero casi nada a 1 año, por eso no se usa para elegir el momento
+sino para fijar el techo de la indexación.</p>""",
+        [("Campbell y Shiller (1998): Valuation Ratios and the Long-Run Stock Market Outlook", "https://doi.org/10.3905/jpm.24.2.11"),
+         ("Datos de Shiller", "https://shillerdata.com/")]),
+    "ind_tact": ("6 · Táctico", """
+<p>Para la parte especulativa de la cartera (rebotes de 1–3 meses): capitulación a corto (6 o más de 8 indicios diarios de pánico en el S&amp;P 500 y el VIX)
+y amplitud a corto (2 o menos de los 11 sectores sobre su media de 50 sesiones).</p>
+<p><b>Comprobación:</b> capitulación, 14 avisos desde 1997: +5,6 % a un mes y +10,6 % a tres (base +1,4 % y +3,7 %); a un año, 4 de 14 negativos.
+Amplitud: en zona de suelo en 8 de 9 mínimos de corrección (falla en 2000), pero el 15 % de los días está en esa zona: confirma, no anticipa.</p>""", []),
+    "apoyo": ("Datos de apoyo", """
+<p>Los bloques de datos (liquidez, crédito, beneficios, valoración, estrés, inflación, empleo, Tesoro, Europa…) con sus fuentes, fechas y estado.
+Alimentan o dan contexto a los 6 indicadores. Sus etiquetas son descriptivas: ninguna se ha comprobado como señal por sí sola.</p>""", []),
     # ---------------- DIAGNOSTICADOR: tarjetas y reglas ----------------
     "valoracion": ("Valoración de la bolsa de EE. UU. (ECY)", """
 <p><b>Qué es.</b> El <i>Excess CAPE Yield</i> (ECY) de Shiller: la rentabilidad por beneficios ajustada al ciclo (1/CAPE) menos el tipo real del bono a 10 años. Mide cuánta prima ofrece la bolsa de EE. UU. frente a los bonos.</p>
@@ -2958,162 +3013,205 @@ def main():
              .replace("</style>", bloques.CSS + "</style>"))
     H.append("<!--RESUMEN_TEXTO-->")
 
-    # ===== PESTAÑA 1: DIAGNOSTICADOR
+    # ===== PESTAÑA 1: DECISIÓN (pocos indicadores, todos comprobados con la historia; ver claude/diagnosticador-retro.md)
     H.append('<section id="t1" class="pest activa">')
-
-    # ===== RESUMEN EN AGUJAS
     cap_l = sent_ecy is not None and sent_ecy < 20
-    cond_t = {c["t"]: c for c in conds}
-    motor_t = {m["t"]: m for m in motores}
-
-    def fase_simple(precio_w, rs_ref):
-        rs_, X_, Y_ = rrg(precio_w, rs_ref)
-        XY_ = pd.concat([X_, Y_], axis=1).dropna()
-        if len(XY_) < 12:
-            return None
-        return fase_motor(rs_.loc[:XY_.index[-1]], rs_, XY_.iloc[:, 0], XY_.iloc[:, 1], None)[0]
-
-    agujas = []
-    # 1. Liquidez ↔ invertir
-    items = list(votos.values()) + ([direccion] if direccion is not None else [])
-    v_liq = 50 + 50 * sum(items) / len(items) if items else None
-    nota_liq = (f'{sum(1 for x in items if x > 0)} a favor, {sum(1 for x in items if x < 0)} en contra y '
-                f'{sum(1 for x in items if x == 0)} neutrales, de {len(items)} señales (bloques de la convicción y mapa global)') if items else ""
-    if cap_l:
-        v_liq, nota_liq = 100, "capitulación a largo activa"
-    elif comun["veto"] and v_liq is not None:
-        v_liq, nota_liq = min(v_liq, 20), nota_liq + " · veto por crédito activo"
-    if not cap_l and v_liq is not None and conv_n <= 1 and v_liq > 40:      # coherente con el plan: convicción 0–1 = no construir
-        v_liq, nota_liq = 40, nota_liq + f" · convicción {conv} ({conv_n} de 4): el plan dice no construir"
-    agujas.append(("Liquidez ↔ invertir", v_liq, "rv", "Liquidez", "Invertir",
-                   "INVERTIR" if v_liq is not None and v_liq >= 60 else "LIQUIDEZ" if v_liq is not None and v_liq <= 40 else
-                   ("NEUTRAL" if v_liq is not None else "sin dato"), nota_liq))
-    # 2. Renta fija ↔ renta variable
-    f_rvrf = None
-    if W.get("ACWI") is not None and W.get("IEF") is not None:
-        f_rvrf = fase_simple(W["ACWI"], W["IEF"])
-    v_rvrf = PUNTOS_FASE.get(f_rvrf) if f_rvrf else None
-    agujas.append(("Renta fija ↔ renta variable", v_rvrf, "neutro", "R. fija", "R. variable",
-                   "A FAVOR DE LA RV" if v_rvrf is not None and v_rvrf >= 60 else
-                   "A FAVOR DE LA RENTA FIJA" if v_rvrf is not None and v_rvrf <= 40 else
-                   ("EQUILIBRIO" if v_rvrf is not None else "sin dato"),
-                   f'bolsa mundial (ACWI) frente a bonos a 7–10 años (IEF): {nombre_fase(f_rvrf).lower()}' if f_rvrf else ""))
-    # 3-5. Bolsa por zonas
-    for t, nom in (("SPY", "RV EE. UU."), ("VGK", "RV Europa"), ("IEMG", "RV emergentes")):
-        c = cond_t.get(t)
-        if t == "SPY" and cap_l:
-            agujas.append((nom, 100, "rv", "", "", "CAPITULACIÓN A LARGO", "todo a la indexación"))
-        elif c:
-            agujas.append((nom, PUNTOS_NIVEL.get(c["nivel"]), "rv", "", "", c["nivel"], f'condiciones de indexación de {c["nombre"]}'))
-        else:
-            agujas.append((nom, None, "rv", "", "", "sin dato", ""))
-    # 6-7. Bonos largos y cortos
-    f_tlt = motor_t["TLT"]["fase"] if "TLT" in motor_t else None
-    f_shy = None
-    if W.get("SHY") is not None and ref_w is not None:
-        rs_s, X_s, Y_s = rrg(W["SHY"], ref_w)
-        XY_s = pd.concat([X_s, Y_s], axis=1).dropna()
-        if len(XY_s) >= 12:
-            f_shy = fase_motor(precio("SHY").loc[:rs_s.index[-1]], rs_s, XY_s.iloc[:, 0], XY_s.iloc[:, 1], "SHY")[0]
-    for nom, f_, desc in (("Bonos largos", f_tlt, "TLT (20 años o más)"), ("Bonos cortos", f_shy, "SHY (1–3 años)")):
-        agujas.append((nom, PUNTOS_FASE.get(f_) if f_ else None, "rv", "", "",
-                       nombre_fase(f_) if f_ else "sin dato", f"{desc} frente a la liquidez" if f_ else ""))
-    # 8. Indexación ↔ stock picking
-    v_sp = None
-    if "DSPX" in cb and "COR3M" in cb:
-        v_sp = (pct(cb["DSPX"]) + (100 - pct(cb["COR3M"]))) / 2
-    agujas.append(("Indexación ↔ stock picking", v_sp, "neutro", "Indexación", "Stock picking",
-                   "STOCK PICKING" if v_sp is not None and v_sp >= 60 else "INDEXACIÓN" if v_sp is not None and v_sp <= 40 else
-                   ("EQUILIBRIO" if v_sp is not None else "sin dato"),
-                   f"dispersión y correlación entre acciones del S&P 500: {fmt(v_sp, 0)} de 100" if v_sp is not None else ""))
-    H.append(f'<h2 class="primero">Resumen{i("agujas")}</h2><div class="agujas">')
-    for nom, v, pal, iz, de, txt, det in agujas:
-        H.append(f'<div class="aguja"><div class="t">{e(nom)}</div>{svg_aguja(v, pal, iz, de)}'
-                 f'<div class="v">{e(txt)}</div><div class="s">{e(det)}</div></div>')
-    H.append('</div>')
-    H.append(bloques.panorama_html())
-
-    # ===== INDEXACIÓN: condiciones, plan de entrada, contexto y detalle
-    H.append(f'<h2>Indexación · condiciones por índice (plazo de 6 a 12 meses){i("condiciones")}</h2>')
-    H.append('<table><tr><th>Índice</th><th>Condiciones</th><th>Por qué</th><th>Tendencia</th><th>Fase</th>'
-             f'<th>Sobre la media de 200 sem.{i("dist200")}</th><th>Caída hasta ella{i("dist200")}</th><th>Puerta{i("puntos")}</th></tr>')
-    for c in conds:
-        H.append(f'<tr><td><b>{e(c["nombre"])}</b> ({tk(c["t"])})</td>'
-                 f'<td><span class="nivel" style="background:{COLOR_NIVEL[c["nivel"]]}">{c["nivel"]}</span></td>'
-                 f'<td class="motivo">{e(c["motivo"])}</td><td>{c["tend"]}</td>'
-                 f'<td class="col-fase">{e(nombre_fase(c["fase"]).capitalize() if c["fase"] else "—")}</td><td>{_con_signo(c["dist"])}</td>'
-                 f'<td>{"ya por debajo" if c["pu"].get("caida") is not None and c["pu"]["caida"] < 0 else fmt(c["pu"].get("caida"), 1, " %")}</td>'
-                 f'<td>{c["puntos"]}/6 · tramo {c["tramo"]}</td></tr>')
-    H.append('</table><p class="nota">Tendencia: precio frente a su media de 40 semanas (unos 9 meses). Fase: fuerza frente a la liquidez '
-             'en el mapa de rotación (26 semanas). Puerta: condiciones de suelo con la media de 200 semanas (unos 4 años). '
-             'Cierres semanales; no sirven para decidir a días o semanas.</p>')
-
-    # Plan de entrada (orden fijo)
     miedo = sent is not None and sent < 20
-    tramos = [(c["nombre"], c["tramo"]) for c in conds if c["tramo"]]
-    pasos = [
-        ("1 · Capitulación a largo", "cap_largo", cap_l,
-         "SÍ → todo a la indexación. Aún podría caer un 30–40 % más, como en 2008." if cap_l else
-         (f"no (sentimiento con ECY {fmt(sent_ecy, 0)}; hace falta menos de 20) → seguir con los pasos 2 y 3."
-          if sent_ecy is not None else "sin dato → seguir con los pasos 2 y 3.")),
-        ("2 · Cuánto: puerta", "puntos", bool(tramos),
-         ("tramos abiertos: " + ", ".join(f"{n} ({t} de 3)" for n, t in tramos) + ".") if tramos
-         else "ningún índice abre tramo → no ampliar la posición."),
-        ("3 · A qué ritmo: convicción", "conviccion", conv_n >= 2,
-         f"{conv} ({conv_n} de 4 bloques) → {ritmo[0].lower() + ritmo[1:]}."),
-        ("Apoyo · miedo", "sentimiento", miedo,
-         f"SÍ (sentimiento sin CAPE {fmt(sent, 0)}) → refuerza la puerta: construir poco a poco, nunca de golpe." if miedo
-         else f"no (sentimiento sin CAPE {fmt(sent, 0)}; miedo por debajo de 20)."),
-        ("Freno · veto por crédito", "veto", comun["veto"],
-         "ACTIVO → tramo máximo 1 y los índices bajistas pasan a muy malas." if comun["veto"] else "no activo."),
-    ]
-    H.append(f'<div class="plan"><div class="t">Plan de entrada{i("plan")}</div><table>')
-    for nombre, clave, activo, txt in pasos:
-        H.append(f'<tr class="{"activo" if activo else ""}"><td><b>{nombre}</b>{i(clave)}</td><td>{e(txt)}</td></tr>')
-    H.append('</table></div>')
+    cond_t = {c["t"]: c for c in conds}
+    exp_motores = {}
+    BLQ = {b["id"]: b for b in bloques.BLOQUES}
 
-    # Contexto
-    H.append('<div class="tarjetas" style="margin-top:10px">')
-    H.append(f'<div class="tarjeta"><div class="t">Valoración EE. UU. (ECY){i("valoracion")}</div><div class="v">{val_txt}</div>'
-             f'<div class="s">ECY {fmt(ecy, 2, " %")} · CAPE {fmt(cape, 1)}'
-             f'{" · " + fd(format(fecha_ecy, "%m-%Y")) if fecha_ecy is not None else ""}</div></div>')
-    H.append(f'<div class="tarjeta"><div class="t">Convicción{i("conviccion")}</div><div class="v">{conv}</div>'
-             f'<div class="s">{conv_n} de 4 bloques coinciden · {e(ritmo)}</div></div>')
-    H.append(f'<div class="tarjeta {"alerta" if miedo else ""}"><div class="t">Sentimiento sin CAPE (0–100){i("sentimiento")}</div>'
-             f'<div class="v">{fmt(sent, 0)}</div><div class="s">'
-             f'{"MIEDO (por debajo de 20): construir poco a poco" if miedo else "0 = miedo · 100 = euforia · miedo por debajo de 20"}</div></div>')
-    H.append(f'<div class="tarjeta {"alerta" if cap_l else ""}"><div class="t">Capitulación a largo (indexación){i("cap_largo")}</div>'
-             f'<div class="v">{"SÍ" if cap_l else ("sin dato" if sent_ecy is None else "no")}</div>'
-             f'<div class="s">Sentimiento con ECY: {fmt(sent_ecy, 0)} (hace falta menos de 20)'
-             f'{" · todo a la indexación; aún podría caer un 30–40 % más, como en 2008" if cap_l else ""}</div></div>')
+    def techo_ecy(x):
+        if x is None:
+            return None, "sin dato"
+        return (0, "NADA") if x < 1.5 else (1 / 3, "1/3") if x < 3 else (2 / 3, "2/3") if x < 4.5 else (1, "TODO")
+
+    # --- 1. Indexación
+    t_val, t_txt = techo_ecy(ecy)
+    c_spy = cond_t.get("SPY")
+    tramo_spy = c_spy["tramo"] if c_spy else 0
+    if cap_l:
+        ind1_v, ind1_a = "TODO A LA INDEXACIÓN", "Capitulación a largo: entrar aunque pueda caer un 30–40 % más (2008)."
+    elif tramo_spy and t_val:
+        objetivo = t_val * tramo_spy / 3
+        ind1_v = f"TRAMO {tramo_spy} DE 3"
+        ind1_a = (f"Indexar hasta el {fmt(100 * objetivo, 0)} % de lo que quieras tener indexado (techo por valoración: {t_txt})"
+                  + (" · miedo: construir poco a poco" if miedo else "") + ".")
+    elif tramo_spy:
+        ind1_v, ind1_a = "PUERTA ABIERTA, TECHO NADA", f"La puerta se abre (tramo {tramo_spy}), pero con la valoración actual el techo es nada: no ampliar."
+    else:
+        ind1_v, ind1_a = "NO AMPLIAR", f"Puerta cerrada (0 de 3 tramos) y techo por valoración: {t_txt}."
+    ind1_ev = ("1998–2026: con la puerta abierta el S&P 500 subió de media un 12,7 % el año siguiente (cerrada: 8,8 %) y un 38 % a 3 años "
+               "(24 %); 7 de 10 aperturas salieron bien (fallaron 1999, 2001 y 2008). Aplicando el plan, caída máxima −29 % frente a −55 %.")
+    ind1_det = [("Puerta del S&P 500", f'{c_spy["puntos"]}/6 puntos · tramo {tramo_spy} de 3' if c_spy else "sin dato"),
+                ("Valoración EE. UU. (ECY)", f"{fmt(ecy, 2, ' %')} · {val_txt} · techo {t_txt}"),
+                ("Capitulación a largo (sentimiento con ECY < 20)", f"{fmt(sent_ecy, 0)} · {'SÍ' if cap_l else 'no'}"),
+                ("Miedo (sentimiento sin CAPE < 20)", f"{fmt(sent, 0)} · {'SÍ' if miedo else 'no'}"),
+                ("Veto por crédito (tramo máximo 1)", "ACTIVO" if comun["veto"] else "no")]
+    ind1_det += [(f"Puerta de {c['nombre']}", f"{c['puntos']}/6 · tramo {c['tramo']}") for c in conds if c["t"] != "SPY"]
+
+    # --- 2. Tendencia por motor (filtro de 10 meses, revisión a fin de mes)
+    mes_actual = pd.Timestamp(HOY.year, HOY.month, 1)
+    eur_d2 = DB.get("eur") or {}
+    fx_w = semanal(eur_d2["usd"]) if isinstance(eur_d2, dict) and "usd" in eur_d2 else None
+    caja_m = ref_w.resample("ME").last() if ref_w is not None else None
+    tend = []
+    for t, nombre in MOTORES:
+        if W.get(t) is None or GRUPO.get(t) in EXCLUIR_TOP:
+            continue
+        def filtro(s):
+            m_ = s.resample("ME").last()
+            m_ = m_[m_.index < mes_actual].dropna()
+            if len(m_) < 13:
+                return None
+            ok = bool(m_.iloc[-1] > m_.iloc[-10:].mean())
+            dist = (m_.iloc[-1] / m_.iloc[-10:].mean() - 1) * 100
+            ahora = (s.iloc[-1] / (m_.iloc[-9:].sum() + s.iloc[-1]) * 10 - 1) * 100
+            mom = (m_.iloc[-1] / m_.iloc[-13] - 1) * 100
+            return ok, dist, ahora, mom, m_.index[-1]
+        r_usd = filtro(W[t])
+        r_eur = filtro((W[t] / fx_w.reindex(W[t].index).ffill()).dropna()) if fx_w is not None and t != "FXE" else None
+        if r_usd is None:
+            continue
+        mom_caja = None
+        if caja_m is not None:
+            cm = caja_m[caja_m.index <= r_usd[4]]
+            if len(cm) > 13:
+                mom_caja = (cm.iloc[-1] / cm.iloc[-13] - 1) * 100
+        tend.append({"t": t, "nombre": nombre, "ok": r_usd[0], "dist": r_usd[1], "ahora": r_usd[2], "mom": r_usd[3], "mes": r_usd[4],
+                     "mom_ok": (r_usd[3] > mom_caja) if mom_caja is not None else None,
+                     "ok_eur": r_eur[0] if r_eur else None, "dist_eur": r_eur[1] if r_eur else None})
+    en_t = [x for x in tend if x["ok"]]
+    en_t_eur = [x for x in tend if x["ok_eur"]]
+    mes_ref = tend[0]["mes"] if tend else None
+    ind2_v = f"{len(en_t)} DE {len(tend)} MOTORES EN TENDENCIA" if tend else "sin dato"
+    ind2_a = ("Mantener los motores en tendencia; los que no lo están, a liquidez. Revisar una vez al mes, con el cierre de mes."
+              + (f" En euros: {len(en_t_eur)} de {len(tend)}." if en_t_eur or fx_w is not None else ""))
+    ind2_ev = ("Aplicado a los mismos motores desde 2004: 7,0 % anual frente a 8,4 % sin filtro, con la volatilidad casi a la mitad "
+               "(6,8 % frente a 11,3 %) y caída máxima −14 % frente a −32 % (2008: −2 % frente a −31 %). Cuesta rentabilidad en subidas largas "
+               "(2009–2019: +70 % frente a +168 %). Sustituye al mapa de rotación y al TOP 3, que lo hacían peor que no hacer nada.")
+
+    # --- 3. Liquidez (liquidez neta de la Fed + condiciones financieras de Chicago)
+    vc = votos.get("C · Liquidez")
+    ind3_v = {1: "FAVORABLE", 0: "NEUTRAL", -1: "DESFAVORABLE"}.get(vc, "sin dato")
+    ind3_a = {1: "La liquidez acompaña: entorno propicio para el riesgo.", 0: "Señales mixtas: no condiciona.",
+              -1: "La liquidez se retira y las condiciones se endurecen: más cautela con el riesgo."}.get(vc, "")
+    ind3_ev = ("2003–2026: favorable → S&P 500 +14,8 % al año siguiente (7 % de años negativos); desfavorable → +7,6 % (24 %); "
+               "media +12,1 %. Ojo: periodo dominado por las compras de bonos de la Fed; poca evidencia académica fuera de él.")
+    ind3_det = []
+    if liq_w is not None:
+        ind3_det.append(("Liquidez neta de la Fed (balance − TGA − repo inverso)", f"{fmt(liq_w.iloc[-1], 3)} billones $ · "
+                         f"{'sube' if liq_w.iloc[-1] > liq_w.iloc[-14] else 'baja'} en 13 semanas"))
+    if "NFCI" in fr:
+        nf_ = semanal(fr["NFCI"])
+        ind3_det.append(("Condiciones financieras de Chicago (NFCI)", f"{fmt(nf_.iloc[-1], 2)} · "
+                         f"{'se relajan' if nf_.iloc[-1] < nf_.iloc[-14] else 'se endurecen'} en 13 semanas"))
+    if "b-liquidez" in BLQ:
+        ind3_det.append(("Reservas y mercado monetario", BLQ["b-liquidez"]["etiqueta"]))
+
+    # --- 4. Crédito
+    ind4_v, ind4_a, extremo = "sin dato", "", False
+    ind4_det = []
+    if baa_w is not None and len(baa_w) > 45:
+        ma40b = baa_w.rolling(40).mean()
+        empeora = bool(baa_w.iloc[-1] > ma40b.iloc[-1])
+        extremo = bool(baa_w.iloc[-1] > baa_w.iloc[-14] and ratio_vix_w is not None and ratio_vix_w.iloc[-1] > 1)
+        ind4_v = "ESTRÉS EXTREMO" if extremo else "EMPEORANDO" if empeora else "TRANQUILO"
+        ind4_a = ("Crédito empeorando con el VIX invertido: históricamente, oportunidad de compra más que de venta." if extremo else
+                  "El diferencial de crédito está por encima de su media de 40 semanas: más riesgo de caídas." if empeora else
+                  "Diferencial de crédito por debajo de su media de 40 semanas: sin presión del crédito.")
+        ind4_det = [("Diferencial Baa − Tesoro 10 años", f"{fmt(baa_w.iloc[-1], 2)} puntos · media de 40 semanas {fmt(ma40b.iloc[-1], 2)} · "
+                     f"percentil {fmt(pct(baa_w), 0)} desde 1986"),
+                    ("Veto por crédito (subida brusca)", "ACTIVO" if comun["veto"] else "no"),
+                    ("Estructura del VIX (VIX/VIX3M)", fmt(ratio_vix_w.iloc[-1], 2) if ratio_vix_w is not None else "sin dato")]
+        for bid, nom in (("b-estres", "Estrés financiero y high yield"), ("b-riesgo", "Morosidad por tipo de préstamo"),
+                         ("b-transmision", "Transmisión del crédito bancario")):
+            if bid in BLQ:
+                ind4_det.append((nom, BLQ[bid]["etiqueta"]))
+    ind4_ev = ("1998–2026: con el diferencial por encima de su media de 40 semanas, el S&P 500 subió +9,7 % al año siguiente con un 25 % de "
+               "años negativos; por debajo, +13,9 % y 13 %. El estrés extremo (crédito subiendo y VIX invertido, 47 semanas) precedió a "
+               "+25 % de media a un año: es momento de comprar, no de vender. Gilchrist y Zakrajšek (2012).")
+
+    # --- 5. Valoración (rentabilidad esperada a 10 años)
+    partes5 = [f"EE. UU. {val_txt.lower()} (ECY {fmt(ecy, 2, ' %')})"]
+    msci = DB.get("msci") or {}
+    u_ = msci.get("ultimo", {}) if isinstance(msci, dict) else {}
+    usa_ = u_.get("EE. UU.")
+    for reg_ in ("Europa", "Emergentes"):
+        if usa_ and reg_ in u_:
+            partes5.append(f"{reg_.lower()} {_con_signo((u_[reg_]['per_fwd'] / usa_['per_fwd'] - 1) * 100, 0)} de PER esperado")
+    real10 = fr["DFII10"].iloc[-1] if "DFII10" in fr else None
+    if real10 is not None:
+        partes5.append(f"bono de EE. UU. a 10 años con rentabilidad real {fmt(real10, 2, ' %')} (percentil {fmt(pct(fr['DFII10']), 0)} desde 2003)")
+    ind5_v = ("BOLSA EE. UU. CARA · BONOS CON RENTABILIDAD REAL ALTA" if (ecy is not None and ecy < 1.5 and real10 is not None and real10 > 2)
+              else f"BOLSA EE. UU. {val_txt}")
+    ind5_a = "Para 10 años: " + "; ".join(partes5) + "."
+    ind5_ev = ("La valoración explica buena parte de la rentabilidad a 10 años, pero no sirve para elegir el momento (Campbell y Shiller, "
+               "1998). Con un ECY entre el 1 % y el 2 %, el S&P 500 rindió de media un 4,2 % real anual los 10 años siguientes, frente al 6,7 % "
+               "histórico (AAII con datos de Shiller). Por eso marca el techo de la indexación.")
+    ind5_det = [("Bolsa por regiones (MSCI)", BLQ["b-valoracion"]["linea"] if "b-valoracion" in BLQ else "sin dato"),
+                ("Treasury para un inversor en euros", BLQ["b-cobertura"]["etiqueta"] if "b-cobertura" in BLQ else "sin dato")]
+
+    # --- 6. Táctico (1–3 meses, solo la parte especulativa)
+    am50, est50 = bloques.amplitud_sectores_50(bloques.SECTORES_DIARIO)
+    n50 = sum(1 for x, _ in est50.values() if x) if est50 else None
+    sc = bool(cap_c and cap_c["n"] >= 6)
+    suelo50 = n50 is not None and n50 <= bloques.SUELO_50
+    ind6_v = "SEÑAL DE REBOTE" if sc else "SUELO POSIBLE (AMPLITUD)" if suelo50 else "SIN SEÑAL"
+    ind6_a = ("Capitulación a corto: posible rebote de 1–3 meses. Solo la parte especulativa." if sc else
+              "Casi ningún sector sobre su media de 50 sesiones: confirma un suelo, no lo anticipa." if suelo50 else
+              f"Capitulación {cap_c['n'] if cap_c else '—'} de 8 indicios (hacen falta 6) · {n50 if n50 is not None else '—'} de 11 sectores sobre "
+              f"su media de 50 sesiones (suelo con 2 o menos).")
+    ind6_ev = ("Capitulación a corto: 14 avisos desde 1997; a 3 meses +10,6 % de media (base +3,7 %), pero 4 de 14 negativos a un año. "
+               "Amplitud: marcó suelo en 8 de 9 correcciones, aunque el 15 % de los días está en esa zona.")
+
+    INDS = [("1", "Indexación", "largo plazo", "ind_index", ind1_v, ind1_a, ind1_ev, ind1_det, ind1_v not in ("NO AMPLIAR", "PUERTA ABIERTA, TECHO NADA")),
+            ("2", "Tendencia por motor", "medio plazo · revisión mensual", "ind_tend", ind2_v, ind2_a, ind2_ev, None, False),
+            ("3", "Liquidez", "6–12 meses", "ind_liq", ind3_v, ind3_a, ind3_ev, ind3_det, vc == -1),
+            ("4", "Crédito", "6–12 meses", "ind_cred", ind4_v, ind4_a, ind4_ev, ind4_det, ind4_v in ("EMPEORANDO", "ESTRÉS EXTREMO")),
+            ("5", "Valoración", "10 años", "ind_val", ind5_v, ind5_a, ind5_ev, ind5_det, False),
+            ("6", "Táctico", "1–3 meses · parte especulativa", "ind_tact", ind6_v, ind6_a, ind6_ev, None, sc or suelo50)]
+    H.append(f'<h2 class="primero">Decisión · 6 indicadores{i("decision")}</h2>'
+             '<p class="nota">Cada indicador resume muchos datos (en «En qué se basa» y en la pestaña Datos de apoyo) y lleva su comprobación '
+             'histórica. Lo que no superó la comprobación se ha quitado.</p><div class="inds">')
+    for num, nom, plazo, clave_i, v, a, ev, det, alerta in INDS:
+        H.append(f'<div class="ind {"alerta" if alerta else ""}"><div class="t"><b>{num} · {e(nom)}</b> <span class="nota">· {e(plazo)}</span>{i(clave_i)}</div>'
+                 f'<div class="v">{e(v)}</div><div class="s">{e(a)}</div><div class="ev"><b>Comprobado:</b> {e(ev)}</div>')
+        if det:
+            H.append('<details><summary>En qué se basa</summary><table>' + "".join(f'<tr><td>{e(k)}</td><td>{e(str(x))}</td></tr>' for k, x in det)
+                     + '</table></details>')
+        H.append('</div>')
     H.append('</div>')
 
-    # Crédito: veto y evolución juntos
-    vt = "ACTIVO" if comun["veto"] else "no"
-    H.append(f'<div class="tarjeta ancha {"alerta" if comun["veto"] else ""}"><div class="t">Crédito · veto{i("veto")}</div>'
-             f'<div class="v">{vt}</div>'
-             f'<div class="s">Diferencial Baa − Tesoro 10 años: {fmt(baa_w.iloc[-1] if baa_w is not None else None, 2)} puntos · '
-             f'{_con_signo(comun.get("baa_13s"))} en 13 semanas'
-             f'{"" if comun.get("baa_13s") is None else (" (se estrecha: menos miedo)" if comun["baa_13s"] < 0 else " (se ensancha: más miedo)")}'
-             f'</div>')
-    if baa_w is not None and len(baa_w.loc["2008":]) > 20:
-        b08 = baa_w.loc["2008":]
-        media08 = float(b08.mean())
-        H.append(f'<p class="nota">Evolución desde 2008{i("Estrés de crédito: diferencial Baa − Tesoro 10 años (puntos)")}: '
-                 f'ahora {fmt(baa_w.iloc[-1], 2)} ({fd(format(baa_w.index[-1], "%d-%m-%Y"))}); media desde 2008: {fmt(media08, 2)}; '
-                 f'percentil {fmt(pct(b08), 0)} desde 2008. Línea discontinua: media. '
-                 'Por encima de la media = más miedo al crédito de lo habitual; por debajo = menos.</p>')
-        H.append(svg_historico(b08, media08, f"media {fmt(media08, 2)}"))
-    H.append('</div>')
+    # Detalle: tendencia por motor
+    if tend:
+        H.append(f'<h2>Tendencia por motor{i("ind_tend")}</h2><p class="nota">Cierre del mes {fd(format(mes_ref, "%m-%Y"))} frente a la media '
+                 'de los 10 últimos cierres de mes (precio con dividendos). «Ahora» usa el último cierre semanal y es provisional: la decisión se '
+                 'toma con el cierre de mes. El momentum a 12 meses frente a la liquidez es una segunda opinión (Moskowitz, Ooi y Pedersen, 2012).</p>')
+        H.append('<table class="ord"><tr><th>Motor</th><th>Nombre</th><th>En dólares</th><th>Distancia a la media</th><th>Ahora (provisional)</th>'
+                 '<th>Momentum 12 meses</th><th>En euros</th><th>Distancia (€)</th></tr>')
+        for x in sorted(tend, key=lambda z: (not z["ok"], -z["dist"])):
+            H.append(f'<tr><td><b>{tk(x["t"])}</b></td><td>{e(x["nombre"])}</td>'
+                     f'<td><b class="{"si" if x["ok"] else "no"}">{"EN TENDENCIA" if x["ok"] else "FUERA"}</b></td><td>{_con_signo(x["dist"])}</td>'
+                     f'<td>{_con_signo(x["ahora"])}</td><td>{_con_signo(x["mom"])}{" ✔" if x["mom_ok"] else " ✘" if x["mom_ok"] is False else ""}</td>'
+                     f'<td>{"—" if x["ok_eur"] is None else ("EN TENDENCIA" if x["ok_eur"] else "FUERA")}</td><td>{_con_signo(x["dist_eur"])}</td></tr>')
+        H.append('</table><p class="nota">Sin volatilidad, managed futures ni anti-beta (coberturas). En euros: precio convertido con el cambio del BCE '
+                 '(sin comprobación histórica propia). Si cubres la divisa, mira la columna en dólares.</p>')
 
-    # Detalle desplegable: puerta y convicción
+    # Detalle: capitulación a corto (indicios)
+    if cap_c:
+        H.append(f'<details class="detalle"><summary>Táctico · indicios de capitulación a corto ({cap_c["n"]} de 8)</summary><table class="indicios">'
+                 '<tr><th></th><th>Indicio</th><th>Ahora</th></tr>')
+        for nombre, valor, ok in cap_c["crit"]:
+            H.append(f'<tr><td class="{"si" if ok else ""}">{"✔" if ok else "—"}</td><td>{e(nombre)}</td><td>{valor}</td></tr>')
+        H.append(f'</table><p class="nota">S&amp;P 500 y VIX, cierre del {fd(format(cap_c["fecha"], "%d-%m-%Y"))}. Se activa con 6 o más.</p></details>')
+
+    # Detalle: puerta por índice
     def si_no(v, dato=""):
         if v is None:
             return "<td>sin dato</td>"
         return f'<td class="{"si" if v else ""}">{"SÍ" if v else "no"}{(" · " + dato) if dato else ""}</td>'
-    rv = comun.get("ratio_vix")
-    rv_txt = "" if rv is None else f'VIX/VIX3M {fmt(rv, 2)}: {"contango, lo normal" if rv < 1 else "invertida, miedo agudo"}'
-    H.append(f'<details class="detalle"><summary>Detalle de la puerta por índice</summary>'
+    H.append(f'<details class="detalle"><summary>Indexación · detalle de la puerta por índice</summary>'
              f'<table><tr><th>Índice</th><th>Cerca de la media de 200 sem. (2){i("c_ma200")}</th>'
              f'<th>Crédito girando (2){i("c_credito")}</th><th>VIX vuelve a contango (1){i("c_vix")}</th>'
              f'<th>RSI semanal en sobreventa (1){i("c_rsi")}</th><th>Puntos</th><th>Tramo</th></tr>')
@@ -3122,202 +3220,18 @@ def main():
         H.append(f'<tr><td>{e(c["nombre"])}</td>{si_no(pu["ma200"], "a " + fmt(pu["dist"], 1, " %"))}'
                  f'{si_no(comun["credito"])}{si_no(comun["vix"])}{si_no(pu["rsi"], "RSI " + fmt(pu["rsi_v"], 0))}'
                  f'<td><b>{c["puntos"]}/6</b></td><td>{c["tramo"]} de 3</td></tr>')
-    H.append(f'</table><p class="nota">Crédito y VIX son comunes a todos los índices. {e(rv_txt)}. '
-             'Cada condición cuenta si se cumplió en las últimas 13 semanas. 2, 4 y 6 puntos abren los tramos 1, 2 y 3.</p></details>')
-    H.append('<details class="detalle"><summary>Detalle de la convicción por bloques</summary><table><tr><th>Bloque</th><th>Voto</th></tr>')
-    for k, v in votos.items():
-        H.append(f'<tr><td>{e(k)}{i(CLAVE_BLOQUE.get(k, ""))}</td><td>{"a favor del riesgo" if v > 0 else "en contra del riesgo" if v < 0 else "neutral"}</td></tr>')
-    H.append(f'<tr><td>Dirección del mapa (RV global){i("direccion")}</td><td>{e(nombre_fase(fase_acwi) if fase_acwi else "sin dato")}</td></tr>')
-    H.append(f'<tr><td>D · Beta o alfa (no vota){i("b_D")}</td><td>{d_txt_html if d_txt else "sin dato"}</td></tr>')
-    H.append('</table></details>')
-
-    # ===== TÁCTICO: parte especulativa
-    H.append(f'<h2>Táctico · parte especulativa{i("cap_corto")}</h2>')
-    if cap_c:
-        sc = cap_c["n"] >= 6
-        H.append(f'<div class="tarjetas"><div class="tarjeta {"alerta" if sc else ""}"><div class="t">Capitulación a corto (rebote){i("cap_corto")}</div>'
-                 f'<div class="v">{"SÍ" if sc else "no"}</div><div class="s">{cap_c["n"]} de 8 indicios (hacen falta 6) · '
-                 f'cierre del {fd(format(cap_c["fecha"], "%d-%m-%Y"))}'
-                 f'{" · posible rebote de 1–3 meses: solo parte especulativa" if sc else ""}</div></div></div>')
-        H.append('<table class="indicios"><tr><th></th><th>Indicio</th><th>Ahora</th></tr>')
-        for nombre, valor, ok in cap_c["crit"]:
-            H.append(f'<tr><td class="{"si" if ok else ""}">{"✔" if ok else "—"}</td><td>{e(nombre)}</td><td>{valor}</td></tr>')
-        H.append(f'</table><p class="nota">S&amp;P 500 y VIX, cierre del {fd(format(cap_c["fecha"], "%d-%m-%Y"))}. '
-                 f'Se activa con 6 o más. Horizonte de 1 a 3 meses; peligroso a un año en mercados bajistas largos.</p>')
-    else:
-        H.append('<p class="nota">Capitulación a corto: sin dato (faltan los precios diarios del S&amp;P 500 o del VIX).</p>')
-
-    # ===== ROTACIÓN DE MOTORES: TOP 3
-    def lista_top(ms):
-        if not ms:
-            return '<p class="nota">Ningún motor cumple ahora el criterio.</p>'
-        return "<ol>" + "".join(f'<li>{tk(m["t"])} <span class="nota">{e(m["nombre"])}</span>'
-                                f'<br><span class="nota por-que">{e(TOP_MOTIVO[m["t"]][1])}</span></li>' for m in ms) + "</ol>"
-    H.append('<h2>Rotación de motores · TOP 3</h2>')
-    H.append('<div class="tarjetas tops">')
-    H.append(f'<div class="tarjeta top salir"><div class="t">Cerca de fin de ciclo · ir saliendo{i("top_salir")}</div>{lista_top(top_salir)}</div>')
-    H.append(f'<div class="tarjeta top ampliar"><div class="t">Tendencia alcista con recorrido · ampliar{i("top_ampliar")}</div>{lista_top(top_ampliar)}</div>')
-    H.append(f'<div class="tarjeta top construir"><div class="t">Podrían iniciar tendencia alcista · empezar a construir{i("top_construir")}</div>{lista_top(top_construir)}</div>')
-    H.append('</div>')
-    if motores_eur:
-        def _l(ms):
-            return ", ".join(m["t"] for m in ms) or "ninguno"
-        H.append(f'<p class="nota"><b>Visto en euros</b>{i("vista_eur")} (motores pasados a euros frente a la liquidez en euros): salir {_l(top_eur[0])} · '
-                 f'ampliar {_l(top_eur[1])} · construir {_l(top_eur[2])}. Las reglas y el TOP 3 de arriba siguen en dólares.</p>')
-
-    # Mapa motores
-    H.append(f'<h2>Mapa de rotación de motores{i("mapa")}</h2>')
-    H.append('<div class="vista">Vista: <label><input type="radio" name="vista-motores" value="mapa" checked> Mapa de rotación</label>'
-             f'<label><input type="radio" name="vista-motores" value="b100"> Evolución en base 100</label>{i("base100")}'
-             '<label class="periodo" hidden>Periodo <select id="b100-per"><option value="24">24 semanas</option>'
-             '<option value="52">1 año</option><option value="156">3 años</option><option value="260">5 años</option></select></label></div>')
-    if motores_eur:
-        H.append(f'<div class="vista solo-mapa">Moneda: <label><input type="radio" name="moneda" value="usd" checked> Dólares (frente a letras del Tesoro)</label>'
-                 f'<label><input type="radio" name="moneda" value="eur"> Euros (frente a la liquidez en euros)</label>{i("vista_eur")}</div>')
-    H.append(f'<p class="nota solo-mapa">Eje horizontal: fuerza a largo plazo (6 meses){i("fuerza")} · eje vertical: fuerza a corto plazo (8 semanas){i("impulso")}. '
-             'Rastro de 24 semanas con cierres semanales: □ inicio · ● ahora (○ con línea discontinua = provisional, semana en curso; '
-             'pasa el cursor por el final del vector para ver la fecha del último dato). La escala se ajusta a los motores marcados '
-             '(por defecto, solo SPY). <b>Pulsa un motor para leer qué dice del mercado.</b></p>')
-    H.append('<p class="nota solo-b100" hidden>Cuánto vale hoy lo que valía 100 al inicio del periodo (dividendos incluidos, en dólares). '
-             'Línea negra discontinua: letras del Tesoro (BIL). Escala logarítmica. <b>Pulsa una línea para leer la dinámica del motor.</b></p>')
-    grupos_presentes = [g for g in COLOR_GRUPO if any(GRUPO.get(m["t"]) == g for m in motores)]
-    H.append('<div class="leyenda">' + "".join(
-        f'<label><input type="checkbox" class="fg" value="{e(g)}"> <span class="chip" style="background:{COLOR_GRUPO[g]}"></span>{e(g)}</label>'
-        for g in grupos_presentes) + '<label class="solo-mapa"><input type="checkbox" class="rastros" data-mapa="mapa-motores" checked> <b>Mostrar rastros</b></label></div>')
-    H.append('<div class="filtros">' + "".join(
-        f'<label data-tip="{e(m["t"] + " · " + DESC.get(m["t"], ""))}"><input type="checkbox" class="fm" value="{m["t"]}" data-g="{e(GRUPO.get(m["t"], ""))}"{" checked" if m["t"] == MOTOR_INICIAL else ""}> {e(m["t"])}</label>'
-        for m in motores) + '</div>')
-    rrg_datos["mapa-motores"] = {
-        "c": 100, "q": CUAD_MOTOR, "tx": "Fuerza a largo plazo frente a la liquidez (100 = su media de 6 meses)",
-        "ty": "Fuerza a corto plazo (100 = sin cambio en 8 semanas)",
-        "s": [{"k": m["t"], "g": GRUPO.get(m["t"], ""), "c": COLOR_GRUPO.get(GRUPO.get(m["t"], ""), "#555"),
-               "tip": m["t"] + " · último dato: " + f'{m["fechas"][-1]:%d-%m-%Y}'
-                      + (" (provisional, semana en curso)" if m["prov"] else " (semana cerrada)") + ". " + DESC.get(m["t"], "")
-                      + " Fase: " + nombre_fase(m["fase"]).lower() + ". Pulsa para ver su dinámica.", "p": bool(m["prov"]),
-               "x": [round(float(v), 2) for v in m["xs"]], "y": [round(float(v), 2) for v in m["ys"]]} for m in motores]}
-    if motores_eur:
-        rrg_datos["mapa-motores-eur"] = {
-            "c": 100, "q": CUAD_MOTOR, "tx": "Fuerza a largo plazo en euros frente a la liquidez en euros (100 = su media de 6 meses)",
-            "ty": "Fuerza a corto plazo en euros (100 = sin cambio en 8 semanas)",
-            "s": [{"k": m["t"], "g": GRUPO.get(m["t"], ""), "c": COLOR_GRUPO.get(GRUPO.get(m["t"], ""), "#555"),
-                   "tip": m["t"] + " en euros · semana cerrada del " + f'{m["fecha"]:%d-%m-%Y}' + ". Fase en euros: " + nombre_fase(m["fase"]).lower()
-                          + (" (en dólares: " + nombre_fase(m["fase_usd"]).lower() + ")" if m["fase_usd"] else ""), "p": False,
-                   "x": [round(float(v), 2) for v in m["xs"]], "y": [round(float(v), 2) for v in m["ys"]]} for m in motores_eur]}
-    H.append('<div id="mapa-motores" class="solo-mapa" data-exp="mapa-motores"></div>')
-    H.append('<div id="b100" class="solo-b100" data-exp="mapa-motores" hidden><div class="b100-graf"></div>'
-             '<div class="b100-rank"></div></div>')
-    exp_motores = {m["t"]: narrativa_motor(m) for m in motores}
-    exp_motores = {k: v for k, v in exp_motores.items() if v}
-    H.append('<label class="exp-elige">Ver la dinámica de <select class="exp-sel" data-mapa="mapa-motores"><option value="">— elige un motor —</option>'
-             + "".join(f'<option value="{e(m["t"])}">{e(m["t"])} · {e(m["nombre"])}</option>' for m in motores if m["t"] in exp_motores)
-             + '</select></label>')
-    H.append('<div id="exp-mapa-motores" class="explica" data-mapa="mapa-motores" hidden></div>')
-    H.append(f'<table class="ord"><tr><th>Motor</th><th>Nombre</th><th>Grupo</th><th>Fase{i("fases")}</th><th>Qué hacer</th>'
-             f'<th>Fuerza a largo plazo{i("fuerza")}</th><th>Fuerza a corto plazo{i("impulso")}</th><th>RSI sem.</th><th>Distancia a su media de 40 sem.{i("agotamiento")}</th><th>Divergencia{i("agotamiento")}</th>'
-             f'<th>Agotamiento que cuenta{i("agotamiento")}</th><th>TOP 3 · por qué{i("top_porque")}</th></tr>')
-
-    def dist_txt(m):
-        v, p = m.get("dist40"), m.get("p_dist40")
-        if v is None or (isinstance(v, float) and math.isnan(v)):
-            return "—"
-        txt = _con_signo(v, 1)
-        if p is not None and p >= 90:
-            return f'<b class="extremo" data-tip="Entre el 10 % más alto de toda su historia (desde {m["desde"]})">{txt} ▲</b>'
-        if p is not None and p <= 10:
-            return f'<b class="extremo" data-tip="Entre el 10 % más bajo de toda su historia (desde {m["desde"]})">{txt} ▼</b>'
-        return txt
-
-    def div_txt(m):
-        if m.get("div") == "bajista":
-            return '<b class="extremo" data-tip="Precio en máximos de 6 meses, pero el RSI ya no: la subida pierde fuerza">Sí · bajista</b>'
-        if m.get("div") == "alcista":
-            return '<b class="extremo" data-tip="Precio en mínimos de 6 meses, pero el RSI ya no: la caída pierde fuerza">Sí · alcista</b>'
-        return "No"
-    orden = ["ARRANQUE", "ACELERACIÓN", "MADUREZ", "GIRO", "SUELO", "REZAGADO"]
-
-    def agot_txt(m):
-        partes = []
-        if m["c_alc"]:
-            partes.append('<b class="extremo">cansancio</b> (' + ", ".join(NOMBRE_SENAL[k] for k in m["c_alc"]) + ')')
-        if m["c_baj"]:
-            partes.append('<b class="extremo">suelo</b> (' + ", ".join(NOMBRE_SENAL[k] for k in m["c_baj"]) + ')')
-        txt = " · ".join(partes) or "—"
-        info = m["alc"] + m["baj"] - len(m["c_alc"]) - len(m["c_baj"])
-        if info:
-            txt += f' <span class="nota">+{info} sin validar</span>'
-        return txt
-    for m in sorted(motores, key=lambda z: orden.index(z["fase"])):
-        g = GRUPO.get(m["t"], "")
-        H.append(f'<tr><td><b>{tk(m["t"])}</b></td><td>{e(m["nombre"])}</td>'
-                 f'<td><span class="chip" style="background:{COLOR_GRUPO.get(g, "#555")}"></span>{e(g)}</td>'
-                 f'<td><span class="fase" style="background:{COLOR_FASE[m["fase"]]}">{nombre_fase(m["fase"])}</span></td>'
-                 f'<td>{"Solo referencia" if g in EXCLUIR_TOP else ACCION[m["fase"]]}</td><td>{fmt(m["X"], 1)}</td><td>{fmt(m["Y"], 1)}</td>'
-                 f'<td>{fmt(m["rsi"], 0)}</td><td>{dist_txt(m)}</td><td>{div_txt(m)}</td><td>{agot_txt(m)}</td>'
-                 f'<td><b>{e(TOP_MOTIVO.get(m["t"], ("—", ""))[0])}</b><br><span class="nota">{e(TOP_MOTIVO.get(m["t"], ("", ""))[1])}</span></td></tr>')
-    H.append('</table>')
-    if motores:
-        fp = max((m["fechas"][-1] for m in motores if m["prov"]), default=None)
-        H.append(f'<p class="nota">Reglas, fases y columnas de esta tabla: semana cerrada del {fd(format(motores[0]["fecha"], "%d-%m-%Y"))}.'
-                 + (f' Mapa, explicaciones y base 100: datos provisionales hasta el {fd(format(fp, "%d-%m-%Y"))} (semana en curso).' if fp else '')
-                 + ' Proxies en dólares (más abajo, la vista en euros). '
-                 'Stock picking: ver bloque D. Market neutral: sin proxy. Volatilidad, managed futures y anti-beta: solo referencia (no entran en el TOP 3).</p>')
-
-    if motores_eur:
-        H.append(f'<h3>Motores vistos en euros{i("vista_eur")}</h3>')
-        H.append('<table class="ord"><tr><th>Motor</th><th>Nombre</th><th>Fase en dólares</th><th>Fase en euros</th>'
-                 '<th>Fuerza a largo plazo (€)</th><th>Fuerza a corto plazo (€)</th><th>¿Cambia?</th></tr>')
-        for m in sorted(motores_eur, key=lambda z: orden.index(z["fase"])):
-            cambia = m["fase_usd"] and m["fase_usd"] != m["fase"]
-            H.append(f'<tr><td><b>{tk(m["t"])}</b></td><td>{e(m["nombre"])}</td>'
-                     + (f'<td><span class="fase" style="background:{COLOR_FASE[m["fase_usd"]]}">{nombre_fase(m["fase_usd"])}</span></td>' if m["fase_usd"] else '<td>—</td>')
-                     + f'<td><span class="fase" style="background:{COLOR_FASE[m["fase"]]}">{nombre_fase(m["fase"])}</span></td>'
-                     f'<td>{fmt(m["X"], 1)}</td><td>{fmt(m["Y"], 1)}</td><td>{"<b>Sí</b>" if cambia else "No"}</td></tr>')
-        H.append('</table>')
-        H.append(f'<p class="nota">Semana cerrada del {fd(format(motores_eur[0]["fecha"], "%d-%m-%Y"))}. Precio en dólares convertido con el '
-                 'cambio de referencia del BCE; liquidez en euros: €STR (antes de octubre de 2019, EONIA). FXE (euro) no aparece: en euros no tiene sentido.</p>')
-
-    # Mapa macro
-    clave = ["Inflación (IPC interanual, %)", "Crecimiento (encuestas Fed, media 3 meses)",
-             "Estrés de crédito: diferencial Baa − Tesoro 10 años (puntos)", "Liquidez neta de la Fed (billones $)"]
-    cortos = {clave[0]: "Inflación", clave[1]: "Crecimiento", clave[2]: "Crédito (estrés)", clave[3]: "Liquidez"}
-    color_macro = {"Inflación": "#c0392b", "Crecimiento": "#2f6fdb", "Crédito (estrés)": "#a0672a", "Liquidez": "#1f9d55"}
-    reg = regimen_macro(mac, clave)
-    rrg_datos["mapa-macro"] = {
-        "c": 50, "rango": [-4, 104, -4, 104], "q": CUAD_MACRO,
-        "tx": "Nivel: percentil sobre toda su historia (0 = mínimo, 100 = máximo)",
-        "ty": "Impulso: percentil de su cambio reciente sobre toda su historia",
-        "s": [{"k": cortos[k], "g": cortos[k], "c": color_macro[cortos[k]],
-               "tip": cortos[k] + " · último dato: "
-                      + format(mac[k]["fecha"], "%m-%Y" if mac[k]["frecuencia"] == "m" else "%d-%m-%Y")
-                      + ". Fase " + nombre_fase(mac[k]["fase"]).lower() + ". Pulsa para ver qué significa.",
-               "x": [round(float(v), 1) for v in mac[k]["rx"]], "y": [round(float(v), 1) for v in mac[k]["ry"]]}
-              for k in clave if k in mac and len(mac[k]["rx"]) >= 1]}
+    H.append('</table><p class="nota">La comprobación histórica se hizo con el S&amp;P 500; los demás índices, como referencia. Cada condición cuenta '
+             'si se cumplió en las últimas 13 semanas. 2, 4 y 6 puntos abren los tramos 1, 2 y 3.</p></details>')
+    if baa_w is not None and len(baa_w.loc["2008":]) > 20:
+        b08 = baa_w.loc["2008":]
+        H.append(f'<details class="detalle"><summary>Crédito · diferencial Baa − Tesoro 10 años desde 2008</summary>'
+                 + svg_historico(b08, float(b08.mean()), f"media {fmt(float(b08.mean()), 2)}") + '</details>')
     H.append('</section>')
     # ===== PESTAÑA «MACRO Y CRÉDITO»
     H.append('<section id="t4" class="pest">')
-    if reg:
-        H.append(f'<h2 class="primero">Régimen macro{i("regimen")}</h2>')
-        H.append(f'<div class="tarjeta regimen"><div class="v">{reg["nombre"]}</div>'
-                 f'<div class="s">{e(reg["desc"])} · inflación {fmt(reg["inf"], 1)} % ({fd(format(reg["f_inf"], "%m-%Y"))}) · '
-                 f'encuestas de actividad {fmt(reg["cre"], 1)} ({fd(format(reg["f_cre"], "%m-%Y"))})</div>'
-                 f'<p>{e(reg["lectura"])}</p><p class="nota">{e(reg["favor"])}</p>'
-                 + (f'<p class="nota">Inflación por encima del {fmt(INFLACION_ALTA, 0)} %: el mercado tiende a leer los datos fuertes de '
-                    'actividad como «más tipos» (buenas noticias = malas) y los flojos como «bajadas de tipos» (malas noticias = buenas), '
-                    'mientras no haya recesión.</p>' if reg["inf_alta"] else "")
-                 + '</div>')
+    H.append(f'<h2 class="primero">Datos de apoyo{i("apoyo")}</h2><p class="nota">Los datos que alimentan los 6 indicadores, por bloques. Lecturas descriptivas: no deciden nada por sí solas.</p>')
     H.append(bloques.detalle_html())
-    H.append(f'<h2>Mapa macro{i("mapa_macro")}</h2><p class="nota">Eje horizontal: nivel{i("nivel_macro")} · eje vertical: impulso{i("impulso_macro")}. '
-             'Los dos ejes, de 0 a 100, son percentiles sobre <b>toda la historia</b> de cada variable; el rastro solo enseña el camino '
-             'de las últimas 24 semanas (□ inicio · ● ahora; los datos mensuales tienen un punto por mes). '
-             '<b>Pulsa una variable para leer qué significa para el mercado.</b></p>')
-    H.append('<div class="leyenda">' + "".join(
-        f'<span><span class="chip" style="background:{c}"></span>{e(g)}</span>' for g, c in color_macro.items()) + '</div>')
-    H.append('<div id="mapa-macro" data-exp="mapa-macro"></div>')
-    exp_macro = {cortos[k]: narrativa_macro(cortos[k], mac[k], color_macro[cortos[k]], reg) for k in clave if k in mac}
-    exp_macro = {k: v for k, v in exp_macro.items() if v}
-    H.append('<label class="exp-elige">Ver la dinámica de <select class="exp-sel" data-mapa="mapa-macro"><option value="">— elige una variable —</option>'
-             + "".join(f'<option value="{e(k)}">{e(k)}</option>' for k in exp_macro) + '</select></label>')
-    H.append('<div id="exp-mapa-macro" class="explica" data-mapa="mapa-macro" hidden></div>')
+    exp_macro = {}
 
     VAR_META = {"Inflación (IPC interanual, %)": "FRED:CPIAUCSL", "Crecimiento (encuestas Fed, media 3 meses)": "FRED:GACDFSA066MSFRBPHI",
                 "Estrés de crédito: diferencial Baa − Tesoro 10 años (puntos)": "FRED:BAA10Y", "Liquidez neta de la Fed (billones $)": "FRED:WALCL",
@@ -3329,7 +3243,7 @@ def main():
                 "Masa monetaria M2 (crecimiento interanual, %)": "FRED:M2SL"}
     VAR_META.update({FRED_SERIES[k]: "FRED:" + k for k in ("NFCI", "STLFSI4", "T10Y3M", "DFII10", "T10YIE")})
     H.append(f'<h2>Variables{i("variables")}</h2><table class="ord"><tr><th>Variable</th><th>Valor</th><th>Fecha del dato</th>'
-             f'<th>Publicado</th><th>Estado{i("estado_datos")}</th><th>Percentil histórico{i("nivel_macro")}</th><th>Cambio reciente{i("impulso_macro")}</th><th>Fase</th></tr>')
+             f'<th>Publicado</th><th>Estado{i("estado_datos")}</th><th>Percentil histórico{i("nivel_macro")}</th><th>Cambio reciente{i("impulso_macro")}</th></tr>')
     for v in macro:
         f_ref = v["fecha"] + pd.offsets.MonthEnd(0) if v["frecuencia"] == "m" else v["fecha"]
         viejo = not antiguedad_ok(f_ref, "m" if v["frecuencia"] == "m" else "s")
@@ -3339,8 +3253,7 @@ def main():
                  f'<td>{fd(format(v["fecha"], "%m-%Y" if v["frecuencia"] == "m" else "%d-%m-%Y"))}</td>'
                  f'<td>{fd(bloques.f_pub(bloques.META.get(VAR_META.get(v["nombre"]), {})))}</td>'
                  f'<td>{bloques.chips(bloques.META.get(VAR_META.get(v["nombre"])))}</td>'
-                 f'<td>{fmt(v["nivel"], 0)} <span class="nota">desde {fd(v["desde"])}</span></td><td>{fmt(v["impulso"], 2, unidad)} ({per})</td>'
-                 f'<td><span class="fase" style="background:{COLOR_FASE[v["fase"]]}">{nombre_fase_macro(v["fase"])}</span></td></tr>')
+                 f'<td>{fmt(v["nivel"], 0)} <span class="nota">desde {fd(v["desde"])}</span></td><td>{fmt(v["impulso"], 2, unidad)} ({per})</td></tr>')
     H.append('</table><p class="nota">Fecha del dato: semana (viernes) o mes al que se refiere. Publicado: día en que la fuente lo publicó por '
              'primera vez (en las series diarias, última actualización). Estado: ver ⓘ.</p>')
     if vxtlt_w is not None and len(vxtlt_w) > 50:
@@ -3565,21 +3478,15 @@ def main():
     H.append('</table></details></section>')
 
     # ===== Resumen en texto (para lectura automática)
-    R = [f"RESUMEN {HOY:%d-%m-%Y}",
-         "Condiciones: " + "; ".join(f"{c['nombre']}={c['nivel']} (puerta {c['puntos']}/6, tramo {c['tramo']})" for c in conds)
-         + f"; valoración EE. UU.={val_txt} (ECY {fmt(ecy, 2)} %); veto={'sí' if comun['veto'] else 'no'}",
-         "Top salir: " + ", ".join(m["t"] for m in top_salir) + " · ampliar: " + ", ".join(m["t"] for m in top_ampliar)
-         + " · construir: " + ", ".join(m["t"] for m in top_construir),
-         "TOP 3 · por qué: " + "; ".join(f"{t_} ({TOP_MOTIVO[t_][0]}: {TOP_MOTIVO[t_][1]})"
-                                          for t_ in [m["t"] for m in top_salir + top_ampliar + top_construir]),
-         ("Motores en euros (frente a la liquidez en euros): " + "; ".join(f"{m['t']}={nombre_fase(m['fase'])}" for m in motores_eur)
-          + " · cambian de fase frente a la vista en dólares: " + (", ".join(m["t"] for m in motores_eur if m["fase_usd"] and m["fase_usd"] != m["fase"]) or "ninguno")
-          + " · TOP 3 en euros: salir " + (", ".join(m["t"] for m in top_eur[0]) or "ninguno") + " · ampliar "
-          + (", ".join(m["t"] for m in top_eur[1]) or "ninguno") + " · construir " + (", ".join(m["t"] for m in top_eur[2]) or "ninguno"))
-         if motores_eur else "Motores en euros: sin dato",
-         f"Convicción={conv}; votos=" + ", ".join(f"{k}:{v:+d}" for k, v in votos.items()) + f"; dirección RV global={nombre_fase(fase_acwi) if fase_acwi else None}; beta/alfa={d_txt}; sentimiento={fmt(sent, 0)}",
-         "Motores: " + "; ".join(f"{m['t']}={nombre_fase(m['fase'])}" for m in motores),
-         "Macro: " + "; ".join(f"{v['nombre']}={nombre_fase_macro(v['fase'])} (p{fmt(v['nivel'], 0)})" for v in macro)]
+    R = [f"RESUMEN {HOY:%d-%m-%Y} · 6 INDICADORES (todos comprobados con la historia)"]
+    for num, nom, plazo, clave_i, v, a_, ev, det, alerta in INDS:
+        R.append(f"{num}. {nom} ({plazo}) = {v}: {a_}" + (" [" + "; ".join(f"{k}: {x}" for k, x in det) + "]" if det else ""))
+    if tend:
+        R.append(f"Tendencia por motor (cierre de {mes_ref:%m-%Y}; media de 10 meses): en tendencia " + (", ".join(x["t"] for x in en_t) or "ninguno")
+                 + " · fuera " + (", ".join(x["t"] for x in tend if not x["ok"]) or "ninguno")
+                 + " · en euros en tendencia " + (", ".join(x["t"] for x in en_t_eur) or "ninguno"))
+    if cap_c:
+        R.append(f"Capitulación a corto: {cap_c['n']} de 8 indicios")
     if vx_txt:
         R.append(f"Curva VIX={vx_txt}")
     if curvas_mp:
@@ -3647,6 +3554,11 @@ nav button{border:0;background:none;padding:9px 14px;font-size:1em;cursor:pointe
 nav button.activa{color:var(--f);border-bottom-color:var(--acento);font-weight:600}
 .pest{display:none}.pest.activa{display:block}
 h2{font-size:1.05em;margin:22px 0 8px}
+.inds{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-bottom:14px}
+.ind{background:var(--panel);border:1px solid var(--b);border-radius:12px;padding:12px 14px}.ind.alerta{background:#fff1ec;border-color:#f3b49b}
+.ind .v{font-size:1.35em;font-weight:700;margin:4px 0}.ind .s{font-size:.9em}.ind .ev{font-size:.78em;color:var(--s);margin-top:6px}
+.ind details{margin-top:6px;font-size:.82em}.ind table{font-size:.95em}
+b.si{color:#1f7a45}b.no{color:#b03a2e}
 .tarjetas{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
 .tarjeta{background:var(--panel);border:1px solid var(--b);border-radius:10px;padding:10px 12px}
 .tarjeta.ancha{margin-top:10px}
@@ -3744,7 +3656,7 @@ svg.historico{max-width:760px;width:100%;background:var(--panel);border-radius:8
 <label class="apariencia">Apariencia
 <select id="tema"><option value="azul">Azul suave</option><option value="gris">Gris claro</option><option value="arena">Arena</option><option value="blanco">Blanco</option></select></label>
 </header>
-<nav><button class="activa" data-t="t1">Diagnosticador</button><button data-t="t4">Macro y crédito</button><button data-t="t2">Opciones</button><button data-t="t3">Calendario</button></nav>
+<nav><button class="activa" data-t="t1">Diagnosticador</button><button data-t="t4">Datos de apoyo</button><button data-t="t2">Opciones</button><button data-t="t3">Calendario</button></nav>
 """
 
 PIE = r"""
