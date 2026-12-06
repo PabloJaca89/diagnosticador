@@ -1,0 +1,24 @@
+name: Retro (temporal)
+on:
+  push:
+    branches: [pruebas-amplitud]
+    paths: [sonda/retro.py]
+permissions:
+  contents: write
+jobs:
+  r:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pandas numpy requests xlrd openpyxl pypdf
+      - env:
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+          TIINGO_API_KEY: ""
+        run: python sonda/retro.py 2>&1 | tee sonda/retro.log
+      - run: |
+          git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
+          git add sonda; git commit -m "Resultado retro" || echo nada; git push
