@@ -1,5 +1,5 @@
 {
- "actualizado": "2026-12-06 11:36 UTC",
+ "actualizado": "2026-12-06 11:41 UTC",
  "bloques": [
   {
    "id": "b-liquidez",
@@ -69,6 +69,16 @@
    "meta": "FACTSET",
    "texto": [
     "Beneficios empresariales [REVISIONES AL ALZA]: BPA de T4 2026 revisado +1,5 % desde el 30 de septiembre (media de 5 años −2,3 %): de 93,52 a 94,94 $; desde el 30 de septiembre: BPA a 12 meses +4,8 %, precio −3,2 %, los beneficios esperados suben más que la cotización (el PER se comprime); margen neto estimado 15,0 % (media de 5 años 12,6 %); 52 % de las empresas que dan previsiones las dan positivas (media de 5 años 40 %); PER a 12 meses 17,5 (medias de 5 y 10 años 19,7 y 19,1); crecimiento del BPA esperado T4 2026: +29,5 %; año 2026 +34,4 %, 2027 +16,5 %. (FactSet Earnings Insight del 04-12-2026)"
+   ]
+  },
+  {
+   "id": "b-estres",
+   "titulo": "Estrés y volatilidad",
+   "etiqueta": "ESTRÉS BAJO",
+   "linea": "diferencial high yield 3,48 puntos (+83 p.b. en 13 semanas; mínimo de su historia disponible 2,59, máximo 4,61); aportaciones: crédito -0,83, valoración bursátil -0,40, activos refugio -0,29, financiación -0,06, volatilidad -0,20; MOVE 90,4",
+   "meta": "OFR:FSI",
+   "texto": [
+    "Estrés y volatilidad [ESTRÉS BAJO]: diferencial high yield 3,48 puntos (+83 p.b. en 13 semanas; mínimo de su historia disponible 2,59, máximo 4,61); estrés OFR -1,78 (por debajo de lo normal; percentil 42); aportaciones: crédito -0,83, valoración bursátil -0,40, activos refugio -0,29, financiación -0,06, volatilidad -0,20; MOVE 90,4; volatilidad real EUR/USD 5,0 % (percentil 10); volatilidad real USD/JPY 6,2 % (percentil 22); amplitud: 8 de 11 sectores sobre su media de 40 semanas (por debajo: Tecnología, Industria, Comunicaciones); amplitud a corto: 9 de 11 sectores sobre su media de 50 sesiones (sin señal de suelo; suelo posible con 2 o menos), por debajo: Tecnología, Energía. (dato 02-12-2026; ACTUALIZADO)"
    ]
   },
   {
@@ -1223,7 +1233,7 @@
   }
  },
  "resumen": [
-  "DIAGNOSTICADOR DE MERCADOS · actualizado 06-12-2026 12:36 (hora peninsular aprox.)",
+  "DIAGNOSTICADOR DE MERCADOS · actualizado 06-12-2026 12:41 (hora peninsular aprox.)",
   "Web: https://pablojaca89.github.io/diagnosticador/ · texto: https://pablojaca89.github.io/diagnosticador/resumen.txt",
   "RESUMEN 06-12-2026",
   "Condiciones: MSCI World=MALAS (puerta 0/6, tramo 0); S&P 500=MALAS (puerta 0/6, tramo 0); S&P 500 equiponderado=MALAS (puerta 0/6, tramo 0); Nasdaq 100=REGULAR-OPTIMISTA (puerta 0/6, tramo 0); Europa=MUY MALAS (puerta 0/6, tramo 0); Emergentes (MSCI EM IMI)=MUY MALAS (puerta 0/6, tramo 0); valoración EE. UU.=MUY CARA (ECY 0,96 %); veto=no",
@@ -1236,7 +1246,6 @@
   "MOVE=90,4 (04-12-2026)",
   "Gamma=negativa, giro=7.466, S&P=7.297",
   "Blackout estimado=no",
-  "Fallos: Bloque Estrés y volatilidad",
   "",
   "PANORAMA POR BLOQUES (lecturas descriptivas; no cambian ninguna regla)",
   "Liquidez efectiva [LIQUIDEZ: ACELERACIÓN · RESERVAS JUSTAS]: liquidez neta 5.774 mil M$ (+5 mil M$ en 13 semanas: balance +1, TGA −5, repo inverso +0); reservas 2.905 mil M$; reservas / activos de los bancos 11,1 % (septiembre de 2019, tensión en los repos: 8,0 %; mínimo desde 2010: 8,0 %); SOFR − IORB 3 p.b. (media de 20 sesiones 3,3; 14 de 20 por encima de 0); el repo inverso está casi a cero: ya no amortigua, así que las subidas de la TGA o la reducción del balance salen directamente de las reservas de los bancos. (dato 02-12-2026, publicado 03-12-2026; ACTUALIZADO; próximo 10-12-2026; TGA diaria: dato 03-12-2026; ACTUALIZADO)",
@@ -1246,6 +1255,7 @@
   "Condiciones de crédito SLOOS [SIN CAMBIOS RELEVANTES]: Encuesta de octubre de 2026: neto que endurece: +1,7 % grandes, +5,1 % pequeñas; demanda de crédito de empresas débil (−11,7 %). Endurecimiento en CRE no residencial +8,8 %; hipotecas +0,0 %; tarjetas +4,0 %; coches −2,1 %. Picos de endurecimiento para grandes empresas en recesiones anteriores: 1990–91: 54 %, 2000–01: 60 %, 2008–09: 84 %, 2020: 71 %. (dato T4 2026, publicado 02-11-2026; ACTUALIZADO)",
   "Inmobiliario comercial y financiación no bancaria [SIN SEÑALES DE TENSIÓN]: Sin señales en morosidad CRE ni en las aproximaciones de deuda privada. Morosidad de préstamos CRE (bancos) 1,48 %; fallidos de préstamos CRE (bancos, anualizado) 0,12 %; bancos que endurecen para CRE no residencial 8,8 %; BDC (BIZD) frente a high yield (HYG) +4,6 % en 26 semanas; CLO BBB (JBBB) frente a CLO AAA (JAAA) +0,0 % en 26 semanas. (dato T3 2026, publicado 01-12-2026; ACTUALIZADO, PROVISIONAL)",
   "Beneficios empresariales [REVISIONES AL ALZA]: BPA de T4 2026 revisado +1,5 % desde el 30 de septiembre (media de 5 años −2,3 %): de 93,52 a 94,94 $; desde el 30 de septiembre: BPA a 12 meses +4,8 %, precio −3,2 %, los beneficios esperados suben más que la cotización (el PER se comprime); margen neto estimado 15,0 % (media de 5 años 12,6 %); 52 % de las empresas que dan previsiones las dan positivas (media de 5 años 40 %); PER a 12 meses 17,5 (medias de 5 y 10 años 19,7 y 19,1); crecimiento del BPA esperado T4 2026: +29,5 %; año 2026 +34,4 %, 2027 +16,5 %. (FactSet Earnings Insight del 04-12-2026)",
+  "Estrés y volatilidad [ESTRÉS BAJO]: diferencial high yield 3,48 puntos (+83 p.b. en 13 semanas; mínimo de su historia disponible 2,59, máximo 4,61); estrés OFR -1,78 (por debajo de lo normal; percentil 42); aportaciones: crédito -0,83, valoración bursátil -0,40, activos refugio -0,29, financiación -0,06, volatilidad -0,20; MOVE 90,4; volatilidad real EUR/USD 5,0 % (percentil 10); volatilidad real USD/JPY 6,2 % (percentil 22); amplitud: 8 de 11 sectores sobre su media de 40 semanas (por debajo: Tecnología, Industria, Comunicaciones); amplitud a corto: 9 de 11 sectores sobre su media de 50 sesiones (sin señal de suelo; suelo posible con 2 o menos), por debajo: Tecnología, Energía. (dato 02-12-2026; ACTUALIZADO)",
   "Inflación subyacente EE. UU. [REACELERA · POR ENCIMA DEL 2 %]: PCE subyacente 3,3 % interanual, 3,6 % anualizado a 3 meses; PCE servicios sin energía ni vivienda 3,7 % interanual, 4,2 % anualizado a 3 meses; IPC general 4,1 % interanual, 5,7 % anualizado a 3 meses; IPC servicios sin alquileres 3,7 % interanual, 4,3 % anualizado a 3 meses. (dato 10-2026, publicado 25-11-2026; ACTUALIZADO, PROVISIONAL; próximo 23-12-2026)",
   "Mercado laboral adelantado [SÓLIDO]: horas semanales 34,4 (+0,1 h en un año); empleo temporal +1,8 % interanual; regla de Sahm -0,03. (dato 11-2026, publicado 04-12-2026; ACTUALIZADO, PROVISIONAL)",
   "Tesoro y prima por plazo [PRIMA NORMAL]: prima por plazo 0,87 % (percentil 56; +0,00 p.p. en 13 semanas); emisión neta del Tesoro 2.223 mil M$ en 12 meses (6,7 % del PIB), 643 mil M$ en los últimos 3 meses. (prima: dato 27-11-2026, publicado 01-12-2026; ACTUALIZADO; deuda: dato 03-12-2026; ACTUALIZADO)",
