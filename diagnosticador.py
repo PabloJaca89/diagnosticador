@@ -74,11 +74,13 @@ igual (6,8 %, −14 %), pero el término medio mueve menos la cartera (rotación
 desfavorable → +7,6 %, 24 %. Es el único bloque de la antigua convicción que aportaba algo. Cuidado: casi todo el periodo es de compras de bonos de
 la Fed; fuera de él hay poca evidencia académica.</p>""", [("Chicago Fed: NFCI", "https://www.chicagofed.org/research/data/nfci/current-data")]),
     "ind_cred": ("Crédito", """
-<p>Diferencial de los bonos corporativos Baa frente al Tesoro a 10 años (desde 1986) comparado con su media de 40 semanas. Por encima: el crédito empeora.
-Estrés extremo: el diferencial sube en 13 semanas y a la vez el VIX está invertido (VIX por encima del VIX a 3 meses).</p>
-<p><b>Comprobación (1998–2026):</b> diferencial por encima de su media → S&amp;P 500 +9,7 % el año siguiente, 25 % de años negativos; por debajo → +13,9 %,
-13 %. Estrés extremo (47 semanas) → +25 % de media a un año y solo 2 % de años negativos: históricamente fue momento de comprar. El antiguo veto por crédito (subida del 30 % en 13 semanas) se retiró: solo 31 semanas desde 1998, sin resultado concluyente. El high yield (fondo HYG frente a bonos del Tesoro IEF, misma regla, 2008–2026) no añadió nada: con él empeorando, +13,4 % al año siguiente
-frente a +14,0 % tranquilo; cuando solo empeoraba el high yield y no el Baa (60 semanas), el S&amp;P 500 subió +16,5 %. Queda como dato de consulta.</p>""",
+<p><b>Solo cuenta el estrés extremo, como señal de compra.</b> Se da cuando el diferencial de los bonos corporativos Baa frente al Tesoro a 10 años
+lleva 13 semanas subiendo y a la vez el VIX está invertido (VIX por encima del VIX a 3 meses): crédito empeorando en pleno pánico.</p>
+<p><b>Comprobación (2009–2026, 16 episodios, 47 semanas):</b> el S&amp;P 500 subió de media un 25,3 % al año siguiente (una semana cualquiera: 14,9 %) y
+ninguna vez acabó en pérdidas a un año; el peor caso (noviembre de 2010) quedó en −0,1 %. Pero no marca el suelo exacto: antes de girarse, el S&amp;P 500 llegó a caer
+otro 22 % (2020) y un 12–13 % (2011, 2018, 2022, 2025). El VIX a 3 meses solo existe desde septiembre de 2009, así que 2008 no se puede comprobar.</p>
+<p><b>Lo que se quitó:</b> el diferencial frente a su media de 40 semanas (1998–2026: +9,7 % al año siguiente por encima frente a +13,9 % por debajo; diferencia
+pequeña y nunca fue señal de venta), el antiguo veto por crédito (31 semanas, sin resultado) y el high yield (HYG frente a IEF, 2008–2026: no añadió nada).</p>""",
         [("Gilchrist y Zakrajšek (2012): Credit Spreads and Business Cycle Fluctuations", "https://doi.org/10.1257/aer.102.4.1692")]),
     "ind_val": ("Valoración", """
 <p>Rentabilidad esperada a largo plazo: ECY de Shiller para EE. UU., PER esperado de Europa y emergentes frente a EE. UU. (MSCI) y rentabilidad real del
@@ -3208,13 +3210,10 @@ def main():
         empeora = bool(baa_w.iloc[-1] > ma40b.iloc[-1])
         dist_baa = (baa_w.iloc[-1] / ma40b.iloc[-1] - 1) * 100
         extremo = bool(baa_w.iloc[-1] > baa_w.iloc[-14] and ratio_vix_w is not None and ratio_vix_w.iloc[-1] > 1)
-        ind4_v = "ESTRÉS EXTREMO" if extremo else "EMPEORANDO" if empeora else "TRANQUILO"
-        ind4_a = ("COMPRAR. El crédito lleva 13 semanas empeorando y el VIX está invertido (pánico): históricamente, el S&P 500 subió "
-                  "un 25 % de media al año siguiente y casi nunca acabó en pérdidas." if extremo else
-                  "ESTARSE QUIETO: no ampliar. El diferencial de crédito está por encima de su media de 40 semanas (empeora). No es señal "
-                  "de venta: aun así, el S&P 500 ganó de media un 9,7 % el año siguiente, pero con más años en pérdidas." if empeora else
-                  "MANTENER. El diferencial de crédito está por debajo de su media de 40 semanas: el crédito acompaña a la subida. "
-                  "No es señal de compra por sí solo.")
+        ind4_v = "ESTRÉS EXTREMO · COMPRAR" if extremo else "SIN SEÑAL"
+        ind4_a = ("El crédito lleva 13 semanas empeorando y el VIX está invertido (pánico): señal de compra. Puede seguir cayendo antes "
+                  "de girarse (hasta un 22 % en 2020)." if extremo else
+                  "Sin estrés extremo. Fuera de ese caso, el crédito no ha marcado diferencias claras: no cambia nada.")
         ind4_det = [("Diferencial Baa − Tesoro 10 años", f"{fmt(baa_w.iloc[-1], 2)} puntos · media de 40 semanas {fmt(ma40b.iloc[-1], 2)} · "
                      f"percentil {fmt(pct(baa_w), 0)} desde 1986"),
                     ("Estructura del VIX (VIX/VIX3M)", fmt(ratio_vix_w.iloc[-1], 2) if ratio_vix_w is not None else "sin dato")]
@@ -3222,10 +3221,11 @@ def main():
                          ("b-transmision", "Transmisión del crédito bancario")):
             if bid in BLQ:
                 ind4_det.append((nom, BLQ[bid]["etiqueta"]))
-    ind4_ev = ("1998–2026: en las semanas en que el diferencial estaba por encima de su media (crédito empeorando), el S&P 500 ganó de media "
-               "un 9,7 % en los 12 meses siguientes y 1 de cada 4 veces acabó en pérdidas; cuando estaba por debajo, ganó un 13,9 % y solo "
-               "1 de cada 8 veces acabó en pérdidas. El estrés extremo (crédito subiendo y VIX invertido, 47 semanas) precedió a "
-               "+25 % de media a un año: es momento de comprar, no de vender. Gilchrist y Zakrajšek (2012).")
+    ind4_ev = ("2009–2026 (no hay VIX a 3 meses antes, así que 2008 no se puede comprobar): 16 episodios de estrés extremo. El S&P 500 "
+               "subió de media un 25 % al año siguiente, frente al 15 % de una semana cualquiera, y ninguna vez acabó en pérdidas a un año "
+               "(el peor caso, noviembre de 2010, quedó plano: −0,1 %). Antes de subir, cayó un 12–13 % más en 2011, 2018, 2022 y 2025, y un "
+               "22 % en 2020. Fuera del estrés extremo, la posición del diferencial frente a su media de 40 semanas no daba una diferencia clara "
+               "(+13,9 % frente a +9,7 % a un año, 1998–2026).")
 
     # --- 5. Valoración (rentabilidad esperada a 10 años)
     partes5 = [f"EE. UU. {val_txt.lower()} (ECY {fmt(ecy, 2, ' %')})"]
@@ -3256,7 +3256,7 @@ def main():
     INDS = [("1", "Indexación", "largo plazo", "ind_index", ind1_v, ind1_a, ind1_ev, ind1_det, ind1_v not in ("NO AMPLIAR", "ENTRADA ABIERTA, PERO DEMASIADO CARO")),
             ("2", "Tendencia por motor", "medio plazo · revisión mensual", "ind_tend", ind2_v, ind2_a, ind2_ev, None, False),
             ("3", "Liquidez", "6–12 meses", "ind_liq", ind3_v, ind3_a, ind3_ev, ind3_det, vc == -1),
-            ("4", "Crédito", "6–12 meses", "ind_cred", ind4_v, ind4_a, ind4_ev, ind4_det, ind4_v == "EMPEORANDO"),
+            ("4", "Crédito", "6–12 meses", "ind_cred", ind4_v, ind4_a, ind4_ev, ind4_det, False),
             ("5", "Valoración", "10 años", "ind_val", ind5_v, ind5_a, ind5_ev, ind5_det, False),
             ("6", "Táctico", "1–3 meses · parte especulativa", "ind_tact", ind6_v, ind6_a, ind6_ev, None, sc)]
     VERDE, AMBAR, ROJO, GRIS = "#2e7d32", "#e0a100", "#c0392b", "#b9bec6"
@@ -3268,7 +3268,7 @@ def main():
     else:
         col1 = "rojo"
     col3 = {"FAVORABLE": "verde", "NEUTRAL": "ambar", "DESFAVORABLE": "rojo"}.get(ind3_v, "gris")
-    col4 = {"TRANQUILO": "verde", "EMPEORANDO": "rojo", "ESTRÉS EXTREMO": "verde"}.get(ind4_v, "gris")
+    col4 = "verde" if extremo else "rojo" if ind4_v == "SIN SEÑAL" else "gris"
     col5 = {"MUY CARA": "rojo", "CARA": "ambar", "RAZONABLE": "verde", "BARATA": "verde"}.get(val_txt, "gris")
     col6 = "verde" if sc else "rojo"
     ETQ = {"1": col1, "3": col3, "4": col4, "5": col5, "6": col6}
