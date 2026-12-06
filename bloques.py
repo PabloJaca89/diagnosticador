@@ -48,6 +48,8 @@ PALETA = ["#2f6fdb", "#c0392b", "#1f9d55", "#a0672a", "#7b3fa0", "#1b2a3a", "#e6
 # SERIES NUEVAS DE FRED
 # ----------------------------------------------------------------------------
 FRED_NUEVAS = {
+    # Préstamos en margen de los intermediarios a sus clientes (Fed, cuentas financieras Z.1, trimestral)
+    "BOGZ1FL663067003Q": "Préstamos en margen a clientes (Fed, Z.1)",
     # Crédito bancario H.8 (semanal, desestacionalizado, todos los bancos comerciales)
     "TOTLL": "Préstamos totales (H.8)",
     "TOTCI": "Préstamos a empresas C&I (H.8)",
@@ -656,6 +658,11 @@ def ecb_europa():
                 url="https://www.ecb.europa.eu/stats/financial_markets_and_interest_rates/euro_short-term_rate/html/index.en.html")
     meta_simple("BCE:SPF", "BCE", out["spf"].index[-1], "Q", publicacion="Encuesta a expertos en previsión (SPF)",
                 url="https://www.ecb.europa.eu/stats/ecb_surveys/survey_of_professional_forecasters/html/index.en.html")
+    for k, clave in (("eonia", "EON/D.EONIA_TO.RATE"), ("dfr", "FM/D.U2.EUR.4F.KR.DFR.LEV")):
+        try:
+            out[k] = ecb_serie(clave, "1999-01")
+        except Exception:  # noqa
+            pass
     for k, claves in BLS_CLAVES.items():
         for c in claves:
             try:
@@ -667,6 +674,152 @@ def ecb_europa():
         meta_simple("BCE:BLS", "BCE", out["bls_empresas_criterios"].index[-1], "Q", publicacion="Encuesta de préstamos bancarios (BLS)",
                     url="https://www.ecb.europa.eu/stats/ecb_surveys/bank_lending_survey/html/index.en.html")
     return out
+
+
+# --- Expectativas de la Fed (Kalshi, mercado regulado por la CFTC; API pública sin clave)
+KALSHI = "https://api.elections.kalshi.com/trade-api/v2/"
+KALSHI_PB = {"C26": -50, "C25": -25, "H0": 0, "H25": 25, "H26": 50}
+
+
+def kalshi_fed():
+    evs = get(KALSHI + "events", params={"series_ticker": "KXFEDDECISION", "status": "open", "limit": 30}, timeout=(10, 30)).json()
+    filas = []
+    for ev in sorted(evs.get("events", []), key=lambda x: x.get("event_ticker", ""))[:12]:
+        ms = get(KALSHI + "markets", params={"event_ticker": ev["event_ticker"]}, timeout=(10, 30)).json().get("markets", [])
+        pr = {}
+        for m in ms:
+            cod = m.get("ticker", "").rsplit("-", 1)[-1]
+            if cod not in KALSHI_PB:
+                continue
+            b, a, u = (_num(m.get(k)) for k in ("yes_bid_dollars", "yes_ask_dollars", "last_price_dollars"))
+            v = (b + a) / 2 if b is not None and a is not None and a > 0 and a - b <= 0.10 else u
+            pr[cod] = max(v or 0.0, 0.0)
+        tot = sum(pr.values())
+        if tot <= 0:
+            continue
+        pr = {k: v / tot for k, v in pr.items()}
+        cierre = pd.Timestamp(ms[0]["close_time"]).tz_convert(None).normalize() if ms and ms[0].get("close_time") else None
+        filas.append({"evento": ev["event_ticker"], "fecha": cierre, **{k: pr.get(k, 0.0) for k in KALSHI_PB},
+                      "esperado": sum(KALSHI_PB[k] * v for k, v in pr.items())})
+    if not filas:
+        raise RuntimeError("sin reuniones con precio")
+    df = pd.DataFrame(filas).sort_values("fecha")
+    df["acumulado"] = df["esperado"].cumsum()
+    # histórico propio: cambio esperado acumulado hasta cada reunión, por día de consulta
+    h = leer_hist("kalshi_fed.csv")
+    nuevo = pd.DataFrame({"evento": df["evento"].values, "acumulado": df["acumulado"].round(1).values,
+                          "esperado": df["esperado"].round(1).values}, index=[HOY] * len(df))
+    if len(h):
+        h = h[h.index != HOY]
+    h = pd.concat([h, nuevo]) if len(h) else nuevo
+    guardar_hist("kalshi_fed.csv", h)
+    meta_simple("KALSHI:FED", "Kalshi", HOY_NY, "D", publicacion="Mercados de la decisión de la Fed (KXFEDDECISION)",
+                url="https://kalshi.com/markets/kxfeddecision")
+    return {"tabla": df, "hist": h}
+
+
+# --- Valoración por regiones (fichas mensuales de MSCI; solo el último dato: histórico propio)
+MSCI_FICHAS = {"EE. UU.": "https://www.msci.com/documents/10199/67a768a1-71d0-4bd0-8d7e-f7b53e8d0d9f",
+               "Mundo desarrollado": "https://www.msci.com/documents/10199/255599/msci-world-index.pdf",
+               "Europa": "https://www.msci.com/documents/10199/255599/msci-europe-index.pdf",
+               "Emergentes": "https://www.msci.com/documents/10199/255599/msci-emerging-markets-index-usd-net.pdf"}
+
+
+def msci_valoracion():
+    from pypdf import PdfReader
+    filas = {}
+    for reg, url in MSCI_FICHAS.items():
+        try:
+            t = "\n".join(pg.extract_text() or "" for pg in PdfReader(io.BytesIO(get(url, timeout=(10, 60)).content)).pages)
+            m = re.search(r"FUNDAMENTALS\s*\(([A-Z]{3} \d{1,2}, \d{4})\)\s*Div Yld \(%\) P/E P/E Fwd P/BV\s*([\d.]+) ([\d.]+) ([\d.]+) ([\d.]+)", t)
+            if not m:
+                continue
+            filas[reg] = {"fecha": pd.Timestamp(m.group(1)), "div": float(m.group(2)), "per": float(m.group(3)),
+                          "per_fwd": float(m.group(4)), "pvc": float(m.group(5))}
+        except Exception as ex:  # noqa
+            AVISOS.append((f"Valoración MSCI {reg}", str(ex)[:80]))
+    if not filas:
+        raise RuntimeError("no se pudo leer ninguna ficha")
+    h = leer_hist("msci_valoracion.csv")
+    nuevo = pd.DataFrame([{"region": r, **{k: v for k, v in d.items() if k != "fecha"}} for r, d in filas.items()],
+                         index=[d["fecha"] for d in filas.values()])
+    if len(h):
+        h = h[~(h.index.isin(nuevo.index) & h["region"].isin(nuevo["region"]))]
+    h = pd.concat([h, nuevo]).sort_index() if len(h) else nuevo
+    guardar_hist("msci_valoracion.csv", h)
+    meta_simple("MSCI:VAL", "MSCI", max(d["fecha"] for d in filas.values()), "M", publicacion="Fichas mensuales de los índices MSCI",
+                url="https://www.msci.com/indexes")
+    return {"ultimo": filas, "hist": h}
+
+
+# --- Sentimiento económico de la Comisión Europea (Eurostat ei_bssi_m_r2, mensual)
+ESI_INDIC = {"BS-ESI-I": "Sentimiento económico (ESI; 100 = media histórica)", "BS-ICI-BAL": "Confianza de la industria",
+             "BS-SCI-BAL": "Confianza de los servicios", "BS-CSMCI-BAL": "Confianza del consumidor"}
+
+
+def eurostat_esi():
+    out = {}
+    for geo in ("EA21", "EA20", "EU27_2020"):
+        d = get("https://ec.europa.eu/eurostat/api/dissemination/statistics/1.0/data/ei_bssi_m_r2",
+                params={"geo": geo, "s_adj": "SA", "format": "JSON", "lang": "EN"}, timeout=(10, 60)).json()
+        if "value" not in d:
+            continue
+        dim = d["dimension"]
+        t = {v: k for k, v in dim["time"]["category"]["index"].items()}
+        ind = {v: k for k, v in dim["indic"]["category"]["index"].items()}
+        n_t = len(t)
+        orden = d.get("id", [])
+        tam = d.get("size", [])
+        # posición = suma de índices × pasos (formato JSON-stat)
+        pasos, acum = {}, 1
+        for nombre, n in reversed(list(zip(orden, tam))):
+            pasos[nombre] = acum
+            acum *= n
+        series = {}
+        for pos, v in d["value"].items():
+            pos = int(pos)
+            i_ind = (pos // pasos["indic"]) % tam[orden.index("indic")]
+            i_t = (pos // pasos["time"]) % n_t
+            series.setdefault(ind[i_ind], {})[t[i_t]] = v
+        for k in ESI_INDIC:
+            if k in series:
+                sr = pd.Series(series[k])
+                sr.index = pd.to_datetime(sr.index)
+                out[k] = sr.sort_index()
+        if "BS-ESI-I" in out and (HOY - out["BS-ESI-I"].index[-1]).days < 120:
+            out["geo"] = geo
+            break
+    if "BS-ESI-I" not in out:
+        raise RuntimeError("sin datos del ESI")
+    meta_simple("EUROSTAT:ESI", "Eurostat", out["BS-ESI-I"].index[-1], "M", publicacion="Encuestas de coyuntura de la Comisión Europea",
+                url="https://ec.europa.eu/eurostat/databrowser/view/ei_bssi_m_r2/default/table")
+    return out
+
+
+# --- Subastas del Tesoro (TreasuryDirect): cobertura y reparto por tipo de comprador
+SUBASTAS_PLAZOS = [("Note", "2-Year", "2 años"), ("Note", "10-Year", "10 años"), ("Bond", "30-Year", "30 años")]
+
+
+def subastas_tesoro():
+    filas = []
+    for tipo, plazo, nom in SUBASTAS_PLAZOS:
+        d = get("https://www.treasurydirect.gov/TA_WS/securities/search",
+                params={"securityType": tipo, "securityTerm": plazo, "format": "json"}, timeout=(10, 60)).json()
+        for x in d:
+            f = pd.to_datetime(x.get("auctionDate") or x.get("competitiveAuctionCloseDate") or x.get("issueDate"), errors="coerce")
+            ind, dir_, pd_ = (_num(x.get(k)) for k in ("indirectBiddersCompetitiveParAwarded", "directBiddersCompetitiveParAwarded",
+                                                       "primaryDealersCompetitiveParAwarded"))
+            tot = sum(v for v in (ind, dir_, pd_) if v)
+            filas.append({"plazo": nom, "fecha": f, "cobertura": _num(x.get("bidToCoverRatio")), "rent": _num(x.get("highYield")),
+                          "ind": 100 * ind / tot if tot and ind is not None else None,
+                          "pd": 100 * pd_ / tot if tot and pd_ is not None else None})
+    df = pd.DataFrame(filas).dropna(subset=["fecha", "cobertura"])
+    df = df[df["cobertura"] > 0].drop_duplicates(["plazo", "fecha"]).sort_values("fecha")
+    if not len(df):
+        raise RuntimeError("sin subastas")
+    meta_simple("TESORO:SUBASTAS", "Tesoro de EE. UU.", df["fecha"].max(), "M", publicacion="Resultados de las subastas (TreasuryDirect)",
+                url="https://www.treasurydirect.gov/auctions/auction-query/")
+    return df
 
 
 # --- FactSet Earnings Insight (informe semanal gratuito, viernes)
@@ -1337,9 +1490,23 @@ def b_tesoro(nv, deuda):
                    info="prima_plazo")
 
 
-def b_europa(bonos, eur, hicp, fr):
+def b_europa(bonos, eur, hicp, fr, esi=None):
     filas, partes, alertas = [], [], []
     spreads = {}
+    act = None
+    if esi and "BS-ESI-I" in esi:
+        geo_txt = {"EA21": "zona euro", "EA20": "zona euro", "EU27_2020": "UE"}.get(esi.get("geo"), "zona euro")
+        for k, nom in ESI_INDIC.items():
+            if k not in esi or len(esi[k]) < 24:
+                continue
+            x = esi[k]
+            v, a3 = ultimo(x), float(x.iloc[-4]) if len(x) > 4 else None
+            filas.append(fila(f"{nom} ({geo_txt})", fmt(v, 1), f'{sg(v - a3, 1, "")} <span class="nota">en 3 meses</span>' if a3 is not None else "—",
+                              p_txt(x), "EUROSTAT:ESI", info="eur_esi"))
+            if k == "BS-ESI-I":
+                act = v
+                partes.insert(0, f"sentimiento económico {fmt(v, 1)} ({'por debajo' if v < 100 else 'por encima'} de su media histórica de 100; "
+                                 f"{sg(v - a3, 1, '')} en 3 meses; percentil {fmt(pct(x), 0)})")
     if bonos:
         de = bonos["DE10Y-DE"]
         for sim, nom in (("IT10Y-IT", "Italia"), ("ES10Y-ES", "España"), ("FR10Y-FR", "Francia")):
@@ -1396,16 +1563,170 @@ def b_europa(bonos, eur, hicp, fr):
     if not filas:
         return None
     et = "TENSIÓN DE FRAGMENTACIÓN" if alertas else "SIN FRAGMENTACIÓN"
+    if act is not None:
+        et += " · ACTIVIDAD BAJO SU MEDIA" if act < 100 else " · ACTIVIDAD SOBRE SU MEDIA"
     cuerpo = "; ".join(partes)
     texto = (("Alerta: " + "; ".join(alertas) + ". ") if alertas else "") + cuerpo[:1].upper() + cuerpo[1:] + "."
     graf = ""
     if spreads:
         graf = ('<p class="nota">Diferenciales a 10 años frente a Alemania (puntos básicos), desde 2010.</p>'
                 + svg_multi([(n, c, s) for (n, s), c in zip(spreads.items(), (PALETA[2], PALETA[1], PALETA[0]))], unidad=""))
+    if esi and "BS-ESI-I" in esi:
+        graf += ('<p class="nota">Sentimiento económico de la Comisión Europea desde 2000 (línea: 100 = media histórica).</p>'
+                 + svg_multi([("ESI", PALETA[0], esi["BS-ESI-I"])], ref=100, desde="2000-01-01"))
     h = f'<p>{e(texto[0].upper() + texto[1:])}</p>' + CAB_TABLA + "".join(filas) + '</table>' + graf
     txt = [f"Contexto europeo [{et}]: {texto} (bonos: {txt_meta('CNBC:BONOS')}; IPCA: {txt_meta('EUROSTAT:HICP')})"]
     return _bloque("b-europa", "Contexto europeo", et, ("; ".join(alertas) if alertas else "; ".join(partes[:2])), h, "CNBC:BONOS", txt,
                    info="europa")
+
+
+NOM_PB = {"H26": "Subida > 25 p.b.", "H25": "Subida 25 p.b.", "H0": "Mantener", "C25": "Bajada 25 p.b.", "C26": "Bajada > 25 p.b."}
+
+
+def b_fed(k):
+    if not k:
+        return None
+    df, h = k["tabla"], k["hist"]
+    filas = []
+    for _, r in df.iterrows():
+        f = r["fecha"]
+        filas.append(f'<tr><td>{fd(format(f, "%d-%m-%Y")) if pd.notna(f) else "—"}</td>'
+                     + "".join(f'<td>{fmt(100 * r[c], 0, " %")}</td>' for c in NOM_PB)
+                     + f'<td><b>{sg(r["esperado"], 0, " p.b.")}</b></td><td>{sg(r["acumulado"], 0, " p.b.")}</td></tr>')
+    r0 = df.iloc[0]
+    prob = {c: r0[c] for c in NOM_PB}
+    top = max(prob, key=prob.get)
+    seis = df[df["fecha"] <= df["fecha"].iloc[0] + pd.Timedelta(days=190)]
+    acum6 = float(seis["acumulado"].iloc[-1])
+    f6 = seis["fecha"].iloc[-1]
+    # cambio frente a hace una semana (histórico propio)
+    cambio = None
+    if len(h):
+        ev6 = seis["evento"].iloc[-1]
+        hh = h[(h["evento"] == ev6) & (h.index <= HOY - pd.Timedelta(days=6))]
+        if len(hh):
+            cambio = acum6 - float(hh["acumulado"].iloc[-1])
+    sube = sum(r0[c] for c in ("H25", "H26"))
+    baja = sum(r0[c] for c in ("C25", "C26"))
+    et = (f"SUBIDA DESCONTADA ({fmt(100 * sube, 0)} %)" if sube >= 0.6 else f"BAJADA DESCONTADA ({fmt(100 * baja, 0)} %)" if baja >= 0.6 else
+          "DECISIÓN INCIERTA" if max(sube, baja) >= 0.3 else "SIN CAMBIOS DESCONTADOS")
+    linea = (f"próxima reunión ({format(r0['fecha'], '%d-%m-%Y')}): {NOM_PB[top].lower()} {fmt(100 * prob[top], 0)} %; "
+             f"hasta {format(f6, '%m-%Y')}: {sg(acum6, 0, ' p.b.')}")
+    texto = (linea + (f" ({sg(cambio, 0, ' p.b.')} frente a hace una semana)" if cambio is not None else "")
+             + f"; reuniones con precio: {len(df)}.")
+    graf = ""
+    if len(h) and h.index.nunique() >= 5:
+        ev6 = seis["evento"].iloc[-1]
+        ser = h[h["evento"] == ev6]["acumulado"]
+        graf = (f'<p class="nota">Cambio de tipos descontado hasta {format(f6, "%m-%Y")} (p.b.), histórico propio.</p>'
+                + svg_multi([("Descontado", PALETA[1], ser)], ref=0, unidad=" p.b."))
+    h_ = (f'<p>{e(texto[0].upper() + texto[1:])}</p><table class="bloque-t"><tr><th>Reunión</th>'
+          + "".join(f"<th>{e(v)}</th>" for v in NOM_PB.values())
+          + '<th>Cambio esperado</th><th>Acumulado</th></tr>' + "".join(filas) + '</table>'
+          + '<p class="nota">Probabilidades de los contratos de Kalshi (mercado regulado por la CFTC), punto medio entre compra y venta '
+            '(último precio si la horquilla es amplia), normalizadas a 100 %. «Más de 25 p.b.» se cuenta como 50. '
+            f'Consulta: {fd(format(HOY, "%d-%m-%Y"))}.</p>' + graf)
+    txt = [f"Expectativas de la Fed [{et}]: {texto}"]
+    return _bloque("b-fed", "Expectativas de tipos de la Fed", et, linea, h_, "KALSHI:FED", txt, info="fed_exp")
+
+
+def b_valoracion(msci):
+    if not msci:
+        return None
+    u = msci["ultimo"]
+    usa = u.get("EE. UU.")
+    filas, partes = [], []
+    for reg in ("EE. UU.", "Mundo desarrollado", "Europa", "Emergentes"):
+        d = u.get(reg)
+        if not d:
+            continue
+        desc = (d["per_fwd"] / usa["per_fwd"] - 1) * 100 if usa and reg != "EE. UU." else None
+        filas.append(f'<tr><td><b>{e(reg)}</b></td><td>{fmt(d["per"], 1)}</td><td><b>{fmt(d["per_fwd"], 1)}</b></td>'
+                     f'<td>{fmt(100 / d["per_fwd"], 1, " %")}</td><td>{fmt(d["pvc"], 2)}</td><td>{fmt(d["div"], 2, " %")}</td>'
+                     f'<td>{sg(desc, 0) if desc is not None else "—"}</td><td>{fd(format(d["fecha"], "%m-%Y"))}</td></tr>')
+        partes.append(f"{reg}: PER {fmt(d['per'], 1)}, PER esperado {fmt(d['per_fwd'], 1)}" + (f" ({sg(desc, 0)} frente a EE. UU.)" if desc is not None else ""))
+    if not filas:
+        return None
+    desc_eu = (u["Europa"]["per_fwd"] / usa["per_fwd"] - 1) * 100 if usa and "Europa" in u else None
+    desc_em = (u["Emergentes"]["per_fwd"] / usa["per_fwd"] - 1) * 100 if usa and "Emergentes" in u else None
+    et = ("EUROPA Y EMERGENTES MÁS BARATOS" if (desc_eu or 0) < -10 and (desc_em or 0) < -10 else
+          "DESCUENTO PEQUEÑO FRENTE A EE. UU." if desc_eu is not None else "SIN COMPARACIÓN")
+    linea = "; ".join(x for x in (f"Europa {sg(desc_eu, 0)}" if desc_eu is not None else "",
+                                  f"emergentes {sg(desc_em, 0)}" if desc_em is not None else "") if x) + " de PER esperado frente a EE. UU."
+    h = msci["hist"]
+    n_meses = h.index.nunique() if len(h) else 0
+    texto = "; ".join(partes) + "."
+    h_ = (f'<p>{e(texto)}</p><table class="bloque-t"><tr><th>Región (MSCI)</th><th>PER (12 meses pasados)</th><th>PER esperado (12 meses)</th>'
+          '<th>Rentabilidad por beneficios esperada</th><th>Precio / valor contable</th><th>Rentabilidad por dividendo</th>'
+          '<th>PER esperado frente a EE. UU.</th><th>Fecha</th></tr>' + "".join(filas) + '</table>'
+          f'<p class="nota">Fichas mensuales de MSCI (en dólares). Sin histórico gratuito: la web guarda el suyo desde 11-2026 '
+          f'({n_meses} {"mes" if n_meses == 1 else "meses"}); el percentil llegará con el tiempo. Rentabilidad por beneficios esperada = 1 / PER esperado.</p>')
+    txt = [f"Valoración por regiones [{et}]: {texto} ({txt_meta('MSCI:VAL')})"]
+    return _bloque("b-valoracion", "Valoración por regiones (MSCI)", et, linea, h_, "MSCI:VAL", txt, info="valoracion_reg")
+
+
+def b_margen(nv):
+    deb = nv.get("BOGZ1FL663067003Q")
+    if deb is None or len(deb) < 40:
+        return None
+    deb = deb.dropna()
+    deb = deb[deb.index >= "1952-01-01"]
+    y = (deb / deb.shift(4) - 1).dropna() * 100
+    v, vy = ultimo(deb), ultimo(y)
+    mx = float(deb.iloc[-4:].max())
+    caida = (v / mx - 1) * 100
+    pc_y = pct(y)
+    et = ("DESAPALANCAMIENTO" if caida <= -10 else "APALANCAMIENTO EN EXTREMO" if pc_y >= 90 else
+          "APALANCAMIENTO CRECIENDO" if vy > 0 else "APALANCAMIENTO BAJANDO")
+    filas = [fila("Préstamos en margen de los intermediarios a sus clientes", fmt(v / 1000, 0, " mil M$"),
+                  f'{sg(vy)} <span class="nota">interanual</span><br>{sg(caida)} <span class="nota">desde su máximo de 4 trimestres</span>',
+                  p_txt(deb), "FRED:BOGZ1FL663067003Q", info="margen"),
+             fila("Crecimiento interanual de los préstamos en margen", fmt(vy, 1, " %"), "—", p_txt(y), "FRED:BOGZ1FL663067003Q", info="margen")]
+    linea = f"préstamos en margen {fmt(v / 1000, 0)} mil M$, {sg(vy)} interanual (percentil {fmt(pc_y, 0)} desde 1953)"
+    texto = linea + f"; {sg(caida)} desde su máximo de 4 trimestres."
+    graf = ('<p class="nota">Crecimiento interanual de los préstamos en margen (Reserva Federal, cuentas financieras Z.1), desde 1990.</p>'
+            + svg_multi([("Interanual", PALETA[1], y)], ref=0, unidad=" %", desde="1990-01-01"))
+    h_ = f'<p>{e(texto[0].upper() + texto[1:])}</p>' + CAB_TABLA + "".join(filas) + '</table>' + graf
+    txt = [f"Apalancamiento de los inversores [{et}]: {texto} ({txt_meta('FRED:BOGZ1FL663067003Q')})"]
+    return _bloque("b-margen", "Apalancamiento de los inversores", et, linea, h_, "FRED:BOGZ1FL663067003Q", txt, info="margen")
+
+
+def b_subastas(df):
+    if df is None or not len(df):
+        return None
+    filas, partes, debil, fuerte = [], [], [], []
+    graf_s = []
+    for _, _, nom in SUBASTAS_PLAZOS:
+        x = df[df["plazo"] == nom].sort_values("fecha")
+        if len(x) < 6:
+            continue
+        u, ant = x.iloc[-1], x.iloc[-13:-1]
+        m_c, m_i, m_p = ant["cobertura"].mean(), ant["ind"].mean(), ant["pd"].mean()
+        dc = u["cobertura"] - m_c
+        dp = (u["pd"] - m_p) if pd.notna(u["pd"]) and pd.notna(m_p) else 0
+        lect = ("DÉBIL" if dc <= -0.10 and dp >= 3 else "FUERTE" if dc >= 0.10 and dp <= -3 else "NORMAL")
+        (debil if lect == "DÉBIL" else fuerte if lect == "FUERTE" else []).append(nom)
+        filas.append(f'<tr><td><b>{e(nom)}</b></td><td>{fd(format(u["fecha"], "%d-%m-%Y"))}</td><td>{fmt(u["rent"], 3, " %")}</td>'
+                     f'<td><b>{fmt(u["cobertura"], 2)}</b><br><span class="nota">media 12 anteriores {fmt(m_c, 2)}</span></td>'
+                     f'<td>{fmt(u["ind"], 1, " %")}<br><span class="nota">media {fmt(m_i, 1, " %")}</span></td>'
+                     f'<td>{fmt(u["pd"], 1, " %")}<br><span class="nota">media {fmt(m_p, 1, " %")}</span></td><td><b>{lect}</b></td></tr>')
+        partes.append(f"{nom}: cobertura {fmt(u['cobertura'], 2)} (media {fmt(m_c, 2)}), extranjeros y fondos {fmt(u['ind'], 0, ' %')}, "
+                      f"creadores de mercado {fmt(u['pd'], 0, ' %')} → {lect.lower()}")
+        graf_s.append((f"Cobertura {nom}", PALETA[len(graf_s)], x.set_index("fecha")["cobertura"]))
+    if not filas:
+        return None
+    et = ("DEMANDA DÉBIL EN " + ", ".join(debil).upper() if debil else "DEMANDA FUERTE" if fuerte and not debil else "DEMANDA NORMAL")
+    linea = "; ".join(p.split(":")[0] + ": " + p.split("→")[-1].strip() for p in partes)
+    texto = "; ".join(partes) + "."
+    graf = ('<p class="nota">Cobertura de cada subasta (pujas recibidas / adjudicado), desde 2015.</p>'
+            + svg_multi(graf_s, desde="2015-01-01"))
+    h_ = (f'<p>{e(texto[0].upper() + texto[1:])}</p><table class="bloque-t"><tr><th>Plazo</th><th>Última subasta</th><th>Rentabilidad adjudicada</th>'
+          '<th>Cobertura</th><th>Inversores indirectos (extranjeros y fondos)</th><th>Creadores de mercado</th><th>Lectura</th></tr>'
+          + "".join(filas) + '</table><p class="nota">Criterio (descriptivo): débil si la cobertura queda 0,10 o más por debajo de la media de '
+          'las 12 subastas anteriores del mismo plazo y los creadores de mercado se quedan 3 puntos o más por encima de su media (tienen que '
+          'absorber lo que no quieren otros); fuerte al revés. Reparto sobre lo adjudicado en pujas competitivas.</p>' + graf)
+    txt = [f"Subastas del Tesoro [{et}]: {texto} ({txt_meta('TESORO:SUBASTAS')})"]
+    return _bloque("b-subastas", "Demanda en las subastas del Tesoro", et, linea, h_, "TESORO:SUBASTAS", txt, info="subastas")
 
 
 def b_cobertura(bonos, eur, nv):
@@ -1608,6 +1929,44 @@ diferencial ajustado por opciones). Sube cuando el mercado teme impagos; suele a
 <p><b>Sin percentil.</b> FRED solo da los últimos 3 años por la licencia de ICE: un percentil sobre 3 años no es representativo. La web guarda su
 propio histórico desde el 06-12-2026 y mostrará el percentil cuando tenga 10 años. Para la historia larga, ver el diferencial Baa − Tesoro (desde 1986),
 que es el que usan las reglas. Solo información.</p>""", [("FRED: BAMLH0A0HYM2", FRED_DOC + "BAMLH0A0HYM2")]),
+    "fed_exp": ("Expectativas de tipos de la Fed", """
+<p>Probabilidad de cada decisión en las próximas reuniones de la Reserva Federal según los contratos de Kalshi, un mercado de predicción regulado
+por la CFTC: el precio de cada contrato (de 0 a 1 $) equivale a la probabilidad que le da el mercado. Con ellas se calcula el cambio de tipos
+esperado en cada reunión y el acumulado.</p>
+<p><b>Para qué.</b> Los bonos y el dólar se mueven con lo que el mercado descuenta de la Fed: lo que importa es cómo cambia esa expectativa.
+Por eso se guarda un histórico propio diario.</p>
+<p><b>Cuidado.</b> Es un mercado de apuestas con menos volumen que los futuros de fondos federales (CME), que son la referencia profesional pero
+no tienen datos gratuitos fiables. Solo información.</p>""", [("Kalshi: decisión de la Fed", "https://kalshi.com/markets/kxfeddecision")]),
+    "valoracion_reg": ("Valoración por regiones", """
+<p>PER (precio entre beneficios de los últimos 12 meses), PER esperado (entre los beneficios previstos para los próximos 12 meses), precio sobre
+valor contable y rentabilidad por dividendo de los índices MSCI de EE. UU., mundo desarrollado, Europa y emergentes, según sus fichas mensuales.</p>
+<p><b>Para qué.</b> Las condiciones de indexación de Europa y emergentes solo miran el precio; esto añade si están caras o baratas, al menos frente
+a EE. UU. La rentabilidad por beneficios esperada (1 / PER esperado) se puede comparar con la de los bonos.</p>
+<p><b>Cuidado.</b> Los PER de regiones distintas no son del todo comparables (sectores muy diferentes: en EE. UU. pesa mucho la tecnología,
+en Europa la banca y la industria, en emergentes China y los bancos). Sin histórico gratuito: no hay percentil hasta acumular datos. Solo información.</p>""",
+        [("MSCI: índices", "https://www.msci.com/indexes")]),
+    "eur_esi": ("Sentimiento económico europeo", """
+<p>Encuestas mensuales de la Comisión Europea a empresas y consumidores. El indicador de sentimiento económico (ESI) combina industria,
+servicios, consumidores, comercio y construcción, y está construido para que su media histórica sea 100: por debajo, la actividad va peor de lo
+normal. Las confianzas por sector son saldos (porcentaje que mejora menos porcentaje que empeora).</p>
+<p>Es lo más parecido gratuito a los PMI europeos (de pago) y sale a final de cada mes.</p>""",
+        [("Comisión Europea: encuestas de coyuntura", "https://economy-finance.ec.europa.eu/economic-forecast-and-surveys/business-and-consumer-surveys_en"),
+         ("Eurostat: ei_bssi_m_r2", "https://ec.europa.eu/eurostat/databrowser/view/ei_bssi_m_r2/default/table")]),
+    "margen": ("Apalancamiento de los inversores", """
+<p>Préstamos que los intermediarios financieros de EE. UU. dan a sus clientes, sobre todo para comprar valores a crédito (cuentas en margen).
+Fuente: cuentas financieras de la Reserva Federal (Z.1), trimestral, con unos dos meses y medio de retraso.</p>
+<p><b>Para qué.</b> Mide euforia con dinero real, no con encuestas: el apalancamiento crece deprisa en las fases de euforia y su caída fuerte
+acompaña a las ventas forzadas.</p>
+<p><b>Etiqueta (criterio).</b> En extremo si el crecimiento interanual está en su 10 % más alto desde 1953; desapalancamiento si el saldo cae un 10 %
+o más desde su máximo de 4 trimestres. Solo información.</p>
+<p><b>No factible:</b> la serie mensual de FINRA (más rápida) rechaza la descarga automática.</p>""",
+        [("FRED: BOGZ1FL663067003Q", FRED_DOC + "BOGZ1FL663067003Q")]),
+    "subastas": ("Demanda en las subastas del Tesoro", """
+<p>Resultado de las últimas subastas de deuda de EE. UU. a 2, 10 y 30 años: cobertura (cuántas veces se pidió lo que se adjudicó), qué parte se
+llevaron los inversores indirectos (bancos centrales y fondos, a menudo extranjeros) y qué parte tuvieron que quedarse los creadores de mercado.</p>
+<p><b>Para qué.</b> Con mucha emisión y el bono a 10 años por encima del 5 %, una demanda floja en las subastas presiona las rentabilidades al alza
+(los bonos bajan). Útil para decidir el ritmo de compra de bonos.</p>""",
+        [("TreasuryDirect: resultados de subastas", "https://www.treasurydirect.gov/auctions/auction-query/")]),
     "amplitud50": ("Amplitud a corto (media de 50 sesiones)", """
 <p>Cuántos de los 11 sectores del S&amp;P 500 (fondos Select Sector SPDR) cierran por encima de su media de 50 sesiones (cierres diarios
 sin ajustar). Mide si la caída alcanza a casi todo el mercado o solo a una parte.</p>
@@ -1768,6 +2127,10 @@ def descargar(fr):
     D["eur"] = seguro("Tipos de cambio, €STR, SPF y BLS (BCE)", ecb_europa)
     D["fs"] = seguro("Beneficios (FactSet Earnings Insight)", factset)
     D["tga"] = seguro("Cuenta del Tesoro diaria (Daily Treasury Statement)", tga_diaria)
+    D["kalshi"] = seguro("Expectativas de la Fed (Kalshi)", kalshi_fed)
+    D["msci"] = seguro("Valoración por regiones (MSCI)", msci_valoracion)
+    D["esi"] = seguro("Sentimiento económico europeo (Eurostat)", eurostat_esi)
+    D["subastas"] = seguro("Subastas del Tesoro (TreasuryDirect)", subastas_tesoro)
     for clave, nombre in (("ofr", "Estrés financiero (OFR)"), ("deuda", "Deuda del Tesoro (Debt to the Penny)")):
         x = D.get(clave)
         if x is not None:
@@ -1782,13 +2145,13 @@ def calcular(D, fr, precios, sh, move):
     BLOQUES.clear()
     nv = D.get("nv") or {}
     pasos = [("Liquidez efectiva", b_liquidez, (fr, nv, D.get("tga"))), ("Transmisión del crédito", b_transmision, (nv,)),
-             ("Mapa de riesgo de crédito", b_riesgo, (nv, D.get("hhdc"))),
+             ("Mapa de riesgo de crédito", b_riesgo, (nv, D.get("hhdc"))), ("Expectativas de la Fed", b_fed, (D.get("kalshi"),)),
              ("Crédito bancario", b_credito, (nv, fr)), ("SLOOS", b_sloos, (nv,)),
              ("Inmobiliario comercial y no bancaria", b_cre_nobancaria, (nv, precios)),
-             ("Beneficios", b_beneficios, (D.get("fs"), nv, sh, fr)),
-             ("Estrés y volatilidad", b_estres, (D.get("ofr"), move, D.get("eur"), None, precios, fr)),
-             ("Inflación", b_inflacion, (nv, fr)), ("Empleo", b_empleo, (nv, fr)), ("Tesoro", b_tesoro, (nv, D.get("deuda"))),
-             ("Europa", b_europa, (D.get("bonos"), D.get("eur"), D.get("hicp"), fr)),
+             ("Beneficios", b_beneficios, (D.get("fs"), nv, sh, fr)), ("Valoración por regiones", b_valoracion, (D.get("msci"),)),
+             ("Estrés y volatilidad", b_estres, (D.get("ofr"), move, D.get("eur"), None, precios, fr)), ("Apalancamiento", b_margen, (nv,)),
+             ("Inflación", b_inflacion, (nv, fr)), ("Empleo", b_empleo, (nv, fr)), ("Tesoro", b_tesoro, (nv, D.get("deuda"))), ("Subastas del Tesoro", b_subastas, (D.get("subastas"),)),
+             ("Europa", b_europa, (D.get("bonos"), D.get("eur"), D.get("hicp"), fr, D.get("esi"))),
              ("Treasury en euros", b_cobertura, (D.get("bonos"), D.get("eur"), nv))]
     for nom, fn, args in pasos:
         try:
