@@ -2,7 +2,7 @@ name: Retro (temporal)
 on:
   push:
     branches: [pruebas-amplitud]
-    paths: [sonda/retro.py, sonda/retro2.py]
+    paths: [sonda/retro.py, sonda/retro2.py, sonda/retro3.py]
 permissions:
   contents: write
 jobs:
@@ -18,7 +18,7 @@ jobs:
       - env:
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
           TIINGO_API_KEY: ""
-        run: python sonda/retro2.py 2>&1 | tee sonda/retro2.log
+        run: python sonda/retro3.py 2>&1 | tee sonda/retro3.log
       - run: |
           git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
           git add sonda; git commit -m "Resultado retro" || echo nada; git push
