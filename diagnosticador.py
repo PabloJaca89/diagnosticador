@@ -77,7 +77,8 @@ la Fed; fuera de él hay poca evidencia académica.</p>""", [("Chicago Fed: NFCI
 <p>Diferencial de los bonos corporativos Baa frente al Tesoro a 10 años (desde 1986) comparado con su media de 40 semanas. Por encima: el crédito empeora.
 Estrés extremo: el diferencial sube en 13 semanas y a la vez el VIX está invertido (VIX por encima del VIX a 3 meses).</p>
 <p><b>Comprobación (1998–2026):</b> diferencial por encima de su media → S&amp;P 500 +9,7 % el año siguiente, 25 % de años negativos; por debajo → +13,9 %,
-13 %. Estrés extremo (47 semanas) → +25 % de media a un año y solo 2 % de años negativos: históricamente fue momento de comprar. El antiguo veto por crédito (subida del 30 % en 13 semanas) se retiró: solo 31 semanas desde 1998, sin resultado concluyente.</p>""",
+13 %. Estrés extremo (47 semanas) → +25 % de media a un año y solo 2 % de años negativos: históricamente fue momento de comprar. El antiguo veto por crédito (subida del 30 % en 13 semanas) se retiró: solo 31 semanas desde 1998, sin resultado concluyente. El high yield (fondo HYG frente a bonos del Tesoro IEF, misma regla, 2008–2026) no añadió nada: con él empeorando, +13,4 % al año siguiente
+frente a +14,0 % tranquilo; cuando solo empeoraba el high yield y no el Baa (60 semanas), el S&amp;P 500 subió +16,5 %. Queda como dato de consulta.</p>""",
         [("Gilchrist y Zakrajšek (2012): Credit Spreads and Business Cycle Fluctuations", "https://doi.org/10.1257/aer.102.4.1692")]),
     "ind_val": ("Valoración", """
 <p>Rentabilidad esperada a largo plazo: ECY de Shiller para EE. UU., PER esperado de Europa y emergentes frente a EE. UU. (MSCI) y rentabilidad real del
