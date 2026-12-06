@@ -205,7 +205,7 @@ En los mapas RRG originales se llama «impulso» (momentum).</p>
 <p>Fase en la que está el ACWI (bolsa mundial) en el mapa de rotación. Suelo, arranque o aceleración cuentan como dirección favorable al riesgo; madurez, giro o rezagado, como desfavorable. La convicción mide cuántos bloques coinciden con esta dirección.</p>""", []),
     "top_salir": ("Cerca de fin de ciclo · ir saliendo", """
 <p>Motores en fase de <b>giro</b> (fuerza a largo plazo alta pero fuerza a corto plazo ya por debajo de 100) o de <b>madurez</b> (fuerza a corto plazo bajando 3 semanas o una señal de cansancio de las que cuentan).</p>
-<p>Orden: primero los que están en giro y, dentro de cada fase, los que más fuerza a corto plazo han perdido en las últimas 4 semanas.</p>
+<p>Orden: primero los que están en giro y, dentro de cada fase, el que más ha caído su fuerza a corto plazo en el último mes.</p>
 <p>No incluye volatilidad (VIXY), managed futures (DBMF) ni anti-beta (BTAL): son coberturas o estrategias, no motores que se roten por tendencia. Siguen en el mapa y en la tabla como referencia.</p>""", []),
     "top_ampliar": ("Tendencia alcista con recorrido · ampliar", """
 <p>Motores en fase de <b>aceleración</b> (fuerza a largo y a corto plazo por encima de 100, sin frenar) y sin señales de cansancio de las que cuentan: la tendencia está viva.</p>
@@ -216,7 +216,7 @@ En los mapas RRG originales se llama «impulso» (momentum).</p>
     "top_porque": ("TOP 3 · por qué", """
 <p>Para cada motor: en qué lista del TOP 3 está y en qué puesto, o por qué no entra. Muestra los valores que deciden su fase (fuerza a largo y a corto
 plazo frente a 100, fuerza a corto plazo bajando 3 semanas, señales de cansancio que cuentan) y el criterio de orden de cada lista: <b>salir</b>, giro antes que madurez y
-después el que más fuerza a corto plazo ha perdido en 4 semanas (cambio más negativo); <b>ampliar</b> y <b>construir</b>, de mayor a menor fuerza a corto plazo. Fases y columnas con la semana cerrada.</p>""", []),
+después el que más ha caído su fuerza a corto plazo en el último mes; <b>ampliar</b> y <b>construir</b>, de mayor a menor fuerza a corto plazo. Fases y columnas con la semana cerrada.</p>""", []),
     "nivel_macro": ("Nivel (percentil histórico)", """
 <p>Qué parte de <b>toda la historia</b> de la variable queda por debajo de su valor actual. 0 = mínimo histórico, 100 = máximo histórico, 50 = su valor típico (mediana).</p>
 <p>Cada variable empieza en un año distinto: la tabla de variables indica desde cuándo. El rastro del mapa solo enseña por dónde ha pasado en las últimas 24 semanas, pero cada punto se compara siempre con toda la historia.</p>""", []),
@@ -2714,10 +2714,17 @@ def main():
             return f"largo plazo {X_} y corto plazo {Y_} (< 100) con señal de suelo; falta que el corto plazo pase de 100"
         return f"largo plazo {X_} y corto plazo {Y_} (< 100) sin señal de suelo"
 
+    def cambio_cp(m):
+        d = m["dy4"]
+        if abs(d) < 0.05:
+            return "en el último mes su fuerza a corto plazo apenas ha cambiado"
+        return (f'en el último mes su fuerza a corto plazo ha {"subido" if d > 0 else "bajado"} {fmt(abs(d), 2)} puntos '
+                f'({"se recupera" if d > 0 else "se deteriora"})')
+
     TOP_MOTIVO = {}
     for nom_top, lista, orden_txt in (
-            ("Salir", top_salir, lambda m: (f'orden: {"en giro (va antes que madurez)" if m["fase"] == "GIRO" else "en madurez (detrás de los que están en giro)"}; '
-                        f'dentro de su fase, cambio del corto plazo en 4 semanas {_con_signo(m["dy4"], 2, "")} (cuanto más negativo, antes)')),
+            ("Salir", top_salir, lambda m: (f'orden: {"en giro (va antes que los que están en madurez)" if m["fase"] == "GIRO" else "en madurez (va detrás de los que están en giro)"}; '
+                        + cambio_cp(m) + '; en la lista va antes el que más cae')),
             ("Ampliar", top_ampliar, lambda m: f'orden: mayor fuerza a corto plazo ({fmt(m["Y"], 1)})'),
             ("Construir", top_construir, lambda m: f'orden: mayor fuerza a corto plazo ({fmt(m["Y"], 1)})')):
         for k, m in enumerate(lista, 1):
@@ -2728,7 +2735,7 @@ def main():
         if GRUPO.get(m["t"]) in EXCLUIR_TOP:
             TOP_MOTIVO[m["t"]] = ("No entra", "cobertura o estrategia: solo referencia")
         elif m["fase"] in ("GIRO", "MADUREZ"):
-            TOP_MOTIVO[m["t"]] = ("Fuera (salir)", motivo_fase(m) + f'; hay 3 con más prioridad (cambio del corto plazo en 4 semanas {_con_signo(m["dy4"], 2, "")})')
+            TOP_MOTIVO[m["t"]] = ("Fuera (salir)", motivo_fase(m) + '; ' + cambio_cp(m) + '; hay 3 que caen más deprisa o están en giro')
         elif m["fase"] in ("ACELERACIÓN", "ARRANQUE"):
             TOP_MOTIVO[m["t"]] = (f'Fuera ({"ampliar" if m["fase"] == "ACELERACIÓN" else "construir"})',
                                   motivo_fase(m) + '; hay 3 con más fuerza a corto plazo')
