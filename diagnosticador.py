@@ -122,7 +122,7 @@ INFO = {
 <p><b>Cuidado.</b> 6 de esos 17 avisos llegaron dentro de los mercados bajistas de 2000–2002 y 2008: la bolsa siguió cayendo hasta un 45&nbsp;% más y tardó hasta 3 años en recuperar. A 5 años, la mediana fue peor que la de una semana cualquiera (+48,9&nbsp;% frente a +65,3&nbsp;%). Por eso no sirve para entrar de golpe.</p>""", []),
     "agujas": ("Resumen en agujas", """
 <p>Cada aguja resume, de rojo (desfavorable) a verde (favorable), lo que ya dicen las reglas de la web. En las de dos opciones (renta fija o variable, indexación o stock picking) los colores son neutros: ningún extremo es malo.</p>
-<ul><li><b>Liquidez ↔ invertir:</b> suma de los 4 votos de la convicción (a favor +1, neutral 0, en contra −1) más la dirección del mapa de la bolsa mundial (ACWI). Con capitulación a largo, verde total; con el veto por crédito activo, no pasa de la zona roja. Es la única regla nueva.</li>
+<ul><li><b>Liquidez ↔ invertir:</b> suma de los 4 votos de la convicción (a favor +1, neutral 0, en contra −1) más la dirección del mapa de la bolsa mundial (ACWI). Con capitulación a largo, verde total; con el veto por crédito activo, no pasa de la zona roja; con convicción ninguna o baja (el plan dice no construir), no pasa de 40 (lado liquidez). Es la única regla nueva.</li>
 <li><b>Renta fija ↔ renta variable:</b> fase en el mapa de rotación de la bolsa mundial (ACWI) frente a los bonos del Tesoro a 7–10 años (IEF), con el mismo cálculo que los motores.</li>
 <li><b>RV EE. UU., Europa y emergentes:</b> el veredicto de "Condiciones de indexación" del S&amp;P 500, de Europa (VGK) y de emergentes (IEMG), de muy malas a muy buenas. En EE. UU., la capitulación a largo lleva la aguja al verde total.</li>
 <li><b>Bonos largos y cortos:</b> fase frente a la liquidez de TLT (20 años o más) y SHY (1–3 años): aceleración (verde) → arranque → madurez → suelo → giro → bajista frente a la liquidez (rojo).</li>
@@ -610,7 +610,6 @@ FRED_SERIES = {
     "SAHMREALTIME": "Regla de Sahm",
     "GACDFSA066MSFRBPHI": "Encuesta Fed Filadelfia",
     "GACDISA066MSFRBNY": "Encuesta Fed Nueva York",
-    "BAMLH0A0HYM2": "Diferencial high yield (3 años)",
     "BAA10Y": "Diferencial Baa − bono 10 años",
     "T10Y3M": "Curva 10 años − 3 meses",
     "NFCI": "Condiciones financieras (Chicago Fed)",
@@ -2753,8 +2752,6 @@ def main():
     for n, nom in (("DSPX", "Dispersión (DSPX)"), ("COR3M", "Correlación implícita (COR3M)")):
         if n in cb:
             add(variable_macro(nom, semanal(cb[n]), "s", 13))
-    if "BAMLH0A0HYM2" in fr:
-        add(variable_macro("Diferencial high yield (solo 3 años)", semanal(fr["BAMLH0A0HYM2"]), "s", 13))
     if "RSP" in W and "SPY" in W and W["RSP"] is not None and W["SPY"] is not None:
         add(variable_macro("Equiponderado / capitalización (RSP/SPY)", (W["RSP"] / W["SPY"]).dropna(), "s", 13, "pct"))
     vxtlt_w = semanal(cb["VXTLT"]) if "VXTLT" in cb else None
@@ -2846,6 +2843,8 @@ def main():
             b = pd.concat([b, pd.Series([ult[t][1]], index=[ult[t][0]])])
         SECT_D[t] = b[b.index <= HOY]
     bloques.SECTORES_DIARIO = SECT_D
+    _liq = mac.get("Liquidez neta de la Fed (billones $)")
+    bloques.FASE_LIQ = nombre_fase_macro(_liq["fase"]) if _liq else None
     bloques.calcular(DB, fr, W, sh, move)
     H = []
     rrg_datos = {}
@@ -2878,6 +2877,8 @@ def main():
         v_liq, nota_liq = 100, "capitulación a largo activa"
     elif comun["veto"] and v_liq is not None:
         v_liq, nota_liq = min(v_liq, 20), nota_liq + " · veto por crédito activo"
+    if not cap_l and v_liq is not None and conv_n <= 1 and v_liq > 40:      # coherente con el plan: convicción 0–1 = no construir
+        v_liq, nota_liq = 40, nota_liq + f" · convicción {conv} ({conv_n} de 4): el plan dice no construir"
     agujas.append(("Liquidez ↔ invertir", v_liq, "rv", "Liquidez", "Invertir",
                    "INVERTIR" if v_liq is not None and v_liq >= 60 else "LIQUIDEZ" if v_liq is not None and v_liq <= 40 else
                    ("NEUTRAL" if v_liq is not None else "sin dato"), nota_liq))

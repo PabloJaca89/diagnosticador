@@ -936,55 +936,6 @@ def b_sloos(nv):
     return _bloque("b-sloos", "Condiciones de crédito (SLOOS)", et, linea, h, "FRED:DRTSCILM", txt, info="sloos")
 
 
-def b_hogares(nv, hh):
-    filas, empeoran, mejoran, partes = [], [], [], []
-
-    def anade(nombre, s, clave, umbral, info, nota="", dec=2):
-        if s is None or len(s) < 6:
-            return
-        v, a1 = ultimo(s), hace(s, 360)
-        d = v - a1 if a1 is not None else None
-        filas.append(fila(nombre, fmt(v, dec, " %"), f'{sg(d, 2, " p.p.")} <span class="nota">en un año</span>' if d is not None else "—",
-                          p_txt(s), clave, info=info, nota=nota))
-        if d is not None:
-            (empeoran if d > umbral else mejoran if d < -umbral else []).append(minus(nombre))
-        partes.append(f"{minus(nombre)} {fmt(v, dec, ' %')} ({sg(d, 2, ' p.p.')} en un año)")
-    anade("Morosidad de tarjetas (bancos)", nv.get("DRCCLACBS"), "FRED:DRCCLACBS", 0.15, "hog_moros")
-    anade("Morosidad de hipotecas (bancos)", nv.get("DRSFRMACBS"), "FRED:DRSFRMACBS", 0.10, "hog_moros")
-    anade("Morosidad del crédito al consumo (bancos)", nv.get("DRCLACBS"), "FRED:DRCLACBS", 0.15, "hog_moros")
-    if hh and "nuevos_graves" in hh:
-        ng = hh["nuevos_graves"]
-        for col, nom in (("AUTO", "Coches"), ("CC", "Tarjetas"), ("MORTGAGE", "Hipotecas"), ("STUDENT LOAN", "Préstamos de estudios")):
-            if col in ng:
-                anade(f"Nuevas entradas en morosidad grave: {nom.lower()}", ng[col], "NYFED:HHDC", 0.25 if col != "MORTGAGE" else 0.10,
-                      "hog_hhdc", nota="% del saldo que pasa a 90 días o más de retraso (anualizado)")
-    for sid, nom in (("TDSP", "Servicio de la deuda / renta disponible"), ("MDSP", "· hipotecaria"), ("CDSP", "· de consumo")):
-        s = nv.get(sid)
-        if s is not None and len(s) > 20:
-            v, a1 = ultimo(s), hace(s, 360)
-            filas.append(fila(nom, fmt(v, 2, " %"), f'{sg(v - a1, 2, " p.p.")} <span class="nota">en un año</span>' if a1 else "—",
-                              p_txt(s) + f'<br><span class="nota">media {fmt(float(s.mean()), 1)} %</span>', "FRED:" + sid, info="hog_dsr"))
-    if not filas:
-        return None
-    et = "DETERIORO" if len(empeoran) >= 2 else ("MEJORA" if len(mejoran) >= 2 and not empeoran else "ESTABLE")
-    dsr = ultimo(nv.get("TDSP"))
-    linea = (f"{len(empeoran)} {'indicador empeora' if len(empeoran) == 1 else 'indicadores empeoran'} y {len(mejoran)} "
-             f"{'mejora' if len(mejoran) == 1 else 'mejoran'} frente a hace un año"
-             + (f"; servicio de la deuda {fmt(dsr, 1, ' %')} de la renta" if dsr is not None else ""))
-    cuerpo = "; ".join(partes[:7])
-    texto = linea + ". " + cuerpo[:1].upper() + cuerpo[1:] + "."
-    graf = ""
-    if hh and "nuevos_graves" in hh:
-        ng = hh["nuevos_graves"]
-        graf = svg_multi([("Coches", PALETA[3], ng.get("AUTO")), ("Tarjetas", PALETA[1], ng.get("CC")),
-                          ("Hipotecas", PALETA[0], ng.get("MORTGAGE"))], unidad=" %")
-    h = (f'<p>{e(texto)}</p>' + CAB_TABLA + "".join(filas) + '</table>'
-         + ('<p class="nota">Nuevas entradas en morosidad grave (90 días o más), % del saldo, anualizado. Fed de Nueva York, desde 2003.</p>' + graf
-            if graf else ""))
-    txt = [f"Solvencia de los hogares [{et}]: {texto} (morosidad bancaria: {txt_meta('FRED:DRCCLACBS')}; Fed NY: {txt_meta('NYFED:HHDC')})"]
-    return _bloque("b-hogares", "Solvencia de los hogares", et, linea, h, "FRED:DRCCLACBS", txt, info="hogares")
-
-
 def b_cre_nobancaria(nv, precios):
     filas, alertas, partes = [], [], []
     for sid, nom, info in (("DRCRELEXFACBS", "Morosidad de préstamos CRE (bancos)", "cre_moros"),
@@ -1147,6 +1098,7 @@ def amplitud_sectores(precios):
     return serie, estado
 
 
+FASE_LIQ = None         # fase de la liquidez neta en el mapa macro (la pone el programa principal)
 SECTORES_DIARIO = {}   # ticker -> cierres diarios sin ajustar (lo rellena el programa principal)
 SUELO_50 = 2           # suelo posible: 2 o menos de los 11 sectores sobre su media de 50 sesiones (≈ 17 %, techo histórico BTIG)
 
@@ -1326,11 +1278,6 @@ def b_tesoro(nv, deuda):
         filas.append(fila("Prima por plazo a 10 años (Kim-Wright)", fmt(v, 2, " %"), f'{sg(v - a13, 2, " p.p.")} <span class="nota">en 13 sem.</span>',
                           p_txt(tp), "FRED:THREEFYTP10", info="prima_plazo"))
         partes.append(f"prima por plazo {fmt(v, 2, ' %')} (percentil {fmt(pct(tp), 0)}; {sg(v - a13, 2, ' p.p.')} en 13 semanas)")
-    if "DGS10" in nv:
-        v, a13 = ultimo(nv["DGS10"]), hace(nv["DGS10"], 91)
-        filas.append(fila("Bono del Tesoro a 10 años", fmt(v, 2, " %"), f'{sg(v - a13, 2, " p.p.")} <span class="nota">en 13 sem.</span>',
-                          p_txt(nv["DGS10"]), "FRED:DGS10", info="prima_plazo"))
-        partes.append(f"bono a 10 años {fmt(v, 2, ' %')}")
     emi12 = None
     if deuda is not None and len(deuda) > 400:
         pib = ultimo(nv["GDP"]) if "GDP" in nv else None
@@ -1364,7 +1311,7 @@ def b_tesoro(nv, deuda):
             [("Emisión neta 12 meses", PALETA[0], s12)], ref=0)
     h = f'<p>{e(texto[0].upper() + texto[1:])}</p>' + CAB_TABLA + "".join(filas) + '</table>' + graf
     txt = [f"Tesoro y prima por plazo [{et}]: {texto} (prima: {txt_meta('FRED:THREEFYTP10')}; deuda: {txt_meta('TESORO:DEUDA')})"]
-    return _bloque("b-tesoro", "Tesoro: prima por plazo y emisión", et, "; ".join(partes[:1] + partes[2:3]), h, "FRED:THREEFYTP10", txt,
+    return _bloque("b-tesoro", "Tesoro: prima por plazo y emisión", et, "; ".join(partes[:2]), h, "FRED:THREEFYTP10", txt,
                    info="prima_plazo")
 
 
@@ -1808,7 +1755,7 @@ def calcular(D, fr, precios, sh, move):
     nv = D.get("nv") or {}
     pasos = [("Liquidez efectiva", b_liquidez, (fr, nv, D.get("tga"))), ("Transmisión del crédito", b_transmision, (nv,)),
              ("Mapa de riesgo de crédito", b_riesgo, (nv, D.get("hhdc"))),
-             ("Crédito bancario", b_credito, (nv, fr)), ("SLOOS", b_sloos, (nv,)), ("Hogares", b_hogares, (nv, D.get("hhdc"))),
+             ("Crédito bancario", b_credito, (nv, fr)), ("SLOOS", b_sloos, (nv,)),
              ("Inmobiliario comercial y no bancaria", b_cre_nobancaria, (nv, precios)),
              ("Beneficios", b_beneficios, (D.get("fs"), nv, sh, fr)),
              ("Estrés y volatilidad", b_estres, (D.get("ofr"), move, D.get("eur"), None, precios)),
@@ -1896,7 +1843,8 @@ def b_liquidez(fr, nv, tga_d):
                           info="sofr_iorb"))
         partes.append(f"SOFR − IORB {fmt(ultimo(dif), 0)} p.b. (media de 20 sesiones {fmt(m20, 1)}; {n_pos} de 20 por encima de 0)")
     dl = d13["liq"]
-    et = "LIQUIDEZ AL ALZA" if dl > 100 else "LIQUIDEZ A LA BAJA" if dl < -100 else "LIQUIDEZ ESTABLE"
+    et = (f"LIQUIDEZ: {FASE_LIQ}" if FASE_LIQ else       # misma fase que en el mapa macro y en Variables
+          "LIQUIDEZ AL ALZA" if dl > 100 else "LIQUIDEZ A LA BAJA" if dl < -100 else "LIQUIDEZ ESTABLE")
     if justas or tension:
         et += " · RESERVAS JUSTAS"
     colchon = ultimo(rrp) < 50
@@ -1921,7 +1869,8 @@ def b_liquidez(fr, nv, tga_d):
 TRAMOS_CREDITO = [
     # (nombre, endurecimiento, demanda, préstamos H.8)
     ("Empresas (C&I)", ["DRTSCILM", "DRTSCIS"], ["DRSDCILM", "DRSDCIS"], "TOTCI"),
-    ("Inmobiliario comercial", ["SUBLPDRCSN", "SUBLPDRCSC", "SUBLPDRCSM"], ["SUBLPDRCDN", "SUBLPDRCDC"], "CREACBW027SBOG"),
+    ("Inmobiliario comercial (media de no residencial, construcción y multifamiliar)", ["SUBLPDRCSN", "SUBLPDRCSC", "SUBLPDRCSM"],
+     ["SUBLPDRCDN", "SUBLPDRCDC"], "CREACBW027SBOG"),
     ("Hipotecas", ["SUBLPDHMSENQ"], ["SUBLPDHMDENQ"], "RREACBW027SBOG"),
     ("Tarjetas", ["DRTSCLCC"], ["DEMCC"], "CCLACBW027SBOG"),
     ("Coches", ["STDSAUTO"], ["DEMAUTO"], "CARACBW027SBOG"),
@@ -1977,7 +1926,7 @@ def b_transmision(nv):
         if mejor:
             adel = (f"Desde 1990, el endurecimiento para grandes empresas se relaciona sobre todo con el crecimiento de los préstamos a empresas "
                     f"{mejor[0]} trimestres después (correlación {fmt(mejor[1], 2)}, {mejor[2]} trimestres).")
-    et = ("RESTRICCIÓN DEL CRÉDITO" if len(restr) >= 2 else f"RESTRICCIÓN EN {restr[0].upper()}" if restr else
+    et = ("RESTRICCIÓN DEL CRÉDITO" if len(restr) >= 2 else f"RESTRICCIÓN EN {restr[0].split(' (')[0].upper()}" if restr else
           "CRÉDITO FRENADO POR LA DEMANDA" if len(freno) >= 2 else "TRANSMISIÓN SIN RESTRICCIONES")
     linea = (f"Restricción de oferta en: {', '.join(restr)}" if restr else
              f"Freno por demanda en: {', '.join(freno)}" if freno else "Ningún tipo de crédito con restricción de oferta")
@@ -2063,13 +2012,27 @@ def b_riesgo(nv, hh):
     else:
         et, linea = "RIESGO CONTENIDO", "Ningún tipo de préstamo con morosidad al alza"
     dsr = ultimo(nv.get("TDSP"))
-    texto = linea + ". " + "; ".join(partes) + "." + (f" Servicio de la deuda de los hogares: {fmt(dsr, 1, ' %')} de la renta disponible." if dsr else "")
+    extra = ""
+    if dsr:
+        md, cd = ultimo(nv.get("MDSP")), ultimo(nv.get("CDSP"))
+        extra += (f" Servicio de la deuda de los hogares: {fmt(dsr, 1, ' %')} de la renta disponible"
+                  + (f" (hipotecaria {fmt(md, 1, ' %')}, de consumo {fmt(cd, 1, ' %')})" if md is not None and cd is not None else "") + ".")
+    cons = nv.get("DRCLACBS")
+    if cons is not None and len(cons) > 6:
+        vc, ac = ultimo(cons), hace(cons, 360)
+        extra += f" Morosidad del crédito al consumo (bancos): {fmt(vc, 2, ' %')}" + (f" ({sg(vc - ac, 2, ' p.p.')} en un año)." if ac is not None else ".")
+    texto = linea + ". " + "; ".join(partes) + "." + extra
+    graf = ""
+    if ng:
+        graf = ('<p class="nota">Nuevas entradas en morosidad grave (90 días o más), % del saldo, anualizado. Fed de Nueva York, desde 2003.</p>'
+                + svg_multi([("Coches", PALETA[3], ng.get("AUTO")), ("Tarjetas", PALETA[1], ng.get("CC")),
+                             ("Hipotecas", PALETA[0], ng.get("MORTGAGE"))], unidad=" %"))
     h = (f'<p>{e(texto)}</p><table class="bloque-t"><tr><th>Tipo de préstamo</th><th>Morosidad</th><th>Entradas en morosidad grave (Fed NY)</th>'
          '<th>Fallidos (anualizado)</th><th>Crédito, interanual (H.8)</th><th>Bancos que endurecen (SLOOS)</th><th>Lectura</th><th>Fecha del dato</th></tr>'
          + "".join(filas) + '</table>'
          + '<p class="nota">Criterio (descriptivo): riesgo acumulándose si la morosidad sube más del umbral en un año (tarjetas 0,15 p.p., hipotecas 0,10, '
            'inmobiliario comercial 0,20, empresas 0,10; entradas en morosidad grave de la Fed de Nueva York 0,25) y a la vez el crédito de ese tipo crece más '
-           'de un 5 % interanual; empeora si sube sin crecer tanto el crédito; nivel alto si está en su 20 % más alto sin empeorar.</p>')
+           'de un 5 % interanual; empeora si sube sin crecer tanto el crédito; nivel alto si está en su 20 % más alto sin empeorar.</p>' + graf)
     txt = [f"Mapa de riesgo de crédito [{et}]: {texto}"]
     return _bloque("b-riesgo", "Mapa de riesgo de crédito (morosidad y solvencia)", et, linea, h, "FRED:DRCCLACBS", txt, info="riesgo_mapa")
 
@@ -2080,7 +2043,8 @@ INFO_BLOQUES.update({
 La TGA y el repo inverso son dinero aparcado en la Fed que no circula: cuando suben, retiran liquidez del sistema; cuando bajan, la devuelven.</p>
 <p><b>Datos.</b> Balance y TGA: miércoles de cada semana (H.4.1, publicado el jueves). Repo inverso: diario (Fed de Nueva York). TGA diaria: Daily
 Treasury Statement del Tesoro (más reciente; con ella se estima la liquidez neta de hoy).</p>
-<p><b>Etiqueta (criterio).</b> Al alza / a la baja: más de 100.000 millones de $ de cambio en 13 semanas. «Reservas justas»: reservas sobre activos de los
+<p><b>Etiqueta (criterio).</b> La fase de la liquidez neta en el mapa macro (la misma que en Variables: nivel en percentil histórico e impulso
+en percentil de su cambio a 13 semanas). Si falta, al alza / a la baja: más de 100.000 millones de $ de cambio en 13 semanas. «Reservas justas»: reservas sobre activos de los
 bancos a menos de 1 punto del nivel de septiembre de 2019, o SOFR por encima del IORB (media de 20 sesiones positiva o 5 sesiones de 20).</p>
 <p><b>Cuidado.</b> La relación entre esta liquidez y la bolsa es una heurística popular desde 2020 con poca evidencia académica.</p>""" + _NI,
         [("Reserva Federal: H.4.1", "https://www.federalreserve.gov/releases/h41/"),
