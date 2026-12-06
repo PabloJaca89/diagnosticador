@@ -440,18 +440,20 @@ después el que más ha caído su fuerza a corto plazo en el último mes; <b>amp
 <p><b>Lectura.</b> Subiendo = la subida se extiende a más empresas (amplitud sana). Bajando = mandan unas pocas grandes (concentración). Sustituye a las medidas de amplitud y concentración, que no tienen fuente gratuita.</p>""", []),
 
     # ---------------- OPCIONES ----------------
-    "gamma": ("Gamma de los creadores de mercado (aproximada)", """
-<p><b>Qué es.</b> Estimación de cómo tendrán que cubrirse los creadores de mercado de opciones del S&amp;P 500 cuando el índice se mueva.</p>
+    "gamma": ("Gamma de los creadores de mercado (SqueezeMetrics)", """
+<p><b>Qué es.</b> Cuánto tendrían que comprar o vender los creadores de mercado de opciones del S&amp;P 500 por cada 1 % que se mueva el índice
+para mantener cubiertas sus posiciones. Dato diario gratuito de SqueezeMetrics (GEX), con histórico desde 2011; se actualiza al día siguiente.</p>
 <ul><li><b>Positiva:</b> compran en las caídas y venden en las subidas → amortiguan los movimientos.</li>
 <li><b>Negativa:</b> venden en las caídas y compran en las subidas → amplifican los movimientos.</li></ul>
-<p><b>Cuidado.</b> Se basa en un supuesto simplificado y estándar (los creadores tienen las calls compradas y las puts vendidas). No predice la dirección del mercado, solo cómo de nervioso puede estar. Excluye las opciones que vencen el mismo día.</p>""",
-        [("SpotGamma: qué es la exposición gamma", "https://spotgamma.com/gamma-exposure-explained/")]),
-    "giro": ("Nivel de giro de la gamma", """
-<p>Nivel del S&amp;P 500 en el que la gamma estimada cambia de signo.</p>
-<p><b>Lectura.</b> Por encima del giro, el mercado tiende a estar amortiguado; por debajo, los movimientos tienden a amplificarse.</p>""", []),
-    "muros": ("Muros de opciones", """
-<p>Precios de ejercicio con más interés abierto en los próximos 70 días: el de puts por debajo del precio actual y el de calls por encima.</p>
-<p><b>Lectura.</b> Suelen actuar como soporte (put) y resistencia (call) a corto plazo. Pierden fuerza tras los vencimientos.</p>""", []),
+<p><b>Comprobación (2011–2026):</b> con la gamma negativa, la volatilidad de los 5 días siguientes fue más del doble (28 % frente a 12 %), pero el VIX
+<b>bajó</b> de media 1,9 puntos en 5 días y 4,5 en 20, y el fondo de futuros del VIX (VIXY) subió solo el 43 % de las veces. La gamma negativa
+llega cuando el susto ya ha empezado: no sirve como señal para comprar volatilidad. Solo información.</p>
+<p>Sustituye al cálculo propio anterior, que usaba un supuesto simplificado y lo contradecía Citadel Securities (el mayor creador de mercado).</p>""",
+        [("SqueezeMetrics: monitor de DIX y GEX", "https://squeezemetrics.com/monitor/dix"),
+         ("SqueezeMetrics: informe técnico de la GEX", "https://squeezemetrics.com/download/white_paper.pdf")]),
+    "dix": ("DIX (SqueezeMetrics)", """
+<p>Proporción de las operaciones en mercados opacos (dark pools) sobre acciones del S&amp;P 500 que son compras. Dato diario gratuito de
+SqueezeMetrics desde 2011. Solo consulta: no se ha comprobado como señal.</p>""", [("SqueezeMetrics: DIX", "https://squeezemetrics.com/monitor/dix")]),
     "skew": ("SKEW (Cboe)", """
 <p><b>Qué es.</b> Mide el precio de las opciones put muy fuera de dinero sobre el S&amp;P 500 frente a las opciones en dinero, a 30 días. Con rentabilidades "normales" valdría 100; sube cuanto más se paga por protegerse de caídas extremas. Suele moverse entre 100 y 150.</p>
 <ul><li><b>Alto (más de 140):</b> los grandes inversores pagan mucho por cubrirse del riesgo de cola. Proteger la cartera con puts lejanas sale caro; venderlas paga más prima, a cambio de asumir ese riesgo.</li>
@@ -2636,7 +2638,14 @@ def main():
             precios["SPY"] = pd.concat([precios["SPY"], pd.Series([v_s * r_aj], index=[f_s])])
             registrar("Precio SPY", precios["SPY"])
     spy_ult = float(BRUTO["SPY"].iloc[-1]) if "SPY" in BRUTO and len(BRUTO["SPY"]) else None
-    gm = seguro("Gamma SPX (Cboe)", gamma_spx, spy_ult)
+    gm = None   # cálculo propio de la gamma retirado (06-12-2026): supuesto simplificado contradicho por Citadel Securities
+
+    def squeeze_gex():
+        r_ = get("https://squeezemetrics.com/monitor/static/DIX.csv", timeout=(10, 60))
+        d_ = pd.read_csv(io.BytesIO(r_.content), parse_dates=["date"]).set_index("date").sort_index()
+        registrar("GEX SqueezeMetrics", d_["gex"])
+        return d_
+    sq = seguro("Gamma de los creadores de mercado (SqueezeMetrics)", squeeze_gex)
     for t in [m for m, _ in MOTORES] + [REFERENCIA]:
         if W.get(t) is None:
             continue
@@ -3393,22 +3402,18 @@ def main():
     H.append('<section id="t2" class="pest">')
     H.append('<p class="nota">Señales de días a semanas: sirven para elegir el momento de cada tramo, no para el régimen.</p>')
     H.append('<div class="tarjetas">')
-    if gm:
-        signo = "POSITIVA" if gm["gex_mm"] > 0 else "NEGATIVA"
-        efecto = "amortigua los movimientos" if gm["gex_mm"] > 0 else "amplifica los movimientos"
-        hg = gm["hist"]["gex_mm"].dropna()
-        inten = (f"intensidad: percentil {fmt(pct(hg), 0)} de su histórico propio (desde {fd(format(hg.index[0], '%m-%Y'))})"
-                 if len(hg) >= 20 else "intensidad: histórico aún corto")
-        H.append(f'<div class="tarjeta {"alerta" if gm["gex_mm"] < 0 else ""}"><div class="t">Gamma de los creadores de mercado (aprox.){i("gamma")}</div>'
-                 f'<div class="v">{signo}</div><div class="s">{efecto} · {inten}</div></div>')
-        if gm["giro"]:
-            dist = (gm["spot"] / gm["giro"] - 1) * 100
-            H.append(f'<div class="tarjeta"><div class="t">Nivel de giro de la gamma{i("giro")}</div><div class="v">{fmt(gm["giro"], 0)}</div>'
-                     f'<div class="s">S&P 500 a {fmt(dist, 1, " %")} del giro</div></div>')
-        H.append(f'<div class="tarjeta"><div class="t">Muros (próximos 70 días){i("muros")}</div><div class="v">{fmt(gm["muro_put"], 0)} – {fmt(gm["muro_call"], 0)}</div>'
-                 f'<div class="s">soporte put · resistencia call</div></div>')
+    if sq is not None and len(sq) > 250:
+        gx = sq["gex"].dropna()
+        signo = "POSITIVA" if gx.iloc[-1] > 0 else "NEGATIVA"
+        efecto = "amortigua los movimientos" if gx.iloc[-1] > 0 else "amplifica los movimientos"
+        H.append(f'<div class="tarjeta {"alerta" if gx.iloc[-1] < 0 else ""}"><div class="t">Gamma de los creadores de mercado (SqueezeMetrics){i("gamma")}</div>'
+                 f'<div class="v">{signo}</div><div class="s">{fmt(gx.iloc[-1] / 1e9, 1)} mil M$ por 1 % · {efecto} · percentil {fmt(pct(gx), 0)} '
+                 f'desde 2011 · {fd(format(gx.index[-1], "%d-%m-%Y"))}</div></div>')
+        dx = sq["dix"].dropna()
+        H.append(f'<div class="tarjeta"><div class="t">DIX (compras en mercados opacos){i("dix")}</div><div class="v">{fmt(100 * dx.iloc[-1], 1, " %")}</div>'
+                 f'<div class="s">media de 10 días {fmt(100 * dx.iloc[-10:].mean(), 1, " %")} · percentil {fmt(pct(dx), 0)} desde 2011</div></div>')
     else:
-        H.append('<div class="tarjeta"><div class="t">Gamma</div><div class="v">sin dato</div></div>')
+        H.append('<div class="tarjeta"><div class="t">Gamma de los creadores de mercado</div><div class="v">sin dato</div></div>')
     if "SKEW" in cb:
         sk = cb["SKEW"]
         sk1 = sk[sk.index >= sk.index[-1] - pd.Timedelta(days=365)]
@@ -3478,9 +3483,9 @@ def main():
         if "acciones" in pc.columns:
             H.append(svg_linea(pc["acciones"].rolling(10).mean().dropna().iloc[-250:]))
             H.append('<p class="nota">Put/call de acciones, media de 10 días, último año.</p>')
-    if gm and len(gm["hist"]) > 5:
-        H.append(svg_linea(gm["hist"]["gex_mm"].dropna(), ref=0, color="#7a3fd1"))
-        H.append('<p class="nota">Gamma neta, histórico propio.</p>')
+    if sq is not None and len(sq) > 250:
+        H.append(svg_linea((sq["gex"].dropna() / 1e9).iloc[-250:], ref=0, color="#7a3fd1"))
+        H.append('<p class="nota">Gamma de los creadores de mercado (SqueezeMetrics, mil M$ por cada 1 % de movimiento), último año.</p>')
 
     if cot_series:
         H.append(f'<h2>Posicionamiento (CFTC, semanal){i("cot")}</h2><table><tr><th>Mercado · grupo</th><th>Neto (% del interés abierto)</th>'
@@ -3569,7 +3574,10 @@ def main():
     if move is not None:
         R.append(f"MOVE={fmt(float(move.iloc[-1]), 1)} ({move.index[-1]:%d-%m-%Y})")
     if gm:
-        R.append(f"Gamma={'positiva' if gm['gex_mm'] > 0 else 'negativa'}, giro={fmt(gm['giro'], 0)}, S&P={fmt(gm['spot'], 0)}")
+        pass
+    if sq is not None and len(sq):
+        R.append(f"Gamma de los creadores de mercado (SqueezeMetrics, {sq.index[-1]:%d-%m-%Y}) = {fmt(sq['gex'].iloc[-1] / 1e9, 1)} mil M$ por 1 % "
+                 f"({'positiva' if sq['gex'].iloc[-1] > 0 else 'negativa'}); DIX {fmt(100 * sq['dix'].iloc[-1], 1, ' %')}")
     R.append(f"Blackout estimado={'sí' if en_blackout else 'no'}")
     if ERRORES:
         R.append("Fallos: " + ", ".join(n for n, _ in ERRORES))
