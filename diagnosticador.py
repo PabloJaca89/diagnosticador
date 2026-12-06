@@ -3574,8 +3574,9 @@ def main():
                                           for t_ in [m["t"] for m in top_salir + top_ampliar + top_construir]),
          ("Motores en euros (frente a la liquidez en euros): " + "; ".join(f"{m['t']}={nombre_fase(m['fase'])}" for m in motores_eur)
           + " · cambian de fase frente a la vista en dólares: " + (", ".join(m["t"] for m in motores_eur if m["fase_usd"] and m["fase_usd"] != m["fase"]) or "ninguno")
-          + " · TOP 3 en euros: salir " + ", ".join(m["t"] for m in top_eur[0]) + " · ampliar " + ", ".join(m["t"] for m in top_eur[1])
-          + " · construir " + ", ".join(m["t"] for m in top_eur[2])) if motores_eur else "Motores en euros: sin dato",
+          + " · TOP 3 en euros: salir " + (", ".join(m["t"] for m in top_eur[0]) or "ninguno") + " · ampliar "
+          + (", ".join(m["t"] for m in top_eur[1]) or "ninguno") + " · construir " + (", ".join(m["t"] for m in top_eur[2]) or "ninguno"))
+         if motores_eur else "Motores en euros: sin dato",
          f"Convicción={conv}; votos=" + ", ".join(f"{k}:{v:+d}" for k, v in votos.items()) + f"; dirección RV global={nombre_fase(fase_acwi) if fase_acwi else None}; beta/alfa={d_txt}; sentimiento={fmt(sent, 0)}",
          "Motores: " + "; ".join(f"{m['t']}={nombre_fase(m['fase'])}" for m in motores),
          "Macro: " + "; ".join(f"{v['nombre']}={nombre_fase_macro(v['fase'])} (p{fmt(v['nivel'], 0)})" for v in macro)]

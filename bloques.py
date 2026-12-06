@@ -48,6 +48,8 @@ PALETA = ["#2f6fdb", "#c0392b", "#1f9d55", "#a0672a", "#7b3fa0", "#1b2a3a", "#e6
 # SERIES NUEVAS DE FRED
 # ----------------------------------------------------------------------------
 FRED_NUEVAS = {
+    # Préstamos en margen de los intermediarios a sus clientes (Fed, cuentas financieras Z.1, trimestral)
+    "BOGZ1FL663067003Q": "Préstamos en margen a clientes (Fed, Z.1)",
     # Crédito bancario H.8 (semanal, desestacionalizado, todos los bancos comerciales)
     "TOTLL": "Préstamos totales (H.8)",
     "TOTCI": "Préstamos a empresas C&I (H.8)",
@@ -794,21 +796,6 @@ def eurostat_esi():
     return out
 
 
-# --- Deuda en margen de los inversores (FINRA, mensual desde 1997)
-def finra_margen():
-    df = pd.read_excel(io.BytesIO(get("https://www.finra.org/sites/default/files/2021-03/margin-statistics.xlsx", timeout=(10, 60)).content))
-    df.columns = [str(c) for c in df.columns]
-    fecha = pd.to_datetime(df.iloc[:, 0].astype(str) + "-01", errors="coerce")
-    deb = pd.Series(pd.to_numeric(df.iloc[:, 1], errors="coerce").values, index=fecha).dropna().sort_index()
-    cred = pd.Series((pd.to_numeric(df.iloc[:, 2], errors="coerce").fillna(0) + pd.to_numeric(df.iloc[:, 3], errors="coerce").fillna(0)).values,
-                     index=fecha).dropna().sort_index()
-    if len(deb) < 100:
-        raise RuntimeError("serie corta")
-    meta_simple("FINRA:MARGEN", "FINRA", deb.index[-1], "M", publicacion="Estadísticas de cuentas en margen",
-                url="https://www.finra.org/rules-guidance/key-topics/margin-accounts/margin-statistics")
-    return {"deuda": deb, "creditos": cred}
-
-
 # --- Subastas del Tesoro (TreasuryDirect): cobertura y reparto por tipo de comprador
 SUBASTAS_PLAZOS = [("Note", "2-Year", "2 años"), ("Note", "10-Year", "10 años"), ("Bond", "30-Year", "30 años")]
 
@@ -830,7 +817,7 @@ def subastas_tesoro():
     df = df[df["cobertura"] > 0].drop_duplicates(["plazo", "fecha"]).sort_values("fecha")
     if not len(df):
         raise RuntimeError("sin subastas")
-    meta_simple("TESORO:SUBASTAS", "Tesoro de EE. UU.", df["fecha"].max(), "W", publicacion="Resultados de las subastas (TreasuryDirect)",
+    meta_simple("TESORO:SUBASTAS", "Tesoro de EE. UU.", df["fecha"].max(), "M", publicacion="Resultados de las subastas (TreasuryDirect)",
                 url="https://www.treasurydirect.gov/auctions/auction-query/")
     return df
 
@@ -1626,7 +1613,7 @@ def b_fed(k):
     linea = (f"próxima reunión ({format(r0['fecha'], '%d-%m-%Y')}): {NOM_PB[top].lower()} {fmt(100 * prob[top], 0)} %; "
              f"hasta {format(f6, '%m-%Y')}: {sg(acum6, 0, ' p.b.')}")
     texto = (linea + (f" ({sg(cambio, 0, ' p.b.')} frente a hace una semana)" if cambio is not None else "")
-             + f". Reuniones con precio: {len(df)}.")
+             + f"; reuniones con precio: {len(df)}.")
     graf = ""
     if len(h) and h.index.nunique() >= 5:
         ev6 = seis["evento"].iloc[-1]
@@ -1678,33 +1665,30 @@ def b_valoracion(msci):
     return _bloque("b-valoracion", "Valoración por regiones (MSCI)", et, linea, h_, "MSCI:VAL", txt, info="valoracion_reg")
 
 
-def b_margen(fn):
-    if not fn:
+def b_margen(nv):
+    deb = nv.get("BOGZ1FL663067003Q")
+    if deb is None or len(deb) < 40:
         return None
-    deb = fn["deuda"]
-    y = (deb / deb.shift(12) - 1).dropna() * 100
+    deb = deb.dropna()
+    deb = deb[deb.index >= "1952-01-01"]
+    y = (deb / deb.shift(4) - 1).dropna() * 100
     v, vy = ultimo(deb), ultimo(y)
-    mx12 = float(deb.iloc[-12:].max())
-    neto = (deb - fn["creditos"].reindex(deb.index)).dropna()
-    caida = (v / mx12 - 1) * 100
+    mx = float(deb.iloc[-4:].max())
+    caida = (v / mx - 1) * 100
     pc_y = pct(y)
     et = ("DESAPALANCAMIENTO" if caida <= -10 else "APALANCAMIENTO EN EXTREMO" if pc_y >= 90 else
           "APALANCAMIENTO CRECIENDO" if vy > 0 else "APALANCAMIENTO BAJANDO")
-    filas = [fila("Deuda en margen de los clientes (saldo deudor)", fmt(v / 1000, 0, " mil M$"),
-                  f'{sg(vy)} <span class="nota">interanual</span><br>{sg(caida)} <span class="nota">desde su máximo de 12 meses</span>',
-                  p_txt(deb), "FINRA:MARGEN", info="margen"),
-             fila("Crecimiento interanual de la deuda en margen", fmt(vy, 1, " %"), "—", p_txt(y), "FINRA:MARGEN", info="margen")]
-    if len(neto) > 24:
-        filas.append(fila("Deuda en margen neta (menos saldos en efectivo de los clientes)", fmt(ultimo(neto) / 1000, 0, " mil M$"),
-                          f'{sg((ultimo(neto) / float(neto.iloc[-13]) - 1) * 100)} <span class="nota">interanual</span>', p_txt(neto),
-                          "FINRA:MARGEN", info="margen"))
-    linea = f"deuda en margen {fmt(v / 1000, 0)} mil M$, {sg(vy)} interanual (percentil {fmt(pc_y, 0)} desde 1998)"
-    texto = linea + f"; {sg(caida)} desde su máximo de 12 meses."
-    graf = ('<p class="nota">Crecimiento interanual de la deuda en margen (FINRA) desde 1998. Sus picos coincidieron con los techos de 2000, '
-            '2007 y 2021.</p>' + svg_multi([("Interanual", PALETA[1], y)], ref=0, unidad=" %"))
+    filas = [fila("Préstamos en margen de los intermediarios a sus clientes", fmt(v / 1000, 0, " mil M$"),
+                  f'{sg(vy)} <span class="nota">interanual</span><br>{sg(caida)} <span class="nota">desde su máximo de 4 trimestres</span>',
+                  p_txt(deb), "FRED:BOGZ1FL663067003Q", info="margen"),
+             fila("Crecimiento interanual de los préstamos en margen", fmt(vy, 1, " %"), "—", p_txt(y), "FRED:BOGZ1FL663067003Q", info="margen")]
+    linea = f"préstamos en margen {fmt(v / 1000, 0)} mil M$, {sg(vy)} interanual (percentil {fmt(pc_y, 0)} desde 1953)"
+    texto = linea + f"; {sg(caida)} desde su máximo de 4 trimestres."
+    graf = ('<p class="nota">Crecimiento interanual de los préstamos en margen (Reserva Federal, cuentas financieras Z.1), desde 1990.</p>'
+            + svg_multi([("Interanual", PALETA[1], y)], ref=0, unidad=" %", desde="1990-01-01"))
     h_ = f'<p>{e(texto[0].upper() + texto[1:])}</p>' + CAB_TABLA + "".join(filas) + '</table>' + graf
-    txt = [f"Apalancamiento de los inversores [{et}]: {texto} ({txt_meta('FINRA:MARGEN')})"]
-    return _bloque("b-margen", "Apalancamiento de los inversores (FINRA)", et, linea, h_, "FINRA:MARGEN", txt, info="margen")
+    txt = [f"Apalancamiento de los inversores [{et}]: {texto} ({txt_meta('FRED:BOGZ1FL663067003Q')})"]
+    return _bloque("b-margen", "Apalancamiento de los inversores", et, linea, h_, "FRED:BOGZ1FL663067003Q", txt, info="margen")
 
 
 def b_subastas(df):
@@ -1969,13 +1953,14 @@ normal. Las confianzas por sector son saldos (porcentaje que mejora menos porcen
         [("Comisión Europea: encuestas de coyuntura", "https://economy-finance.ec.europa.eu/economic-forecast-and-surveys/business-and-consumer-surveys_en"),
          ("Eurostat: ei_bssi_m_r2", "https://ec.europa.eu/eurostat/databrowser/view/ei_bssi_m_r2/default/table")]),
     "margen": ("Apalancamiento de los inversores", """
-<p>Dinero que los clientes de los intermediarios de EE. UU. han pedido prestado para comprar valores (saldo deudor en cuentas de margen, FINRA,
-mensual desde 1997). La versión neta resta el efectivo que esos clientes tienen sin invertir.</p>
-<p><b>Para qué.</b> Mide euforia con dinero real, no con encuestas. Su crecimiento interanual tocó máximos cerca de los techos de 2000, 2007 y 2021,
-y las caídas fuertes del apalancamiento acompañan a las ventas forzadas.</p>
-<p><b>Etiqueta (criterio).</b> En extremo si el crecimiento interanual está en su 10 % más alto desde 1998; desapalancamiento si el saldo cae un 10 %
-o más desde su máximo de 12 meses. Sale con unas 3 semanas de retraso. Solo información.</p>""",
-        [("FINRA: estadísticas de margen", "https://www.finra.org/rules-guidance/key-topics/margin-accounts/margin-statistics")]),
+<p>Préstamos que los intermediarios financieros de EE. UU. dan a sus clientes, sobre todo para comprar valores a crédito (cuentas en margen).
+Fuente: cuentas financieras de la Reserva Federal (Z.1), trimestral, con unos dos meses y medio de retraso.</p>
+<p><b>Para qué.</b> Mide euforia con dinero real, no con encuestas: el apalancamiento crece deprisa en las fases de euforia y su caída fuerte
+acompaña a las ventas forzadas.</p>
+<p><b>Etiqueta (criterio).</b> En extremo si el crecimiento interanual está en su 10 % más alto desde 1953; desapalancamiento si el saldo cae un 10 %
+o más desde su máximo de 4 trimestres. Solo información.</p>
+<p><b>No factible:</b> la serie mensual de FINRA (más rápida) rechaza la descarga automática.</p>""",
+        [("FRED: BOGZ1FL663067003Q", FRED_DOC + "BOGZ1FL663067003Q")]),
     "subastas": ("Demanda en las subastas del Tesoro", """
 <p>Resultado de las últimas subastas de deuda de EE. UU. a 2, 10 y 30 años: cobertura (cuántas veces se pidió lo que se adjudicó), qué parte se
 llevaron los inversores indirectos (bancos centrales y fondos, a menudo extranjeros) y qué parte tuvieron que quedarse los creadores de mercado.</p>
@@ -2145,7 +2130,6 @@ def descargar(fr):
     D["kalshi"] = seguro("Expectativas de la Fed (Kalshi)", kalshi_fed)
     D["msci"] = seguro("Valoración por regiones (MSCI)", msci_valoracion)
     D["esi"] = seguro("Sentimiento económico europeo (Eurostat)", eurostat_esi)
-    D["finra"] = seguro("Deuda en margen (FINRA)", finra_margen)
     D["subastas"] = seguro("Subastas del Tesoro (TreasuryDirect)", subastas_tesoro)
     for clave, nombre in (("ofr", "Estrés financiero (OFR)"), ("deuda", "Deuda del Tesoro (Debt to the Penny)")):
         x = D.get(clave)
@@ -2165,7 +2149,7 @@ def calcular(D, fr, precios, sh, move):
              ("Crédito bancario", b_credito, (nv, fr)), ("SLOOS", b_sloos, (nv,)),
              ("Inmobiliario comercial y no bancaria", b_cre_nobancaria, (nv, precios)),
              ("Beneficios", b_beneficios, (D.get("fs"), nv, sh, fr)), ("Valoración por regiones", b_valoracion, (D.get("msci"),)),
-             ("Estrés y volatilidad", b_estres, (D.get("ofr"), move, D.get("eur"), None, precios, fr)), ("Apalancamiento", b_margen, (D.get("finra"),)),
+             ("Estrés y volatilidad", b_estres, (D.get("ofr"), move, D.get("eur"), None, precios, fr)), ("Apalancamiento", b_margen, (nv,)),
              ("Inflación", b_inflacion, (nv, fr)), ("Empleo", b_empleo, (nv, fr)), ("Tesoro", b_tesoro, (nv, D.get("deuda"))), ("Subastas del Tesoro", b_subastas, (D.get("subastas"),)),
              ("Europa", b_europa, (D.get("bonos"), D.get("eur"), D.get("hicp"), fr, D.get("esi"))),
              ("Treasury en euros", b_cobertura, (D.get("bonos"), D.get("eur"), nv))]
