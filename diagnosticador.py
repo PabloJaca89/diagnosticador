@@ -161,8 +161,8 @@ INFO = {
     # ---------------- Mapas ----------------
     "mapa": ("Mapa de rotación de motores", """
 <p>Versión abierta y aproximada de los <i>Relative Rotation Graphs</i> de Julius de Kempenaer. Cada punto es un motor de rentabilidad, comparado con las letras del Tesoro (BIL).</p>
-<ul><li><b>Eje horizontal (fuerza):</b> 100 = su comportamiento medio frente a la liquidez en los últimos 6 meses. 103 significa un 3 % mejor que esa media; 97, un 3 % peor.</li>
-<li><b>Eje vertical (impulso):</b> 100 = la fuerza no ha cambiado en 4 semanas. 102 significa que ha mejorado un 2 % en ese mes; 98, que ha empeorado un 2 %.</li>
+<ul><li><b>Eje horizontal (fuerza a largo plazo):</b> 100 = su comportamiento medio frente a la liquidez en los últimos 6 meses. 103 significa un 3 % mejor que esa media; 97, un 3 % peor.</li>
+<li><b>Eje vertical (fuerza a corto plazo):</b> 100 = la fuerza a largo plazo no ha cambiado en 8 semanas. 102 significa que ha mejorado un 2 % en esas 8 semanas; 98, que ha empeorado un 2 %.</li>
 <li>La escala se ajusta a los motores que tengas marcados. Por defecto solo aparece el S&amp;P 500 (SPY).</li>
 <li>El giro habitual es en sentido horario: mejorando → liderando → debilitándose → rezagado.</li>
 <li>La cola muestra las últimas 24 semanas (cierres semanales): el cuadrado es el punto de partida y el círculo grande, el momento actual.</li>
@@ -179,12 +179,14 @@ INFO = {
 <li>Debajo, la rentabilidad de cada motor en el periodo, de mayor a menor.</li>
 <li>Pulsa sobre una línea para leer la dinámica de ese motor en el mapa de rotación.</li></ul>
 <p><b>Cuidado.</b> Todo en dólares: para un inversor en euros, el efecto divisa se ve con FXE (euro).</p>""", []),
-    "fuerza": ("Fuerza relativa", """
-<p>Compara el motor con las letras del Tesoro (liquidez en dólares): se divide su precio entre el de las letras y se mira si esa relación está por encima o por debajo de su media de 26 semanas.</p>
+    "fuerza": ("Fuerza a largo plazo", """
+<p>Compara el motor con las letras del Tesoro (liquidez en dólares): se divide su precio entre el de las letras y se mira si esa relación está por encima o por debajo de su media de 26 semanas (6 meses).</p>
 <p><b>Lectura.</b> Por encima de 100, el motor está batiendo a la liquidez en su tendencia reciente; por debajo de 100, lo hace peor que tener el dinero en liquidez.</p>""", []),
-    "impulso": ("Impulso", """
-<p>Velocidad a la que cambia la fuerza relativa: compara la fuerza actual con la de hace 4 semanas.</p>
-<p><b>Lectura.</b> Por encima de 100, la fuerza está mejorando (acelera); por debajo, empeorando (frena). El impulso suele girar antes que la fuerza: por eso anticipa las rotaciones.</p>""", []),
+    "impulso": ("Fuerza a corto plazo", """
+<p>Cómo ha cambiado la fuerza a largo plazo en las últimas 8 semanas. En la práctica: si en esas 8 semanas el motor ha batido a la liquidez más o menos de lo que marca su media de 6 meses.</p>
+<p><b>Lectura.</b> Por encima de 100, mejora (acelera); por debajo, empeora (frena). Gira antes que la fuerza a largo plazo: por eso anticipa las rotaciones.
+En los mapas RRG originales se llama «impulso» (momentum).</p>
+<p><b>Plazo.</b> 8 semanas por decisión de Pablo (06-12-2026; antes 4): menos falsas alarmas a cambio de avisar algo más tarde. Criterio, no calibrado.</p>""", []),
     "agotamiento": ("Señales de agotamiento", """
 <p>Cuatro señales de extremo, en las dos direcciones. <b>Solo cuentan para la fase las que han funcionado</b> en una comprobación con los precios de cada fondo desde su creación (rentabilidad a 12 meses después de la señal frente a la de una semana cualquiera):</p>
 <ul><li><b>Cansancio de la subida:</b> cuenta el RSI semanal por encima de 75 solo en bonos largos (TLT) y la divergencia bajista en bolsa (renta variable y factores).</li>
@@ -202,31 +204,32 @@ INFO = {
     "direccion": ("Dirección del mapa (RV global)", """
 <p>Fase en la que está el ACWI (bolsa mundial) en el mapa de rotación. Suelo, arranque o aceleración cuentan como dirección favorable al riesgo; madurez, giro o rezagado, como desfavorable. La convicción mide cuántos bloques coinciden con esta dirección.</p>""", []),
     "top_salir": ("Cerca de fin de ciclo · ir saliendo", """
-<p>Motores en fase de <b>giro</b> (fuerza alta pero impulso ya por debajo de 100) o de <b>madurez</b> (impulso frenando 3 semanas o una señal de cansancio de las que cuentan).</p>
-<p>Orden: primero los que están en giro y, dentro de cada fase, los que más impulso han perdido en las últimas 4 semanas.</p>
+<p>Motores en fase de <b>giro</b> (fuerza a largo plazo alta pero fuerza a corto plazo ya por debajo de 100) o de <b>madurez</b> (fuerza a corto plazo bajando 3 semanas o una señal de cansancio de las que cuentan).</p>
+<p>Orden: primero los que están en giro y, dentro de cada fase, los que más fuerza a corto plazo han perdido en las últimas 4 semanas.</p>
 <p>No incluye volatilidad (VIXY), managed futures (DBMF) ni anti-beta (BTAL): son coberturas o estrategias, no motores que se roten por tendencia. Siguen en el mapa y en la tabla como referencia.</p>""", []),
     "top_ampliar": ("Tendencia alcista con recorrido · ampliar", """
-<p>Motores en fase de <b>aceleración</b> (fuerza e impulso por encima de 100, sin frenar) y sin señales de cansancio de las que cuentan: la tendencia está viva.</p>
-<p>Orden: de mayor a menor impulso. No incluye volatilidad, managed futures ni anti-beta.</p>""", []),
+<p>Motores en fase de <b>aceleración</b> (fuerza a largo y a corto plazo por encima de 100, sin frenar) y sin señales de cansancio de las que cuentan: la tendencia está viva.</p>
+<p>Orden: de mayor a menor fuerza a corto plazo. No incluye volatilidad, managed futures ni anti-beta.</p>""", []),
     "top_construir": ("Podrían iniciar tendencia alcista · empezar a construir", """
-<p>Motores en fase de <b>arranque</b>: todavía lo hacen peor que la liquidez (fuerza por debajo de 100), pero su impulso ya es positivo. Es donde está el margen: al principio del ciclo.</p>
-<p>Orden: de mayor a menor impulso. Recuerda construir poco a poco: muchos arranques fallan. No incluye volatilidad, managed futures ni anti-beta.</p>""", []),
+<p>Motores en fase de <b>arranque</b>: todavía lo hacen peor que la liquidez (fuerza a largo plazo por debajo de 100), pero su fuerza a corto plazo ya está por encima de 100. Es donde está el margen: al principio del ciclo.</p>
+<p>Orden: de mayor a menor fuerza a corto plazo. Recuerda construir poco a poco: muchos arranques fallan. No incluye volatilidad, managed futures ni anti-beta.</p>""", []),
     "top_porque": ("TOP 3 · por qué", """
-<p>Para cada motor: en qué lista del TOP 3 está y en qué puesto, o por qué no entra. Muestra los valores que deciden su fase (fuerza e impulso frente
-a 100, impulso frenando 3 semanas, señales de cansancio que cuentan) y el criterio de orden de cada lista: <b>salir</b>, giro antes que madurez y
-después el que más impulso ha perdido en 4 semanas (cambio más negativo); <b>ampliar</b> y <b>construir</b>, de mayor a menor impulso. Fases y columnas con la semana cerrada.</p>""", []),
+<p>Para cada motor: en qué lista del TOP 3 está y en qué puesto, o por qué no entra. Muestra los valores que deciden su fase (fuerza a largo y a corto
+plazo frente a 100, fuerza a corto plazo bajando 3 semanas, señales de cansancio que cuentan) y el criterio de orden de cada lista: <b>salir</b>, giro antes que madurez y
+después el que más fuerza a corto plazo ha perdido en 4 semanas (cambio más negativo); <b>ampliar</b> y <b>construir</b>, de mayor a menor fuerza a corto plazo. Fases y columnas con la semana cerrada.</p>""", []),
     "nivel_macro": ("Nivel (percentil histórico)", """
 <p>Qué parte de <b>toda la historia</b> de la variable queda por debajo de su valor actual. 0 = mínimo histórico, 100 = máximo histórico, 50 = su valor típico (mediana).</p>
 <p>Cada variable empieza en un año distinto: la tabla de variables indica desde cuándo. El rastro del mapa solo enseña por dónde ha pasado en las últimas 24 semanas, pero cada punto se compara siempre con toda la historia.</p>""", []),
     "impulso_macro": ("Impulso de una variable macro", """
 <p>Cambio de la variable en las últimas 13 semanas (datos semanales y diarios) o en los últimos 6 meses (datos mensuales). En el mapa se expresa como percentil de ese cambio sobre <b>todos los cambios de su historia</b>: por encima de 50, la variable sube más deprisa de lo habitual; por debajo, baja o sube menos de lo habitual.</p>""", []),
     "fases": ("Fases y qué hacer", """
-<ul><li><b>Suelo:</b> fuerza e impulso bajos, pero el impulso sube 3 semanas o hay una señal de agotamiento de la caída de las que cuentan → vigilar.</li>
-<li><b>Arranque:</b> fuerza baja pero impulso al alza → construir poco a poco (el margen está al principio).</li>
-<li><b>Aceleración:</b> fuerza e impulso altos → mantener.</li>
-<li><b>Madurez:</b> fuerza alta pero impulso frenando 3 semanas, o una señal de cansancio de las que cuentan → empezar a salir antes del clímax.</li>
-<li><b>Giro a la baja:</b> fuerza alta e impulso bajo: se acaba la tendencia alcista → salir.</li>
-<li><b>Bajista frente a la liquidez:</b> fuerza e impulso bajos sin señal de suelo → no tocar.</li></ul>
+<p>Fuerza a largo plazo (6 meses) y a corto plazo (8 semanas), ambas frente a la liquidez; 100 = neutro.</p>
+<ul><li><b>Suelo:</b> las dos por debajo de 100, pero la de corto plazo sube 3 semanas o hay una señal de agotamiento de la caída de las que cuentan → vigilar.</li>
+<li><b>Arranque:</b> largo plazo por debajo de 100, corto plazo por encima → construir poco a poco (el margen está al principio).</li>
+<li><b>Aceleración:</b> las dos por encima de 100 → mantener.</li>
+<li><b>Madurez:</b> las dos por encima de 100, pero la de corto plazo baja 3 semanas, o hay una señal de cansancio de las que cuentan → empezar a salir antes del clímax.</li>
+<li><b>Giro a la baja:</b> largo plazo por encima de 100, corto plazo por debajo: se acaba la tendencia alcista → salir.</li>
+<li><b>Bajista frente a la liquidez:</b> las dos por debajo de 100 sin señal de suelo → no tocar.</li></ul>
 <p>El giro al alza (inicio de tendencia alcista) es el <b>arranque</b>; el <b>suelo</b> es la fase previa, todavía sin confirmar.</p>
 <p><b>Agotamiento que cuenta:</b> señales de cansancio de la subida o de agotamiento de la caída que cuentan para la fase en ese tipo de activo (ver la ⓘ de agotamiento); "+n sin validar" son señales activas que solo se muestran como información.</p>
 <p><b>Distancia a la media de 40 semanas:</b> cuánto está el precio por encima (+) o por debajo (−) de su media de unos 9 meses. Se resalta (▲ o ▼) cuando está en el 10 % más extremo de toda la historia del fondo; pasa el cursor para ver desde qué año.</p>
@@ -544,6 +547,7 @@ COLOR_GRUPO = {"Renta variable": "#2f6fdb", "Factores": "#8e44ad", "Renta fija":
 # Familias que no entran en el TOP 3 (coberturas y estrategias, no motores para rotar por tendencia)
 EXCLUIR_TOP = {"Alternativos"}
 MOTOR_INICIAL = "SPY"
+IMPULSO_SEM = 8           # fuerza a corto plazo: cambio de la fuerza a largo plazo en 8 semanas (decisión de Pablo, 06-12-2026; antes 4)
 RSI_SOBRECOMPRA = 75        # señal de cansancio de la subida (asimétrica: la sobreventa sigue en 30)
 RSI_SOBREVENTA = 30
 # Señales de agotamiento que CUENTAN para la fase (las que han funcionado en la comprobación con datos
@@ -1540,7 +1544,7 @@ def rrg(precio_w, ref_w):
     df = pd.concat([precio_w, ref_w], axis=1, join="inner").dropna()
     rs = df.iloc[:, 0] / df.iloc[:, 1]
     X = 100 * rs / rs.rolling(26).mean()
-    Y = 100 * X / X.shift(4)
+    Y = 100 * X / X.shift(IMPULSO_SEM)
     return rs, X.dropna(), Y.dropna()
 
 
@@ -2214,8 +2218,8 @@ def narrativa_motor(m):
     if m.get("prov"):
         P.append(f'<p class="nota">El último punto ({fd(f_(fechas[-1]))}) es provisional: es el último cierre disponible de la semana en curso.</p>')
     P.append(f'<p class="nota">"Por delante" o "por detrás" de la liquidez compara su evolución reciente frente a las letras del Tesoro '
-             f'con su media de los últimos 6 meses. Fuerza ahora {fmt(xs[-1], 1)} (100 = esa media); impulso {fmt(ys[-1], 1)} '
-             f'(100 = sin cambio en 4 semanas; hace 4 semanas, {fmt(ys[-5], 1)}).</p>')
+             f'con su media de los últimos 6 meses. Fuerza a largo plazo ahora {fmt(xs[-1], 1)} (100 = esa media); fuerza a corto plazo {fmt(ys[-1], 1)} '
+             f'(100 = sin cambio en {IMPULSO_SEM} semanas; hace 4 semanas, {fmt(ys[-5], 1)}).</p>')
     return "".join(P)
 
 
@@ -2694,28 +2698,28 @@ def main():
     def motivo_fase(m):
         X_, Y_ = fmt(m["X"], 1), fmt(m["Y"], 1)
         if m["fase"] == "GIRO":
-            return f"fuerza {X_} (≥ 100: mejor que la liquidez) pero impulso {Y_} (< 100: se da la vuelta)"
+            return f"largo plazo {X_} (≥ 100: mejor que la liquidez) pero corto plazo {Y_} (< 100: se da la vuelta)"
         if m["fase"] == "MADUREZ":
             por = []
             if m.get("baja3"):
-                por.append("impulso bajando 3 semanas seguidas")
+                por.append("corto plazo bajando 3 semanas seguidas")
             if m["c_alc"]:
                 por.append("cansancio que cuenta: " + ", ".join(NOMBRE_SENAL[k] for k in m["c_alc"]))
-            return f"fuerza {X_} e impulso {Y_} (≥ 100), pero " + " y ".join(por)
+            return f"largo plazo {X_} y corto plazo {Y_} (≥ 100), pero " + " y ".join(por)
         if m["fase"] == "ACELERACIÓN":
-            return f"fuerza {X_} e impulso {Y_} (≥ 100), sin frenar 3 semanas y sin cansancio que cuente"
+            return f"largo plazo {X_} y corto plazo {Y_} (≥ 100), sin frenar 3 semanas y sin cansancio que cuente"
         if m["fase"] == "ARRANQUE":
-            return f"fuerza {X_} (< 100: aún peor que la liquidez) pero impulso {Y_} (≥ 100: mejorando)"
+            return f"largo plazo {X_} (< 100: aún peor que la liquidez) pero corto plazo {Y_} (≥ 100: mejorando)"
         if m["fase"] == "SUELO":
-            return f"fuerza {X_} e impulso {Y_} (< 100) con señal de suelo; falta que el impulso pase de 100"
-        return f"fuerza {X_} e impulso {Y_} (< 100) sin señal de suelo"
+            return f"largo plazo {X_} y corto plazo {Y_} (< 100) con señal de suelo; falta que el corto plazo pase de 100"
+        return f"largo plazo {X_} y corto plazo {Y_} (< 100) sin señal de suelo"
 
     TOP_MOTIVO = {}
     for nom_top, lista, orden_txt in (
             ("Salir", top_salir, lambda m: (f'orden: {"en giro (va antes que madurez)" if m["fase"] == "GIRO" else "en madurez (detrás de los que están en giro)"}; '
-                        f'dentro de su fase, cambio del impulso en 4 semanas {_con_signo(m["dy4"], 2, "")} (cuanto más negativo, antes)')),
-            ("Ampliar", top_ampliar, lambda m: f'orden: mayor impulso ({fmt(m["Y"], 1)})'),
-            ("Construir", top_construir, lambda m: f'orden: mayor impulso ({fmt(m["Y"], 1)})')):
+                        f'dentro de su fase, cambio del corto plazo en 4 semanas {_con_signo(m["dy4"], 2, "")} (cuanto más negativo, antes)')),
+            ("Ampliar", top_ampliar, lambda m: f'orden: mayor fuerza a corto plazo ({fmt(m["Y"], 1)})'),
+            ("Construir", top_construir, lambda m: f'orden: mayor fuerza a corto plazo ({fmt(m["Y"], 1)})')):
         for k, m in enumerate(lista, 1):
             TOP_MOTIVO[m["t"]] = (f"{nom_top} · n.º {k}", motivo_fase(m) + "; " + orden_txt(m))
     for m in motores:
@@ -2724,10 +2728,10 @@ def main():
         if GRUPO.get(m["t"]) in EXCLUIR_TOP:
             TOP_MOTIVO[m["t"]] = ("No entra", "cobertura o estrategia: solo referencia")
         elif m["fase"] in ("GIRO", "MADUREZ"):
-            TOP_MOTIVO[m["t"]] = ("Fuera (salir)", motivo_fase(m) + f'; hay 3 con más prioridad (cambio del impulso en 4 semanas {_con_signo(m["dy4"], 2, "")})')
+            TOP_MOTIVO[m["t"]] = ("Fuera (salir)", motivo_fase(m) + f'; hay 3 con más prioridad (cambio del corto plazo en 4 semanas {_con_signo(m["dy4"], 2, "")})')
         elif m["fase"] in ("ACELERACIÓN", "ARRANQUE"):
             TOP_MOTIVO[m["t"]] = (f'Fuera ({"ampliar" if m["fase"] == "ACELERACIÓN" else "construir"})',
-                                  motivo_fase(m) + f'; hay 3 con más impulso')
+                                  motivo_fase(m) + '; hay 3 con más fuerza a corto plazo')
         else:
             TOP_MOTIVO[m["t"]] = ("No entra", motivo_fase(m))
 
@@ -3107,7 +3111,7 @@ def main():
              f'<label><input type="radio" name="vista-motores" value="b100"> Evolución en base 100</label>{i("base100")}'
              '<label class="periodo" hidden>Periodo <select id="b100-per"><option value="24">24 semanas</option>'
              '<option value="52">1 año</option><option value="156">3 años</option><option value="260">5 años</option></select></label></div>')
-    H.append(f'<p class="nota solo-mapa">Eje horizontal: fuerza relativa{i("fuerza")} · eje vertical: impulso{i("impulso")}. '
+    H.append(f'<p class="nota solo-mapa">Eje horizontal: fuerza a largo plazo (6 meses){i("fuerza")} · eje vertical: fuerza a corto plazo (8 semanas){i("impulso")}. '
              'Rastro de 24 semanas con cierres semanales: □ inicio · ● ahora (○ con línea discontinua = provisional, semana en curso; '
              'pasa el cursor por el final del vector para ver la fecha del último dato). La escala se ajusta a los motores marcados '
              '(por defecto, solo SPY). <b>Pulsa un motor para leer qué dice del mercado.</b></p>')
@@ -3121,8 +3125,8 @@ def main():
         f'<label data-tip="{e(m["t"] + " · " + DESC.get(m["t"], ""))}"><input type="checkbox" class="fm" value="{m["t"]}" data-g="{e(GRUPO.get(m["t"], ""))}"{" checked" if m["t"] == MOTOR_INICIAL else ""}> {e(m["t"])}</label>'
         for m in motores) + '</div>')
     rrg_datos["mapa-motores"] = {
-        "c": 100, "q": CUAD_MOTOR, "tx": "Fuerza frente a la liquidez (100 = su media de 6 meses)",
-        "ty": "Impulso (100 = sin cambio en 4 semanas)",
+        "c": 100, "q": CUAD_MOTOR, "tx": "Fuerza a largo plazo frente a la liquidez (100 = su media de 6 meses)",
+        "ty": "Fuerza a corto plazo (100 = sin cambio en 8 semanas)",
         "s": [{"k": m["t"], "g": GRUPO.get(m["t"], ""), "c": COLOR_GRUPO.get(GRUPO.get(m["t"], ""), "#555"),
                "tip": m["t"] + " · último dato: " + f'{m["fechas"][-1]:%d-%m-%Y}'
                       + (" (provisional, semana en curso)" if m["prov"] else " (semana cerrada)") + ". " + DESC.get(m["t"], "")
@@ -3138,7 +3142,7 @@ def main():
              + '</select></label>')
     H.append('<div id="exp-mapa-motores" class="explica" data-mapa="mapa-motores" hidden></div>')
     H.append(f'<table class="ord"><tr><th>Motor</th><th>Nombre</th><th>Grupo</th><th>Fase{i("fases")}</th><th>Qué hacer</th>'
-             f'<th>Fuerza{i("fuerza")}</th><th>Impulso{i("impulso")}</th><th>RSI sem.</th><th>Distancia a su media de 40 sem.{i("agotamiento")}</th><th>Divergencia{i("agotamiento")}</th>'
+             f'<th>Fuerza a largo plazo{i("fuerza")}</th><th>Fuerza a corto plazo{i("impulso")}</th><th>RSI sem.</th><th>Distancia a su media de 40 sem.{i("agotamiento")}</th><th>Divergencia{i("agotamiento")}</th>'
              f'<th>Agotamiento que cuenta{i("agotamiento")}</th><th>TOP 3 · por qué{i("top_porque")}</th></tr>')
 
     def dist_txt(m):
