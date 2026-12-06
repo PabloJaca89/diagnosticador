@@ -3253,7 +3253,7 @@ def main():
     INDS = [("1", "Indexación", "largo plazo", "ind_index", ind1_v, ind1_a, ind1_ev, ind1_det, ind1_v not in ("NO AMPLIAR", "ENTRADA ABIERTA, PERO DEMASIADO CARO")),
             ("2", "Tendencia por motor", "medio plazo · revisión mensual", "ind_tend", ind2_v, ind2_a, ind2_ev, None, False),
             ("3", "Liquidez", "6–12 meses", "ind_liq", ind3_v, ind3_a, ind3_ev, ind3_det, vc == -1),
-            ("4", "Crédito", "6–12 meses", "ind_cred", ind4_v, ind4_a, ind4_ev, ind4_det, ind4_v in ("EMPEORANDO", "ESTRÉS EXTREMO")),
+            ("4", "Crédito", "6–12 meses", "ind_cred", ind4_v, ind4_a, ind4_ev, ind4_det, ind4_v == "EMPEORANDO"),
             ("5", "Valoración", "10 años", "ind_val", ind5_v, ind5_a, ind5_ev, ind5_det, False),
             ("6", "Táctico", "1–3 meses · parte especulativa", "ind_tact", ind6_v, ind6_a, ind6_ev, None, sc)]
     VERDE, AMBAR, ROJO, GRIS = "#2e7d32", "#e0a100", "#c0392b", "#b9bec6"
@@ -3265,7 +3265,7 @@ def main():
     else:
         col1 = "rojo"
     col3 = {"FAVORABLE": "verde", "NEUTRAL": "ambar", "DESFAVORABLE": "rojo"}.get(ind3_v, "gris")
-    col4 = {"TRANQUILO": "verde", "EMPEORANDO": "rojo", "ESTRÉS EXTREMO": "ambar"}.get(ind4_v, "gris")
+    col4 = {"TRANQUILO": "verde", "EMPEORANDO": "rojo", "ESTRÉS EXTREMO": "verde"}.get(ind4_v, "gris")
     col5 = {"MUY CARA": "rojo", "CARA": "ambar", "RAZONABLE": "verde", "BARATA": "verde"}.get(val_txt, "gris")
     col6 = "verde" if sc else "gris"
     ETQ = {"1": col1, "3": col3, "4": col4, "5": col5, "6": col6}
@@ -3277,7 +3277,8 @@ def main():
     if dist_baa is not None:
         lim = max(15.0, min(40.0, abs(dist_baa) * 1.3))
         MED["4"] = (svg_medidor(-dist_baa, -lim, lim, [(0, ROJO), (lim, VERDE)], marcas=[0], izq="empeora", der="mejora"),
-                    f"Diferencial {_con_signo(dist_baa)} frente a su media de 40 semanas (por encima = empeora)")
+                    f"Diferencial {_con_signo(dist_baa)} frente a su media de 40 semanas (por encima = empeora)"
+                    + (" · ESTRÉS EXTREMO: señal de compra, prevalece sobre la aguja" if extremo else ""))
     if ecy is not None:
         MED["5"] = (svg_medidor(ecy, 0, 7, [(1.5, ROJO), (3, AMBAR), (4.5, "#8bc34a"), (7, VERDE)], marcas=[1.5, 3, 4.5],
                                 izq="cara", der="barata"),
