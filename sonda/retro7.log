@@ -1,0 +1,197 @@
+{
+ "desde": "2009-09-18",
+ "hasta": "2026-12-04",
+ "n_semanas": 47,
+ "episodios": [
+  {
+   "inicio": "2010-05-21",
+   "fin": "2010-06-04",
+   "semanas": 3,
+   "primera_r3m": -1.0,
+   "primera_r12m": 24.9,
+   "primera_caida_max_12m": -5.9,
+   "r12m_media": 24.6,
+   "r12m_min": 24.5,
+   "caida_max_12m_peor": -6.1
+  },
+  {
+   "inicio": "2010-11-26",
+   "fin": "2010-11-26",
+   "semanas": 1,
+   "primera_r3m": 12.0,
+   "primera_r12m": -0.1,
+   "primera_caida_max_12m": -3.8,
+   "r12m_media": -0.1,
+   "r12m_min": -0.1,
+   "caida_max_12m_peor": -3.8
+  },
+  {
+   "inicio": "2011-07-29",
+   "fin": "2011-09-30",
+   "semanas": 9,
+   "primera_r3m": -0.1,
+   "primera_r12m": 9.5,
+   "primera_caida_max_12m": -12.9,
+   "r12m_media": 23.5,
+   "r12m_min": 9.5,
+   "caida_max_12m_peor": -12.9
+  },
+  {
+   "inicio": "2014-08-01",
+   "fin": "2014-08-01",
+   "semanas": 1,
+   "primera_r3m": 5.2,
+   "primera_r12m": 11.5,
+   "primera_caida_max_12m": -1.6,
+   "r12m_media": 11.5,
+   "r12m_min": 11.5,
+   "caida_max_12m_peor": -1.6
+  },
+  {
+   "inicio": "2014-10-10",
+   "fin": "2014-12-12",
+   "semanas": 3,
+   "primera_r3m": 7.8,
+   "primera_r12m": 7.8,
+   "primera_caida_max_12m": -1.1,
+   "r12m_media": 6.8,
+   "r12m_min": 2.5,
+   "caida_max_12m_peor": -2.7
+  },
+  {
+   "inicio": "2015-08-21",
+   "fin": "2015-08-28",
+   "semanas": 2,
+   "primera_r3m": 6.5,
+   "primera_r12m": 13.0,
+   "primera_caida_max_12m": -4.5,
+   "r12m_media": 12.2,
+   "r12m_min": 11.4,
+   "caida_max_12m_peor": -5.3
+  },
+  {
+   "inicio": "2015-12-11",
+   "fin": "2016-01-15",
+   "semanas": 3,
+   "primera_r3m": 1.0,
+   "primera_r12m": 14.6,
+   "primera_caida_max_12m": -7.0,
+   "r12m_media": 19.7,
+   "r12m_min": 14.6,
+   "caida_max_12m_peor": -7.0
+  },
+  {
+   "inicio": "2017-04-14",
+   "fin": "2017-04-14",
+   "semanas": 1,
+   "primera_r3m": 6.1,
+   "primera_r12m": 16.2,
+   "primera_caida_max_12m": 0.9,
+   "r12m_media": 16.2,
+   "r12m_min": 16.2,
+   "caida_max_12m_peor": 0.9
+  },
+  {
+   "inicio": "2018-03-23",
+   "fin": "2018-04-06",
+   "semanas": 2,
+   "primera_r3m": 6.9,
+   "primera_r12m": 10.3,
+   "primera_caida_max_12m": -5.3,
+   "r12m_media": 11.8,
+   "r12m_min": 10.3,
+   "caida_max_12m_peor": -5.9
+  },
+  {
+   "inicio": "2018-10-19",
+   "fin": "2018-12-28",
+   "semanas": 5,
+   "primera_r3m": -3.0,
+   "primera_r12m": 10.0,
+   "primera_caida_max_12m": -12.3,
+   "r12m_media": 23.3,
+   "r12m_min": 10.0,
+   "caida_max_12m_peor": -12.3
+  },
+  {
+   "inicio": "2020-02-28",
+   "fin": "2020-04-17",
+   "semanas": 8,
+   "primera_r3m": 3.4,
+   "primera_r12m": 30.8,
+   "primera_caida_max_12m": -22.3,
+   "r12m_media": 50.7,
+   "r12m_min": 30.8,
+   "caida_max_12m_peor": -22.6
+  },
+  {
+   "inicio": "2020-10-30",
+   "fin": "2020-10-30",
+   "semanas": 1,
+   "primera_r3m": 13.8,
+   "primera_r12m": 42.6,
+   "primera_caida_max_12m": 7.2,
+   "r12m_media": 42.6,
+   "r12m_min": 42.6,
+   "caida_max_12m_peor": 7.2
+  },
+  {
+   "inicio": "2022-04-29",
+   "fin": "2022-04-29",
+   "semanas": 1,
+   "primera_r3m": 0.4,
+   "primera_r12m": 2.7,
+   "primera_caida_max_12m": -12.6,
+   "r12m_media": 2.7,
+   "r12m_min": 2.7,
+   "caida_max_12m_peor": -12.6
+  },
+  {
+   "inicio": "2024-08-02",
+   "fin": "2024-08-02",
+   "semanas": 1,
+   "primera_r3m": 7.5,
+   "primera_r12m": 18.1,
+   "primera_caida_max_12m": -4.3,
+   "r12m_media": 18.1,
+   "r12m_min": 18.1,
+   "caida_max_12m_peor": -4.3
+  },
+  {
+   "inicio": "2025-03-07",
+   "fin": "2025-04-18",
+   "semanas": 4,
+   "primera_r3m": 4.3,
+   "primera_r12m": 18.1,
+   "primera_caida_max_12m": -12.0,
+   "r12m_media": 28.6,
+   "r12m_min": 18.1,
+   "caida_max_12m_peor": -12.0
+  },
+  {
+   "inicio": "2026-03-06",
+   "fin": "2026-03-27",
+   "semanas": 2,
+   "primera_r3m": 10.0,
+   "primera_r12m": null,
+   "primera_caida_max_12m": null,
+   "r12m_media": null,
+   "r12m_min": null,
+   "caida_max_12m_peor": null
+  }
+ ],
+ "r12m_media": 25.3,
+ "neg_12m": 1,
+ "semanas_neg": [
+  {
+   "semana": "2010-11-26",
+   "r1m": 6.3,
+   "r3m": 12.0,
+   "r6m": 13.5,
+   "r12m": -0.1,
+   "caida_max_12m": -3.8
+  }
+ ],
+ "base_r12m_media": 14.9,
+ "base_neg_pct": 10.4
+}
