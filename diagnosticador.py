@@ -245,7 +245,7 @@ Alimentan o dan contexto a los 6 indicadores. Sus etiquetas son descriptivas: ni
 <ul><li><b>Línea negra discontinua:</b> las letras del Tesoro (BIL), la referencia de liquidez. Lo que queda por debajo lo ha hecho peor que tener el dinero en liquidez.</li>
 <li><b>Escala logarítmica:</b> la misma distancia vertical equivale al mismo porcentaje de subida o bajada, esté la línea arriba o abajo.</li>
 <li>Debajo, la rentabilidad de cada motor en el periodo, de mayor a menor.</li>
-<li>Pulsa sobre una línea para leer la dinámica de ese motor en el mapa de rotación.</li></ul>
+</ul>
 <p><b>Cuidado.</b> Todo en dólares: para un inversor en euros, el efecto divisa se ve con FXE (euro).</p>""", []),
     "fuerza": ("Fuerza a largo plazo", """
 <p>Compara el motor con las letras del Tesoro (liquidez en dólares): se divide su precio entre el de las letras y se mira si esa relación está por encima o por debajo de su media de 26 semanas (6 meses).</p>
@@ -3336,6 +3336,22 @@ def main():
         H.append('</table><p class="nota">Sin volatilidad, managed futures ni anti-beta (coberturas). En euros: precio convertido con el cambio del BCE '
                  '(sin comprobación histórica propia). Si cubres la divisa, mira la columna en dólares.</p>')
 
+    # Evolución en base 100 de los motores (comparar rendimiento y tendencia entre ellos)
+    if b100 and motores:
+        H.append(f'<h3>Evolución en base 100{i("base100")}</h3>')
+        H.append('<div class="vista">Periodo <select id="b100-per"><option value="24">24 semanas</option>'
+                 '<option value="52" selected>1 año</option><option value="156">3 años</option><option value="260">5 años</option></select></div>')
+        H.append('<p class="nota">Cuánto vale hoy lo que valía 100 al inicio del periodo (dividendos incluidos, en dólares). '
+                 'Línea negra discontinua: letras del Tesoro (BIL). Escala logarítmica. Marca o desmarca motores o grupos enteros.</p>')
+        grupos_presentes = [g for g in COLOR_GRUPO if any(GRUPO.get(m["t"]) == g for m in motores)]
+        H.append('<div class="leyenda">' + "".join(
+            f'<label><input type="checkbox" class="fg" value="{e(g)}"> <span class="chip" style="background:{COLOR_GRUPO[g]}"></span>{e(g)}</label>'
+            for g in grupos_presentes) + '</div>')
+        H.append('<div class="filtros">' + "".join(
+            f'<label data-tip="{e(m["t"] + " · " + DESC.get(m["t"], ""))}"><input type="checkbox" class="fm" value="{m["t"]}" '
+            f'data-g="{e(GRUPO.get(m["t"], ""))}" checked> {e(m["t"])}</label>' for m in motores) + '</div>')
+        H.append('<div id="b100"><div class="b100-graf"></div><div class="b100-rank"></div></div>')
+
     _i1 = len(H)
     # Detalle: capitulación a corto (indicios)
     if cap_c:
@@ -4020,7 +4036,7 @@ document.querySelectorAll('table.ord').forEach(function(tb){tb.querySelectorAll(
   L.forEach(function(l){var d='',pen=false;l.v.forEach(function(x,i){if(x==null){pen=false;return;}
     d+=(pen?'L':'M')+X(i).toFixed(1)+','+Y(x).toFixed(1);pen=true;});
    var col=l.ref?'#1b2a3a':(D.c[l.t]||'#555'),nom=D.n[l.t]||l.t,ye=Y(l.fin),yl=pos[l.t];
-   var tip=l.t+' · '+nom+': '+pctTxt(l.fin)+' en el periodo'+(l.i0>0?' (sus datos empiezan más tarde)':'')+'.'+(l.ref?' Referencia de liquidez.':' Pulsa para ver su dinámica.');
+   var tip=l.t+' · '+nom+': '+pctTxt(l.fin)+' en el periodo'+(l.i0>0?' (sus datos empiezan más tarde)':'')+'.'+(l.ref?' Referencia de liquidez.':'');
    o.push('<g class="serie'+(l.ref?' ref':'')+'"'+(l.ref?'':' data-k="'+esc(l.t)+'"')+' data-tip="'+esc(tip)+'">');
    o.push('<path class="l" d="'+d+'" fill="none" stroke="'+col+'" stroke-width="'+(l.ref?2.2:1.5)+'"'+(l.ref?' stroke-dasharray="6 4"':' stroke-opacity="0.85"')+'/>');
    o.push('<circle cx="'+(W-mr).toFixed(1)+'" cy="'+ye.toFixed(1)+'" r="2" fill="'+col+'"/>');
@@ -4043,7 +4059,8 @@ document.querySelectorAll('table.ord').forEach(function(tb){tb.querySelectorAll(
  per.addEventListener('change',dibujar);
  var pend=false;document.querySelectorAll('.fm').forEach(function(c){c.addEventListener('change',function(){if(pend)return;pend=true;
   requestAnimationFrame(function(){pend=false;dibujar();});});});
- var r0=document.querySelector('input[name="vista-motores"]:checked');if(r0&&r0.value==='b100')vista('b100');})();
+ var r0=document.querySelector('input[name="vista-motores"]:checked');if(r0&&r0.value==='b100')vista('b100');
+ else if(!r0)dibujar();})();
 </script>
 </body></html>
 """
