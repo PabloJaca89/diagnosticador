@@ -1,4 +1,4 @@
-DIAGNOSTICADOR DE MERCADOS · actualizado 06-12-2026 23:02 (hora peninsular aprox.)
+DIAGNOSTICADOR DE MERCADOS · actualizado 06-12-2026 23:23 (hora peninsular aprox.)
 Web: https://pablojaca89.github.io/diagnosticador/ · texto: https://pablojaca89.github.io/diagnosticador/resumen.txt
 RESUMEN 06-12-2026 · 6 INDICADORES POR PLAZO (todos comprobados con la historia)
 LARGO PLAZO (Núcleo indexado: cuándo y cuánto indexarse. Se compra en las caídas aunque la tendencia esté en contra, y no se vende de forma automática. La valoración marca hasta dónde.)
@@ -13,7 +13,7 @@ CORTO PLAZO (Solo la parte especulativa: rebotes de 1 a 3 meses tras una capitul
 Tendencia por motor (cierre de 11-2026; media de 10 meses + momentum 12 meses): en tendencia SPY, RSP, VTV, QUAL, XLE, UUP · a medias ACWI, VGK, EEM, QQQ, IWM, DBC · fuera VUG, MTUM, TLT, IEF, TIP, HYG, GLD, URA, FXE · en euros: en tendencia ACWI, SPY, RSP, VGK, QQQ, IWM, VTV, VUG, QUAL, IEF, TIP, HYG, DBC, XLE, UUP · a medias EEM, MTUM, TLT
 Capitulación a corto: 0 de 8 indicios
 Curva VIX=CONTANGO (1.º/2.º 0,976; percentil 39 del último año; 4→7 1,7 %)
-Curvas materias: BRENT=BACKWARDATION (-17,0 % a 11 meses); WTI=BACKWARDATION (-14,5 % a 12 meses); TTF=BACKWARDATION (-30,0 % a 12 meses); NG=CONTANGO (23,0 % a 12 meses); HG=CONTANGO (5,9 % a 12 meses)
+Curvas materias: BRENT=BACKWARDATION (-17,7 % a 12 meses); WTI=BACKWARDATION (-14,5 % a 12 meses); TTF=BACKWARDATION (-30,0 % a 12 meses); NG=CONTANGO (23,0 % a 12 meses); HG=CONTANGO (5,9 % a 12 meses)
 MOVE=90,4 (04-12-2026)
 Gamma de los creadores de mercado (SqueezeMetrics, 04-12-2026) = 2,6 mil M$ por 1 % (positiva); DIX 43,5 %
 Blackout estimado=no
