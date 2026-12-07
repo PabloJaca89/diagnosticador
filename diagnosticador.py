@@ -42,7 +42,7 @@ a largo → todo; 2) señales de entrada del S&amp;P 500 por tramos, con confirm
 <li><b>Corto plazo · Táctico:</b> capitulación a corto para la parte especulativa.</li></ul>
 <p><b>Retirado por no superar la comprobación:</b> condiciones de indexación, mapa de rotación, fases y TOP 3, convicción (salvo liquidez), régimen y
 mapa macro, veto por crédito, crédito frente a su media de 40 semanas, high yield como señal, amplitud a corto, gamma propia, entradas de otros índices
-(sin comprobar) y estimaciones gratuitas de flujos (SPY, fondos monetarios).</p>
+(sin comprobar), apalancamiento de los inversores (sin relación clara con los techos) y estimaciones gratuitas de flujos (SPY, fondos monetarios).</p>
 <p><b>Límites de la comprobación:</b> en dólares, con los fondos elegidos en 2026, sin costes fiscales y con muestras pequeñas en las señales de
 suelo. Inclina probabilidades; no asegura.</p>""", []),
     "ind_index": ("Indexación", """
@@ -74,8 +74,9 @@ Entrada sin confirmación, a 3 años: +38 % frente a +24 % con la entrada cerrad
 31 semanas desde 1998 y sin resultado concluyente.</p>""", []),
     "ind_tend": ("Tendencia por motor", """
 <p>Dos señales por motor, con cierres de mes: 1) precio por encima de la media de sus 10 últimos cierres de mes (Faber); 2) rentabilidad de los
-últimos 12 meses mayor que la de la liquidez (momentum, Moskowitz, Ooi y Pedersen). Las dos: <b>EN TENDENCIA</b>, posición completa; una:
-<b>A MEDIAS</b>, la mitad; ninguna: <b>FUERA</b>, a liquidez. Se revisa una vez al mes.</p>
+últimos 12 meses mayor que la de la liquidez (momentum, Moskowitz, Ooi y Pedersen). Las dos: <b>ALCISTA</b>, posición completa; una:
+<b>MIXTA</b>, la mitad; ninguna: <b>BAJISTA</b>, a liquidez. Solo se invierte a favor de la tendencia alcista: con tendencia bajista no se vende
+en corto, se pasa a liquidez. Se revisa una vez al mes.</p>
 <p><b>Comprobación (mismos motores, 2004–2026):</b> 6,6 % anual, volatilidad 6,8 %, caída máxima −12 % (sin filtro: 8,4 %, 11,3 % y −32 %).
 2008: −3 % frente a −31 %; 2022: −3 % frente a −11 %; 2009–2019: +65 % frente a +168 %. Con una sola señal (Faber) el resultado es casi
 igual (6,8 %, −14 %), pero el término medio mueve menos la cartera (rotación anual 160 % frente a 184 %) y entra y sale por mitades.</p>""",
@@ -2093,7 +2094,7 @@ def main():
             if r_ is None:
                 return None
             n = int(r_[0]) + int(bool(m_ok))
-            return {2: "EN TENDENCIA", 1: "A MEDIAS", 0: "FUERA"}[n]
+            return {2: "ALCISTA", 1: "MIXTA", 0: "BAJISTA"}[n]
         r_usd = filtro(W[t])
         r_eur = filtro((W[t] / fx_w.reindex(W[t].index).ffill()).dropna()) if fx_w is not None and t != "FXE" else None
         if r_usd is None:
@@ -2104,16 +2105,16 @@ def main():
                      "mom_ok": m_usd, "est": estado(r_usd, m_usd),
                      "ok_eur": bool(r_eur[0]) if r_eur else None, "dist_eur": r_eur[1] if r_eur else None,
                      "mom_eur": r_eur[3] if r_eur else None, "est_eur": estado(r_eur, m_eur)})
-    PESO = {"EN TENDENCIA": 100, "A MEDIAS": 50, "FUERA": 0}
-    en_t = [x for x in tend if x["est"] == "EN TENDENCIA"]
-    medias = [x for x in tend if x["est"] == "A MEDIAS"]
-    fuera = [x for x in tend if x["est"] == "FUERA"]
-    en_t_eur = [x for x in tend if x["est_eur"] == "EN TENDENCIA"]
-    medias_eur = [x for x in tend if x["est_eur"] == "A MEDIAS"]
+    PESO = {"ALCISTA": 100, "MIXTA": 50, "BAJISTA": 0}
+    en_t = [x for x in tend if x["est"] == "ALCISTA"]
+    medias = [x for x in tend if x["est"] == "MIXTA"]
+    fuera = [x for x in tend if x["est"] == "BAJISTA"]
+    en_t_eur = [x for x in tend if x["est_eur"] == "ALCISTA"]
+    medias_eur = [x for x in tend if x["est_eur"] == "MIXTA"]
     mes_ref = tend[0]["mes"] if tend else None
-    ind2_v = f"{len(en_t)} EN TENDENCIA · {len(medias)} A MEDIAS · {len(fuera)} FUERA" if tend else "sin dato"
-    ind2_a = ("Cada motor: en tendencia, posición completa; a medias, la mitad; fuera, a liquidez. Revisar una vez al mes, con el cierre de mes."
-              + (f" En euros: {len(en_t_eur)} en tendencia y {len(medias_eur)} a medias de {len(tend)}." if fx_w is not None else ""))
+    ind2_v = f"{len(en_t)} ALCISTA · {len(medias)} MIXTA · {len(fuera)} BAJISTA" if tend else "sin dato"
+    ind2_a = ("Cada motor: tendencia alcista, posición completa; mixta, la mitad; bajista, a liquidez. Revisar una vez al mes, con el cierre de mes."
+              + (f" En euros: {len(en_t_eur)} con tendencia alcista y {len(medias_eur)} mixta de {len(tend)}." if fx_w is not None else ""))
     ind2_ev = ("Mismos motores desde 2004, dos señales (precio sobre su media de 10 meses y momentum a 12 meses frente a la liquidez): 6,6 % anual "
                "frente a 8,4 % sin filtro, con la volatilidad casi a la mitad (6,8 % frente a 11,3 %) y caída máxima −12 % frente a −32 % "
                "(2008: −3 % frente a −31 %). Cuesta rentabilidad en subidas largas (2009–2019: +65 % frente a +168 %).")
@@ -2205,8 +2206,8 @@ def main():
     ETQ = {"1": col1, "3": col3, "4": col4, "5": col5, "6": col6}
     if tend:
         ETQ["2"] = None
-        v2_html = (f'<span class="etq verde">{len(en_t)} EN TENDENCIA</span> <span class="etq ambar">{len(medias)} A MEDIAS</span> '
-                   f'<span class="etq rojo">{len(fuera)} FUERA</span>')
+        v2_html = (f'<span class="etq verde">{len(en_t)} ALCISTA</span> <span class="etq ambar">{len(medias)} MIXTA</span> '
+                   f'<span class="etq rojo">{len(fuera)} BAJISTA</span>')
     MED = {}
     if ecy is not None:
         MED["5"] = (svg_medidor(ecy, 0, 7, [(1.5, ROJO), (3, AMBAR), (4.5, "#8bc34a"), (7, VERDE)], marcas=[1.5, 3, 4.5],
@@ -2229,7 +2230,7 @@ def main():
                          f'próximo dato hacia {flujos["proxima"]:%d-%m-%Y}</div>')
         if num in MED:
             med_html = f'<div class="medidor">{MED[num][0]}<div class="nota">{e(MED[num][1])}</div></div>'
-        c_ = [f'<div class="ind {"alerta" if alerta else ""}"><div class="t"><b>{e(nom)}</b> <span class="nota">· {e(plazo)}</span>{i(clave_i)}</div>'
+        c_ = [f'<div class="ind {"alerta" if alerta else ""}" id="ind-{num}"><div class="t"><b>{e(nom)}</b> <span class="nota">· {e(plazo)}</span>{i(clave_i)}</div>'
               f'{v_html}{med_html}<div class="s">{e(a)}</div><div class="ev"><b>Comprobado:</b> {e(ev)}</div>']
         if det:
             c_.append('<details><summary>En qué se basa</summary><table>' + "".join(f'<tr><td>{e(k)}</td><td>{e(str(x))}</td></tr>' for k, x in det)
@@ -2252,12 +2253,12 @@ def main():
                  '<li><b>¿Está por encima de su precio medio de los últimos 10 meses?</b> Si sí (✔), el precio va hacia arriba.</li>'
                  '<li><b>¿Ha ganado en el último año más que la liquidez?</b> La liquidez (letras del Tesoro, como un depósito) ganó '
                  f'{fmt(liq12, 1, " %")} en esos 12 meses. Si el fondo ganó más (✔), ha merecido la pena tenerlo.</li></ol>'
-                 '<p><b>Resultado:</b> dos ✔ = <b class="si">EN TENDENCIA</b> → posición completa · un ✔ = <b class="medias">A MEDIAS</b> → '
-                 'la mitad · ningún ✔ = <b class="no">FUERA</b> → a liquidez. Se mira una vez al mes; entre medias no se toca nada.</p>'
+                 '<p><b>Resultado:</b> dos ✔ = <b class="si">ALCISTA</b> → posición completa · un ✔ = <b class="medias">MIXTA</b> '
+                 '(una señal sube y la otra no) → la mitad · ningún ✔ = <b class="no">BAJISTA</b> → a liquidez (no se vende en corto). Se mira una vez al mes; entre medias no se toca nada.</p>'
                  '<p class="nota">«Precio hoy» repite la pregunta 1 con el último cierre de la semana: es solo un avance de cómo puede salir el '
                  'próximo cierre de mes. Las columnas en euros hacen lo mismo con el precio pasado a euros (si no cubres la divisa, es lo que '
                  'de verdad ganas o pierdes).</p></div>')
-        COL = {"EN TENDENCIA": "si", "A MEDIAS": "medias", "FUERA": "no"}
+        COL = {"ALCISTA": "si", "MIXTA": "medias", "BAJISTA": "no"}
         H.append('<table class="ord"><tr><th>Tipo de inversión</th><th>Fondo que la mide</th><th>Resultado (en dólares)</th>'
                  '<th>1 · Precio frente a su media de 10 meses</th><th>Precio hoy frente a esa media (avance)</th>'
                  f'<th>2 · Ganancia en 12 meses (liquidez: {fmt(liq12, 1, " %")})</th><th>Resultado (en euros)</th>'
@@ -2305,6 +2306,79 @@ def main():
               ("Medio plazo", "Resto de motores: cada mes, posición completa, la mitad o liquidez según su tendencia. Liquidez y crédito no deciden "
                "la tendencia: la liquidez avisa de si el entorno acompaña y el crédito solo cuenta en estrés extremo, como señal de compra.", ["2", "3", "4"], D_TEND),
               ("Corto plazo", "Solo la parte especulativa: rebotes de 1 a 3 meses tras una capitulación.", ["6"], D_CAP)]
+    # ---- Panel de señales: qué se cumple y qué no, de un vistazo
+    def fila_p(plazo, nombre, estado, txt, efecto, ancla, compra=False):
+        # estado: True (se cumple), False (no), o una clase de color ("rojo", "ambar", "verde") para las que no son sí/no
+        if estado is True:
+            ico, cls = "✔", ("compra" if compra else "si")
+        elif estado is False:
+            ico, cls = "✘", "no"
+        else:
+            ico, cls = "●", estado
+        return (f'<tr class="p-{cls}"><td>{plazo}</td><td><a href="#{ancla}">{e(nombre)}</a></td>'
+                f'<td class="p-est"><span class="p-ico">{ico}</span> {e(txt)}</td><td>{e(efecto)}</td></tr>', nombre, f"{ico} {txt}", cls)
+    filas_p = []
+    if flujos:
+        filas_p.append(fila_p("Largo", "Salidas de fondos (Fed)", flujos["senal"],
+                              f"{_con_signo(flujos['flujo'], 0, '')} mil M$ ({flujos['ult']:%m-%Y}; salta con −{fmt(flujos['umbral'], 0)})",
+                              "Todo a la indexación", "ind-1", True))
+    filas_p.append(fila_p("Largo", "Capitulación a largo", bool(cap_l), f"sentimiento {fmt(sent_ecy, 0)} (salta por debajo de 20)",
+                          "Todo a la indexación", "ind-1", True))
+    filas_p.append(fila_p("Largo", "Entrada del S&P 500", bool(tramo_spy), f"{tramo_spy} de 3 tramos ({c_spy['puntos'] if c_spy else 0}/6 puntos)",
+                          "Indexar por tramos", "ind-1", True))
+    filas_p.append(fila_p("Largo", "Confirmación (S&P 500 sobre su media de 40 sem.)", bool(tend_ok), _con_signo(dist40),
+                          "Permite comprar el tramo", "ind-1"))
+    col_v = {"MUY CARA": "rojo", "CARA": "ambar", "RAZONABLE": "verde", "BARATA": "verde"}.get(val_txt, "gris")
+    filas_p.append(fila_p("Largo", "Veto/tope por valoración", col_v, f"ECY {fmt(ecy, 2, ' %')}: indexar como máximo {t_txt}",
+                          "Limita cuánto indexar", "ind-5"))
+    filas_p.append(fila_p("Medio", "Liquidez", {1: "verde", 0: "ambar", -1: "rojo"}.get(vc, "gris"), ind3_v.lower(),
+                          "Contexto: si el entorno acompaña", "ind-3"))
+    filas_p.append(fila_p("Medio", "Estrés de crédito extremo", bool(extremo),
+                          f"Baa {'sube' if baa_w is not None and baa_w.iloc[-1] > baa_w.iloc[-14] else 'no sube'} en 13 sem. · VIX/VIX3M "
+                          f"{fmt(ratio_vix_w.iloc[-1], 2) if ratio_vix_w is not None else '—'}", "Comprar", "ind-4", True))
+    filas_p.append(fila_p("Corto", "Capitulación a corto", bool(sc), f"{cap_c['n'] if cap_c else '—'} de 8 indicios (salta con 6)",
+                          "Rebote 1–3 meses (parte especulativa)", "ind-6", True))
+    # Conclusión
+    if ind1_v.startswith("TODO"):
+        c_idx = "TODO A LA INDEXACIÓN"
+    elif ind1_v.startswith("TRAMO"):
+        c_idx = f"indexar el {ind1_v.lower()}"
+    elif ind1_v.startswith("ENTRADA ABIERTA · ESPERAR"):
+        c_idx = "entrada abierta: esperar a la confirmación"
+    else:
+        c_idx = "no ampliar indexación"
+    partes_c = [c_idx]
+    if extremo:
+        partes_c.append("estrés de crédito extremo: comprar")
+    partes_c.append("parte especulativa: rebote (capitulación a corto)" if sc else "nada en la parte especulativa")
+    # Qué ha cambiado (frente a la foto de hace al menos 6 días)
+    foto = {n: [c, t] for _, n, t, c in filas_p}
+    cambios, ref_foto = [], None
+    ruta_f = os.path.join(CARPETA_DATOS, "panel_fotos.json")
+    try:
+        fotos = json.load(open(ruta_f, encoding="utf-8")) if os.path.exists(ruta_f) else {}
+        previas = sorted(k for k in fotos if pd.Timestamp(k) <= HOY - pd.Timedelta(days=6))
+        if previas:
+            ref_foto = previas[-1]
+            for n, (c, t) in foto.items():
+                v0 = fotos[ref_foto].get(n)
+                if v0 is not None and v0[0] != c:
+                    cambios.append(f"{n}: {v0[1]} → {t}")
+        fotos[f"{HOY:%Y-%m-%d}"] = foto
+        fotos = {k: fotos[k] for k in sorted(fotos)[-60:]}
+        os.makedirs(CARPETA_DATOS, exist_ok=True)
+        json.dump(fotos, open(ruta_f, "w", encoding="utf-8"), ensure_ascii=False, indent=0)
+    except Exception as ex:  # noqa
+        AVISOS.append(("Panel de señales", f"no se pudo comparar con la semana anterior: {str(ex)[:80]}"))
+    H.append('<div class="panel-s"><p class="p-concl"><b>Hoy:</b> ' + e(" · ".join(partes_c)) + '</p>'
+             '<table class="p-tabla"><tr><th>Plazo</th><th>Señal</th><th>Hoy</th><th>Si se cumple</th></tr>'
+             + "".join(f for f, _, _, _ in filas_p) + '</table>')
+    if ref_foto:
+        H.append('<p class="nota p-cambios"><b>Cambios desde el ' + fd(format(pd.Timestamp(ref_foto), "%d-%m-%Y")) + ':</b> '
+                 + (e(" · ".join(cambios)) if cambios else "ninguno") + '</p>')
+    else:
+        H.append('<p class="nota p-cambios">Los cambios frente a la semana anterior aparecerán cuando haya una foto de hace al menos 6 días.</p>')
+    H.append('<p class="nota">✔ se cumple · ✘ no se cumple · ● nivel (verde favorable, ámbar neutral, rojo desfavorable). Pulsa una señal para ver su tarjeta.</p></div>')
     H.append(f'<p class="nota" style="margin-top:4px">Pocos indicadores, cada uno con su comprobación histórica, ordenados por plazo. Cada plazo manda '
              f'en una parte distinta de la cartera: no tienen que coincidir.{i("decision")}</p>')
     for k_, (tit_g, txt_g, nums, det_g) in enumerate(GRUPOS):
@@ -2547,11 +2621,11 @@ def main():
             num, nom, plazo, clave_i, v, a_, ev, det, alerta = IND_N[n]
             R.append(f"- {nom} ({plazo}) = {v}: {a_}" + (" [" + "; ".join(f"{k}: {x}" for k, x in det) + "]" if det else ""))
     if tend:
-        R.append(f"Tendencia por motor (cierre de {mes_ref:%m-%Y}; media de 10 meses + momentum 12 meses): en tendencia "
-                 + (", ".join(x["t"] for x in en_t) or "ninguno") + " · a medias " + (", ".join(x["t"] for x in medias) or "ninguno")
-                 + " · fuera " + (", ".join(x["t"] for x in fuera) or "ninguno")
-                 + " · en euros: en tendencia " + (", ".join(x["t"] for x in en_t_eur) or "ninguno")
-                 + " · a medias " + (", ".join(x["t"] for x in medias_eur) or "ninguno"))
+        R.append(f"Tendencia por motor (cierre de {mes_ref:%m-%Y}; media de 10 meses + momentum 12 meses): alcista "
+                 + (", ".join(x["t"] for x in en_t) or "ninguno") + " · mixta " + (", ".join(x["t"] for x in medias) or "ninguno")
+                 + " · bajista " + (", ".join(x["t"] for x in fuera) or "ninguno")
+                 + " · en euros: alcista " + (", ".join(x["t"] for x in en_t_eur) or "ninguno")
+                 + " · mixta " + (", ".join(x["t"] for x in medias_eur) or "ninguno"))
     if cap_c:
         R.append(f"Capitulación a corto: {cap_c['n']} de 8 indicios")
     if vx_txt:
@@ -2627,6 +2701,15 @@ b.medias{color:#b7791f}
 .etq{display:inline-block;padding:2px 10px;border-radius:999px;color:#fff;font-size:.8em;letter-spacing:.02em;margin:2px 4px 2px 0}
 .etq.verde{background:#2e7d32}.etq.ambar{background:#c98a00}.etq.rojo{background:#c0392b}.etq.gris{background:#8a94a1}
 .flujos-l{font-size:.82em;margin:4px 0 6px}
+.panel-s{background:var(--panel);border:1px solid var(--b);border-radius:12px;padding:10px 12px;margin:6px 0 12px}
+.p-concl{font-size:1.05em;margin:0 0 8px}
+.p-tabla{width:100%;font-size:.88em;border-collapse:collapse}.p-tabla td,.p-tabla th{padding:5px 6px;border-bottom:1px solid var(--b);text-align:left;vertical-align:top}
+.p-tabla a{color:inherit;text-decoration:none;border-bottom:1px dotted currentColor}
+.p-ico{font-weight:700;display:inline-block;width:1.1em}
+tr.p-no .p-ico{color:#8a94a1}tr.p-si .p-ico{color:#2e7d32}tr.p-compra td{background:#d9f2df;font-weight:700}tr.p-compra .p-ico{color:#1b5e20}
+tr.p-rojo .p-ico{color:#c0392b}tr.p-ambar .p-ico{color:#c98a00}tr.p-verde .p-ico{color:#2e7d32}tr.p-gris .p-ico{color:#8a94a1}
+.p-cambios{margin:6px 0 2px}
+@media(max-width:600px){.p-tabla th:first-child,.p-tabla td:first-child{display:none}}
 .medidor{text-align:center;margin:2px 0 6px}.medidor-svg{width:100%;max-width:220px;display:block;margin:0 auto}.medidor .nota{font-size:.78em}
 .ind details{margin-top:6px;font-size:.82em}.ind table{font-size:.95em}
 b.si{color:#1f7a45}b.no{color:#b03a2e}
