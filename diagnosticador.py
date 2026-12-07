@@ -2424,6 +2424,23 @@ def main():
                           f"{fmt(ratio_vix_w.iloc[-1], 2) if ratio_vix_w is not None else '—'}", "Comprar", "ind-4", True))
     filas_p.append(fila_p("Corto", "Capitulación a corto", bool(sc), f"{cap_c['n'] if cap_c else '—'} de 8 indicios (salta con 6)",
                           "Rebote 1–3 meses (parte especulativa)", "ind-6", True))
+    # Aviso de venta: regla de Sahm en tiempo real + S&P 500 bajo su media de 40 semanas. SOLO CONSULTA (decisión de Pablo, 07-12-2026;
+    # comprobaciones 29–32: ninguna puntuación de salida superó la prueba fuera de muestra; esta es la regla de la literatura que mejor salió)
+    sahm_s = fr.get("SAHMREALTIME")
+    sahm_v = float(sahm_s.iloc[-1]) if sahm_s is not None and len(sahm_s) else None
+    aviso_v = bool(sahm_v is not None and sahm_v >= 0.5 and dist40 is not None and not tend_ok)
+    txt_sahm = (f"Sahm {fmt(sahm_v, 2)} ({sahm_s.index[-1]:%m-%Y}; salta con 0,5)" if sahm_v is not None else "Sahm sin dato")
+    det_venta = ('<p>Salta cuando se cumplen <b>las dos</b> a la vez: la <b>regla de Sahm</b> en tiempo real llega a 0,5 (la media de 3 meses del paro '
+                 'de EE. UU. sube medio punto sobre su mínimo de los 12 meses anteriores: suele marcar el inicio de una recesión) y el '
+                 '<b>S&amp;P 500 cierra la semana por debajo de su media de 40 semanas</b>.</p>'
+                 '<p>Comprobación (1998–2026): vender al saltar y recomprar con la puntuación de compra en 40 o más daba un 11,0 % anual frente '
+                 'al 9,05 % de comprar y mantener, con una caída máxima del −32 % frente al −55 %, fuera de la bolsa el 11 % del tiempo. Acertó en '
+                 '2001 y 2008; falsas alarmas en 2010 y 2020 (costaron poco). Desde 2012, casi igual que comprar y mantener (14,0 % frente a 14,4 %).</p>'
+                 '<p><b>Solo dos aciertos: no es una prueba.</b> Por eso no suma ni resta puntos ni cambia la conclusión: es un dato para tener '
+                 'en cuenta. Ninguna puntuación de salida superó la prueba fuera de muestra.</p>')
+    filas_p.append(fila_p("Venta", "Aviso de venta (Sahm + tendencia rota)", "rojo" if aviso_v else False,
+                          f"{txt_sahm} · S&P 500 {_con_signo(dist40)} respecto a su media de 40 sem.",
+                          "Solo consulta: no suma ni resta puntos", None, False, det_venta))
     # Conclusión: cuánto indexar según la franja de la puntuación (decisión de Pablo, 07-12-2026)
     punt = round(sum(PUNT))
     tope_txt = t_txt.lower() if t_txt in ("NADA", "TODO") else t_txt
@@ -2439,6 +2456,8 @@ def main():
     if extremo:
         partes_c.append("estrés de crédito extremo: comprar")
     partes_c.append("parte especulativa: rebote (capitulación a corto)" if sc else "nada en la parte especulativa")
+    if aviso_v:
+        partes_c.append("AVISO DE VENTA activo (Sahm + tendencia rota; solo consulta)")
     # Qué ha cambiado (frente a la foto de hace al menos 6 días)
     foto = {n: [c, t] for _, n, t, c in filas_p}
     cambios, ref_foto = [], None
@@ -2720,6 +2739,8 @@ def main():
                  + " · mixta " + (", ".join(x["t"] for x in medias_eur) or "ninguno"))
     if cap_c:
         R.append(f"Capitulación a corto: {cap_c['n']} de 8 indicios")
+    R.append(f"Aviso de venta (solo consulta; regla de Sahm ≥ 0,5 y S&P 500 bajo su media de 40 semanas): {'ACTIVO' if aviso_v else 'no'} · "
+             f"{txt_sahm} · S&P 500 {_con_signo(dist40)} respecto a su media de 40 sem.")
     if vx_txt:
         R.append(f"Curva VIX={vx_txt}")
     if curvas_mp:
