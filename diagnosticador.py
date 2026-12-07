@@ -3345,11 +3345,11 @@ def main():
                  'Línea negra discontinua: letras del Tesoro (BIL). Escala logarítmica. Marca o desmarca motores o grupos enteros.</p>')
         grupos_presentes = [g for g in COLOR_GRUPO if any(GRUPO.get(m["t"]) == g for m in motores)]
         H.append('<div class="leyenda">' + "".join(
-            f'<label><input type="checkbox" class="fg" value="{e(g)}" checked> <span class="chip" style="background:{COLOR_GRUPO[g]}"></span>{e(g)}</label>'
+            f'<label><input type="checkbox" class="fg" value="{e(g)}"> <span class="chip" style="background:{COLOR_GRUPO[g]}"></span>{e(g)}</label>'
             for g in grupos_presentes) + '</div>')
         H.append('<div class="filtros">' + "".join(
             f'<label data-tip="{e(m["t"] + " · " + DESC.get(m["t"], ""))}"><input type="checkbox" class="fm" value="{m["t"]}" '
-            f'data-g="{e(GRUPO.get(m["t"], ""))}" checked> {e(m["t"])}</label>' for m in motores) + '</div>')
+            f'data-g="{e(GRUPO.get(m["t"], ""))}"{" checked" if m["t"] == MOTOR_INICIAL else ""}> {e(m["t"])}</label>' for m in motores) + '</div>')
         H.append('<div id="b100"><div class="b100-graf"></div><div class="b100-rank"></div></div>')
 
     _i1 = len(H)
