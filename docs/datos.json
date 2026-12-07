@@ -1,5 +1,5 @@
 {
- "actualizado": "2026-12-07 02:54 UTC",
+ "actualizado": "2026-12-07 09:33 UTC",
  "bloques": [
   {
    "id": "b-liquidez",
@@ -158,17 +158,17 @@
    "linea": "prima de riesgo de Francia en su 10 % más alto desde 2010",
    "meta": "CNBC:BONOS",
    "texto": [
-    "Contexto europeo [TENSIÓN DE FRAGMENTACIÓN · ACTIVIDAD BAJO SU MEDIA]: Alerta: prima de riesgo de Francia en su 10 % más alto desde 2010. Sentimiento económico 95,8 (por debajo de su media histórica de 100; −2,2 en 3 meses; percentil 36); prima de riesgo de Italia 100 p.b. (+19 en 3 meses; percentil 12 desde 2010); prima de riesgo de España 53 p.b. (+9 en 3 meses; percentil 6 desde 2010); prima de riesgo de Francia 130 p.b. (+44 en 3 meses; percentil 98 desde 2010); Bund 3,23 % frente a Treasury 5,02 %; EUR/USD 1,0801 (−7,4 % en un año); tipo real europeo ≈ 1,22 % frente a 2,95 % en EE. UU.; inflación subyacente 2,4 % (general 3,7 %); bancos que endurecen el crédito a empresas 8,6 %; demanda de crédito de empresas -6,4 %. (bonos: dato 04-12-2026; ACTUALIZADO; IPCA: dato 11-2026, publicado 01-12-2026; ACTUALIZADO, PROVISIONAL)"
+    "Contexto europeo [TENSIÓN DE FRAGMENTACIÓN · ACTIVIDAD BAJO SU MEDIA]: Alerta: prima de riesgo de Francia en su 10 % más alto desde 2010. Sentimiento económico 95,8 (por debajo de su media histórica de 100; −2,2 en 3 meses; percentil 36); prima de riesgo de Italia 99 p.b. (+16 en 3 meses; percentil 12 desde 2010); prima de riesgo de España 52 p.b. (+8 en 3 meses; percentil 6 desde 2010); prima de riesgo de Francia 126 p.b. (+40 en 3 meses; percentil 98 desde 2010); Bund 3,22 % frente a Treasury 5,03 %; EUR/USD 1,0801 (−7,4 % en un año); tipo real europeo ≈ 1,21 % frente a 2,95 % en EE. UU.; inflación subyacente 2,4 % (general 3,7 %); bancos que endurecen el crédito a empresas 8,6 %; demanda de crédito de empresas -6,4 %. (bonos: dato 07-12-2026; ACTUALIZADO; IPCA: dato 11-2026, publicado 01-12-2026; ACTUALIZADO, PROVISIONAL)"
    ]
   },
   {
    "id": "b-cobertura",
    "titulo": "Treasury para un inversor en euros",
    "etiqueta": "TREASURY CUBIERTO MEJOR QUE EL BUND",
-   "linea": "Treasury cubierto 3,54 % frente a Bund 3,23 % (+0,30 p.p.); sin cubrir 5,02 %",
+   "linea": "Treasury cubierto 3,54 % frente a Bund 3,22 % (+0,32 p.p.); sin cubrir 5,03 %",
    "meta": "CNBC:BONOS",
    "texto": [
-    "Treasury para un inversor en euros [TREASURY CUBIERTO MEJOR QUE EL BUND]: Treasury cubierto 3,54 % frente a Bund 3,23 % (+0,30 p.p.); sin cubrir 5,02 %. Cubrir el dólar cuesta ≈ 1,49 p.p. al año. Sin cubrir, el Treasury rinde +1,79 p.p. más que el Bund: si el dólar cae más que eso al año frente al euro, el inversor en euros pierde la ventaja. Frente a la deuda periférica: España 3,76 % (−0,23 p.p. el Treasury cubierto); Italia 4,23 % (−0,70 p.p. el Treasury cubierto). (SOFR: dato 03-12-2026, publicado 04-12-2026; ACTUALIZADO; próximo 08-12-2026; €STR: dato 03-12-2026; ACTUALIZADO)"
+    "Treasury para un inversor en euros [TREASURY CUBIERTO MEJOR QUE EL BUND]: Treasury cubierto 3,54 % frente a Bund 3,22 % (+0,32 p.p.); sin cubrir 5,03 %. Cubrir el dólar cuesta ≈ 1,49 p.p. al año. Sin cubrir, el Treasury rinde +1,80 p.p. más que el Bund: si el dólar cae más que eso al año frente al euro, el inversor en euros pierde la ventaja. Frente a la deuda periférica: España 3,74 % (−0,20 p.p. el Treasury cubierto); Italia 4,21 % (−0,67 p.p. el Treasury cubierto). (SOFR: dato 03-12-2026, publicado 04-12-2026; ACTUALIZADO; próximo 08-12-2026; €STR: dato 04-12-2026; ACTUALIZADO)"
    ]
   }
  ],
@@ -345,7 +345,7 @@
   "CNBC:BONOS": {
    "fuente": "CNBC",
    "id": "CNBC:BONOS",
-   "obs": "2026-12-04",
+   "obs": "2026-12-07",
    "frecuencia": "D",
    "pub": null,
    "prox": null,
@@ -369,7 +369,7 @@
   "BCE:ESTR": {
    "fuente": "BCE",
    "id": "BCE:ESTR",
-   "obs": "2026-12-03",
+   "obs": "2026-12-04",
    "frecuencia": "D",
    "pub": null,
    "prox": null,
@@ -429,7 +429,7 @@
   "KALSHI:FED": {
    "fuente": "Kalshi",
    "id": "KALSHI:FED",
-   "obs": "2026-12-06",
+   "obs": "2026-12-07",
    "frecuencia": "D",
    "pub": null,
    "prox": null,
@@ -1334,7 +1334,7 @@
   }
  },
  "resumen": [
-  "DIAGNOSTICADOR DE MERCADOS · actualizado 07-12-2026 03:54 (hora peninsular aprox.)",
+  "DIAGNOSTICADOR DE MERCADOS · actualizado 07-12-2026 10:33 (hora peninsular aprox.)",
   "Web: https://pablojaca89.github.io/diagnosticador/ · texto: https://pablojaca89.github.io/diagnosticador/resumen.txt",
   "RESUMEN 07-12-2026 · 6 INDICADORES POR PLAZO (todos comprobados con la historia)",
   "LARGO PLAZO (Núcleo indexado: cuándo y cuánto indexarse. Se compra en las caídas aunque la tendencia esté en contra, y no se vende de forma automática. La valoración marca hasta dónde.)",
@@ -1349,7 +1349,7 @@
   "Tendencia por motor (cierre de 11-2026; media de 10 meses + momentum 12 meses): en tendencia SPY, RSP, VTV, QUAL, XLE, UUP · a medias ACWI, VGK, EEM, QQQ, IWM, DBC · fuera VUG, MTUM, TLT, IEF, TIP, HYG, GLD, URA, FXE · en euros: en tendencia ACWI, SPY, RSP, VGK, QQQ, IWM, VTV, VUG, QUAL, IEF, TIP, HYG, DBC, XLE, UUP · a medias EEM, MTUM, TLT",
   "Capitulación a corto: 0 de 8 indicios",
   "Curva VIX=CONTANGO (1.º/2.º 0,976; percentil 39 del último año; 4→7 1,7 %)",
-  "Curvas materias: BRENT=BACKWARDATION (-18,8 % a 12 meses); WTI=BACKWARDATION (-14,4 % a 11 meses); TTF=BACKWARDATION (-32,4 % a 12 meses); NG=CONTANGO (24,6 % a 12 meses); HG=CONTANGO (6,3 % a 12 meses)",
+  "Curvas materias: BRENT=BACKWARDATION (-18,6 % a 12 meses); WTI=BACKWARDATION (-14,8 % a 12 meses); TTF=BACKWARDATION (-28,4 % a 10 meses); NG=CONTANGO (25,6 % a 12 meses); HG=CONTANGO (5,4 % a 10 meses)",
   "MOVE=90,4 (04-12-2026)",
   "Gamma de los creadores de mercado (SqueezeMetrics, 04-12-2026) = 2,6 mil M$ por 1 % (positiva); DIX 43,5 %",
   "Blackout estimado=no",
@@ -1370,8 +1370,8 @@
   "Mercado laboral adelantado [SÓLIDO]: horas semanales 34,4 (+0,1 h en un año); empleo temporal +1,8 % interanual; regla de Sahm -0,03. (dato 11-2026, publicado 04-12-2026; ACTUALIZADO, PROVISIONAL)",
   "Tesoro y prima por plazo [PRIMA NORMAL]: prima por plazo 0,87 % (percentil 56; +0,00 p.p. en 13 semanas); emisión neta del Tesoro 2.223 mil M$ en 12 meses (6,7 % del PIB), 643 mil M$ en los últimos 3 meses. (prima: dato 27-11-2026, publicado 01-12-2026; ACTUALIZADO; deuda: dato 03-12-2026; ACTUALIZADO)",
   "Subastas del Tesoro [DEMANDA NORMAL]: 2 años: cobertura 2,65 (media 2,79), extranjeros y fondos 52 %, creadores de mercado 10 % → normal; 10 años: cobertura 2,46 (media 2,44), extranjeros y fondos 61 %, creadores de mercado 10 % → normal; 30 años: cobertura 2,36 (media 2,43), extranjeros y fondos 68 %, creadores de mercado 11 % → normal. (dato 11-2026; ACTUALIZADO)",
-  "Contexto europeo [TENSIÓN DE FRAGMENTACIÓN · ACTIVIDAD BAJO SU MEDIA]: Alerta: prima de riesgo de Francia en su 10 % más alto desde 2010. Sentimiento económico 95,8 (por debajo de su media histórica de 100; −2,2 en 3 meses; percentil 36); prima de riesgo de Italia 100 p.b. (+19 en 3 meses; percentil 12 desde 2010); prima de riesgo de España 53 p.b. (+9 en 3 meses; percentil 6 desde 2010); prima de riesgo de Francia 130 p.b. (+44 en 3 meses; percentil 98 desde 2010); Bund 3,23 % frente a Treasury 5,02 %; EUR/USD 1,0801 (−7,4 % en un año); tipo real europeo ≈ 1,22 % frente a 2,95 % en EE. UU.; inflación subyacente 2,4 % (general 3,7 %); bancos que endurecen el crédito a empresas 8,6 %; demanda de crédito de empresas -6,4 %. (bonos: dato 04-12-2026; ACTUALIZADO; IPCA: dato 11-2026, publicado 01-12-2026; ACTUALIZADO, PROVISIONAL)",
-  "Treasury para un inversor en euros [TREASURY CUBIERTO MEJOR QUE EL BUND]: Treasury cubierto 3,54 % frente a Bund 3,23 % (+0,30 p.p.); sin cubrir 5,02 %. Cubrir el dólar cuesta ≈ 1,49 p.p. al año. Sin cubrir, el Treasury rinde +1,79 p.p. más que el Bund: si el dólar cae más que eso al año frente al euro, el inversor en euros pierde la ventaja. Frente a la deuda periférica: España 3,76 % (−0,23 p.p. el Treasury cubierto); Italia 4,23 % (−0,70 p.p. el Treasury cubierto). (SOFR: dato 03-12-2026, publicado 04-12-2026; ACTUALIZADO; próximo 08-12-2026; €STR: dato 03-12-2026; ACTUALIZADO)",
+  "Contexto europeo [TENSIÓN DE FRAGMENTACIÓN · ACTIVIDAD BAJO SU MEDIA]: Alerta: prima de riesgo de Francia en su 10 % más alto desde 2010. Sentimiento económico 95,8 (por debajo de su media histórica de 100; −2,2 en 3 meses; percentil 36); prima de riesgo de Italia 99 p.b. (+16 en 3 meses; percentil 12 desde 2010); prima de riesgo de España 52 p.b. (+8 en 3 meses; percentil 6 desde 2010); prima de riesgo de Francia 126 p.b. (+40 en 3 meses; percentil 98 desde 2010); Bund 3,22 % frente a Treasury 5,03 %; EUR/USD 1,0801 (−7,4 % en un año); tipo real europeo ≈ 1,21 % frente a 2,95 % en EE. UU.; inflación subyacente 2,4 % (general 3,7 %); bancos que endurecen el crédito a empresas 8,6 %; demanda de crédito de empresas -6,4 %. (bonos: dato 07-12-2026; ACTUALIZADO; IPCA: dato 11-2026, publicado 01-12-2026; ACTUALIZADO, PROVISIONAL)",
+  "Treasury para un inversor en euros [TREASURY CUBIERTO MEJOR QUE EL BUND]: Treasury cubierto 3,54 % frente a Bund 3,22 % (+0,32 p.p.); sin cubrir 5,03 %. Cubrir el dólar cuesta ≈ 1,49 p.p. al año. Sin cubrir, el Treasury rinde +1,80 p.p. más que el Bund: si el dólar cae más que eso al año frente al euro, el inversor en euros pierde la ventaja. Frente a la deuda periférica: España 3,74 % (−0,20 p.p. el Treasury cubierto); Italia 4,21 % (−0,67 p.p. el Treasury cubierto). (SOFR: dato 03-12-2026, publicado 04-12-2026; ACTUALIZADO; próximo 08-12-2026; €STR: dato 04-12-2026; ACTUALIZADO)",
   "ESTADO DE LOS DATOS: 91 series; pendientes: ninguna; provisionales: EUROSTAT:HICP, FRED:ICSA, FRED:STLFSI4, FRED:M2SL, FRED:BOGZ1FL663067003Q, FRED:TOTLL, FRED:TOTCI, FRED:CREACBW027SBOG, FRED:CLSACBW027SBOG, FRED:CCLACBW027SBOG, FRED:RREACBW027SBOG, FRED:DPSACBW027SBOG, FRED:DRCCLACBS, FRED:DRSFRMACBS, FRED:DRCLACBS, FRED:TDSP, FRED:MDSP, FRED:CDSP, FRED:DRCRELEXFACBS, FRED:CORCREXFACBS, FRED:PCEPILFE, FRED:IA001260M, FRED:TEMPHELPS, FRED:CP, FRED:TLAACBW027SBOG, FRED:CARACBW027SBOG, FRED:DRBLACBS, FRED:CORBLACBS, FRED:CORCCACBS; revisadas: FRED:GDP."
  ]
 }
