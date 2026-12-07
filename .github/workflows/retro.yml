@@ -2,7 +2,7 @@ name: Retro (temporal)
 on:
   push:
     branches: [pruebas-amplitud]
-    paths: [sonda/retro.py, sonda/retro2.py, sonda/retro3.py, sonda/retro4.py, sonda/retro5.py, sonda/retro6.py, sonda/retro7.py, sonda/retro8.py, sonda/retro9.py, sonda/retro10.py, sonda/retro11.py, sonda/retro12.py, sonda/retro13.py, sonda/retro14.py, sonda/retro15.py, sonda/retro16.py, sonda/retro17.py, sonda/retro18.py, sonda/retro19.py, sonda/retro20.py, sonda/retro21.py, sonda/retro22.py, sonda/retro23.py, sonda/retro24.py, sonda/retro25.py, sonda/retro26.py, sonda/retro27.py, sonda/retro28.py, sonda/retro29.py, sonda/retro30.py, sonda/retro31.py]
+    paths: [sonda/retro.py, sonda/retro2.py, sonda/retro3.py, sonda/retro4.py, sonda/retro5.py, sonda/retro6.py, sonda/retro7.py, sonda/retro8.py, sonda/retro9.py, sonda/retro10.py, sonda/retro11.py, sonda/retro12.py, sonda/retro13.py, sonda/retro14.py, sonda/retro15.py, sonda/retro16.py, sonda/retro17.py, sonda/retro18.py, sonda/retro19.py, sonda/retro20.py, sonda/retro21.py, sonda/retro22.py, sonda/retro23.py, sonda/retro24.py, sonda/retro25.py, sonda/retro26.py, sonda/retro27.py, sonda/retro28.py, sonda/retro29.py, sonda/retro30.py, sonda/retro31.py, sonda/retro32.py]
 permissions:
   contents: write
 jobs:
@@ -18,7 +18,7 @@ jobs:
       - env:
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
           TIINGO_API_KEY: ""
-        run: python sonda/retro31.py 2>&1 | tee sonda/retro31.log
+        run: python sonda/retro32.py 2>&1 | tee sonda/retro32.log
       - run: |
           git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
           git add sonda; git commit -m "Resultado retro" || echo nada; git pull --rebase -q && git push || echo "No se pudo guardar el resultado (otra prueba a la vez)"
