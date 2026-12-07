@@ -50,8 +50,10 @@ estas cifras. Las puntuaciones altas tienen pocos casos.</p>""", []),
 <p>Pocos indicadores, cada uno comprobado con la historia (detalle de cada comprobación en el proyecto, documento
 «diagnosticador-comprobacion-historica»). Criterio: lo que no muestra una diferencia clara con datos, o no se puede obtener gratis con fiabilidad y
 una actualización aprovechable, queda fuera.</p>
-<ul><li><b>Largo plazo · Indexación:</b> 0) grandes salidas de dinero de los fondos de bolsa (Fed, trimestral) → todo a la indexación; 1) capitulación
-a largo → todo; 2) señales de entrada del S&amp;P 500 por tramos, con confirmación de tendencia; 3) veto/tope por valoración (ECY).</li>
+<ul><li><b>Puntuación de compra (sobre 100):</b> suma de las señales de suelo activas, cada una con su peso según su eficacia. Marca cuánto indexar:
+rojo (0–19) y gris (20–29), no ampliar; amarillo (30–39), ampliar algo; verde (40–59), ampliar mucho, sin pasar del tope por valoración;
+verde intenso (60 o más), todo a la indexación aunque la bolsa esté cara. Plan con esta regla sin vender nunca (amarillo ⅓, verde ⅔,
+verde intenso todo; 1998–2026): 9,7 % anual y caída máxima −39 % (S&amp;P 500: 9,2 % y −55 %; regla anterior por tramos: 8,4 % y −24 %).</li>
 <li><b>Largo plazo · Valoración:</b> rentabilidad esperada a 10 años; fija el veto/tope de la indexación.</li>
 <li><b>Medio plazo · Tendencia por motor:</b> filtro de 10 meses y momentum a 12 meses, revisión mensual.</li>
 <li><b>Medio plazo · Liquidez:</b> liquidez neta de la Fed y condiciones financieras de Chicago.</li>
@@ -2318,8 +2320,8 @@ def main():
     _i2 = len(H)
     D_TEND, D_CAP = H[_i0:_i1], H[_i1:_i2]
     del H[_i0:]
-    GRUPOS = [("Largo plazo", "Núcleo indexado: cuándo y cuánto indexarse. Se compra en las caídas aunque la tendencia esté en contra, y no se "
-               "vende de forma automática. La valoración marca hasta dónde.", ["1", "5"], []),
+    GRUPOS = [("Largo plazo", "Núcleo indexado: cuánto indexarse lo marca la puntuación del panel (amarillo, ampliar algo; verde, mucho; verde intenso, "
+               "todo). No se vende de forma automática. La valoración marca hasta dónde, salvo en verde intenso.", ["5"], []),
               ("Medio plazo", "Resto de motores: cada mes, posición completa, la mitad o liquidez según su tendencia. Liquidez y crédito no deciden "
                "la tendencia: la liquidez avisa de si el entorno acompaña y el crédito solo cuenta en estrés extremo, como señal de compra.", ["3", "4", "2"], D_TEND),
               ("Corto plazo", "Solo la parte especulativa: rebotes de 1 a 3 meses tras una capitulación.", ["6"], D_CAP)]
@@ -2357,14 +2359,21 @@ def main():
             c_pts = f'<td class="p-pts">{fmt(gan, 0)} / {peso}</td>'
         else:
             c_pts = '<td class="p-pts nota">aparte</td>'
-        return (f'<tr class="p-{cls}"><td>{plazo}</td><td><a href="#{ancla}">{e(nombre)}</a></td>' + c_pts
+        enl = f'<a href="#{ancla}">{e(nombre)}</a>' if ancla else e(nombre)
+        return (f'<tr class="p-{cls}"><td>{plazo}</td><td>{enl}</td>' + c_pts
                 + (f'<td class="p-est"><details class="p-det"><summary><span class="p-ico">{ico}</span> {e(txt)}</summary>{det}</details></td>' if det else
                  f'<td class="p-est"><span class="p-ico">{ico}</span> {e(txt)}</td>') + f'<td>{e(efecto)}</td></tr>', nombre, f"{ico} {txt}", cls)
     filas_p = []
     if flujos:
         filas_p.append(fila_p("Largo", "Salidas de fondos (Fed)", flujos["senal"],
                               f"{_con_signo(flujos['flujo'], 0, '')} mil M$ ({flujos['ult']:%m-%Y}; salta con −{fmt(flujos['umbral'], 0)})",
-                              "Todo a la indexación", "ind-1", True))
+                              "Señal de suelo", None, True,
+                              f'<p>Compras netas de acciones de los fondos de inversión y ETF de EE. UU. en el trimestre (Reserva Federal, cuentas '
+                              f'financieras Z.1; se publica unas 10 semanas después del cierre). Salta con salidas de más de {fmt(flujos["umbral"], 1)} mil M$ '
+                              f'(20 mil M$ de diciembre de 2018 actualizados con la inflación), hoy el {fmt(flujos["pct_hoy"], 2, " %")} del patrimonio en '
+                              f'bolsa de esos fondos. Próxima publicación hacia el {flujos["proxima"]:%d-%m-%Y}.</p><p>Veces que saltó: '
+                              + " · ".join(f"{f:%m-%Y} ({_con_signo(v, 0, '')} mil M$; umbral {fmt(u, 1)} = {fmt(p_, 2, ' %')})" for f, v, u, p_ in flujos["casos"])
+                              + '. Desde la publicación, S&amp;P 500 +13 % a 6 meses y +20 % a 12, sin caídas de más del 10 % en esos 6 meses.</p>'))
     det_cap = ('<p>El <b>sentimiento</b> va de 0 (pánico y bolsa barata) a 100 (euforia y bolsa cara). Es la media de tres percentiles, '
                'cada uno frente a toda su historia:</p><ul>'
                f'<li><b>Valoración:</b> {fmt(p_ecy, 0)} (100 − percentil del ECY de Shiller: cuanto más cara la bolsa, más alto).</li>'
@@ -2375,36 +2384,36 @@ def main():
                'algo que solo ocurre en grandes crisis. Umbral fijado antes de comprobarlo (22-11-2026); sus avisos fueron positivos a 3–5 años '
                '4 de 4 veces, aunque pueden llegar con un 30–40 % de caída aún por delante (2008).</p>')
     filas_p.append(fila_p("Largo", "Capitulación a largo", bool(cap_l), f"sentimiento {fmt(sent_ecy, 0)} (salta por debajo de 20)",
-                          "Todo a la indexación", "ind-1", True, det_cap))
+                          "Señal de suelo", None, True, det_cap))
     # Las 4 señales de la entrada, cada una con su peso (comprobación 21)
     pu_ = c_spy["pu"] if c_spy else {"ma200": None, "dist": None, "rsi": None, "rsi_v": None}
     filas_p.append(fila_p("Largo", "Precio cerca de su media de 200 semanas", bool(pu_["ma200"]),
                           f"S&P 500 a {fmt(pu_['dist'], 1, ' %')} de ella (cuenta si ha estado a menos de un 5 % en las últimas 13 semanas)",
-                          "Señal de suelo", "ind-1", True,
+                          "Señal de suelo", None, True,
                           '<p>El S&amp;P 500 ha estado, en alguna de las últimas 13 semanas, a menos de un 5 % por encima de su media de 200 semanas '
                           '(unos 4 años), o por debajo. Es la zona donde suelen formarse los suelos de los mercados bajistas.</p>'
                           '<p>Comprobación (1998–2026): con la señal activa, resultado ideal el 66 % de las semanas frente al 54 % de una semana '
                           'cualquiera; S&amp;P 500 +44 % a 3 años frente a +31 %.</p>'))
     filas_p.append(fila_p("Largo", "Crédito girando a la baja desde un pico", bool(comun["credito"]),
-                          "diferencial Baa tras un pico (cuenta si se ha dado en las últimas 13 semanas)", "Señal de suelo", "ind-1", True,
+                          "diferencial Baa tras un pico (cuenta si se ha dado en las últimas 13 semanas)", "Señal de suelo", None, True,
                           '<p>El diferencial de los bonos corporativos Baa frente al Tesoro subió al menos un 40 % sobre su mínimo del año anterior '
                           '(estrés de crédito) y ya ha bajado un 15 % desde ese pico, con su media de 4 semanas por debajo de la de 13: el estrés '
                           'empieza a remitir.</p><p>Comprobación (1998–2026): resultado ideal el 65 % de las semanas frente al 54 %; con la señal, '
                           'caídas de más del 10 % en los 12 meses siguientes solo el 19 % de las veces (33 % con la media de 200 semanas).</p>'))
     filas_p.append(fila_p("Largo", "VIX vuelve a contango", bool(comun["vix"]),
-                          f"VIX/VIX3M {fmt(comun['ratio_vix'], 2)} (cuenta si se ha dado en las últimas 13 semanas)", "Señal de suelo", "ind-1", True,
+                          f"VIX/VIX3M {fmt(comun['ratio_vix'], 2)} (cuenta si se ha dado en las últimas 13 semanas)", "Señal de suelo", None, True,
                           '<p>Tras estar invertido (VIX por encima del VIX a 3 meses: miedo inmediato), el VIX pasa dos semanas seguidas por debajo '
                           'de 0,95 del VIX a 3 meses: el miedo inmediato se ha calmado.</p><p>Comprobación (desde 2009, cuando empieza el VIX a 3 meses): '
                           'resultado ideal el 74 % de las semanas frente al 70 %; años negativos el 7 %.</p>'))
     filas_p.append(fila_p("Largo", "RSI semanal en sobreventa", bool(pu_["rsi"]),
                           f"RSI {fmt(pu_['rsi_v'], 0)} (cuenta si ha estado por debajo de 30 en las últimas 13 semanas)", "Sin peso en la puntuación",
-                          "ind-1", True,
+                          None, True,
                           '<p>El RSI semanal del S&amp;P 500 ha bajado de 30 en las últimas 13 semanas: caída muy rápida.</p>'
                           '<p>Comprobación (1998–2026): después subió mucho (+18 % a 12 meses de media), pero la mitad de las veces con otra caída '
                           'de más del 10 % por el camino. Con el criterio de resultado ideal no mejora a una semana cualquiera (50 % frente a 54 %), '
-                          'así que no suma puntos. Sigue contando para los tramos de la entrada de la tarjeta de Indexación.</p>'))
+                          'así que no suma puntos.</p>'))
     filas_p.append(fila_p("Largo", "Confirmación (S&P 500 sobre su media de 40 sem.)", bool(tend_ok), _con_signo(dist40),
-                          "Permite comprar el tramo", "ind-1"))
+                          "Tendencia a favor", None))
     col_v = {"MUY CARA": "rojo", "CARA": "ambar", "RAZONABLE": "verde", "BARATA": "verde"}.get(val_txt, "gris")
     filas_p.append(fila_p("Largo", "Veto/tope por valoración", col_v, f"ECY {fmt(ecy, 2, ' %')}: indexar como máximo {t_txt.lower() if t_txt in ('NADA', 'TODO') else t_txt}",
                           "Limita cuánto indexar", "ind-5"))
@@ -2415,13 +2424,15 @@ def main():
                           f"{fmt(ratio_vix_w.iloc[-1], 2) if ratio_vix_w is not None else '—'}", "Comprar", "ind-4", True))
     filas_p.append(fila_p("Corto", "Capitulación a corto", bool(sc), f"{cap_c['n'] if cap_c else '—'} de 8 indicios (salta con 6)",
                           "Rebote 1–3 meses (parte especulativa)", "ind-6", True))
-    # Conclusión
-    if ind1_v.startswith("TODO"):
-        c_idx = "TODO A LA INDEXACIÓN"
-    elif ind1_v.startswith("TRAMO"):
-        c_idx = f"indexar el {ind1_v.lower()}"
-    elif ind1_v.startswith("ENTRADA ABIERTA · ESPERAR"):
-        c_idx = "entrada abierta: esperar a la confirmación"
+    # Conclusión: cuánto indexar según la franja de la puntuación (decisión de Pablo, 07-12-2026)
+    punt = round(sum(PUNT))
+    tope_txt = t_txt.lower() if t_txt in ("NADA", "TODO") else t_txt
+    if punt >= 60:
+        c_idx = "TODO A LA INDEXACIÓN, aunque la bolsa esté cara"
+    elif punt >= 40:
+        c_idx = f"ampliar mucho la indexación, sin pasar del tope por valoración (hoy: {tope_txt})"
+    elif punt >= 30:
+        c_idx = f"ampliar algo la indexación, sin pasar del tope por valoración (hoy: {tope_txt})"
     else:
         c_idx = "no ampliar indexación"
     partes_c = [c_idx]
@@ -2447,7 +2458,6 @@ def main():
         json.dump(fotos, open(ruta_f, "w", encoding="utf-8"), ensure_ascii=False, indent=0)
     except Exception as ex:  # noqa
         AVISOS.append(("Panel de señales", f"no se pudo comparar con la semana anterior: {str(ex)[:80]}"))
-    punt = round(sum(PUNT))
     col_pt = "rojo" if punt < 20 else "gris" if punt < 30 else "amarillo" if punt < 40 else "verde" if punt < 60 else "verdeint"
     H.append(f'<div class="panel-s"><div class="p-punt"><div class="p-punt-n {col_pt}">{punt}<span>/100</span></div>'
              f'<div><b>Puntuación de compra</b>{i("puntuacion")}<br><span class="nota">{e(TRAMO_PUNT(punt))}</span></div></div>'
@@ -2694,14 +2704,14 @@ def main():
     H.append('</table></details></section>')
 
     # ===== Resumen en texto (para lectura automática)
-    R = [f"RESUMEN {HOY:%d-%m-%Y} · 6 INDICADORES POR PLAZO (todos comprobados con la historia)"]
+    R = [f"RESUMEN {HOY:%d-%m-%Y} · PUNTUACIÓN DE COMPRA E INDICADORES POR PLAZO (todos comprobados con la historia)"]
     IND_N = {x[0]: x for x in INDS}
     for tit_g, txt_g, nums, _ in GRUPOS:
         R.append(f"{tit_g.upper()} ({txt_g})")
         for n in nums:
             num, nom, plazo, clave_i, v, a_, ev, det, alerta = IND_N[n]
             R.append(f"- {nom} ({plazo}) = {v}: {a_}" + (" [" + "; ".join(f"{k}: {x}" for k, x in det) + "]" if det else ""))
-    R.append(f"Puntuación de compra: {punt}/100. {TRAMO_PUNT(punt)}")
+    R.append(f"Puntuación de compra: {punt}/100 → {c_idx}. {TRAMO_PUNT(punt)}")
     if tend:
         R.append(f"Tendencia por motor (cierre de {mes_ref:%m-%Y}; media de 10 meses + momentum 12 meses): alcista "
                  + (", ".join(x["t"] for x in en_t) or "ninguno") + " · mixta " + (", ".join(x["t"] for x in medias) or "ninguno")
