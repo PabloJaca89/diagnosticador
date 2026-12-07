@@ -2307,7 +2307,7 @@ def main():
                "la tendencia: la liquidez avisa de si el entorno acompaña y el crédito solo cuenta en estrés extremo, como señal de compra.", ["2", "3", "4"], D_TEND),
               ("Corto plazo", "Solo la parte especulativa: rebotes de 1 a 3 meses tras una capitulación.", ["6"], D_CAP)]
     # ---- Panel de señales: qué se cumple y qué no, de un vistazo
-    def fila_p(plazo, nombre, estado, txt, efecto, ancla, compra=False):
+    def fila_p(plazo, nombre, estado, txt, efecto, ancla, compra=False, det=None):
         # estado: True (se cumple), False (no), o una clase de color ("rojo", "ambar", "verde") para las que no son sí/no
         if estado is True:
             ico, cls = "✔", ("compra" if compra else "si")
@@ -2316,16 +2316,43 @@ def main():
         else:
             ico, cls = "●", estado
         return (f'<tr class="p-{cls}"><td>{plazo}</td><td><a href="#{ancla}">{e(nombre)}</a></td>'
-                f'<td class="p-est"><span class="p-ico">{ico}</span> {e(txt)}</td><td>{e(efecto)}</td></tr>', nombre, f"{ico} {txt}", cls)
+                (f'<td class="p-est"><details class="p-det"><summary><span class="p-ico">{ico}</span> {e(txt)}</summary>{det}</details></td>' if det else
+                 f'<td class="p-est"><span class="p-ico">{ico}</span> {e(txt)}</td>') + f'<td>{e(efecto)}</td></tr>', nombre, f"{ico} {txt}", cls)
     filas_p = []
     if flujos:
         filas_p.append(fila_p("Largo", "Salidas de fondos (Fed)", flujos["senal"],
                               f"{_con_signo(flujos['flujo'], 0, '')} mil M$ ({flujos['ult']:%m-%Y}; salta con −{fmt(flujos['umbral'], 0)})",
                               "Todo a la indexación", "ind-1", True))
+    det_cap = ('<p>El <b>sentimiento</b> va de 0 (pánico y bolsa barata) a 100 (euforia y bolsa cara). Es la media de tres percentiles, '
+               'cada uno frente a toda su historia:</p><ul>'
+               f'<li><b>Valoración:</b> {fmt(p_ecy, 0)} (100 − percentil del ECY de Shiller: cuanto más cara la bolsa, más alto).</li>'
+               f'<li><b>Calma:</b> {fmt(p_calma, 0)} (100 − percentil del VIX semanal: cuanto menos miedo, más alto).</li>'
+               f'<li><b>Distancia a la media de 200 semanas:</b> {fmt(p_dist, 0)} (percentil de cuánto está el S&amp;P 500 por encima de '
+               'esa media: cuanto más estirado, más alto).</li></ul>'
+               f'<p>Media: <b>{fmt(sent_ecy, 0)}</b>. <b>Por debajo de 20</b> las tres piezas están a la vez en zona de pánico y bolsa barata, '
+               'algo que solo ocurre en grandes crisis. Umbral fijado antes de comprobarlo (22-11-2026); sus avisos fueron positivos a 3–5 años '
+               '4 de 4 veces, aunque pueden llegar con un 30–40 % de caída aún por delante (2008).</p>')
     filas_p.append(fila_p("Largo", "Capitulación a largo", bool(cap_l), f"sentimiento {fmt(sent_ecy, 0)} (salta por debajo de 20)",
-                          "Todo a la indexación", "ind-1", True))
+                          "Todo a la indexación", "ind-1", True, det_cap))
+    det_ent = None
+    if c_spy:
+        pu_ = c_spy["pu"]
+
+        def sn(v):
+            return "✔" if v else "✘"
+        det_ent = ('<p>Cuatro señales de suelo; cada una cuenta si se ha dado en algún momento de las <b>últimas 13 semanas</b>:</p><ul>'
+                   f'<li>{sn(pu_["ma200"])} <b>Precio cerca de su media de 200 semanas</b> (2 puntos): a menos de un 5 % por encima de ella, '
+                   f'o por debajo. Ahora a {fmt(pu_["dist"], 1, " %")}.</li>'
+                   f'<li>{sn(comun["credito"])} <b>Crédito girando a la baja desde un pico</b> (2 puntos): el diferencial Baa subió al menos '
+                   'un 40 % sobre su mínimo del año anterior y ya ha bajado un 15 % desde ese pico, con su media de 4 semanas por debajo de la de 13.</li>'
+                   f'<li>{sn(comun["vix"])} <b>VIX vuelve a contango</b> (1 punto): tras estar invertido (VIX por encima del VIX a 3 meses), '
+                   f'dos semanas seguidas por debajo de 0,95. Ahora {fmt(comun["ratio_vix"], 2)}.</li>'
+                   f'<li>{sn(pu_["rsi"])} <b>RSI semanal en sobreventa</b> (1 punto): por debajo de 30. Ahora {fmt(pu_["rsi_v"], 0)}.</li></ul>'
+                   f'<p>Total: <b>{c_spy["puntos"]} de 6 puntos</b>. 2 puntos abren el tramo 1, 4 el tramo 2 y 6 el tramo 3: <b>{tramo_spy} de 3 tramos</b>. '
+                   'Cada tramo es un tercio del máximo que permite el veto/tope por valoración, y solo se compra con la confirmación '
+                   '(S&amp;P 500 sobre su media de 40 semanas).</p>')
     filas_p.append(fila_p("Largo", "Entrada del S&P 500", bool(tramo_spy), f"{tramo_spy} de 3 tramos ({c_spy['puntos'] if c_spy else 0}/6 puntos)",
-                          "Indexar por tramos", "ind-1", True))
+                          "Indexar por tramos", "ind-1", True, det_ent))
     filas_p.append(fila_p("Largo", "Confirmación (S&P 500 sobre su media de 40 sem.)", bool(tend_ok), _con_signo(dist40),
                           "Permite comprar el tramo", "ind-1"))
     col_v = {"MUY CARA": "rojo", "CARA": "ambar", "RAZONABLE": "verde", "BARATA": "verde"}.get(val_txt, "gris")
@@ -2709,6 +2736,9 @@ b.medias{color:#b7791f}
 tr.p-no .p-ico{color:#8a94a1}tr.p-si .p-ico{color:#2e7d32}tr.p-compra td{background:#d9f2df;font-weight:700}tr.p-compra .p-ico{color:#1b5e20}
 tr.p-rojo .p-ico{color:#c0392b}tr.p-ambar .p-ico{color:#c98a00}tr.p-verde .p-ico{color:#2e7d32}tr.p-gris .p-ico{color:#8a94a1}
 .p-cambios{margin:6px 0 2px}
+.p-det summary{cursor:pointer;list-style:none}.p-det summary::-webkit-details-marker{display:none}
+.p-det summary::after{content:" ⓘ";color:#2f6fdb;font-size:.9em}.p-det[open] summary::after{content:" ✕"}
+.p-det p,.p-det ul{font-size:.92em;margin:6px 0;font-weight:400}.p-det ul{padding-left:18px}
 .p-tabla{display:table;width:100%;table-layout:auto}.p-tabla td,.p-tabla th{white-space:normal}
 @media(max-width:600px){.p-tabla th:first-child,.p-tabla td:first-child,.p-tabla th:last-child,.p-tabla td:last-child{display:none}
 .p-tabla td:nth-child(2){width:42%}}
