@@ -1,0 +1,274 @@
+{
+ "desde": "1952-03-31",
+ "hasta": "2026-06-30",
+ "ultimo_yoy": 46.6,
+ "base": {
+  "n": 251,
+  "r12m": 8.8,
+  "neg12": 23.1,
+  "caida15_pct": 12.4
+ },
+ "A_extremo": {
+  "episodios": [
+   {
+    "inicio": "06-1963",
+    "trimestres": 2,
+    "yoy": 35.5,
+    "r6m": 9.0,
+    "r12m": 15.5,
+    "caida_max_12m": 2.3,
+    "r24m": 21.9
+   },
+   {
+    "inicio": "12-1967",
+    "trimestres": 2,
+    "yoy": 54.0,
+    "r6m": 8.1,
+    "r12m": 11.8,
+    "caida_max_12m": -1.8,
+    "r24m": -4.0
+   },
+   {
+    "inicio": "12-1971",
+    "trimestres": 4,
+    "yoy": 35.8,
+    "r6m": 5.5,
+    "r12m": 8.6,
+    "caida_max_12m": 1.9,
+    "r24m": -11.2
+   },
+   {
+    "inicio": "06-1976",
+    "trimestres": 3,
+    "yoy": 45.6,
+    "r6m": -2.2,
+    "r12m": -5.4,
+    "caida_max_12m": -5.4,
+    "r24m": 0.6
+   },
+   {
+    "inicio": "09-1978",
+    "trimestres": 1,
+    "yoy": 48.3,
+    "r6m": 5.3,
+    "r12m": 9.5,
+    "caida_max_12m": 1.5,
+    "r24m": 43.3
+   },
+   {
+    "inicio": "06-1983",
+    "trimestres": 2,
+    "yoy": 71.5,
+    "r6m": -3.1,
+    "r12m": 1.2,
+    "caida_max_12m": -7.0,
+    "r24m": 15.9
+   },
+   {
+    "inicio": "12-1985",
+    "trimestres": 2,
+    "yoy": 59.3,
+    "r6m": 11.7,
+    "r12m": 28.0,
+    "caida_max_12m": 5.9,
+    "r24m": 17.6
+   },
+   {
+    "inicio": "06-1992",
+    "trimestres": 1,
+    "yoy": 50.0,
+    "r6m": 5.7,
+    "r12m": 8.7,
+    "caida_max_12m": -1.3,
+    "r24m": 11.1
+   },
+   {
+    "inicio": "09-1997",
+    "trimestres": 1,
+    "yoy": 46.6,
+    "r6m": 18.1,
+    "r12m": 21.9,
+    "caida_max_12m": 2.5,
+    "r24m": 48.1
+   },
+   {
+    "inicio": "12-1999",
+    "trimestres": 2,
+    "yoy": 49.2,
+    "r6m": 7.0,
+    "r12m": -6.0,
+    "caida_max_12m": -6.0,
+    "r24m": -20.8
+   },
+   {
+    "inicio": "06-2003",
+    "trimestres": 2,
+    "yoy": 50.3,
+    "r6m": 15.5,
+    "r12m": 10.0,
+    "caida_max_12m": 3.0,
+    "r24m": 23.7
+   },
+   {
+    "inicio": "03-2010",
+    "trimestres": 1,
+    "yoy": 46.2,
+    "r6m": 6.6,
+    "r12m": 19.0,
+    "caida_max_12m": -4.0,
+    "r24m": 19.2
+   },
+   {
+    "inicio": "12-2020",
+    "trimestres": 4,
+    "yoy": 43.6,
+    "r6m": 14.7,
+    "r12m": 14.2,
+    "caida_max_12m": 0.7,
+    "r24m": 5.1
+   },
+   {
+    "inicio": "06-2026",
+    "trimestres": 1,
+    "yoy": 46.6
+   }
+  ],
+  "trimestres_con_senal": 27,
+  "r12m": 4.1,
+  "neg12_pct": 44.4,
+  "caida15_pct": 7.4
+ },
+ "B_giro_10": {
+  "episodios": [
+   {
+    "inicio": "03-1969",
+    "trimestres": 1,
+    "yoy": 19.5,
+    "r6m": -8.0,
+    "r12m": -27.3,
+    "caida_max_12m": -27.3,
+    "r24m": -2.9
+   },
+   {
+    "inicio": "06-1973",
+    "trimestres": 1,
+    "yoy": -16.6,
+    "r6m": -10.0,
+    "r12m": -26.8,
+    "caida_max_12m": -26.8,
+    "r24m": -17.4
+   },
+   {
+    "inicio": "12-1978",
+    "trimestres": 2,
+    "yoy": 18.0,
+    "r6m": 9.3,
+    "r12m": 17.4,
+    "caida_max_12m": 1.5,
+    "r24m": 30.7
+   },
+   {
+    "inicio": "12-2000",
+    "trimestres": 1,
+    "yoy": -10.5,
+    "r6m": -9.7,
+    "r12m": -15.7,
+    "caida_max_12m": -20.0,
+    "r24m": -35.9
+   },
+   {
+    "inicio": "09-2003",
+    "trimestres": 3,
+    "yoy": 49.7,
+    "r6m": 5.0,
+    "r12m": 11.3,
+    "caida_max_12m": 2.9,
+    "r24m": 17.9
+   },
+   {
+    "inicio": "06-2022",
+    "trimestres": 1,
+    "yoy": -5.6,
+    "r6m": -1.9,
+    "r12m": 7.2,
+    "caida_max_12m": -10.4,
+    "r24m": 31.7
+   }
+  ],
+  "trimestres_con_senal": 9,
+  "r12m": -1.6,
+  "neg12_pct": 33.3,
+  "caida15_pct": 33.3
+ },
+ "C_giro_negativo": {
+  "episodios": [
+   {
+    "inicio": "06-1973",
+    "trimestres": 1,
+    "yoy": -16.6,
+    "r6m": -10.0,
+    "r12m": -26.8,
+    "caida_max_12m": -26.8,
+    "r24m": -17.4
+   },
+   {
+    "inicio": "03-1979",
+    "trimestres": 1,
+    "yoy": -0.5,
+    "r6m": 4.0,
+    "r12m": 8.0,
+    "caida_max_12m": 2.0,
+    "r24m": 32.1
+   },
+   {
+    "inicio": "06-1984",
+    "trimestres": 1,
+    "yoy": -0.3,
+    "r6m": 10.0,
+    "r12m": 14.5,
+    "caida_max_12m": 0.1,
+    "r24m": 49.0
+   },
+   {
+    "inicio": "12-1992",
+    "trimestres": 1,
+    "yoy": -2.9,
+    "r6m": 2.8,
+    "r12m": 6.8,
+    "caida_max_12m": 0.3,
+    "r24m": 9.1
+   },
+   {
+    "inicio": "12-2000",
+    "trimestres": 1,
+    "yoy": -10.5,
+    "r6m": -9.7,
+    "r12m": -15.7,
+    "caida_max_12m": -20.0,
+    "r24m": -35.9
+   },
+   {
+    "inicio": "06-2004",
+    "trimestres": 1,
+    "yoy": -19.2,
+    "r6m": 10.2,
+    "r12m": 12.4,
+    "caida_max_12m": 2.6,
+    "r24m": 18.2
+   },
+   {
+    "inicio": "06-2022",
+    "trimestres": 1,
+    "yoy": -5.6,
+    "r6m": -1.9,
+    "r12m": 7.2,
+    "caida_max_12m": -10.4,
+    "r24m": 31.7
+   }
+  ],
+  "trimestres_con_senal": 7,
+  "r12m": 0.9,
+  "neg12_pct": 28.6,
+  "caida15_pct": 28.6
+ }
+}
