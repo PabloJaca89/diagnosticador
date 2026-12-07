@@ -1,0 +1,78 @@
+{
+ "EUR": {
+  "DCA": {
+   "aportado": 6900,
+   "valor_final": 10449,
+   "ganancia": 3549,
+   "ganancia_%": 51.4,
+   "rentabilidad_anual_TIR_%": 14.77,
+   "caida_max_patrimonio_%": -18.2,
+   "en_liquidez_al_final": 0,
+   "operaciones": "60 aportaciones",
+   "desde": "2021-12-03",
+   "hasta": "2026-11-27"
+  },
+  "estrategia": {
+   "aportado": 6900,
+   "valor_final": 9732,
+   "ganancia": 2832,
+   "ganancia_%": 41.0,
+   "rentabilidad_anual_TIR_%": 12.21,
+   "caida_max_patrimonio_%": -9.0,
+   "en_liquidez_al_final": 1010,
+   "operaciones": [
+    "compra 2023-01-13 (2305 EUR, puntuación 42)",
+    "compra 2026-01-02 (3754 EUR, puntuación 45)"
+   ],
+   "desde": "2021-12-03",
+   "hasta": "2026-11-27"
+  }
+ },
+ "USD": {
+  "DCA": {
+   "aportado": 6900,
+   "valor_final": 10366,
+   "ganancia": 3466,
+   "ganancia_%": 50.2,
+   "rentabilidad_anual_TIR_%": 14.48,
+   "caida_max_patrimonio_%": -14.0,
+   "en_liquidez_al_final": 0,
+   "operaciones": "60 aportaciones",
+   "desde": "2021-12-03",
+   "hasta": "2026-11-27"
+  },
+  "estrategia": {
+   "aportado": 6900,
+   "valor_final": 9632,
+   "ganancia": 2732,
+   "ganancia_%": 39.6,
+   "rentabilidad_anual_TIR_%": 11.84,
+   "caida_max_patrimonio_%": -9.3,
+   "en_liquidez_al_final": 1017,
+   "operaciones": [
+    "compra 2023-01-13 (2343 USD, puntuación 42)",
+    "compra 2026-01-02 (3847 USD, puntuación 45)"
+   ],
+   "desde": "2021-12-03",
+   "hasta": "2026-11-27"
+  }
+ },
+ "semanas_verde_desde_2021_12": [
+  "2023-01-13",
+  "2023-01-20",
+  "2023-01-27",
+  "2026-01-02",
+  "2026-01-16",
+  "2026-01-23",
+  "2026-01-30",
+  "2026-02-06",
+  "2026-02-13",
+  "2026-02-20",
+  "2026-03-06"
+ ],
+ "aviso_venta_semanas_desde_2021_12": [],
+ "puntuacion_max_desde_2021_12": [
+  "2026-03-06",
+  47.0
+ ]
+}
