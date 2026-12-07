@@ -1,0 +1,115 @@
+{
+ "SPY_ssga": {
+  "bytes": 279689,
+  "inicio": "PK\u0003\u0004\u0014\u0000\b\b\b\u0000ø.]\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0000\u0013\u0000\u0000\u0000[Content_Types].xmlµÛnÛ0\f_ÅÐí\u0010+ÝÅP\fqz±\u00030`í\n´{\u0000F¢c!:AdºäíG9ítinÉe?ùý¤\fÍ®6Á7\u000fXÈ¥Ø©vª\u001a&Y\u0017úyÿur©\u001ab\u0016|Ø©-ºÏî·\u0019©ÜH\u001aóG­É\f\u0018Ú1J¤O%\u0000Ë¶,u\u0006³%ê÷Óé\u0007mRd<áZCÍg±µçæÓ",
+  "hojas": {
+   "navhist": {
+    "filas": 5945,
+    "muestra": [
+     [
+      "Fund Name:",
+      "State Street® SPDR® S&P 500® ETF Trust",
+      "nan",
+      "nan",
+      "nan",
+      "nan"
+     ],
+     [
+      "Ticker Symbol:",
+      "SPY",
+      "nan",
+      "nan",
+      "nan",
+      "nan"
+     ],
+     [
+      "nan",
+      "nan",
+      "nan",
+      "nan",
+      "nan",
+      "nan"
+     ],
+     [
+      "Date",
+      "NAV",
+      "Shares Outstanding",
+      "Total Net Assets",
+      "nan",
+      "nan"
+     ],
+     [
+      "04-Dec-2026",
+      "728.44983",
+      "1062732116",
+      "774147028800.21",
+      "nan",
+      "nan"
+     ],
+     [
+      "03-Dec-2026",
+      "739.188209",
+      "1069432116",
+      "790511610293.86",
+      "nan",
+      "nan"
+     ],
+     [
+      "nan",
+      "nan",
+      "nan",
+      "nan",
+      "nan",
+      "nan"
+     ],
+     [
+      "nan",
+      "nan",
+      "nan",
+      "nan",
+      "nan",
+      "nan"
+     ],
+     [
+      "Before investing in a fund, consider its investment objectives, risks, charges, and expenses. A prospectus (and/or summary prospectus) containing this and other information is available here (https://www.ssga.com/us/en/individual/fund-finder) or by calling 1-866-787-2257. Read it carefully.\n\nNot FDIC Insured * No Bank Guarantee * May Lose Value\n\n2529657.15.4.AM.RTL\nExpiration: 01/31/2027\nSPD004821",
+      "nan",
+      "nan",
+      "nan",
+      "nan",
+      "nan"
+     ]
+    ]
+   }
+  }
+ },
+ "IVV_ishares": {
+  "bytes": 2409714,
+  "inicio": "<!DOCTYPE html>\n<html xmlns=\"http://www.w3.org/1999/xhtml\" prefix=\"og: http://ogp.me/ns#\" lang=\"en-US\" xml:lang=\"en-US\">\n<head>\n<link rel=\"preload\" href=\"/blk-one02-c-assets/include/bundles/minified-4",
+  "lectura_excel": "Excel file format cannot be determined, you must specify an engine manually."
+ },
+ "ACWI_ishares": {
+  "bytes": 1599791,
+  "inicio": "<!DOCTYPE html>\n<html xmlns=\"http://www.w3.org/1999/xhtml\" prefix=\"og: http://ogp.me/ns#\" lang=\"en-US\" xml:lang=\"en-US\">\n<head>\n<link rel=\"preload\" href=\"/blk-one02-c-assets/include/bundles/minified-4",
+  "lectura_excel": "Excel file format cannot be determined, you must specify an engine manually."
+ },
+ "WRMFNS": [
+  "1980-02-04",
+  "2026-11-02",
+  3037.6
+ ],
+ "WRMFSL": [
+  "1980-02-04",
+  "2021-02-01",
+  1429.1
+ ],
+ "WIMFSL": [
+  "1980-02-04",
+  "2021-02-01",
+  2840.9
+ ],
+ "MMMFFAQ027S": [
+  "1945-10-01",
+  "2026-04-01",
+  8441374.0
+ ]
+}
