@@ -1,0 +1,36 @@
+{
+"2026-12-07": {
+"Salidas de fondos (Fed)": [
+"no",
+"✘ +186 mil M$ (06-2026; salta con −26)"
+],
+"Capitulación a largo": [
+"no",
+"✘ sentimiento 59 (salta por debajo de 20)"
+],
+"Entrada del S&P 500": [
+"no",
+"✘ 0 de 3 tramos (0/6 puntos)"
+],
+"Confirmación (S&P 500 sobre su media de 40 sem.)": [
+"no",
+"✘ −0,9 %"
+],
+"Veto/tope por valoración": [
+"rojo",
+"● ECY 0,96 %: indexar como máximo NADA"
+],
+"Liquidez": [
+"ambar",
+"● neutral"
+],
+"Estrés de crédito extremo": [
+"no",
+"✘ Baa no sube en 13 sem. · VIX/VIX3M 0,96"
+],
+"Capitulación a corto": [
+"no",
+"✘ 0 de 8 indicios (salta con 6)"
+]
+}
+}
