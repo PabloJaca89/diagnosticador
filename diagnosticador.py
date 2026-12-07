@@ -2229,9 +2229,10 @@ def main():
                    f'<span class="etq rojo">{len(fuera)} BAJISTA</span>')
     MED = {}
     if ecy is not None:
-        MED["5"] = (svg_medidor(ecy, 0, 7, [(1.5, ROJO), (3, AMBAR), (4.5, "#8bc34a"), (7, VERDE)], marcas=[1.5, 3, 4.5],
+        MED["5"] = (svg_medidor(ecy, 0, 7, [(1.5, ROJO), (2, "#e67e22"), (3, AMBAR), (4.5, "#8bc34a"), (7, VERDE)], marcas=[1.5, 2, 3, 4.5],
                                 izq="quieto", der="comprar"),
-                    f"ECY {fmt(ecy, 2, ' %')} · veto/tope: por debajo de 1,5 nada, 1/3 hasta 3, 2/3 hasta 4,5, todo por encima")
+                    f"ECY {fmt(ecy, 2, ' %')} · DCA mensual solo con 2 o más (hoy: {'sí' if ecy >= 2 else 'no'}) · veto/tope en las señales: "
+                    "por debajo de 1,5 nada, 1/3 hasta 3, 2/3 hasta 4,5, todo por encima")
     if cap_c:
         MED["6"] = (svg_medidor(cap_c["n"], 0, 8, [(6, ROJO), (8, VERDE)], marcas=[6], fmt_marca=lambda x: "6", izq="quieto", der="comprar"),
                     f"{cap_c['n']} de 8 indicios de pánico (señal con 6)")
@@ -2320,11 +2321,12 @@ def main():
     _i2 = len(H)
     D_TEND, D_CAP = H[_i0:_i1], H[_i1:_i2]
     del H[_i0:]
-    GRUPOS = [("Largo plazo", "Núcleo indexado: cuánto indexarse lo marca la puntuación del panel (amarillo, ampliar algo; verde, mucho; verde intenso, "
-               "todo). No se vende de forma automática. La valoración marca hasta dónde, salvo en verde intenso.", ["5"], []),
-              ("Medio plazo", "Resto de motores: cada mes, posición completa, la mitad o liquidez según su tendencia. Liquidez y crédito no deciden "
-               "la tendencia: la liquidez avisa de si el entorno acompaña y el crédito solo cuenta en estrés extremo, como señal de compra.", ["3", "4", "2"], D_TEND),
-              ("Corto plazo", "Solo la parte especulativa: rebotes de 1 a 3 meses tras una capitulación.", ["6"], D_CAP)]
+    GRUPOS = [("1 · Señal de compra", "Detalle de las señales que puntúan y tienen tarjeta propia: la liquidez (contexto favorable suma puntos) y el "
+               "crédito (solo el estrés extremo suma). El resto de señales de compra se explican al desplegar su fila en el panel.", ["3", "4"], []),
+              ("2 · Contexto", "Valoración: veto/tope de cuánto indexar en las señales y DCA mensual solo con ECY de 2 o más. Capitulación a corto: "
+               "solo la parte especulativa, rebotes de 1 a 3 meses.", ["5", "6"], D_CAP),
+              ("Consulta · Tendencia por motor", "Resto de motores: cada mes, posición completa, la mitad o liquidez según su tendencia. No influye en "
+               "la puntuación.", ["2"], D_TEND)]
     # ---- Panel de señales: qué se cumple y qué no, de un vistazo
     # Puntuación de compra sobre 100: peso de cada señal según su eficacia (1998–2026; capitulación a corto y veto, aparte)
     PESOS_P = {"Salidas de fondos (Fed)": 29, "Estrés de crédito extremo": 14, "Precio cerca de su media de 200 semanas": 14,
@@ -2415,8 +2417,15 @@ def main():
     filas_p.append(fila_p("Largo", "Confirmación (S&P 500 sobre su media de 40 sem.)", bool(tend_ok), _con_signo(dist40),
                           "Tendencia a favor", None))
     col_v = {"MUY CARA": "rojo", "CARA": "ambar", "RAZONABLE": "verde", "BARATA": "verde"}.get(val_txt, "gris")
-    filas_p.append(fila_p("Largo", "Veto/tope por valoración", col_v, f"ECY {fmt(ecy, 2, ' %')}: indexar como máximo {t_txt.lower() if t_txt in ('NADA', 'TODO') else t_txt}",
-                          "Limita cuánto indexar", "ind-5"))
+    dca_si = bool(ecy is not None and ecy >= 2)
+    filas_p.append(fila_p("Largo", "Veto/tope por valoración", col_v, f"ECY {fmt(ecy, 2, ' %')}: indexar como máximo {t_txt.lower() if t_txt in ('NADA', 'TODO') else t_txt}"
+                          f" · DCA mensual {'sí' if dca_si else 'no'} (solo con ECY de 2 o más)",
+                          "Limita cuánto indexar y si se hace DCA", "ind-5", False,
+                          '<p><b>Tope en las señales de compra:</b> con ECY por debajo de 1,5, nada; hasta 3, un tercio; hasta 4,5, dos tercios; por encima, '
+                          'todo (con 60 puntos o más se indexa todo aunque esté cara).</p><p><b>DCA mensual:</b> la aportación de cada mes se invierte al '
+                          'momento solo si el ECY está en 2 o más; si no, espera en liquidez hasta la siguiente señal de compra (decisión de Pablo, '
+                          '08-12-2026). Comprobación 1999–2026 en euros (señales + DCA con ECY ≥ 2, sin vender): 254.223 € frente a 225.198 € del DCA '
+                          'puro con las mismas aportaciones.</p>'))
     filas_p.append(fila_p("Medio", "Liquidez", {1: "verde", 0: "ambar", -1: "rojo"}.get(vc, "gris"), ind3_v.lower(),
                           "Contexto: si el entorno acompaña", "ind-3"))
     filas_p.append(fila_p("Medio", "Estrés de crédito extremo", bool(extremo),
@@ -2454,7 +2463,7 @@ def main():
         c_idx = f"ampliar algo la indexación, sin pasar del tope por valoración (hoy: {tope_txt})"
     else:
         c_idx = "no ampliar indexación"
-    partes_c = [c_idx]
+    partes_c = [c_idx, f"DCA mensual: {'sí' if dca_si else 'no (ECY por debajo de 2: la aportación espera a la próxima señal)'}"]
     if extremo:
         partes_c.append("estrés de crédito extremo: comprar")
     partes_c.append("parte especulativa: rebote (capitulación a corto)" if sc else "nada en la parte especulativa")
@@ -2480,20 +2489,27 @@ def main():
         json.dump(fotos, open(ruta_f, "w", encoding="utf-8"), ensure_ascii=False, indent=0)
     except Exception as ex:  # noqa
         AVISOS.append(("Panel de señales", f"no se pudo comparar con la semana anterior: {str(ex)[:80]}"))
+    BLOQUE_P = {"Veto/tope por valoración": 2, "Capitulación a corto": 2, "Aviso de venta (Sahm + tendencia rota)": 3}
     col_pt = "rojo" if punt < 20 else "gris" if punt < 30 else "amarillo" if punt < 40 else "verde" if punt < 60 else "verdeint"
     H.append(f'<div class="panel-s"><div class="p-punt"><div class="p-punt-n {col_pt}">{punt}<span>/100</span></div>'
              f'<div><b>Puntuación de compra</b>{i("puntuacion")}<br><span class="nota">{e(TRAMO_PUNT(punt))}</span></div></div>'
              '<p class="p-concl"><b>Hoy:</b> ' + e(" · ".join(partes_c)) + '</p>'
-             '<table class="p-tabla"><tr><th>Plazo</th><th>Señal</th><th>Puntos</th><th>Hoy</th><th>Si se cumple</th></tr>'
-             + "".join(f for f, _, _, _ in filas_p) + '</table>')
+             + "".join(
+                 f'<h3 class="p-bloque">{tit_b}</h3>' + (f'<p class="nota">{e(txt_b)}</p>' if txt_b else '')
+                 + '<table class="p-tabla"><tr><th>Plazo</th><th>Señal</th><th>Puntos</th><th>Hoy</th><th>Si se cumple</th></tr>'
+                 + "".join(f for f, n_, _, _ in filas_p if BLOQUE_P.get(n_, 1) == nb) + '</table>'
+                 for nb, tit_b, txt_b in ((1, "1 · Señal de compra: lo que puntúa", "Suman la puntuación de compra sobre 100."),
+                                          (2, "2 · Contexto", "No puntúan: el veto/tope marca cuánto indexar y si se hace DCA; la capitulación a corto, "
+                                                              "rebotes en la parte especulativa."),
+                                          (3, "3 · Señal de venta", "Solo consulta. Si coincide con una señal de compra, no se vende."))))
     if ref_foto:
         H.append('<p class="nota p-cambios"><b>Cambios desde el ' + fd(format(pd.Timestamp(ref_foto), "%d-%m-%Y")) + ':</b> '
                  + (e(" · ".join(cambios)) if cambios else "ninguno") + '</p>')
     else:
         H.append('<p class="nota p-cambios">Los cambios frente a la semana anterior aparecerán cuando haya una foto de hace al menos 6 días.</p>')
     H.append('<p class="nota">✔ se cumple · ✘ no se cumple · ● nivel (verde favorable, ámbar neutral, rojo desfavorable). Pulsa una señal para ver su tarjeta.</p></div>')
-    H.append(f'<p class="nota" style="margin-top:4px">Pocos indicadores, cada uno con su comprobación histórica, ordenados por plazo. Cada plazo manda '
-             f'en una parte distinta de la cartera: no tienen que coincidir.{i("decision")}</p>')
+    H.append(f'<p class="nota" style="margin-top:4px">Pocos indicadores, cada uno con su comprobación histórica, en tres bloques: señal de compra (puntúa), contexto '
+             f'(cuánto y si se hace DCA) y señal de venta (solo consulta).{i("decision")}</p>')
     for k_, (tit_g, txt_g, nums, det_g) in enumerate(GRUPOS):
         H.append(f'<h2 class="{"primero" if k_ == 0 else ""}">{tit_g}</h2><p class="nota">{e(txt_g)}</p><div class="inds">'
                  + "".join(CARDS[n] for n in nums) + '</div>')
@@ -2734,6 +2750,7 @@ def main():
             num, nom, plazo, clave_i, v, a_, ev, det, alerta = IND_N[n]
             R.append(f"- {nom} ({plazo}) = {v}: {a_}" + (" [" + "; ".join(f"{k}: {x}" for k, x in det) + "]" if det else ""))
     R.append(f"Puntuación de compra: {punt}/100 → {c_idx}. {TRAMO_PUNT(punt)}")
+    R.append(f"DCA mensual: {'sí' if dca_si else 'no'} (solo con ECY de 2 o más; ECY {fmt(ecy, 2, ' %')})")
     if tend:
         R.append(f"Tendencia por motor (cierre de {mes_ref:%m-%Y}; media de 10 meses + momentum 12 meses): alcista "
                  + (", ".join(x["t"] for x in en_t) or "ninguno") + " · mixta " + (", ".join(x["t"] for x in medias) or "ninguno")
@@ -2824,7 +2841,7 @@ b.medias{color:#b7791f}
 .panel-s{background:var(--panel);border:1px solid var(--b);border-radius:12px;padding:10px 12px;margin:6px 0 12px}
 .p-concl{font-size:1.05em;margin:0 0 8px}
 .p-tabla{width:100%;font-size:.88em;border-collapse:collapse}.p-tabla td,.p-tabla th{padding:5px 6px;border-bottom:1px solid var(--b);text-align:left;vertical-align:top}
-.p-tabla a{color:inherit;text-decoration:none;border-bottom:1px dotted currentColor}
+.p-bloque{margin:12px 0 2px;font-size:1em}.p-tabla a{color:inherit;text-decoration:none;border-bottom:1px dotted currentColor}
 .p-ico{font-weight:700;display:inline-block;width:1.1em}
 tr.p-no .p-ico{color:#8a94a1}tr.p-si .p-ico{color:#2e7d32}tr.p-compra td{background:#d9f2df;font-weight:700}tr.p-compra .p-ico{color:#1b5e20}
 tr.p-rojo .p-ico{color:#c0392b}tr.p-ambar .p-ico{color:#c98a00}tr.p-verde .p-ico{color:#2e7d32}tr.p-gris .p-ico{color:#8a94a1}
