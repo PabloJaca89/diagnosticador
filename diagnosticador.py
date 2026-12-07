@@ -2230,7 +2230,7 @@ def main():
                          f'próximo dato hacia {flujos["proxima"]:%d-%m-%Y}</div>')
         if num in MED:
             med_html = f'<div class="medidor">{MED[num][0]}<div class="nota">{e(MED[num][1])}</div></div>'
-        c_ = [f'<div class="ind {"alerta" if alerta else ""}"><div class="t"><b>{e(nom)}</b> <span class="nota">· {e(plazo)}</span>{i(clave_i)}</div>'
+        c_ = [f'<div class="ind {"alerta" if alerta else ""}" id="ind-{num}"><div class="t"><b>{e(nom)}</b> <span class="nota">· {e(plazo)}</span>{i(clave_i)}</div>'
               f'{v_html}{med_html}<div class="s">{e(a)}</div><div class="ev"><b>Comprobado:</b> {e(ev)}</div>']
         if det:
             c_.append('<details><summary>En qué se basa</summary><table>' + "".join(f'<tr><td>{e(k)}</td><td>{e(str(x))}</td></tr>' for k, x in det)
@@ -2306,6 +2306,79 @@ def main():
               ("Medio plazo", "Resto de motores: cada mes, posición completa, la mitad o liquidez según su tendencia. Liquidez y crédito no deciden "
                "la tendencia: la liquidez avisa de si el entorno acompaña y el crédito solo cuenta en estrés extremo, como señal de compra.", ["2", "3", "4"], D_TEND),
               ("Corto plazo", "Solo la parte especulativa: rebotes de 1 a 3 meses tras una capitulación.", ["6"], D_CAP)]
+    # ---- Panel de señales: qué se cumple y qué no, de un vistazo
+    def fila_p(plazo, nombre, estado, txt, efecto, ancla, compra=False):
+        # estado: True (se cumple), False (no), o una clase de color ("rojo", "ambar", "verde") para las que no son sí/no
+        if estado is True:
+            ico, cls = "✔", ("compra" if compra else "si")
+        elif estado is False:
+            ico, cls = "✘", "no"
+        else:
+            ico, cls = "●", estado
+        return (f'<tr class="p-{cls}"><td>{plazo}</td><td><a href="#{ancla}">{e(nombre)}</a></td>'
+                f'<td class="p-est"><span class="p-ico">{ico}</span> {e(txt)}</td><td>{e(efecto)}</td></tr>', nombre, f"{ico} {txt}", cls)
+    filas_p = []
+    if flujos:
+        filas_p.append(fila_p("Largo", "Salidas de fondos (Fed)", flujos["senal"],
+                              f"{_con_signo(flujos['flujo'], 0, '')} mil M$ ({flujos['ult']:%m-%Y}; salta con −{fmt(flujos['umbral'], 0)})",
+                              "Todo a la indexación", "ind-1", True))
+    filas_p.append(fila_p("Largo", "Capitulación a largo", bool(cap_l), f"sentimiento {fmt(sent_ecy, 0)} (salta por debajo de 20)",
+                          "Todo a la indexación", "ind-1", True))
+    filas_p.append(fila_p("Largo", "Entrada del S&P 500", bool(tramo_spy), f"{tramo_spy} de 3 tramos ({c_spy['puntos'] if c_spy else 0}/6 puntos)",
+                          "Indexar por tramos", "ind-1", True))
+    filas_p.append(fila_p("Largo", "Confirmación (S&P 500 sobre su media de 40 sem.)", bool(tend_ok), _con_signo(dist40),
+                          "Permite comprar el tramo", "ind-1"))
+    col_v = {"MUY CARA": "rojo", "CARA": "ambar", "RAZONABLE": "verde", "BARATA": "verde"}.get(val_txt, "gris")
+    filas_p.append(fila_p("Largo", "Veto/tope por valoración", col_v, f"ECY {fmt(ecy, 2, ' %')}: indexar como máximo {t_txt.lower() if t_txt in ('NADA', 'TODO') else t_txt}",
+                          "Limita cuánto indexar", "ind-5"))
+    filas_p.append(fila_p("Medio", "Liquidez", {1: "verde", 0: "ambar", -1: "rojo"}.get(vc, "gris"), ind3_v.lower(),
+                          "Contexto: si el entorno acompaña", "ind-3"))
+    filas_p.append(fila_p("Medio", "Estrés de crédito extremo", bool(extremo),
+                          f"Baa {'sube' if baa_w is not None and baa_w.iloc[-1] > baa_w.iloc[-14] else 'no sube'} en 13 sem. · VIX/VIX3M "
+                          f"{fmt(ratio_vix_w.iloc[-1], 2) if ratio_vix_w is not None else '—'}", "Comprar", "ind-4", True))
+    filas_p.append(fila_p("Corto", "Capitulación a corto", bool(sc), f"{cap_c['n'] if cap_c else '—'} de 8 indicios (salta con 6)",
+                          "Rebote 1–3 meses (parte especulativa)", "ind-6", True))
+    # Conclusión
+    if ind1_v.startswith("TODO"):
+        c_idx = "TODO A LA INDEXACIÓN"
+    elif ind1_v.startswith("TRAMO"):
+        c_idx = f"indexar el {ind1_v.lower()}"
+    elif ind1_v.startswith("ENTRADA ABIERTA · ESPERAR"):
+        c_idx = "entrada abierta: esperar a la confirmación"
+    else:
+        c_idx = "no ampliar indexación"
+    partes_c = [c_idx]
+    if extremo:
+        partes_c.append("estrés de crédito extremo: comprar")
+    partes_c.append("parte especulativa: rebote (capitulación a corto)" if sc else "nada en la parte especulativa")
+    # Qué ha cambiado (frente a la foto de hace al menos 6 días)
+    foto = {n: [c, t] for _, n, t, c in filas_p}
+    cambios, ref_foto = [], None
+    ruta_f = os.path.join(CARPETA_DATOS, "panel_fotos.json")
+    try:
+        fotos = json.load(open(ruta_f, encoding="utf-8")) if os.path.exists(ruta_f) else {}
+        previas = sorted(k for k in fotos if pd.Timestamp(k) <= HOY - pd.Timedelta(days=6))
+        if previas:
+            ref_foto = previas[-1]
+            for n, (c, t) in foto.items():
+                v0 = fotos[ref_foto].get(n)
+                if v0 is not None and v0[0] != c:
+                    cambios.append(f"{n}: {v0[1]} → {t}")
+        fotos[f"{HOY:%Y-%m-%d}"] = foto
+        fotos = {k: fotos[k] for k in sorted(fotos)[-60:]}
+        os.makedirs(CARPETA_DATOS, exist_ok=True)
+        json.dump(fotos, open(ruta_f, "w", encoding="utf-8"), ensure_ascii=False, indent=0)
+    except Exception as ex:  # noqa
+        AVISOS.append(("Panel de señales", f"no se pudo comparar con la semana anterior: {str(ex)[:80]}"))
+    H.append('<div class="panel-s"><p class="p-concl"><b>Hoy:</b> ' + e(" · ".join(partes_c)) + '</p>'
+             '<table class="p-tabla"><tr><th>Plazo</th><th>Señal</th><th>Hoy</th><th>Si se cumple</th></tr>'
+             + "".join(f for f, _, _, _ in filas_p) + '</table>')
+    if ref_foto:
+        H.append('<p class="nota p-cambios"><b>Cambios desde el ' + fd(format(pd.Timestamp(ref_foto), "%d-%m-%Y")) + ':</b> '
+                 + (e(" · ".join(cambios)) if cambios else "ninguno") + '</p>')
+    else:
+        H.append('<p class="nota p-cambios">Los cambios frente a la semana anterior aparecerán cuando haya una foto de hace al menos 6 días.</p>')
+    H.append('<p class="nota">✔ se cumple · ✘ no se cumple · ● nivel (verde favorable, ámbar neutral, rojo desfavorable). Pulsa una señal para ver su tarjeta.</p></div>')
     H.append(f'<p class="nota" style="margin-top:4px">Pocos indicadores, cada uno con su comprobación histórica, ordenados por plazo. Cada plazo manda '
              f'en una parte distinta de la cartera: no tienen que coincidir.{i("decision")}</p>')
     for k_, (tit_g, txt_g, nums, det_g) in enumerate(GRUPOS):
@@ -2628,6 +2701,17 @@ b.medias{color:#b7791f}
 .etq{display:inline-block;padding:2px 10px;border-radius:999px;color:#fff;font-size:.8em;letter-spacing:.02em;margin:2px 4px 2px 0}
 .etq.verde{background:#2e7d32}.etq.ambar{background:#c98a00}.etq.rojo{background:#c0392b}.etq.gris{background:#8a94a1}
 .flujos-l{font-size:.82em;margin:4px 0 6px}
+.panel-s{background:var(--panel);border:1px solid var(--b);border-radius:12px;padding:10px 12px;margin:6px 0 12px}
+.p-concl{font-size:1.05em;margin:0 0 8px}
+.p-tabla{width:100%;font-size:.88em;border-collapse:collapse}.p-tabla td,.p-tabla th{padding:5px 6px;border-bottom:1px solid var(--b);text-align:left;vertical-align:top}
+.p-tabla a{color:inherit;text-decoration:none;border-bottom:1px dotted currentColor}
+.p-ico{font-weight:700;display:inline-block;width:1.1em}
+tr.p-no .p-ico{color:#8a94a1}tr.p-si .p-ico{color:#2e7d32}tr.p-compra td{background:#d9f2df;font-weight:700}tr.p-compra .p-ico{color:#1b5e20}
+tr.p-rojo .p-ico{color:#c0392b}tr.p-ambar .p-ico{color:#c98a00}tr.p-verde .p-ico{color:#2e7d32}tr.p-gris .p-ico{color:#8a94a1}
+.p-cambios{margin:6px 0 2px}
+.p-tabla{display:table;width:100%;table-layout:auto}.p-tabla td,.p-tabla th{white-space:normal}
+@media(max-width:600px){.p-tabla th:first-child,.p-tabla td:first-child,.p-tabla th:last-child,.p-tabla td:last-child{display:none}
+.p-tabla td:nth-child(2){width:42%}}
 .medidor{text-align:center;margin:2px 0 6px}.medidor-svg{width:100%;max-width:220px;display:block;margin:0 auto}.medidor .nota{font-size:.78em}
 .ind details{margin-top:6px;font-size:.82em}.ind table{font-size:.95em}
 b.si{color:#1f7a45}b.no{color:#b03a2e}
