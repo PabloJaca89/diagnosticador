@@ -1,9 +1,7 @@
-"""Comprobación 32 (la 31 calculando el IPC interanual por fechas, por el mes sin dato de oct-2025). 
-«Malo» de una semana (fijado antes de mirar): el S&P 500 cae al menos un 20 % por debajo del precio de esa semana en los 12 meses siguientes.
-Eficacia de cada candidata = probabilidad de «malo» cuando está activa − probabilidad en una semana cualquiera del mismo periodo.
-Se queda (fijado antes de mirar) si: eficacia >= 5 puntos, positiva en 1998–2011 y en 2012–fin, al menos 3 episodios y rentabilidad a 12 m por debajo de la media.
-Peso = eficacia normalizada a 100. Estrategia: compra con la puntuación de compra (>= 40), venta con la de salida (umbrales 40–80), frente a comprar y mantener,
-DCA y fechas al azar con el mismo tiempo fuera. Comprobación fuera de muestra: pesos solo con 1998–2011 aplicados desde 2012."""
+"""Comprobación 34 (estrategia sencilla de Pablo: S&P a ≤ 5 % de su media de 200 semanas Y ECY ≥ 3, frente a la puntuación y al DCA) (la 27 + caídas máximas) (la 26 + control con fechas al azar en la misma ventana) (planteamiento de Pablo: 1.000 el primer día; luego 9 x 1.000 en señales o 9.000 repartidos cada mes) (herramienta frente a aportaciones periódicas, sin vender nunca) (pesos enteros definitivos y franjas de color de Pablo) (la entrada separada en sus 4 señales, sin capitulación a corto): puntuación sobre 100 con todas las señales vinculantes (idea de Pablo, 07-12-2026).
+Resultado «ideal» de una semana (definición de Pablo): S&P 500 positivo a 12 meses Y a 3 años, y sin caídas de más del 10 % en los 12 meses
+siguientes (incluye los 6). Eficacia de cada señal = probabilidad de resultado ideal cuando está activa − probabilidad en una semana cualquiera
+del mismo periodo. Peso = eficacia positiva, normalizada a 100. Todo con datos conocidos en cada semana (percentiles con la historia hasta esa fecha)."""
 import importlib.util, json, sys
 import numpy as np, pandas as pd
 sys.path.insert(0, ".")
@@ -46,6 +44,8 @@ for w in W:
 S["tramo"] = tr; S["entrada"] = S["tramo"] >= 1
 S["media200"] = [x[0] for x in comp]; S["credito_giro"] = [x[1] for x in comp]; S["vix_contango"] = [x[2] for x in comp]; S["rsi_sobreventa"] = [x[3] for x in comp]
 S["confirmacion"] = (clo > clo.rolling(40).mean()).values
+S["sencilla"] = ((clo <= 1.05 * clo.rolling(200).mean()) & (ecy_w >= 3)).values
+S["ecy"] = ecy_w.values
 # 5) Liquidez favorable
 try:
     a = dg.fred("WALCL").resample("W-FRI").last(); b = dg.fred("WTREGEN").resample("W-FRI").last(); c = dg.fred("RRPONTSYD").resample("W-FRI").last() * 1000
@@ -78,325 +78,128 @@ S["ideal"] = np.where(S["r36"].notna(), ((S["r12"] > 0) & (S["r36"] > 0) & (S["d
 DESDE = {"salidas": "1998-01-02", "cap_largo": "1998-01-02", "media200": "1998-01-02", "credito_giro": "1998-01-02",
          "vix_contango": "2009-10-01", "rsi_sobreventa": "1998-01-02", "confirmacion": "1998-01-02",
          "liquidez": str(liq_desde.date()) if liq_desde is not None else "2003-01-01", "estres_extremo": "2009-10-01"}
-
-# ============================================================================
-# PUNTUACIÓN DE COMPRA (idéntica a la de la web, comprobación 22)
-# ============================================================================
-PESOS_C = {"salidas": 29, "estres_extremo": 14, "media200": 14, "credito_giro": 12, "liquidez": 12, "cap_largo": 10, "vix_contango": 5, "confirmacion": 4, "rsi_sobreventa": 0}
-S["compra"] = sum(S[k].astype(float) * p for k, p in PESOS_C.items())
-
-# ============================================================================
-# CANDIDATAS A SEÑAL DE TECHO (reglas fijadas antes de mirar resultados)
-# ============================================================================
-T = pd.DataFrame(index=W)
-def semanal_con_retraso(s, dias):
-    s = s.dropna().copy(); s.index = pd.to_datetime(s.index) + pd.Timedelta(days=dias)
-    return s.resample("W-FRI").last().ffill().reindex(W, method="ffill")
-# 1) Valoración extrema: ECY en el 10 % más bajo de toda su historia (Shiller desde 1881, con un mes de retraso)
-ecy_m = sh["ECY"].dropna(); ecy_m_pct = ecy_m.expanding(min_periods=240).rank(pct=True) * 100
-ecy_m_pct.index = pd.to_datetime(ecy_m_pct.index) + pd.offsets.MonthEnd(0) + pd.Timedelta(days=31)
-T["valoracion_extrema"] = (ecy_m_pct.resample("W-FRI").last().ffill().reindex(W, method="ffill") <= 10).fillna(False)
-# 2) Euforia: el mismo sentimiento de la capitulación a largo, al revés (> 80)
-T["euforia"] = (sent_ecy > 80).fillna(False)
-# 3) y 4) Curva de tipos 10 años − 3 meses: invertida / vuelve a positivo tras haber estado invertida en las 52 semanas previas
-curva = dg.fred("T10Y3M").resample("W-FRI").last().ffill().reindex(W, method="ffill")
-T["curva_invertida"] = (curva < 0).fillna(False)
-inv52 = (curva < 0).astype(float).rolling(52, min_periods=1).max().shift(1)
-T["curva_desinversion"] = ((curva >= 0) & (inv52 == 1)).fillna(False)
-# 5) Regla de Sahm en tiempo real >= 0,5 (dato mensual, conocido ~5 semanas después del inicio del mes)
-try:
-    T["sahm"] = (semanal_con_retraso(dg.fred("SAHMREALTIME"), 38) >= 0.5).fillna(False)
-except Exception as ex:
-    print("sahm", ex); T["sahm"] = False
-# 6) Tendencia rota: S&P 500 bajo su media de 40 semanas y la media bajando (4 semanas)
-m40 = clo.rolling(40).mean()
-T["tendencia_rota"] = ((clo < m40) & (m40 < m40.shift(4))).fillna(False)
-# 7) Crédito girando al alza: diferencial Baa >= 1,2 x su mínimo de 52 semanas y media de 4 sem. sobre la de 13
-baa_r = baa_w.reindex(W, method="ffill")
-T["credito_al_alza"] = ((baa_r >= 1.2 * baa_r.rolling(52).min()) & (baa_r.rolling(4).mean() > baa_r.rolling(13).mean())).fillna(False)
-# 8) Liquidez desfavorable (la liquidez de la web, al revés)
-try:
-    nfr = nf.reindex(liq.index).ffill()
-    desf = ((liq < liq.shift(13)) & (nfr > nfr.shift(13)))
-    T["liquidez_desfavorable"] = desf.reindex(W, method="ffill").fillna(False).astype(bool)
-except Exception as ex:
-    print("liq desf", ex); T["liquidez_desfavorable"] = False
-# 9) Entradas fuertes en fondos de bolsa (Fed Z.1): el umbral de las salidas, al revés
-ent = pd.Series(np.nan, index=W)
-for q in fq.index:
-    pub = q + pd.Timedelta(days=72)
-    ent[(W >= pub)] = float(fq[q] >= um[q]) if pd.notna(um[q]) else np.nan
-T["entradas_fondos"] = ent.fillna(0).astype(bool)
-# 10) Fed subiendo deprisa: tipo oficial (DFF) +1 punto o más en 52 semanas
-dff = dg.fred("DFF").resample("W-FRI").last().ffill().reindex(W, method="ffill")
-T["fed_subiendo"] = ((dff - dff.shift(52)) >= 1.0).fillna(False)
-# 11) Complacencia: VIX en el 10 % más bajo de su historia (desde 1990)
-vpw = vix_d.resample("W-FRI").last().expanding(min_periods=104).rank(pct=True) * 100
-T["vix_complacencia"] = (vpw.ffill().reindex(W, method="ffill") <= 10).fillna(False)
-# 12) RSI semanal en sobrecompra (> 70)
-T["rsi_sobrecompra"] = (dg.rsi(clo) > 70).fillna(False)
-# 13) Precio muy lejos de su media de 200 semanas (distancia en el 10 % más alto de su historia)
-T["lejos_media200"] = (exp_pct(dist200) >= 90).fillna(False)
-# 14) Amplitud divergente: S&P 500 a menos de un 3 % de su máximo de 52 semanas y 4 o menos de los 9 sectores clásicos sobre su media de 40 semanas
-sect = ["XLB", "XLE", "XLF", "XLI", "XLK", "XLP", "XLU", "XLV", "XLY"]
-cs = pd.DataFrame({t: df[df.ticker == t].set_index("fecha")["close"].astype(float).resample("W-FRI").last() for t in sect}).reindex(W)
-sobre = (cs > cs.rolling(40).mean()).sum(axis=1).where(cs.rolling(40).mean().notna().all(axis=1))
-T["amplitud_divergente"] = ((clo >= 0.97 * clo.rolling(52).max()) & (sobre <= 4)).fillna(False)
-# 15) Inflación alta y subiendo: IPC interanual >= 4 % y por encima de hace 6 meses (dato conocido ~45 días después)
-ipc_m = dg.fred("CPIAUCSL").asfreq("MS"); infl = ((ipc_m / ipc_m.shift(12) - 1) * 100).ffill()   # por fechas: el mes sin dato (oct-2025, cierre del Gobierno) no desplaza la comparación
-T["inflacion"] = ((semanal_con_retraso(infl, 45) >= 4) & (semanal_con_retraso(infl - infl.shift(6), 45) > 0)).fillna(False)
-# 16)–18) Doble confirmación (economía + precio), reglas de la literatura fijadas antes de mirar:
-# paro sobre su media de 12 meses Y S&P 500 bajo su media de 40 semanas («Growth-Trend Timing», Philosophical Economics, 2016)
-un = dg.fred("UNRATE").asfreq("MS").ffill(); paro_sube = semanal_con_retraso((un > un.rolling(12).mean()).astype(float), 36) == 1
-bajo40 = (clo < m40)
-T["paro_y_tendencia"] = (paro_sube & bajo40).fillna(False)
-T["curva_y_tendencia"] = (T["curva_desinversion"] & bajo40).fillna(False)
-T["sahm_y_tendencia"] = (T["sahm"] & bajo40).fillna(False)
-CAND = list(T.columns)
-DESDE_T = {k: "1998-01-02" for k in CAND}
-DESDE_T["liquidez_desfavorable"] = DESDE["liquidez"]; DESDE_T["amplitud_divergente"] = "1999-11-05"
-
-# Resultados futuros (salida): «malo» = el S&P 500 cae al menos un 20 % por debajo del precio de esa semana en los 12 meses siguientes
-S = S.join(T.astype(bool))
-S["malo"] = np.where(S["dd12"].notna(), (S["dd12"] <= -0.20).astype(float), np.nan)
-FIN_DATOS = S["dd12"].dropna().index[-1]
-MITAD = pd.Timestamp("2012-01-01")
-def res_s(x):
-    x = x.dropna(subset=["malo"])
+def resumen(x):
+    x = x.dropna(subset=["ideal"])
     if not len(x): return None
-    return {"semanas": int(len(x)), "p_malo": round(100 * x["malo"].mean(), 1), "r12": round(100 * x["r12"].mean(), 1),
-            "neg12_%": round(100 * (x["r12"] < 0).mean(), 0), "caida15_12m_%": round(100 * (x["dd12"] <= -0.15).mean(), 0),
-            "caida_media_12m": round(100 * x["dd12"].mean(), 1)}
-def ep_s(col):
+    return {"semanas": int(len(x)), "p_ideal": round(100 * x["ideal"].mean(), 1), "r12": round(100 * x["r12"].mean(), 1),
+            "r36": round(100 * x["r36"].mean(), 1), "neg12_%": round(100 * (x["r12"] < 0).mean(), 0),
+            "caida10_12m_%": round(100 * (x["dd12"] <= -0.10).mean(), 0), "caida10_6m_%": round(100 * (x["dd6"] <= -0.10).mean(), 0)}
+def episodios(col):
     ep, prev = [], 99
     for w, a in S[col].items():
         if a and prev >= 13: ep.append(str(w.date())[:7])
         prev = 0 if a else prev + 1
     return ep
-def eficacia(sub, col):
-    b, a = res_s(sub), res_s(sub[sub[col]])
-    return (round(a["p_malo"] - b["p_malo"], 1) if a else None), b, a
-OUT = {"definicion_malo": "el S&P 500 cae al menos un 20 % por debajo del precio de esa semana en los 12 meses siguientes",
-       "datos_hasta": str(FIN_DATOS.date()), "candidatas": {}}
-efic_tot, efic_1a = {}, {}
-for col in CAND:
-    sub = S[S.index >= DESDE_T[col]]
-    e_t, b_t, a_t = eficacia(sub, col)
-    e_1, _, a_1 = eficacia(sub[sub.index < MITAD], col)
-    e_2, _, a_2 = eficacia(sub[sub.index >= MITAD], col)
-    eps = ep_s(col)
-    queda = bool(e_t is not None and e_t >= 5 and (e_1 or 0) > 0 and (e_2 or 0) > 0 and len(eps) >= 3 and a_t["r12"] < b_t["r12"])
-    queda_1a = bool(e_1 is not None and e_1 >= 5 and len([x for x in eps if x < "2012"]) >= 2)
-    efic_tot[col] = e_t if queda else 0; efic_1a[col] = e_1 if queda_1a else 0
-    OUT["candidatas"][col] = {"desde": DESDE_T[col], "base": b_t, "activa": a_t, "eficacia_puntos": e_t,
-                              "eficacia_1998_2011": e_1, "eficacia_2012_fin": e_2, "semanas_1a_mitad": a_1["semanas"] if a_1 else 0,
-                              "semanas_2a_mitad": a_2["semanas"] if a_2 else 0, "episodios": eps, "se_queda": queda}
-def pesos_100(ef):
-    ef = {k: v for k, v in ef.items() if v and v > 0}
-    if not ef: return {}
-    tot = sum(ef.values()); bruto = {k: 100 * v / tot for k, v in ef.items()}
-    ent = {k: int(np.floor(v)) for k, v in bruto.items()}; falta = 100 - sum(ent.values())
-    for k in sorted(bruto, key=lambda k: bruto[k] - ent[k], reverse=True)[:falta]: ent[k] += 1
-    return dict(sorted(ent.items(), key=lambda kv: -kv[1]))
-PESOS_S = pesos_100(efic_tot); PESOS_S1 = pesos_100(efic_1a)
-OUT["pesos_salida"] = PESOS_S
-OUT["pesos_salida_solo_con_1998_2011"] = PESOS_S1
-S["salida"] = sum(S[k].astype(float) * p for k, p in PESOS_S.items()) if PESOS_S else 0.0
-S["salida_1a"] = sum(S[k].astype(float) * p for k, p in PESOS_S1.items()) if PESOS_S1 else 0.0
-OUT["por_puntuacion_salida"] = {}
-for lo, hi in ((0, 0.01), (0.01, 20), (20, 40), (40, 60), (60, 80), (80, 101)):
-    OUT["por_puntuacion_salida"][f"{lo:g}-{hi:g}"] = res_s(S[(S["salida"] >= lo) & (S["salida"] < hi)])
-OUT["base_todo"] = res_s(S)
-OUT["episodios_salida"] = {}
-for u in (40, 50, 60, 70, 80):
-    S["_t"] = S["salida"] >= u; OUT["episodios_salida"][str(u)] = {"semanas": int(S["_t"].sum()), "inicios": ep_s("_t")}
-OUT["max_salida"] = round(float(S["salida"].max()), 1); OUT["fecha_max_salida"] = str(S["salida"].idxmax().date())
-OUT["ultima_semana"] = {"fecha": str(S.index[-1].date()), "salida": round(float(S["salida"].iloc[-1]), 1), "compra": round(float(S["compra"].iloc[-1]), 1),
-                        "activas_salida": [k for k in CAND if bool(S[k].iloc[-1])]}
+OUT = {"definicion_ideal": "r12>0 y r36>0 y sin caída >10 % en 12 meses", "señales": {}}
+lifts = {}
+for col, d in DESDE.items():
+    sub = S[S.index >= d]
+    base, act = resumen(sub), resumen(sub[sub[col]])
+    lift = round(act["p_ideal"] - base["p_ideal"], 1) if act else None
+    lifts[col] = max(lift or 0, 0)
+    OUT["señales"][col] = {"desde": d, "base": base, "activa": act, "eficacia_puntos": lift, "episodios": episodios(col)}
+# por tramo de entrada
+OUT["entrada_por_tramo"] = {k: resumen(S[S["tramo"] == k]) for k in range(4)}
+# todas a la vez y simultaneidad
+cols = list(DESDE)
+S["n_activas"] = S[cols].sum(axis=1)
+OUT["todas_a_la_vez_semanas"] = int((S["n_activas"] == len(cols)).sum())
+OUT["max_simultaneas"] = int(S["n_activas"].max())
+OUT["semanas_con_max"] = [str(w.date()) for w in S.index[S["n_activas"] == S["n_activas"].max()]][:20]
+OUT["por_n_activas"] = {int(k): resumen(S[S["n_activas"] == k]) for k in sorted(S["n_activas"].unique())}
+# pesos y puntuación
+tot = sum(lifts.values())
+pesos = {"salidas": 29, "estres_extremo": 14, "media200": 14, "credito_giro": 12, "liquidez": 12, "cap_largo": 10, "vix_contango": 5, "confirmacion": 4, "rsi_sobreventa": 0}
+OUT["eficacias"] = lifts
+OUT["pesos"] = pesos
+punt = sum(S[k].astype(float) * p for k, p in pesos.items())
+S["punt"] = punt
+OUT["puntuacion_hoy"] = None
+OUT["por_puntuacion"] = {}
+for lo, hi in ((0, 0.01), (0, 20), (20, 30), (30, 40), (40, 60), (60, 101)):
+    OUT["por_puntuacion"][f"{lo:g}-{hi:g}"] = resumen(S[(S["punt"] >= lo) & (S["punt"] < hi)])
+OUT["max_puntuacion"] = round(float(S["punt"].max()), 1); OUT["fecha_max"] = str(S["punt"].idxmax().date())
+OUT["ultima_semana"] = {"fecha": str(S.index[-1].date()), "activas": [k for k in cols if bool(S[k].iloc[-1])], "puntuacion": round(float(S["punt"].iloc[-1]), 1)}
 
-# ============================================================================
-# PRUEBA DE LA ESTRATEGIA: comprar con la puntuación de compra, vender con la de salida
-# Decisión con el cierre del viernes, operación al cierre del viernes siguiente. Coste 0,1 % por operación. Liquidez en letras a 3 meses.
-# ============================================================================
+
 tb = dg.fred("DTB3").resample("W-FRI").last().ffill().reindex(adj.index).ffill()
-rc = (tb / 100 * 7 / 360).reindex(S.index).fillna(0)
-P = adj.reindex(S.index)
-COSTE = 0.001
-def posiciones(col_s, u, modo, ini, fin=None):
-    """1 = invertido, 0 = fuera. modo A: recompra solo con compra >= 40. modo B: también si la salida baja de 20 y el S&P 500 está sobre su media de 40 semanas.
-    La decisión del viernes k se ejecuta al cierre del viernes k+1 y rige desde entonces."""
-    sem = S.index[(S.index >= ini) & ((S.index <= fin) if fin is not None else True)]
-    dec, dentro = [], True
+r_caja = (tb / 100 * 7 / 360).reindex(S.index).fillna(0)
+precio = adj.reindex(S.index)
+def valorar(compras, inicio):
+    """compras: lista de (semana, importe). El dinero aún no invertido espera en letras del Tesoro."""
+    sem = S.index[S.index >= inicio]; pend = 10000.0; acc = 0.0; serie = []
+    cmp = {}
+    for w, x in compras: cmp[w] = cmp.get(w, 0) + x
     for w in sem:
-        sal, com = S.at[w, col_s], S.at[w, "compra"]
-        if dentro and sal >= u: dentro = False
-        elif not dentro and sal < u and (com >= 40 or (modo == "B" and sal < 20 and bool(S.at[w, "confirmacion"]))): dentro = True
-        dec.append(1 if dentro else 0)
-    return pd.Series(dec, index=sem).shift(2).fillna(1).astype(int)
-RS = P.pct_change().fillna(0)
-def evaluar(pos):
-    sem = pos.index; pv = pos.values
-    r = np.where(pv == 1, RS.reindex(sem).values, rc.reindex(sem).values); r[0] = 0.0
-    cambio = np.r_[False, pv[1:] != pv[:-1]]
-    s = pd.Series(np.cumprod((1 + r) * (1 - COSTE * cambio)), index=sem); anios = (sem[-1] - sem[0]).days / 365.25
-    return {"final_10000": round(10000 * s.iloc[-1]), "anual_%": round(100 * (s.iloc[-1] ** (1 / anios) - 1), 2),
-            "caida_max_%": round(100 * float((s / s.cummax() - 1).min()), 1), "operaciones": int(cambio.sum()),
-            "tiempo_fuera_%": round(100 * float((pv == 0).mean()), 1)}
-def tramos_fuera(pos):
-    out, k0 = [], None
-    for k, (w, p) in enumerate(pos.items()):
-        if p == 0 and k0 is None: k0 = k
-        if p == 1 and k0 is not None: out.append((k0, k)); k0 = None
-    if k0 is not None: out.append((k0, len(pos)))
-    return out
-def azar(pos, n=500, semilla=1):
-    rng = np.random.default_rng(semilla); tr = tramos_fuera(pos); N = len(pos)
-    if not tr: return None
-    L = [b - a for a, b in tr]; libres = N - 1 - sum(L); res = []
-    for _ in range(n):
-        Ls = list(rng.permutation(L)); cortes = np.sort(rng.integers(0, libres + 1, size=len(Ls)))
-        p = np.ones(N, dtype=int); x = 1; prev = 0
-        for c, l in zip(cortes, Ls):
-            x += c - prev; p[x:x + l] = 0; x += l; prev = c
-        res.append(evaluar(pd.Series(p, index=pos.index)))
-    fin = np.array([r["final_10000"] for r in res]); dd = np.array([r["caida_max_%"] for r in res])
-    return {"mediana_final": int(np.median(fin)), "mediana_caida_max_%": round(float(np.median(dd)), 1), "fin_azar_arr": fin}
-def fechas_ops(pos):
-    o = []
-    for k in range(1, len(pos)):
-        if pos.iloc[k] != pos.iloc[k - 1]: o.append(("vende " if pos.iloc[k] == 0 else "compra ") + str(pos.index[k].date()))
-    return o
-OUT["estrategia"] = {}
-for ini in ("1998-01-02", "2000-01-07", "2007-01-05"):
-    t0 = pd.Timestamp(ini); bh = pd.Series(1, index=S.index[S.index >= t0])
-    d = {"comprar_y_mantener": evaluar(bh)}
-    for modo in ("A", "B"):
-        for u in (40, 50, 60, 70, 80):
-            pos = posiciones("salida", u, modo, t0)
-            if (pos == 0).sum() == 0:
-                d[f"{modo}_salida{u}"] = "nunca vende"; continue
-            r = evaluar(pos); az = azar(pos)
-            r["azar"] = {"mediana_final": az["mediana_final"], "mediana_caida_max_%": az["mediana_caida_max_%"],
-                         "p_azar_supera_%": round(100 * float((az["fin_azar_arr"] >= r["final_10000"]).mean()), 1)}
-            r["operaciones_fechas"] = fechas_ops(pos)
-            d[f"{modo}_salida{u}"] = r
-    OUT["estrategia"][ini] = d
-# Fuera de muestra: pesos fijados solo con 1998-2011 y aplicados desde 2012
-d = {"comprar_y_mantener": evaluar(pd.Series(1, index=S.index[S.index >= MITAD]))}
-for modo in ("A", "B"):
-    for u in (40, 50, 60, 70, 80):
-        pos = posiciones("salida_1a", u, modo, MITAD)
-        if (pos == 0).sum() == 0:
-            d[f"{modo}_salida{u}"] = "nunca vende"; continue
-        r = evaluar(pos); r["operaciones_fechas"] = fechas_ops(pos); d[f"{modo}_salida{u}"] = r
-OUT["fuera_de_muestra_2012"] = d
+        pend *= (1 + r_caja[w])
+        if w in cmp:
+            x = min(cmp[w], pend) if w != sem[-1] else pend
+            acc += x / precio[w]; pend -= x
+        serie.append((acc * precio[w], acc * precio[w] + pend))
+    final = acc * precio[sem[-1]] + pend
+    tot = pd.Series([b for _, b in serie], index=sem); invd = pd.Series([a for a, _ in serie], index=sem)
+    dd_tot = float((tot / tot.cummax() - 1).min())
+    # caída de la parte invertida medida por el precio (sin contar las compras nuevas): peor pérdida de lo invertido desde su máximo
+    pr = precio.reindex(sem); unidades = invd / pr
+    v_ajust = (unidades.shift(1) * pr).fillna(0)
+    r = (v_ajust / invd.shift(1) - 1).where(invd.shift(1) > 0)
+    idx = (1 + r.fillna(0)).cumprod(); dd_inv = float((idx / idx.cummax() - 1).min())
+    fdd = (tot / tot.cummax() - 1).idxmin()
+    return {"final": round(final), "sin_invertir_al_final": round(pend), "caida_max_patrimonio_%": round(100 * dd_tot, 1),
+            "fecha_peor": str(fdd.date()), "caida_max_parte_invertida_%": round(100 * dd_inv, 1),
+            "compras": [(str(w.date()), round(x)) for w, x in compras]}
 
-# Reglas dobles por sí solas: vender cuando la regla está activa; recomprar con compra >= 40 (A) o cuando la regla se apaga (C)
-def pos_regla(col, modo, ini):
-    sem = S.index[S.index >= ini]; dec, dentro = [], True
-    for w in sem:
-        act = bool(S.at[w, col])
-        if dentro and act: dentro = False
-        elif not dentro and not act and (modo == "C" or S.at[w, "compra"] >= 40): dentro = True
-        dec.append(1 if dentro else 0)
-    return pd.Series(dec, index=sem).shift(2).fillna(1).astype(int)
-OUT["reglas_dobles"] = {}
-for ini in ("1998-01-02", "2000-01-07", "2007-01-05", "2012-01-06"):
-    t0 = pd.Timestamp(ini); d = {"comprar_y_mantener": evaluar(pd.Series(1, index=S.index[S.index >= t0]))}
-    for col in ("paro_y_tendencia", "curva_y_tendencia", "sahm_y_tendencia", "tendencia_rota"):
-        for modo in ("A", "C"):
-            pos = pos_regla(col, modo, t0)
-            if (pos == 0).sum() == 0: d[f"{col}_{modo}"] = "nunca vende"; continue
-            r = evaluar(pos); az = azar(pos)
-            r["azar"] = {"mediana_final": az["mediana_final"], "p_azar_supera_%": round(100 * float((az["fin_azar_arr"] >= r["final_10000"]).mean()), 1)}
-            r["operaciones_fechas"] = fechas_ops(pos); d[f"{col}_{modo}"] = r
-    OUT["reglas_dobles"][ini] = d
-# Planteamiento de Pablo (1.000 el primer día y 9 x 1.000 en entradas en verde) con y sin ventas, frente a DCA
-def plan(ini, u=None, modo="A"):
-    sem = S.index[S.index >= ini]; pend = 10000.0; uds = 0.0; vendido = 0.0; ult = None; n_ap = 0; serie = []; ops = []
-    for k, w in enumerate(sem):
-        if k > 0:
-            pend *= (1 + rc[w]); vendido *= (1 + rc[w])
-        verde = S.at[w, "compra"] >= 40
-        nueva = (k == 0) or (verde and (ult is None or (w - ult).days > 91))
-        if verde: ult = w
-        inv = 0.0
-        if nueva and n_ap < 10:
-            x = min(1000.0, pend); pend -= x; n_ap += 1; inv += x
-        if k > 0 and vendido > 0 and not (u is not None and S.at[w, "salida"] >= u) and (nueva or (modo == "B" and S.at[w, "salida"] < 20 and bool(S.at[w, "confirmacion"]))):
-            inv += vendido; vendido = 0.0; ops.append("recompra " + str(w.date()))
-        if inv > 0 and u is not None and S.at[w, "salida"] >= u:
-            vendido += inv; inv = 0.0          # con la salida activa, lo nuevo espera en liquidez
-        if inv > 0:
-            uds += inv * (1 - (COSTE if k > 0 else 0)) / P[w]
-        if u is not None and uds > 0 and S.at[w, "salida"] >= u:
-            vendido += uds * P[w] * (1 - COSTE); uds = 0.0; ops.append("vende " + str(w.date()))
-        serie.append(uds * P[w] + pend + vendido)
-    s = pd.Series(serie, index=sem)
-    return {"final": round(s.iloc[-1]), "caida_max_patrimonio_%": round(100 * float((s / s.cummax() - 1).min()), 1), "operaciones": ops}
+# ---- Señal sencilla: estadística semanal y episodios
+S_ = S[S.index >= "1998-01-02"]
+OUT["sencilla_semanal"] = {"activa": resumen(S_[S_["sencilla"]]), "base": resumen(S_), "puntuacion_40": resumen(S_[S_["punt"] >= 40])}
+ep, ult = [], None
+for w in S_.index:
+    if S_.at[w, "sencilla"] and (ult is None or (w - ult).days > 91): ep.append(str(w.date()))
+    if S_.at[w, "sencilla"]: ult = w
+OUT["sencilla_episodios"] = ep
+OUT["sencilla_semanas_activas"] = int(S_["sencilla"].sum())
+OUT["ecy_rango"] = [round(float(S_["ecy"].min()), 2), round(float(S_["ecy"].max()), 2)]
 OUT["plan_pablo"] = {}
 for ini in ("2000-01-07", "2001-11-23", "2007-01-05"):
-    t0 = pd.Timestamp(ini); d = {"verde_sin_vender": plan(t0)}
-    for modo in ("A", "B"):
-        for u in (50, 60, 70):
-            d[f"verde_y_vende_{modo}{u}"] = plan(t0, u, modo)
-    OUT["plan_pablo"][ini] = d
-json.dump(OUT, open("sonda/retro34_base.json", "w"), indent=1, ensure_ascii=False, default=float)
+    t0 = pd.Timestamp(ini); sem = S.index[S.index >= t0]
+    # DCA: 1.000 el primer día y 9.000 en partes iguales el primer viernes de cada mes siguiente
+    prim_mes = [w for k, w in enumerate(sem) if k > 0 and (w.month != sem[k - 1].month)]
+    dca = [(sem[0], 1000.0)] + [(w, 9000.0 / len(prim_mes)) for w in prim_mes]
+    # A) las 9 semanas con mejor puntuación del periodo (una por episodio: separadas al menos 13 semanas) -> mirando el futuro
+    p = S.loc[sem, "punt"].iloc[1:]; elegidas = []
+    for w in p.sort_values(ascending=False).index:
+        if all(abs((w - x).days) > 91 for x in elegidas): elegidas.append(w)
+        if len(elegidas) == 9: break
+    a = [(sem[0], 1000.0)] + [(w, 1000.0) for w in sorted(elegidas)]
+    # B) sin mirar el futuro: 1.000 cada vez que la puntuación entra en verde (40 o más) tras 13 semanas sin verde, hasta agotar
+    b, ult = [(sem[0], 1000.0)], None
+    for w in sem[1:]:
+        if S.at[w, "punt"] >= 40 and (ult is None or (w - ult).days > 91) and len(b) < 10:
+            b.append((w, 1000.0))
+        if S.at[w, "punt"] >= 40: ult = w
+    # C) igual que B pero con amarillo (30 o más)
+    c, ult = [(sem[0], 1000.0)], None
+    for w in sem[1:]:
+        if S.at[w, "punt"] >= 30 and (ult is None or (w - ult).days > 91) and len(c) < 10:
+            c.append((w, 1000.0))
+        if S.at[w, "punt"] >= 30: ult = w
+    d, ult = [(sem[0], 1000.0)], None
+    for w in sem[1:]:
+        if S.at[w, "sencilla"] and (ult is None or (w - ult).days > 91) and len(d) < 10:
+            d.append((w, 1000.0))
+        if S.at[w, "sencilla"]: ult = w
+    OUT["plan_pablo"][ini] = {"D_sencilla_200s_y_ecy3": valorar(d, t0), "dca": valorar(dca, t0), "A_9_mejores_puntuaciones_mirando_el_futuro": valorar(a, t0),
+                              "B_entradas_en_verde": valorar(b, t0), "C_entradas_en_amarillo": valorar(c, t0),
+                              "precio_spy_inicio_fin": [round(float(precio[sem[0]]), 1), round(float(precio[sem[-1]]), 1)]}
+    OUT["plan_pablo"][ini]["dca"]["compras"] = f"{len(dca)} compras"
+    rng = np.random.default_rng(1)
+    for nom, lst in (("B_entradas_en_verde", b), ("C_entradas_en_amarillo", c), ("D_sencilla_200s_y_ecy3", d)):
+        fin_v = lst[-1][0]; cand = [w for w in sem[1:] if w <= fin_v]; k = len(lst) - 1
+        res = []
+        for _ in range(100):
+            fechas = sorted(rng.choice(len(cand), size=k, replace=False))
+            res.append(valorar([(sem[0], 1000.0)] + [(cand[j], 1000.0) for j in fechas], t0)["final"])
+        res = np.array(res)
+        OUT["plan_pablo"][ini][nom]["azar_misma_ventana"] = {"mediana": int(np.median(res)), "p_supera_senal_%": round(100 * float((res >= OUT["plan_pablo"][ini][nom]["final"]).mean()), 1)}
+json.dump(OUT, open("sonda/retro34.json", "w"), indent=1, ensure_ascii=False, default=float)
 print(json.dumps(OUT, indent=1, ensure_ascii=False, default=float))
-
-# ============================================================================
-# Comprobación 33 (petición de Pablo, 07-12-2026): DCA desde el 01-12-2021 frente a la estrategia (compra con la puntuación en verde,
-# venta con el aviso de venta Sahm + tendencia rota). Mismos flujos de dinero: 1.000 el primer viernes desde el 01-12-2021 y 100 el primer
-# viernes de cada mes siguiente. DCA: se invierte cada aportación al momento. Estrategia: el dinero espera en liquidez (tipo de depósito del BCE)
-# y la primera compra es en la primera semana con puntuación >= 40; después invierte todo lo acumulado en cada nueva entrada en verde
-# (tras 13 semanas sin verde) y vende todo si salta el aviso de venta (recompra en la siguiente entrada en verde). S&P 500 con dividendos (SPY ajustado).
-# ============================================================================
-eur = dg.fred("DEXUSEU").resample("W-FRI").last().ffill().reindex(S.index).ffill()
-dep = dg.fred("ECBDFR").resample("W-FRI").last().ffill().reindex(S.index).ffill().fillna(0)
-r_eur = (dep / 100 * 7 / 365)
-ECYS = ecy_w.reindex(S.index).ffill()
-def sim(moneda, estrategia, modo_ecy=None):
-    sem = S.index[S.index >= "2021-12-01"]
-    px = P.reindex(sem) / (eur.reindex(sem) if moneda == "EUR" else 1.0)
-    rcash = (r_eur if moneda == "EUR" else rc).reindex(sem).fillna(0)
-    uds = caja = aport = 0.0; flujos = []; ops = []; serie = []; ult = None; primera = False
-    for k, w in enumerate(sem):
-        if k > 0: caja *= (1 + rcash[w])
-        a = 1000.0 if k == 0 else (100.0 if w.month != sem[k - 1].month else 0.0)
-        if a:
-            aport += a; caja += a; flujos.append((w, -a))
-        if not estrategia:
-            uds += caja * (1 - COSTE) / px[w]; caja = 0.0
-        elif modo_ecy is not None and a and k > 0 and ((ECYS[w] >= 2) if modo_ecy == "dca_si_ecy_ge2" else (ECYS[w] < 2)) and not bool(S.at[w, "sahm_y_tendencia"]):
-            uds += a * (1 - COSTE) / px[w]; caja -= a; ops.append(f"dca {w.date()} (ECY {ECYS[w]:.2f})")
-        if estrategia:
-            verde = S.at[w, "compra"] >= 40
-            nueva = verde and (not primera or ult is None or (w - ult).days > 91)
-            if verde: ult = w
-            aviso = bool(S.at[w, "sahm_y_tendencia"])
-            if nueva and not aviso and caja > 0:
-                ops.append(f"compra {w.date()} ({round(caja)} {moneda}, puntuación {int(S.at[w, 'compra'])})")
-                uds += caja * (1 - COSTE) / px[w]; caja = 0.0; primera = True
-            if aviso and uds > 0:
-                caja += uds * px[w] * (1 - COSTE); uds = 0.0; ops.append(f"vende {w.date()}")
-        serie.append(uds * px[w] + caja)
-    s = pd.Series(serie, index=sem); fin = s.iloc[-1]
-    flujos.append((sem[-1], fin))
-    def vpn(t): return sum(c / (1 + t) ** ((d - flujos[0][0]).days / 365.25) for d, c in flujos)
-    lo, hi = -0.99, 1.0
-    for _ in range(200):
-        m = (lo + hi) / 2
-        if vpn(m) > 0: lo = m
-        else: hi = m
-    return {"aportado": round(aport), "valor_final": round(fin), "ganancia": round(fin - aport), "ganancia_%": round(100 * (fin / aport - 1), 1),
-            "rentabilidad_anual_TIR_%": round(100 * m, 2), "caida_max_patrimonio_%": round(100 * float((s / s.cummax() - 1).min()), 1),
-            "en_liquidez_al_final": round(caja), "operaciones": ops if estrategia else f"{len(flujos) - 1} aportaciones",
-            "desde": str(sem[0].date()), "hasta": str(sem[-1].date())}
-OUT33 = {m: {"DCA": sim(m, False), "estrategia": sim(m, True), "senales_y_DCA_si_ECY_ge2": sim(m, True, "dca_si_ecy_ge2"),
-             "senales_y_DCA_si_ECY_lt2": sim(m, True, "dca_si_ecy_lt2")} for m in ("EUR", "USD")}
-OUT33["ECY_mensual_desde_2021_12"] = {str(w.date()): round(float(ECYS[w]), 2) for k, w in enumerate(S.index) if w >= pd.Timestamp("2021-12-01") and w.month != S.index[k - 1].month}
-OUT33["semanas_verde_desde_2021_12"] = [str(w.date()) for w in S.index[(S.index >= "2021-12-01") & (S["compra"] >= 40)]]
-OUT33["aviso_venta_semanas_desde_2021_12"] = [str(w.date()) for w in S.index[(S.index >= "2021-12-01") & S["sahm_y_tendencia"]]]
-OUT33["puntuacion_max_desde_2021_12"] = [str(S.loc[S.index >= "2021-12-01", "compra"].idxmax().date()), float(S.loc[S.index >= "2021-12-01", "compra"].max())]
-json.dump(OUT33, open("sonda/retro34.json", "w"), indent=1, ensure_ascii=False, default=float)
-print(json.dumps(OUT33, indent=1, ensure_ascii=False, default=float))
