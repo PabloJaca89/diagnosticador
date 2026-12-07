@@ -39,7 +39,7 @@ def resumen(lst, clave):
     if not v: return None
     return {"n": len(v), "r6m_media": round(np.mean([a["r6m"] for a in v]), 1),
             "caida_max_6m_media": round(np.mean([a["caida_max_6m"] for a in v]), 1),
-            "con_caida_6m_peor_que_10pct": sum(a["caida_max_6m"] <= -10 for a in v),
+            "con_caida_6m_peor_que_10pct": int(sum(a["caida_max_6m"] <= -10 for a in v)),
             "r12m_media": round(np.mean([a["r12m"] for a in v if "r12m" in a]), 1)}
 for nom, lst in [("todos", filas), ("peores_10pct", res["peores_10pct"]), ("salidas_mayores_20mm", res["salidas_mayores_20mm"])]:
     res["resumen_" + nom] = {"desde_fin_trimestre": resumen(lst, "desde_fin_trimestre"), "desde_publicacion": resumen(lst, "desde_publicacion")}
