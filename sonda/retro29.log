@@ -1,0 +1,1920 @@
+{
+ "definicion_malo": "el S&P 500 cae al menos un 20 % por debajo del precio de esa semana en los 12 meses siguientes",
+ "datos_hasta": "2025-11-28",
+ "candidatas": {
+  "valoracion_extrema": {
+   "desde": "1998-01-02",
+   "base": {
+    "semanas": 1457,
+    "p_malo": 15.2,
+    "r12": 10.3,
+    "neg12_%": 21.0,
+    "caida15_12m_%": 22.0,
+    "caida_media_12m": -8.7
+   },
+   "activa": {
+    "semanas": 23,
+    "p_malo": 52.2,
+    "r12": -6.7,
+    "neg12_%": 70.0,
+    "caida15_12m_%": 52.0,
+    "caida_media_12m": -16.1
+   },
+   "eficacia_puntos": 37.0,
+   "eficacia_1998_2011": 29.1,
+   "eficacia_2012_fin": null,
+   "semanas_1a_mitad": 23,
+   "semanas_2a_mitad": 0,
+   "episodios": [
+    "1999-05"
+   ],
+   "se_queda": false
+  },
+  "euforia": {
+   "desde": "1998-01-02",
+   "base": {
+    "semanas": 1457,
+    "p_malo": 15.2,
+    "r12": 10.3,
+    "neg12_%": 21.0,
+    "caida15_12m_%": 22.0,
+    "caida_media_12m": -8.7
+   },
+   "activa": {
+    "semanas": 2,
+    "p_malo": 0.0,
+    "r12": 13.5,
+    "neg12_%": 0.0,
+    "caida15_12m_%": 50.0,
+    "caida_media_12m": -12.6
+   },
+   "eficacia_puntos": -15.2,
+   "eficacia_1998_2011": null,
+   "eficacia_2012_fin": -7.2,
+   "semanas_1a_mitad": 0,
+   "semanas_2a_mitad": 2,
+   "episodios": [
+    "2024-07",
+    "2024-12"
+   ],
+   "se_queda": false
+  },
+  "curva_invertida": {
+   "desde": "1998-01-02",
+   "base": {
+    "semanas": 1457,
+    "p_malo": 15.2,
+    "r12": 10.3,
+    "neg12_%": 21.0,
+    "caida15_12m_%": 22.0,
+    "caida_media_12m": -8.7
+   },
+   "activa": {
+    "semanas": 232,
+    "p_malo": 20.3,
+    "r12": 11.7,
+    "neg12_%": 24.0,
+    "caida15_12m_%": 25.0,
+    "caida_media_12m": -8.8
+   },
+   "eficacia_puntos": 5.1,
+   "eficacia_1998_2011": 13.9,
+   "eficacia_2012_fin": 4.1,
+   "semanas_1a_mitad": 81,
+   "semanas_2a_mitad": 151,
+   "episodios": [
+    "1998-09",
+    "2000-04",
+    "2006-02",
+    "2006-07",
+    "2019-03",
+    "2020-01",
+    "2022-10"
+   ],
+   "se_queda": false
+  },
+  "curva_desinversion": {
+   "desde": "1998-01-02",
+   "base": {
+    "semanas": 1457,
+    "p_malo": 15.2,
+    "r12": 10.3,
+    "neg12_%": 21.0,
+    "caida15_12m_%": 22.0,
+    "caida_media_12m": -8.7
+   },
+   "activa": {
+    "semanas": 310,
+    "p_malo": 38.1,
+    "r12": 4.0,
+    "neg12_%": 41.0,
+    "caida15_12m_%": 47.0,
+    "caida_media_12m": -15.7
+   },
+   "eficacia_puntos": 22.9,
+   "eficacia_1998_2011": 26.1,
+   "eficacia_2012_fin": 11.4,
+   "semanas_1a_mitad": 197,
+   "semanas_2a_mitad": 113,
+   "episodios": [
+    "1998-09",
+    "2000-04",
+    "2001-01",
+    "2006-03",
+    "2007-06",
+    "2019-03",
+    "2019-10",
+    "2024-12"
+   ],
+   "se_queda": true
+  },
+  "sahm": {
+   "desde": "1998-01-02",
+   "base": {
+    "semanas": 1457,
+    "p_malo": 15.2,
+    "r12": 10.3,
+    "neg12_%": 21.0,
+    "caida15_12m_%": 22.0,
+    "caida_media_12m": -8.7
+   },
+   "activa": {
+    "semanas": 58,
+    "p_malo": 32.8,
+    "r12": 10.6,
+    "neg12_%": 29.0,
+    "caida15_12m_%": 38.0,
+    "caida_media_12m": -13.6
+   },
+   "eficacia_puntos": 17.6,
+   "eficacia_1998_2011": 21.1,
+   "eficacia_2012_fin": -7.2,
+   "semanas_1a_mitad": 43,
+   "semanas_2a_mitad": 15,
+   "episodios": [
+    "2001-07",
+    "2008-05",
+    "2020-05",
+    "2024-08"
+   ],
+   "se_queda": false
+  },
+  "tendencia_rota": {
+   "desde": "1998-01-02",
+   "base": {
+    "semanas": 1457,
+    "p_malo": 15.2,
+    "r12": 10.3,
+    "neg12_%": 21.0,
+    "caida15_12m_%": 22.0,
+    "caida_media_12m": -8.7
+   },
+   "activa": {
+    "semanas": 300,
+    "p_malo": 41.0,
+    "r12": 6.5,
+    "neg12_%": 39.0,
+    "caida15_12m_%": 47.0,
+    "caida_media_12m": -15.8
+   },
+   "eficacia_puntos": 25.8,
+   "eficacia_1998_2011": 34.1,
+   "eficacia_2012_fin": -7.2,
+   "semanas_1a_mitad": 215,
+   "semanas_2a_mitad": 85,
+   "episodios": [
+    "2000-10",
+    "2004-10",
+    "2008-01",
+    "2010-09",
+    "2011-08",
+    "2015-08",
+    "2018-11",
+    "2019-05",
+    "2020-03",
+    "2022-04",
+    "2025-04"
+   ],
+   "se_queda": false
+  },
+  "credito_al_alza": {
+   "desde": "1998-01-02",
+   "base": {
+    "semanas": 1457,
+    "p_malo": 15.2,
+    "r12": 10.3,
+    "neg12_%": 21.0,
+    "caida15_12m_%": 22.0,
+    "caida_media_12m": -8.7
+   },
+   "activa": {
+    "semanas": 390,
+    "p_malo": 26.4,
+    "r12": 7.8,
+    "neg12_%": 30.0,
+    "caida15_12m_%": 32.0,
+    "caida_media_12m": -12.0
+   },
+   "eficacia_puntos": 11.2,
+   "eficacia_1998_2011": 18.6,
+   "eficacia_2012_fin": -2.8,
+   "semanas_1a_mitad": 230,
+   "semanas_2a_mitad": 160,
+   "episodios": [
+    "1998-01",
+    "1998-08",
+    "1999-07",
+    "2000-03",
+    "2002-07",
+    "2005-04",
+    "2007-07",
+    "2010-05",
+    "2011-08",
+    "2014-12",
+    "2015-05",
+    "2018-06",
+    "2019-05",
+    "2020-02",
+    "2020-09",
+    "2022-02",
+    "2023-03",
+    "2024-08",
+    "2025-03"
+   ],
+   "se_queda": false
+  },
+  "liquidez_desfavorable": {
+   "desde": "2003-05-09",
+   "base": {
+    "semanas": 1178,
+    "p_malo": 10.0,
+    "r12": 12.1,
+    "neg12_%": 15.0,
+    "caida15_12m_%": 17.0,
+    "caida_media_12m": -7.5
+   },
+   "activa": {
+    "semanas": 225,
+    "p_malo": 13.8,
+    "r12": 7.6,
+    "neg12_%": 24.0,
+    "caida15_12m_%": 21.0,
+    "caida_media_12m": -9.9
+   },
+   "eficacia_puntos": 3.8,
+   "eficacia_1998_2011": 12.2,
+   "eficacia_2012_fin": 2.3,
+   "semanas_1a_mitad": 56,
+   "semanas_2a_mitad": 169,
+   "episodios": [
+    "2003-08",
+    "2004-04",
+    "2005-02",
+    "2005-10",
+    "2006-05",
+    "2007-03",
+    "2008-08",
+    "2010-07",
+    "2011-10",
+    "2012-05",
+    "2014-10",
+    "2015-07",
+    "2015-12",
+    "2016-06",
+    "2018-02",
+    "2018-10",
+    "2019-05",
+    "2021-07",
+    "2021-11",
+    "2023-04",
+    "2024-05",
+    "2025-04",
+    "2025-10",
+    "2026-04",
+    "2026-09"
+   ],
+   "se_queda": false
+  },
+  "entradas_fondos": {
+   "desde": "1998-01-02",
+   "base": {
+    "semanas": 1457,
+    "p_malo": 15.2,
+    "r12": 10.3,
+    "neg12_%": 21.0,
+    "caida15_12m_%": 22.0,
+    "caida_media_12m": -8.7
+   },
+   "activa": {
+    "semanas": 1081,
+    "p_malo": 15.7,
+    "r12": 7.0,
+    "neg12_%": 27.0,
+    "caida15_12m_%": 23.0,
+    "caida_media_12m": -9.4
+   },
+   "eficacia_puntos": 0.5,
+   "eficacia_1998_2011": 0.0,
+   "eficacia_2012_fin": -3.7,
+   "semanas_1a_mitad": 676,
+   "semanas_2a_mitad": 405,
+   "episodios": [
+    "1998-01",
+    "2003-03",
+    "2003-09",
+    "2008-09",
+    "2009-09",
+    "2012-12",
+    "2016-12",
+    "2018-12",
+    "2021-06",
+    "2024-03",
+    "2026-03"
+   ],
+   "se_queda": false
+  },
+  "fed_subiendo": {
+   "desde": "1998-01-02",
+   "base": {
+    "semanas": 1457,
+    "p_malo": 15.2,
+    "r12": 10.3,
+    "neg12_%": 21.0,
+    "caida15_12m_%": 22.0,
+    "caida_media_12m": -8.7
+   },
+   "activa": {
+    "semanas": 252,
+    "p_malo": 14.3,
+    "r12": 11.3,
+    "neg12_%": 18.0,
+    "caida15_12m_%": 18.0,
+    "caida_media_12m": -6.6
+   },
+   "eficacia_puntos": -0.9,
+   "eficacia_1998_2011": 0.1,
+   "eficacia_2012_fin": -7.2,
+   "semanas_1a_mitad": 155,
+   "semanas_2a_mitad": 97,
+   "episodios": [
+    "1999-11",
+    "2004-11",
+    "2018-09",
+    "2022-06"
+   ],
+   "se_queda": false
+  },
+  "vix_complacencia": {
+   "desde": "1998-01-02",
+   "base": {
+    "semanas": 1457,
+    "p_malo": 15.2,
+    "r12": 10.3,
+    "neg12_%": 21.0,
+    "caida15_12m_%": 22.0,
+    "caida_media_12m": -8.7
+   },
+   "activa": {
+    "semanas": 126,
+    "p_malo": 0.0,
+    "r12": 10.3,
+    "neg12_%": 11.0,
+    "caida15_12m_%": 0.0,
+    "caida_media_12m": -2.7
+   },
+   "eficacia_puntos": -15.2,
+   "eficacia_1998_2011": -23.1,
+   "eficacia_2012_fin": -7.2,
+   "semanas_1a_mitad": 57,
+   "semanas_2a_mitad": 69,
+   "episodios": [
+    "2004-12",
+    "2006-08",
+    "2013-03",
+    "2013-08",
+    "2014-05",
+    "2014-12",
+    "2015-07",
+    "2016-07",
+    "2016-12",
+    "2018-08",
+    "2024-05"
+   ],
+   "se_queda": false
+  },
+  "rsi_sobrecompra": {
+   "desde": "1998-01-02",
+   "base": {
+    "semanas": 1457,
+    "p_malo": 15.2,
+    "r12": 10.3,
+    "neg12_%": 21.0,
+    "caida15_12m_%": 22.0,
+    "caida_media_12m": -8.7
+   },
+   "activa": {
+    "semanas": 124,
+    "p_malo": 8.9,
+    "r12": 9.6,
+    "neg12_%": 18.0,
+    "caida15_12m_%": 15.0,
+    "caida_media_12m": -7.2
+   },
+   "eficacia_puntos": -6.3,
+   "eficacia_1998_2011": -23.1,
+   "eficacia_2012_fin": 4.8,
+   "semanas_1a_mitad": 32,
+   "semanas_2a_mitad": 92,
+   "episodios": [
+    "1998-03",
+    "1999-01",
+    "2003-12",
+    "2006-11",
+    "2007-06",
+    "2010-04",
+    "2011-01",
+    "2013-03",
+    "2013-11",
+    "2017-02",
+    "2019-12",
+    "2021-04",
+    "2023-07",
+    "2024-01",
+    "2025-10",
+    "2026-05"
+   ],
+   "se_queda": false
+  },
+  "lejos_media200": {
+   "desde": "1998-01-02",
+   "base": {
+    "semanas": 1457,
+    "p_malo": 15.2,
+    "r12": 10.3,
+    "neg12_%": 21.0,
+    "caida15_12m_%": 22.0,
+    "caida_media_12m": -8.7
+   },
+   "activa": {
+    "semanas": 8,
+    "p_malo": 62.5,
+    "r12": -12.9,
+    "neg12_%": 100.0,
+    "caida15_12m_%": 100.0,
+    "caida_media_12m": -20.9
+   },
+   "eficacia_puntos": 47.3,
+   "eficacia_1998_2011": null,
+   "eficacia_2012_fin": 55.3,
+   "semanas_1a_mitad": 0,
+   "semanas_2a_mitad": 8,
+   "episodios": [
+    "2021-08",
+    "2026-05"
+   ],
+   "se_queda": false
+  },
+  "amplitud_divergente": {
+   "desde": "1999-11-05",
+   "base": {
+    "semanas": 1361,
+    "p_malo": 16.2,
+    "r12": 9.7,
+    "neg12_%": 23.0,
+    "caida15_12m_%": 23.0,
+    "caida_media_12m": -8.9
+   },
+   "activa": {
+    "semanas": 18,
+    "p_malo": 5.6,
+    "r12": 5.9,
+    "neg12_%": 33.0,
+    "caida15_12m_%": 6.0,
+    "caida_media_12m": -6.6
+   },
+   "eficacia_puntos": -10.6,
+   "eficacia_1998_2011": -16.6,
+   "eficacia_2012_fin": -7.2,
+   "semanas_1a_mitad": 10,
+   "semanas_2a_mitad": 8,
+   "episodios": [
+    "1999-11",
+    "2005-07",
+    "2015-07",
+    "2015-10",
+    "2016-10",
+    "2023-05",
+    "2025-12"
+   ],
+   "se_queda": false
+  },
+  "inflacion": {
+   "desde": "1998-01-02",
+   "base": {
+    "semanas": 1457,
+    "p_malo": 15.2,
+    "r12": 10.3,
+    "neg12_%": 21.0,
+    "caida15_12m_%": 22.0,
+    "caida_media_12m": -8.7
+   },
+   "activa": {
+    "semanas": 30,
+    "p_malo": 33.3,
+    "r12": -4.8,
+    "neg12_%": 63.0,
+    "caida15_12m_%": 60.0,
+    "caida_media_12m": -19.0
+   },
+   "eficacia_puntos": 18.1,
+   "eficacia_1998_2011": 38.4,
+   "eficacia_2012_fin": 4.6,
+   "semanas_1a_mitad": 13,
+   "semanas_2a_mitad": 17,
+   "episodios": [
+    "2005-10",
+    "2006-07",
+    "2007-12",
+    "2008-07",
+    "2021-05",
+    "2026-06",
+    "2026-10"
+   ],
+   "se_queda": true
+  }
+ },
+ "pesos_salida": {
+  "curva_desinversion": 56,
+  "inflacion": 44
+ },
+ "pesos_salida_solo_con_1998_2011": {
+  "inflacion": 23,
+  "tendencia_rota": 21,
+  "curva_desinversion": 16,
+  "sahm": 13,
+  "credito_al_alza": 11,
+  "curva_invertida": 9,
+  "liquidez_desfavorable": 7
+ },
+ "por_puntuacion_salida": {
+  "0-0.01": {
+   "semanas": 1122,
+   "p_malo": 8.7,
+   "r12": 12.2,
+   "neg12_%": 15.0,
+   "caida15_12m_%": 14.0,
+   "caida_media_12m": -6.6
+  },
+  "0.01-20": null,
+  "20-40": null,
+  "40-60": {
+   "semanas": 330,
+   "p_malo": 35.8,
+   "r12": 4.4,
+   "neg12_%": 41.0,
+   "caida15_12m_%": 46.0,
+   "caida_media_12m": -15.1
+  },
+  "60-80": null,
+  "80-101": {
+   "semanas": 5,
+   "p_malo": 100.0,
+   "r12": -34.8,
+   "neg12_%": 100.0,
+   "caida15_12m_%": 100.0,
+   "caida_media_12m": -43.2
+  }
+ },
+ "base_todo": {
+  "semanas": 1457,
+  "p_malo": 15.2,
+  "r12": 10.3,
+  "neg12_%": 21.0,
+  "caida15_12m_%": 22.0,
+  "caida_media_12m": -8.7
+ },
+ "episodios_salida": {
+  "40": {
+   "semanas": 379,
+   "inicios": [
+    "1998-09",
+    "2000-04",
+    "2001-01",
+    "2005-10",
+    "2007-06",
+    "2019-03",
+    "2019-10",
+    "2024-12"
+   ]
+  },
+  "50": {
+   "semanas": 351,
+   "inicios": [
+    "1998-09",
+    "2000-04",
+    "2001-01",
+    "2006-03",
+    "2007-06",
+    "2019-03",
+    "2019-10",
+    "2024-12"
+   ]
+  },
+  "60": {
+   "semanas": 6,
+   "inicios": [
+    "2007-12",
+    "2008-07",
+    "2026-06"
+   ]
+  },
+  "70": {
+   "semanas": 6,
+   "inicios": [
+    "2007-12",
+    "2008-07",
+    "2026-06"
+   ]
+  },
+  "80": {
+   "semanas": 6,
+   "inicios": [
+    "2007-12",
+    "2008-07",
+    "2026-06"
+   ]
+  }
+ },
+ "max_salida": 100.0,
+ "fecha_max_salida": "2007-12-21",
+ "ultima_semana": {
+  "fecha": "2026-11-27",
+  "salida": 44.0,
+  "compra": 0.0,
+  "activas_salida": [
+   "entradas_fondos",
+   "inflacion"
+  ]
+ },
+ "estrategia": {
+  "1998-01-02": {
+   "comprar_y_mantener": {
+    "final_10000": 122373,
+    "anual_%": 9.05,
+    "caida_max_%": -54.6,
+    "operaciones": 0,
+    "tiempo_fuera_%": 0.0
+   },
+   "A_salida40": {
+    "final_10000": 150208,
+    "anual_%": 9.83,
+    "caida_max_%": -17.6,
+    "operaciones": 11,
+    "tiempo_fuera_%": 45.6,
+    "azar": {
+     "mediana_final": 53825,
+     "mediana_caida_max_%": -46.1,
+     "p_azar_supera_%": 0.8
+    },
+    "operaciones_fechas": [
+     "vende 1998-10-02",
+     "compra 2002-12-27",
+     "vende 2005-11-04",
+     "compra 2009-05-01",
+     "vende 2019-04-12",
+     "compra 2021-03-19",
+     "vende 2021-06-04",
+     "compra 2021-06-11",
+     "vende 2021-07-02",
+     "compra 2023-01-27",
+     "vende 2024-12-27"
+    ]
+   },
+   "A_salida50": {
+    "final_10000": 149549,
+    "anual_%": 9.81,
+    "caida_max_%": -23.9,
+    "operaciones": 7,
+    "tiempo_fuera_%": 38.8,
+    "azar": {
+     "mediana_final": 61183,
+     "mediana_caida_max_%": -50.8,
+     "p_azar_supera_%": 3.0
+    },
+    "operaciones_fechas": [
+     "vende 1998-10-02",
+     "compra 2002-12-27",
+     "vende 2006-03-17",
+     "compra 2009-05-01",
+     "vende 2019-04-12",
+     "compra 2021-03-19",
+     "vende 2024-12-27"
+    ]
+   },
+   "A_salida60": {
+    "final_10000": 203080,
+    "anual_%": 10.98,
+    "caida_max_%": -45.7,
+    "operaciones": 5,
+    "tiempo_fuera_%": 5.8,
+    "azar": {
+     "mediana_final": 106130,
+     "mediana_caida_max_%": -54.6,
+     "p_azar_supera_%": 1.2
+    },
+    "operaciones_fechas": [
+     "vende 2008-01-04",
+     "compra 2008-07-04",
+     "vende 2008-08-01",
+     "compra 2009-05-01",
+     "vende 2026-07-03"
+    ]
+   },
+   "A_salida70": {
+    "final_10000": 203080,
+    "anual_%": 10.98,
+    "caida_max_%": -45.7,
+    "operaciones": 5,
+    "tiempo_fuera_%": 5.8,
+    "azar": {
+     "mediana_final": 106130,
+     "mediana_caida_max_%": -54.6,
+     "p_azar_supera_%": 1.2
+    },
+    "operaciones_fechas": [
+     "vende 2008-01-04",
+     "compra 2008-07-04",
+     "vende 2008-08-01",
+     "compra 2009-05-01",
+     "vende 2026-07-03"
+    ]
+   },
+   "A_salida80": {
+    "final_10000": 203080,
+    "anual_%": 10.98,
+    "caida_max_%": -45.7,
+    "operaciones": 5,
+    "tiempo_fuera_%": 5.8,
+    "azar": {
+     "mediana_final": 106130,
+     "mediana_caida_max_%": -54.6,
+     "p_azar_supera_%": 1.2
+    },
+    "operaciones_fechas": [
+     "vende 2008-01-04",
+     "compra 2008-07-04",
+     "vende 2008-08-01",
+     "compra 2009-05-01",
+     "vende 2026-07-03"
+    ]
+   },
+   "B_salida40": {
+    "final_10000": 111082,
+    "anual_%": 8.69,
+    "caida_max_%": -38.9,
+    "operaciones": 64,
+    "tiempo_fuera_%": 29.6,
+    "azar": {
+     "mediana_final": 63502,
+     "mediana_caida_max_%": -50.7,
+     "p_azar_supera_%": 9.0
+    },
+    "operaciones_fechas": [
+     "vende 1998-10-02",
+     "compra 1999-10-01",
+     "vende 2000-04-28",
+     "compra 2000-07-21",
+     "vende 2001-02-09",
+     "compra 2002-03-22",
+     "vende 2005-11-04",
+     "compra 2005-11-18",
+     "vende 2005-12-02",
+     "compra 2005-12-09",
+     "vende 2006-03-03",
+     "compra 2006-03-10",
+     "vende 2006-03-17",
+     "compra 2006-08-11",
+     "vende 2006-09-01",
+     "compra 2006-09-08",
+     "vende 2007-06-15",
+     "compra 2007-08-03",
+     "vende 2007-08-24",
+     "compra 2009-05-01",
+     "vende 2019-04-12",
+     "compra 2019-06-07",
+     "vende 2019-10-25",
+     "compra 2020-02-14",
+     "vende 2020-02-21",
+     "compra 2020-03-06",
+     "vende 2020-03-20",
+     "compra 2021-03-19",
+     "vende 2021-06-04",
+     "compra 2021-06-11",
+     "vende 2021-07-02",
+     "compra 2021-07-09",
+     "vende 2021-07-30",
+     "compra 2021-08-06",
+     "vende 2021-09-03",
+     "compra 2021-09-10",
+     "vende 2021-10-01",
+     "compra 2021-10-08",
+     "vende 2021-11-05",
+     "compra 2021-11-12",
+     "vende 2021-12-03",
+     "compra 2021-12-10",
+     "vende 2021-12-31",
+     "compra 2022-01-07",
+     "vende 2022-02-04",
+     "compra 2022-02-18",
+     "vende 2022-03-04",
+     "compra 2022-04-08",
+     "vende 2022-04-29",
+     "compra 2022-12-16",
+     "vende 2024-12-27",
+     "compra 2025-03-14",
+     "vende 2025-04-25",
+     "compra 2025-06-27",
+     "vende 2025-07-25",
+     "compra 2025-08-08",
+     "vende 2025-08-29",
+     "compra 2025-09-05",
+     "vende 2025-09-12",
+     "compra 2025-09-26",
+     "vende 2025-10-03",
+     "compra 2026-10-02",
+     "vende 2026-10-30",
+     "compra 2026-11-06"
+    ]
+   },
+   "B_salida50": {
+    "final_10000": 113841,
+    "anual_%": 8.78,
+    "caida_max_%": -38.9,
+    "operaciones": 32,
+    "tiempo_fuera_%": 26.0,
+    "azar": {
+     "mediana_final": 69431,
+     "mediana_caida_max_%": -50.8,
+     "p_azar_supera_%": 12.4
+    },
+    "operaciones_fechas": [
+     "vende 1998-10-02",
+     "compra 1999-10-01",
+     "vende 2000-04-28",
+     "compra 2000-07-21",
+     "vende 2001-02-09",
+     "compra 2002-03-22",
+     "vende 2006-03-17",
+     "compra 2006-08-11",
+     "vende 2007-06-15",
+     "compra 2007-08-03",
+     "vende 2007-08-24",
+     "compra 2009-05-01",
+     "vende 2019-04-12",
+     "compra 2019-06-07",
+     "vende 2019-10-25",
+     "compra 2020-02-14",
+     "vende 2020-02-21",
+     "compra 2020-03-06",
+     "vende 2020-03-20",
+     "compra 2021-03-19",
+     "vende 2024-12-27",
+     "compra 2025-03-14",
+     "vende 2025-04-25",
+     "compra 2025-06-27",
+     "vende 2025-07-25",
+     "compra 2025-08-08",
+     "vende 2025-08-29",
+     "compra 2025-09-05",
+     "vende 2025-09-12",
+     "compra 2025-09-26",
+     "vende 2025-10-03",
+     "compra 2026-10-02"
+    ]
+   },
+   "B_salida60": {
+    "final_10000": 190201,
+    "anual_%": 10.73,
+    "caida_max_%": -45.7,
+    "operaciones": 6,
+    "tiempo_fuera_%": 5.2,
+    "azar": {
+     "mediana_final": 107684,
+     "mediana_caida_max_%": -54.6,
+     "p_azar_supera_%": 2.4
+    },
+    "operaciones_fechas": [
+     "vende 2008-01-04",
+     "compra 2008-07-04",
+     "vende 2008-08-01",
+     "compra 2009-05-01",
+     "vende 2026-07-03",
+     "compra 2026-10-02"
+    ]
+   },
+   "B_salida70": {
+    "final_10000": 190201,
+    "anual_%": 10.73,
+    "caida_max_%": -45.7,
+    "operaciones": 6,
+    "tiempo_fuera_%": 5.2,
+    "azar": {
+     "mediana_final": 107684,
+     "mediana_caida_max_%": -54.6,
+     "p_azar_supera_%": 2.4
+    },
+    "operaciones_fechas": [
+     "vende 2008-01-04",
+     "compra 2008-07-04",
+     "vende 2008-08-01",
+     "compra 2009-05-01",
+     "vende 2026-07-03",
+     "compra 2026-10-02"
+    ]
+   },
+   "B_salida80": {
+    "final_10000": 190201,
+    "anual_%": 10.73,
+    "caida_max_%": -45.7,
+    "operaciones": 6,
+    "tiempo_fuera_%": 5.2,
+    "azar": {
+     "mediana_final": 107684,
+     "mediana_caida_max_%": -54.6,
+     "p_azar_supera_%": 2.4
+    },
+    "operaciones_fechas": [
+     "vende 2008-01-04",
+     "compra 2008-07-04",
+     "vende 2008-08-01",
+     "compra 2009-05-01",
+     "vende 2026-07-03",
+     "compra 2026-10-02"
+    ]
+   }
+  },
+  "2000-01-07": {
+   "comprar_y_mantener": {
+    "final_10000": 80009,
+    "anual_%": 8.04,
+    "caida_max_%": -54.6,
+    "operaciones": 0,
+    "tiempo_fuera_%": 0.0
+   },
+   "A_salida40": {
+    "final_10000": 127689,
+    "anual_%": 9.94,
+    "caida_max_%": -17.1,
+    "operaciones": 11,
+    "tiempo_fuera_%": 43.2,
+    "azar": {
+     "mediana_final": 36655,
+     "mediana_caida_max_%": -47.8,
+     "p_azar_supera_%": 0.4
+    },
+    "operaciones_fechas": [
+     "vende 2000-04-28",
+     "compra 2002-12-27",
+     "vende 2005-11-04",
+     "compra 2009-05-01",
+     "vende 2019-04-12",
+     "compra 2021-03-19",
+     "vende 2021-06-04",
+     "compra 2021-06-11",
+     "vende 2021-07-02",
+     "compra 2023-01-27",
+     "vende 2024-12-27"
+    ]
+   },
+   "A_salida50": {
+    "final_10000": 127128,
+    "anual_%": 9.92,
+    "caida_max_%": -23.9,
+    "operaciones": 7,
+    "tiempo_fuera_%": 35.9,
+    "azar": {
+     "mediana_final": 41029,
+     "mediana_caida_max_%": -51.3,
+     "p_azar_supera_%": 0.8
+    },
+    "operaciones_fechas": [
+     "vende 2000-04-28",
+     "compra 2002-12-27",
+     "vende 2006-03-17",
+     "compra 2009-05-01",
+     "vende 2019-04-12",
+     "compra 2021-03-19",
+     "vende 2024-12-27"
+    ]
+   },
+   "A_salida60": {
+    "final_10000": 132776,
+    "anual_%": 10.1,
+    "caida_max_%": -45.7,
+    "operaciones": 5,
+    "tiempo_fuera_%": 6.2,
+    "azar": {
+     "mediana_final": 71527,
+     "mediana_caida_max_%": -54.6,
+     "p_azar_supera_%": 1.8
+    },
+    "operaciones_fechas": [
+     "vende 2008-01-04",
+     "compra 2008-07-04",
+     "vende 2008-08-01",
+     "compra 2009-05-01",
+     "vende 2026-07-03"
+    ]
+   },
+   "A_salida70": {
+    "final_10000": 132776,
+    "anual_%": 10.1,
+    "caida_max_%": -45.7,
+    "operaciones": 5,
+    "tiempo_fuera_%": 6.2,
+    "azar": {
+     "mediana_final": 71527,
+     "mediana_caida_max_%": -54.6,
+     "p_azar_supera_%": 1.8
+    },
+    "operaciones_fechas": [
+     "vende 2008-01-04",
+     "compra 2008-07-04",
+     "vende 2008-08-01",
+     "compra 2009-05-01",
+     "vende 2026-07-03"
+    ]
+   },
+   "A_salida80": {
+    "final_10000": 132776,
+    "anual_%": 10.1,
+    "caida_max_%": -45.7,
+    "operaciones": 5,
+    "tiempo_fuera_%": 6.2,
+    "azar": {
+     "mediana_final": 71527,
+     "mediana_caida_max_%": -54.6,
+     "p_azar_supera_%": 1.8
+    },
+    "operaciones_fechas": [
+     "vende 2008-01-04",
+     "compra 2008-07-04",
+     "vende 2008-08-01",
+     "compra 2009-05-01",
+     "vende 2026-07-03"
+    ]
+   },
+   "B_salida40": {
+    "final_10000": 86267,
+    "anual_%": 8.34,
+    "caida_max_%": -38.9,
+    "operaciones": 62,
+    "tiempo_fuera_%": 28.1,
+    "azar": {
+     "mediana_final": 46127,
+     "mediana_caida_max_%": -50.6,
+     "p_azar_supera_%": 7.6
+    },
+    "operaciones_fechas": [
+     "vende 2000-04-28",
+     "compra 2000-07-21",
+     "vende 2001-02-09",
+     "compra 2002-03-22",
+     "vende 2005-11-04",
+     "compra 2005-11-18",
+     "vende 2005-12-02",
+     "compra 2005-12-09",
+     "vende 2006-03-03",
+     "compra 2006-03-10",
+     "vende 2006-03-17",
+     "compra 2006-08-11",
+     "vende 2006-09-01",
+     "compra 2006-09-08",
+     "vende 2007-06-15",
+     "compra 2007-08-03",
+     "vende 2007-08-24",
+     "compra 2009-05-01",
+     "vende 2019-04-12",
+     "compra 2019-06-07",
+     "vende 2019-10-25",
+     "compra 2020-02-14",
+     "vende 2020-02-21",
+     "compra 2020-03-06",
+     "vende 2020-03-20",
+     "compra 2021-03-19",
+     "vende 2021-06-04",
+     "compra 2021-06-11",
+     "vende 2021-07-02",
+     "compra 2021-07-09",
+     "vende 2021-07-30",
+     "compra 2021-08-06",
+     "vende 2021-09-03",
+     "compra 2021-09-10",
+     "vende 2021-10-01",
+     "compra 2021-10-08",
+     "vende 2021-11-05",
+     "compra 2021-11-12",
+     "vende 2021-12-03",
+     "compra 2021-12-10",
+     "vende 2021-12-31",
+     "compra 2022-01-07",
+     "vende 2022-02-04",
+     "compra 2022-02-18",
+     "vende 2022-03-04",
+     "compra 2022-04-08",
+     "vende 2022-04-29",
+     "compra 2022-12-16",
+     "vende 2024-12-27",
+     "compra 2025-03-14",
+     "vende 2025-04-25",
+     "compra 2025-06-27",
+     "vende 2025-07-25",
+     "compra 2025-08-08",
+     "vende 2025-08-29",
+     "compra 2025-09-05",
+     "vende 2025-09-12",
+     "compra 2025-09-26",
+     "vende 2025-10-03",
+     "compra 2026-10-02",
+     "vende 2026-10-30",
+     "compra 2026-11-06"
+    ]
+   },
+   "B_salida50": {
+    "final_10000": 88410,
+    "anual_%": 8.44,
+    "caida_max_%": -38.9,
+    "operaciones": 30,
+    "tiempo_fuera_%": 24.3,
+    "azar": {
+     "mediana_final": 51420,
+     "mediana_caida_max_%": -52.0,
+     "p_azar_supera_%": 8.4
+    },
+    "operaciones_fechas": [
+     "vende 2000-04-28",
+     "compra 2000-07-21",
+     "vende 2001-02-09",
+     "compra 2002-03-22",
+     "vende 2006-03-17",
+     "compra 2006-08-11",
+     "vende 2007-06-15",
+     "compra 2007-08-03",
+     "vende 2007-08-24",
+     "compra 2009-05-01",
+     "vende 2019-04-12",
+     "compra 2019-06-07",
+     "vende 2019-10-25",
+     "compra 2020-02-14",
+     "vende 2020-02-21",
+     "compra 2020-03-06",
+     "vende 2020-03-20",
+     "compra 2021-03-19",
+     "vende 2024-12-27",
+     "compra 2025-03-14",
+     "vende 2025-04-25",
+     "compra 2025-06-27",
+     "vende 2025-07-25",
+     "compra 2025-08-08",
+     "vende 2025-08-29",
+     "compra 2025-09-05",
+     "vende 2025-09-12",
+     "compra 2025-09-26",
+     "vende 2025-10-03",
+     "compra 2026-10-02"
+    ]
+   },
+   "B_salida60": {
+    "final_10000": 124356,
+    "anual_%": 9.83,
+    "caida_max_%": -45.7,
+    "operaciones": 6,
+    "tiempo_fuera_%": 5.6,
+    "azar": {
+     "mediana_final": 72173,
+     "mediana_caida_max_%": -54.6,
+     "p_azar_supera_%": 1.8
+    },
+    "operaciones_fechas": [
+     "vende 2008-01-04",
+     "compra 2008-07-04",
+     "vende 2008-08-01",
+     "compra 2009-05-01",
+     "vende 2026-07-03",
+     "compra 2026-10-02"
+    ]
+   },
+   "B_salida70": {
+    "final_10000": 124356,
+    "anual_%": 9.83,
+    "caida_max_%": -45.7,
+    "operaciones": 6,
+    "tiempo_fuera_%": 5.6,
+    "azar": {
+     "mediana_final": 72173,
+     "mediana_caida_max_%": -54.6,
+     "p_azar_supera_%": 1.8
+    },
+    "operaciones_fechas": [
+     "vende 2008-01-04",
+     "compra 2008-07-04",
+     "vende 2008-08-01",
+     "compra 2009-05-01",
+     "vende 2026-07-03",
+     "compra 2026-10-02"
+    ]
+   },
+   "B_salida80": {
+    "final_10000": 124356,
+    "anual_%": 9.83,
+    "caida_max_%": -45.7,
+    "operaciones": 6,
+    "tiempo_fuera_%": 5.6,
+    "azar": {
+     "mediana_final": 72173,
+     "mediana_caida_max_%": -54.6,
+     "p_azar_supera_%": 1.8
+    },
+    "operaciones_fechas": [
+     "vende 2008-01-04",
+     "compra 2008-07-04",
+     "vende 2008-08-01",
+     "compra 2009-05-01",
+     "vende 2026-07-03",
+     "compra 2026-10-02"
+    ]
+   }
+  },
+  "2007-01-05": {
+   "comprar_y_mantener": {
+    "final_10000": 74331,
+    "anual_%": 10.61,
+    "caida_max_%": -54.6,
+    "operaciones": 0,
+    "tiempo_fuera_%": 0.0
+   },
+   "A_salida40": {
+    "final_10000": 84540,
+    "anual_%": 11.33,
+    "caida_max_%": -17.1,
+    "operaciones": 9,
+    "tiempo_fuera_%": 36.9,
+    "azar": {
+     "mediana_final": 37193,
+     "mediana_caida_max_%": -48.7,
+     "p_azar_supera_%": 3.0
+    },
+    "operaciones_fechas": [
+     "vende 2007-06-15",
+     "compra 2009-05-01",
+     "vende 2019-04-12",
+     "compra 2021-03-19",
+     "vende 2021-06-04",
+     "compra 2021-06-11",
+     "vende 2021-07-02",
+     "compra 2023-01-27",
+     "vende 2024-12-27"
+    ]
+   },
+   "A_salida50": {
+    "final_10000": 79203,
+    "anual_%": 10.96,
+    "caida_max_%": -23.9,
+    "operaciones": 5,
+    "tiempo_fuera_%": 28.9,
+    "azar": {
+     "mediana_final": 41729,
+     "mediana_caida_max_%": -54.6,
+     "p_azar_supera_%": 6.2
+    },
+    "operaciones_fechas": [
+     "vende 2007-06-15",
+     "compra 2009-05-01",
+     "vende 2019-04-12",
+     "compra 2021-03-19",
+     "vende 2024-12-27"
+    ]
+   },
+   "A_salida60": {
+    "final_10000": 123353,
+    "anual_%": 13.46,
+    "caida_max_%": -31.8,
+    "operaciones": 5,
+    "tiempo_fuera_%": 8.4,
+    "azar": {
+     "mediana_final": 62117,
+     "mediana_caida_max_%": -54.6,
+     "p_azar_supera_%": 0.4
+    },
+    "operaciones_fechas": [
+     "vende 2008-01-04",
+     "compra 2008-07-04",
+     "vende 2008-08-01",
+     "compra 2009-05-01",
+     "vende 2026-07-03"
+    ]
+   },
+   "A_salida70": {
+    "final_10000": 123353,
+    "anual_%": 13.46,
+    "caida_max_%": -31.8,
+    "operaciones": 5,
+    "tiempo_fuera_%": 8.4,
+    "azar": {
+     "mediana_final": 62117,
+     "mediana_caida_max_%": -54.6,
+     "p_azar_supera_%": 0.4
+    },
+    "operaciones_fechas": [
+     "vende 2008-01-04",
+     "compra 2008-07-04",
+     "vende 2008-08-01",
+     "compra 2009-05-01",
+     "vende 2026-07-03"
+    ]
+   },
+   "A_salida80": {
+    "final_10000": 123353,
+    "anual_%": 13.46,
+    "caida_max_%": -31.8,
+    "operaciones": 5,
+    "tiempo_fuera_%": 8.4,
+    "azar": {
+     "mediana_final": 62117,
+     "mediana_caida_max_%": -54.6,
+     "p_azar_supera_%": 0.4
+    },
+    "operaciones_fechas": [
+     "vende 2008-01-04",
+     "compra 2008-07-04",
+     "vende 2008-08-01",
+     "compra 2009-05-01",
+     "vende 2026-07-03"
+    ]
+   },
+   "B_salida40": {
+    "final_10000": 73333,
+    "anual_%": 10.53,
+    "caida_max_%": -17.1,
+    "operaciones": 48,
+    "tiempo_fuera_%": 28.8,
+    "azar": {
+     "mediana_final": 42544,
+     "mediana_caida_max_%": -49.2,
+     "p_azar_supera_%": 5.0
+    },
+    "operaciones_fechas": [
+     "vende 2007-06-15",
+     "compra 2007-08-03",
+     "vende 2007-08-24",
+     "compra 2009-05-01",
+     "vende 2019-04-12",
+     "compra 2019-06-07",
+     "vende 2019-10-25",
+     "compra 2020-02-14",
+     "vende 2020-02-21",
+     "compra 2020-03-06",
+     "vende 2020-03-20",
+     "compra 2021-03-19",
+     "vende 2021-06-04",
+     "compra 2021-06-11",
+     "vende 2021-07-02",
+     "compra 2021-07-09",
+     "vende 2021-07-30",
+     "compra 2021-08-06",
+     "vende 2021-09-03",
+     "compra 2021-09-10",
+     "vende 2021-10-01",
+     "compra 2021-10-08",
+     "vende 2021-11-05",
+     "compra 2021-11-12",
+     "vende 2021-12-03",
+     "compra 2021-12-10",
+     "vende 2021-12-31",
+     "compra 2022-01-07",
+     "vende 2022-02-04",
+     "compra 2022-02-18",
+     "vende 2022-03-04",
+     "compra 2022-04-08",
+     "vende 2022-04-29",
+     "compra 2022-12-16",
+     "vende 2024-12-27",
+     "compra 2025-03-14",
+     "vende 2025-04-25",
+     "compra 2025-06-27",
+     "vende 2025-07-25",
+     "compra 2025-08-08",
+     "vende 2025-08-29",
+     "compra 2025-09-05",
+     "vende 2025-09-12",
+     "compra 2025-09-26",
+     "vende 2025-10-03",
+     "compra 2026-10-02",
+     "vende 2026-10-30",
+     "compra 2026-11-06"
+    ]
+   },
+   "B_salida50": {
+    "final_10000": 72099,
+    "anual_%": 10.44,
+    "caida_max_%": -23.9,
+    "operaciones": 24,
+    "tiempo_fuera_%": 24.1,
+    "azar": {
+     "mediana_final": 45883,
+     "mediana_caida_max_%": -50.8,
+     "p_azar_supera_%": 14.0
+    },
+    "operaciones_fechas": [
+     "vende 2007-06-15",
+     "compra 2007-08-03",
+     "vende 2007-08-24",
+     "compra 2009-05-01",
+     "vende 2019-04-12",
+     "compra 2019-06-07",
+     "vende 2019-10-25",
+     "compra 2020-02-14",
+     "vende 2020-02-21",
+     "compra 2020-03-06",
+     "vende 2020-03-20",
+     "compra 2021-03-19",
+     "vende 2024-12-27",
+     "compra 2025-03-14",
+     "vende 2025-04-25",
+     "compra 2025-06-27",
+     "vende 2025-07-25",
+     "compra 2025-08-08",
+     "vende 2025-08-29",
+     "compra 2025-09-05",
+     "vende 2025-09-12",
+     "compra 2025-09-26",
+     "vende 2025-10-03",
+     "compra 2026-10-02"
+    ]
+   },
+   "B_salida60": {
+    "final_10000": 115530,
+    "anual_%": 13.09,
+    "caida_max_%": -31.8,
+    "operaciones": 6,
+    "tiempo_fuera_%": 7.5,
+    "azar": {
+     "mediana_final": 63041,
+     "mediana_caida_max_%": -54.6,
+     "p_azar_supera_%": 1.8
+    },
+    "operaciones_fechas": [
+     "vende 2008-01-04",
+     "compra 2008-07-04",
+     "vende 2008-08-01",
+     "compra 2009-05-01",
+     "vende 2026-07-03",
+     "compra 2026-10-02"
+    ]
+   },
+   "B_salida70": {
+    "final_10000": 115530,
+    "anual_%": 13.09,
+    "caida_max_%": -31.8,
+    "operaciones": 6,
+    "tiempo_fuera_%": 7.5,
+    "azar": {
+     "mediana_final": 63041,
+     "mediana_caida_max_%": -54.6,
+     "p_azar_supera_%": 1.8
+    },
+    "operaciones_fechas": [
+     "vende 2008-01-04",
+     "compra 2008-07-04",
+     "vende 2008-08-01",
+     "compra 2009-05-01",
+     "vende 2026-07-03",
+     "compra 2026-10-02"
+    ]
+   },
+   "B_salida80": {
+    "final_10000": 115530,
+    "anual_%": 13.09,
+    "caida_max_%": -31.8,
+    "operaciones": 6,
+    "tiempo_fuera_%": 7.5,
+    "azar": {
+     "mediana_final": 63041,
+     "mediana_caida_max_%": -54.6,
+     "p_azar_supera_%": 1.8
+    },
+    "operaciones_fechas": [
+     "vende 2008-01-04",
+     "compra 2008-07-04",
+     "vende 2008-08-01",
+     "compra 2009-05-01",
+     "vende 2026-07-03",
+     "compra 2026-10-02"
+    ]
+   }
+  }
+ },
+ "fuera_de_muestra_2012": {
+  "comprar_y_mantener": {
+   "final_10000": 73650,
+   "anual_%": 14.35,
+   "caida_max_%": -31.8,
+   "operaciones": 0,
+   "tiempo_fuera_%": 0.0
+  },
+  "A_salida40": {
+   "final_10000": 53247,
+   "anual_%": 11.89,
+   "caida_max_%": -17.1,
+   "operaciones": 10,
+   "tiempo_fuera_%": 31.4,
+   "operaciones_fechas": [
+    "vende 2019-06-14",
+    "compra 2020-03-27",
+    "vende 2020-04-03",
+    "compra 2020-06-05",
+    "vende 2020-10-23",
+    "compra 2020-10-30",
+    "vende 2022-03-04",
+    "compra 2023-01-27",
+    "vende 2023-03-31",
+    "compra 2026-01-16"
+   ]
+  },
+  "A_salida50": {
+   "final_10000": 75300,
+   "anual_%": 14.52,
+   "caida_max_%": -31.8,
+   "operaciones": 4,
+   "tiempo_fuera_%": 4.5,
+   "operaciones_fechas": [
+    "vende 2020-05-29",
+    "compra 2020-06-05",
+    "vende 2022-06-03",
+    "compra 2023-01-27"
+   ]
+  },
+  "A_salida60": {
+   "final_10000": 75300,
+   "anual_%": 14.52,
+   "caida_max_%": -31.8,
+   "operaciones": 4,
+   "tiempo_fuera_%": 4.5,
+   "operaciones_fechas": [
+    "vende 2020-05-29",
+    "compra 2020-06-05",
+    "vende 2022-06-03",
+    "compra 2023-01-27"
+   ]
+  },
+  "A_salida70": "nunca vende",
+  "A_salida80": "nunca vende",
+  "B_salida40": {
+   "final_10000": 50933,
+   "anual_%": 11.55,
+   "caida_max_%": -31.8,
+   "operaciones": 14,
+   "tiempo_fuera_%": 7.7,
+   "operaciones_fechas": [
+    "vende 2019-06-14",
+    "compra 2019-08-02",
+    "vende 2020-04-03",
+    "compra 2020-06-05",
+    "vende 2020-10-23",
+    "compra 2020-10-30",
+    "vende 2022-03-04",
+    "compra 2022-04-08",
+    "vende 2022-06-03",
+    "compra 2022-12-16",
+    "vende 2023-03-31",
+    "compra 2023-04-14",
+    "vende 2025-04-25",
+    "compra 2025-06-20"
+   ]
+  },
+  "B_salida50": {
+   "final_10000": 75761,
+   "anual_%": 14.57,
+   "caida_max_%": -31.8,
+   "operaciones": 4,
+   "tiempo_fuera_%": 3.7,
+   "operaciones_fechas": [
+    "vende 2020-05-29",
+    "compra 2020-06-05",
+    "vende 2022-06-03",
+    "compra 2022-12-16"
+   ]
+  },
+  "B_salida60": {
+   "final_10000": 75761,
+   "anual_%": 14.57,
+   "caida_max_%": -31.8,
+   "operaciones": 4,
+   "tiempo_fuera_%": 3.7,
+   "operaciones_fechas": [
+    "vende 2020-05-29",
+    "compra 2020-06-05",
+    "vende 2022-06-03",
+    "compra 2022-12-16"
+   ]
+  },
+  "B_salida70": "nunca vende",
+  "B_salida80": "nunca vende"
+ },
+ "plan_pablo": {
+  "2000-01-07": {
+   "verde_sin_vender": {
+    "final": 69792,
+    "caida_max_patrimonio_%": -26.2,
+    "operaciones": []
+   },
+   "verde_y_vende_A50": {
+    "final": 57951,
+    "caida_max_patrimonio_%": -14.1,
+    "operaciones": [
+     "vende 2000-04-14",
+     "recompra 2002-12-13",
+     "vende 2006-03-03",
+     "recompra 2009-04-17",
+     "vende 2019-03-29",
+     "recompra 2023-01-13",
+     "vende 2024-12-13"
+    ]
+   },
+   "verde_y_vende_A60": {
+    "final": 88505,
+    "caida_max_patrimonio_%": -27.2,
+    "operaciones": [
+     "vende 2007-12-21",
+     "recompra 2008-06-20",
+     "vende 2008-07-18",
+     "recompra 2009-04-17",
+     "vende 2026-06-19"
+    ]
+   },
+   "verde_y_vende_A70": {
+    "final": 88505,
+    "caida_max_patrimonio_%": -27.2,
+    "operaciones": [
+     "vende 2007-12-21",
+     "recompra 2008-06-20",
+     "vende 2008-07-18",
+     "recompra 2009-04-17",
+     "vende 2026-06-19"
+    ]
+   },
+   "verde_y_vende_B50": {
+    "final": 50841,
+    "caida_max_patrimonio_%": -20.8,
+    "operaciones": [
+     "vende 2000-04-14",
+     "recompra 2000-07-07",
+     "vende 2001-01-26",
+     "recompra 2002-03-08",
+     "vende 2006-03-03",
+     "recompra 2006-07-28",
+     "vende 2007-06-01",
+     "recompra 2007-07-20",
+     "vende 2007-08-10",
+     "recompra 2009-04-17",
+     "vende 2019-03-29",
+     "recompra 2019-05-24",
+     "vende 2019-10-11",
+     "recompra 2020-01-31",
+     "vende 2020-02-07",
+     "recompra 2020-02-21",
+     "vende 2020-03-06",
+     "recompra 2021-03-05",
+     "vende 2024-12-13",
+     "recompra 2025-02-28",
+     "vende 2025-04-11",
+     "recompra 2025-06-13",
+     "vende 2025-07-11",
+     "recompra 2025-07-25",
+     "vende 2025-08-15",
+     "recompra 2025-08-22",
+     "vende 2025-08-29",
+     "recompra 2025-09-12",
+     "vende 2025-09-19",
+     "recompra 2026-09-18"
+    ]
+   },
+   "verde_y_vende_B60": {
+    "final": 84078,
+    "caida_max_patrimonio_%": -27.2,
+    "operaciones": [
+     "vende 2007-12-21",
+     "recompra 2008-06-20",
+     "vende 2008-07-18",
+     "recompra 2009-04-17",
+     "vende 2026-06-19",
+     "recompra 2026-09-18"
+    ]
+   },
+   "verde_y_vende_B70": {
+    "final": 84078,
+    "caida_max_patrimonio_%": -27.2,
+    "operaciones": [
+     "vende 2007-12-21",
+     "recompra 2008-06-20",
+     "vende 2008-07-18",
+     "recompra 2009-04-17",
+     "vende 2026-06-19",
+     "recompra 2026-09-18"
+    ]
+   }
+  },
+  "2001-11-23": {
+   "verde_sin_vender": {
+    "final": 70356,
+    "caida_max_patrimonio_%": -27.3,
+    "operaciones": []
+   },
+   "verde_y_vende_A50": {
+    "final": 56549,
+    "caida_max_patrimonio_%": -14.6,
+    "operaciones": [
+     "recompra 2002-12-13",
+     "vende 2006-03-03",
+     "recompra 2009-04-17",
+     "vende 2019-03-29",
+     "recompra 2023-01-13",
+     "vende 2024-12-13"
+    ]
+   },
+   "verde_y_vende_A60": {
+    "final": 90306,
+    "caida_max_patrimonio_%": -28.1,
+    "operaciones": [
+     "vende 2007-12-21",
+     "recompra 2008-06-20",
+     "vende 2008-07-18",
+     "recompra 2009-04-17",
+     "vende 2026-06-19"
+    ]
+   },
+   "verde_y_vende_A70": {
+    "final": 90306,
+    "caida_max_patrimonio_%": -28.1,
+    "operaciones": [
+     "vende 2007-12-21",
+     "recompra 2008-06-20",
+     "vende 2008-07-18",
+     "recompra 2009-04-17",
+     "vende 2026-06-19"
+    ]
+   },
+   "verde_y_vende_B50": {
+    "final": 50436,
+    "caida_max_patrimonio_%": -21.5,
+    "operaciones": [
+     "recompra 2002-03-08",
+     "vende 2006-03-03",
+     "recompra 2006-07-28",
+     "vende 2007-06-01",
+     "recompra 2007-07-20",
+     "vende 2007-08-10",
+     "recompra 2009-04-17",
+     "vende 2019-03-29",
+     "recompra 2019-05-24",
+     "vende 2019-10-11",
+     "recompra 2020-01-31",
+     "vende 2020-02-07",
+     "recompra 2020-02-21",
+     "vende 2020-03-06",
+     "recompra 2021-03-05",
+     "vende 2024-12-13",
+     "recompra 2025-02-28",
+     "vende 2025-04-11",
+     "recompra 2025-06-13",
+     "vende 2025-07-11",
+     "recompra 2025-07-25",
+     "vende 2025-08-15",
+     "recompra 2025-08-22",
+     "vende 2025-08-29",
+     "recompra 2025-09-12",
+     "vende 2025-09-19",
+     "recompra 2026-09-18"
+    ]
+   },
+   "verde_y_vende_B60": {
+    "final": 85715,
+    "caida_max_patrimonio_%": -28.1,
+    "operaciones": [
+     "vende 2007-12-21",
+     "recompra 2008-06-20",
+     "vende 2008-07-18",
+     "recompra 2009-04-17",
+     "vende 2026-06-19",
+     "recompra 2026-09-18"
+    ]
+   },
+   "verde_y_vende_B70": {
+    "final": 85715,
+    "caida_max_patrimonio_%": -28.1,
+    "operaciones": [
+     "vende 2007-12-21",
+     "recompra 2008-06-20",
+     "vende 2008-07-18",
+     "recompra 2009-04-17",
+     "vende 2026-06-19",
+     "recompra 2026-09-18"
+    ]
+   }
+  },
+  "2007-01-05": {
+   "verde_sin_vender": {
+    "final": 55219,
+    "caida_max_patrimonio_%": -26.2,
+    "operaciones": []
+   },
+   "verde_y_vende_A50": {
+    "final": 40905,
+    "caida_max_patrimonio_%": -13.7,
+    "operaciones": [
+     "vende 2007-06-01",
+     "recompra 2009-04-17",
+     "vende 2019-03-29",
+     "recompra 2023-01-13",
+     "vende 2024-12-13"
+    ]
+   },
+   "verde_y_vende_A60": {
+    "final": 65272,
+    "caida_max_patrimonio_%": -26.8,
+    "operaciones": [
+     "vende 2007-12-21",
+     "recompra 2008-06-20",
+     "vende 2008-07-18",
+     "recompra 2009-04-17",
+     "vende 2026-06-19"
+    ]
+   },
+   "verde_y_vende_A70": {
+    "final": 65272,
+    "caida_max_patrimonio_%": -26.8,
+    "operaciones": [
+     "vende 2007-12-21",
+     "recompra 2008-06-20",
+     "vende 2008-07-18",
+     "recompra 2009-04-17",
+     "vende 2026-06-19"
+    ]
+   },
+   "verde_y_vende_B50": {
+    "final": 36671,
+    "caida_max_patrimonio_%": -20.6,
+    "operaciones": [
+     "vende 2007-06-01",
+     "recompra 2007-07-20",
+     "vende 2007-08-10",
+     "recompra 2009-04-17",
+     "vende 2019-03-29",
+     "recompra 2019-05-24",
+     "vende 2019-10-11",
+     "recompra 2020-01-31",
+     "vende 2020-02-07",
+     "recompra 2020-02-21",
+     "vende 2020-03-06",
+     "recompra 2021-03-05",
+     "vende 2024-12-13",
+     "recompra 2025-02-28",
+     "vende 2025-04-11",
+     "recompra 2025-06-13",
+     "vende 2025-07-11",
+     "recompra 2025-07-25",
+     "vende 2025-08-15",
+     "recompra 2025-08-22",
+     "vende 2025-08-29",
+     "recompra 2025-09-12",
+     "vende 2025-09-19",
+     "recompra 2026-09-18"
+    ]
+   },
+   "verde_y_vende_B60": {
+    "final": 61986,
+    "caida_max_patrimonio_%": -26.8,
+    "operaciones": [
+     "vende 2007-12-21",
+     "recompra 2008-06-20",
+     "vende 2008-07-18",
+     "recompra 2009-04-17",
+     "vende 2026-06-19",
+     "recompra 2026-09-18"
+    ]
+   },
+   "verde_y_vende_B70": {
+    "final": 61986,
+    "caida_max_patrimonio_%": -26.8,
+    "operaciones": [
+     "vende 2007-12-21",
+     "recompra 2008-06-20",
+     "vende 2008-07-18",
+     "recompra 2009-04-17",
+     "vende 2026-06-19",
+     "recompra 2026-09-18"
+    ]
+   }
+  }
+ }
+}
