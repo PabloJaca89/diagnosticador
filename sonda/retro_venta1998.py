@@ -359,7 +359,7 @@ ECYS = ecy_w.reindex(S.index).ffill()
 # (Sahm >= 0,5 y S&P 500 bajo su media de 40 semanas), desde 1998 (dólares) y 1999 (euros; el euro empieza en 1999) y desde 12-2021.
 # Flujos iguales: 1.000 la primera semana y 100 el primer viernes de cada mes. Liquidez remunerada (letras del Tesoro en $, depósito del BCE en €).
 # Señal de compra = puntuación >= 40; en cada nueva entrada en verde (tras 13 semanas sin verde, o la primera) se invierte toda la liquidez.
-# Venta: si salta el aviso, se vende todo y se queda fuera (las aportaciones esperan en liquidez) hasta la siguiente entrada en verde.
+# Venta: si salta el aviso, se vende todo y se queda fuera (las aportaciones esperan en liquidez) hasta la primera semana con puntuación >= 40 sin aviso.
 def sim(moneda, ini, base, venta):
     """base: 'dca' (cada aportación al momento), 'senales' (solo en señales), 'ecy_ge2' (DCA si ECY >= 2, si no espera), 'ecy_lt2'."""
     sem = S.index[S.index >= ini]
@@ -375,7 +375,7 @@ def sim(moneda, ini, base, venta):
         nueva = verde and (not primera or ult is None or (w - ult).days > 91)
         if verde: ult = w
         aviso = venta and bool(S.at[w, "sahm_y_tendencia"])
-        if nueva and fuera and not aviso:
+        if verde and fuera and not aviso:          # recompra en la primera semana en verde tras la venta (como en la comprobación 30)
             fuera = False; ops.append(f"recompra {w.date()} ({round(caja)}, puntuación {int(S.at[w, 'compra'])})")
             uds += caja * (1 - COSTE) / px[w]; caja = 0.0; primera = True
         if not fuera and not aviso:
