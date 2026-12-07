@@ -29,6 +29,19 @@ import bloques
 FRED = "https://fred.stlouisfed.org/series/"
 
 INFO = {
+    "puntuacion": ("Puntuación de compra (sobre 100)", """
+<p>Suma de los puntos de las señales de compra que están activas. Cada señal pesa según su <b>eficacia</b>: cuánto subía, cuando estaba activa,
+la probabilidad de un <b>resultado ideal</b> (S&amp;P 500 más alto a 12 meses y a 3 años, sin caídas de más del 10 % en los 12 meses siguientes),
+frente a una semana cualquiera (1998–2026).</p>
+<ul><li>Salidas de fondos (Fed): <b>35</b> (eficacia +25,8 puntos)</li><li>Estrés de crédito extremo: <b>17</b> (+12,5; desde 2009)</li>
+<li>Entrada del S&amp;P 500: <b>16</b>, proporcional al tramo (⅓, ⅔ o todo) (+11,6)</li><li>Liquidez favorable: <b>14</b> (+10,5; desde 2003)</li>
+<li>Capitulación a largo: <b>13</b> (+9,1)</li><li>Confirmación de tendencia: <b>5</b> (+3,7)</li></ul>
+<p>La capitulación a corto (rebotes de 1–3 meses) y el veto/tope por valoración van aparte.</p>
+<p><b>Resultado histórico por puntuación:</b> 0 puntos → resultado ideal el 30 % de las semanas, S&amp;P 500 +2 % a 12 meses (107 semanas);
+1–19 → 51 %, +8 % (970); 20–39 → 74 %, +15 % (160); 40–59 → 80 %, +23 % (99); 60 o más → 100 %, +21 % y +50 % a 3 años (17 semanas, 2009 y 2020).
+Máximo histórico: 83 (junio de 2020). Las 7 señales a la vez no se han dado nunca; como máximo, 5.</p>
+<p><b>Cuidado:</b> los pesos se fijaron con los mismos años con los que se comprueban, así que en el futuro es probable que funcione algo peor que
+estas cifras. Las puntuaciones altas tienen muy pocos casos.</p>""", []),
     "decision": ("Decisión", """
 <p>Pocos indicadores, cada uno comprobado con la historia (detalle de cada comprobación en el proyecto, documento
 «diagnosticador-comprobacion-historica»). Criterio: lo que no muestra una diferencia clara con datos, o no se puede obtener gratis con fiabilidad y
@@ -2307,6 +2320,22 @@ def main():
                "la tendencia: la liquidez avisa de si el entorno acompaña y el crédito solo cuenta en estrés extremo, como señal de compra.", ["3", "4", "2"], D_TEND),
               ("Corto plazo", "Solo la parte especulativa: rebotes de 1 a 3 meses tras una capitulación.", ["6"], D_CAP)]
     # ---- Panel de señales: qué se cumple y qué no, de un vistazo
+    # Puntuación de compra sobre 100: peso de cada señal según su eficacia (1998–2026; capitulación a corto y veto, aparte)
+    PESOS_P = {"Salidas de fondos (Fed)": 35, "Estrés de crédito extremo": 17, "Entrada del S&P 500": 16, "Liquidez": 14,
+               "Capitulación a largo": 13, "Confirmación (S&P 500 sobre su media de 40 sem.)": 5}
+    PUNT = []
+
+    def TRAMO_PUNT(x):     # resultado histórico de cada tramo de puntuación (1998–2026, comprobación 20)
+        if x <= 0:
+            return "Con 0 puntos, históricamente: S&P 500 +2 % a 12 meses, años negativos 47 %, caídas de más del 10 % en 12 meses 54 %."
+        if x < 20:
+            return "Entre 1 y 19, históricamente: +8 % a 12 meses, años negativos 25 %, caídas de más del 10 % en 12 meses 35 %."
+        if x < 40:
+            return "Entre 20 y 39, históricamente: +15 % a 12 meses, años negativos 11 %, caídas de más del 10 % en 12 meses 25 %."
+        if x < 60:
+            return "Entre 40 y 59, históricamente: +23 % a 12 meses, años negativos 5 %, caídas de más del 10 % en 12 meses 15 %."
+        return "Con 60 o más, históricamente: +21 % a 12 meses y +50 % a 3 años, sin años negativos ni caídas de más del 10 % (17 semanas: 2009 y 2020)."
+
     def fila_p(plazo, nombre, estado, txt, efecto, ancla, compra=False, det=None):
         # estado: True (se cumple), False (no), o una clase de color ("rojo", "ambar", "verde") para las que no son sí/no
         if estado is True:
@@ -2315,7 +2344,14 @@ def main():
             ico, cls = "✘", "no"
         else:
             ico, cls = "●", estado
-        return (f'<tr class="p-{cls}"><td>{plazo}</td><td><a href="#{ancla}">{e(nombre)}</a></td>'
+        if nombre in PESOS_P:
+            peso = PESOS_P[nombre]
+            gan = (peso * tramo_spy / 3 if nombre == "Entrada del S&P 500" else peso if (vc == 1 if nombre == "Liquidez" else estado is True) else 0)
+            PUNT.append(gan)
+            c_pts = f'<td class="p-pts">{fmt(gan, 0)} / {peso}</td>'
+        else:
+            c_pts = '<td class="p-pts nota">aparte</td>'
+        return (f'<tr class="p-{cls}"><td>{plazo}</td><td><a href="#{ancla}">{e(nombre)}</a></td>' + c_pts
                 + (f'<td class="p-est"><details class="p-det"><summary><span class="p-ico">{ico}</span> {e(txt)}</summary>{det}</details></td>' if det else
                  f'<td class="p-est"><span class="p-ico">{ico}</span> {e(txt)}</td>') + f'<td>{e(efecto)}</td></tr>', nombre, f"{ico} {txt}", cls)
     filas_p = []
@@ -2397,8 +2433,12 @@ def main():
         json.dump(fotos, open(ruta_f, "w", encoding="utf-8"), ensure_ascii=False, indent=0)
     except Exception as ex:  # noqa
         AVISOS.append(("Panel de señales", f"no se pudo comparar con la semana anterior: {str(ex)[:80]}"))
-    H.append('<div class="panel-s"><p class="p-concl"><b>Hoy:</b> ' + e(" · ".join(partes_c)) + '</p>'
-             '<table class="p-tabla"><tr><th>Plazo</th><th>Señal</th><th>Hoy</th><th>Si se cumple</th></tr>'
+    punt = round(sum(PUNT))
+    col_pt = "rojo" if punt < 20 else "ambar" if punt < 40 else "verde"
+    H.append(f'<div class="panel-s"><div class="p-punt"><div class="p-punt-n {col_pt}">{punt}<span>/100</span></div>'
+             f'<div><b>Puntuación de compra</b>{i("puntuacion")}<br><span class="nota">{e(TRAMO_PUNT(punt))}</span></div></div>'
+             '<p class="p-concl"><b>Hoy:</b> ' + e(" · ".join(partes_c)) + '</p>'
+             '<table class="p-tabla"><tr><th>Plazo</th><th>Señal</th><th>Puntos</th><th>Hoy</th><th>Si se cumple</th></tr>'
              + "".join(f for f, _, _, _ in filas_p) + '</table>')
     if ref_foto:
         H.append('<p class="nota p-cambios"><b>Cambios desde el ' + fd(format(pd.Timestamp(ref_foto), "%d-%m-%Y")) + ':</b> '
@@ -2647,6 +2687,7 @@ def main():
         for n in nums:
             num, nom, plazo, clave_i, v, a_, ev, det, alerta = IND_N[n]
             R.append(f"- {nom} ({plazo}) = {v}: {a_}" + (" [" + "; ".join(f"{k}: {x}" for k, x in det) + "]" if det else ""))
+    R.append(f"Puntuación de compra: {punt}/100. {TRAMO_PUNT(punt)}")
     if tend:
         R.append(f"Tendencia por motor (cierre de {mes_ref:%m-%Y}; media de 10 meses + momentum 12 meses): alcista "
                  + (", ".join(x["t"] for x in en_t) or "ninguno") + " · mixta " + (", ".join(x["t"] for x in medias) or "ninguno")
@@ -2728,6 +2769,10 @@ b.medias{color:#b7791f}
 .etq{display:inline-block;padding:2px 10px;border-radius:999px;color:#fff;font-size:.8em;letter-spacing:.02em;margin:2px 4px 2px 0}
 .etq.verde{background:#2e7d32}.etq.ambar{background:#c98a00}.etq.rojo{background:#c0392b}.etq.gris{background:#8a94a1}
 .flujos-l{font-size:.82em;margin:4px 0 6px}
+.p-punt{display:flex;align-items:center;gap:12px;margin:0 0 8px}
+.p-punt-n{font-size:2.2em;font-weight:800;color:#fff;border-radius:12px;padding:2px 12px;line-height:1.2;white-space:nowrap}
+.p-punt-n span{font-size:.45em;font-weight:600;opacity:.85}.p-punt-n.rojo{background:#c0392b}.p-punt-n.ambar{background:#c98a00}.p-punt-n.verde{background:#2e7d32}
+.p-pts{white-space:nowrap;font-variant-numeric:tabular-nums}
 .panel-s{background:var(--panel);border:1px solid var(--b);border-radius:12px;padding:10px 12px;margin:6px 0 12px}
 .p-concl{font-size:1.05em;margin:0 0 8px}
 .p-tabla{width:100%;font-size:.88em;border-collapse:collapse}.p-tabla td,.p-tabla th{padding:5px 6px;border-bottom:1px solid var(--b);text-align:left;vertical-align:top}
