@@ -1,5 +1,5 @@
 {
- "actualizado": "2026-12-07 14:16 UTC",
+ "actualizado": "2026-12-07 15:24 UTC",
  "bloques": [
   {
    "id": "b-liquidez",
@@ -34,11 +34,11 @@
   {
    "id": "b-fed",
    "titulo": "Expectativas de tipos de la Fed",
-   "etiqueta": "SUBIDA DESCONTADA (97 %)",
-   "linea": "próxima reunión (09-12-2026): subida 25 p.b. 95 %; hasta 06-2027: +55 p.b.",
+   "etiqueta": "SUBIDA DESCONTADA (96 %)",
+   "linea": "próxima reunión (09-12-2026): subida 25 p.b. 94 %; hasta 06-2027: +55 p.b.",
    "meta": "KALSHI:FED",
    "texto": [
-    "Expectativas de la Fed [SUBIDA DESCONTADA (97 %)]: próxima reunión (09-12-2026): subida 25 p.b. 95 %; hasta 06-2027: +55 p.b.; reuniones con precio: 10."
+    "Expectativas de la Fed [SUBIDA DESCONTADA (96 %)]: próxima reunión (09-12-2026): subida 25 p.b. 94 %; hasta 06-2027: +55 p.b.; reuniones con precio: 10."
    ]
   },
   {
@@ -95,10 +95,10 @@
    "id": "b-estres",
    "titulo": "Estrés y volatilidad",
    "etiqueta": "ESTRÉS BAJO",
-   "linea": "diferencial high yield 3,48 puntos (+83 p.b. en 13 semanas; mínimo de su historia disponible 2,59, máximo 4,61); aportaciones: crédito -0,83, valoración bursátil -0,40, activos refugio -0,29, financiación -0,06, volatilidad -0,20; MOVE 94,9",
+   "linea": "diferencial high yield 3,55 puntos (+87 p.b. en 13 semanas; mínimo de su historia disponible 2,59, máximo 4,61); aportaciones: crédito -0,81, valoración bursátil -0,41, activos refugio -0,30, financiación -0,20, volatilidad -0,49; MOVE 94,9",
    "meta": "OFR:FSI",
    "texto": [
-    "Estrés y volatilidad [ESTRÉS BAJO]: diferencial high yield 3,48 puntos (+83 p.b. en 13 semanas; mínimo de su historia disponible 2,59, máximo 4,61); estrés OFR -1,78 (por debajo de lo normal; percentil 42); aportaciones: crédito -0,83, valoración bursátil -0,40, activos refugio -0,29, financiación -0,06, volatilidad -0,20; MOVE 94,9; amplitud: 8 de 11 sectores sobre su media de 40 semanas (por debajo: Tecnología, Industria, Comunicaciones). (dato 02-12-2026; ACTUALIZADO)"
+    "Estrés y volatilidad [ESTRÉS BAJO]: diferencial high yield 3,55 puntos (+87 p.b. en 13 semanas; mínimo de su historia disponible 2,59, máximo 4,61); estrés OFR -2,23 (por debajo de lo normal; percentil 33); aportaciones: crédito -0,81, valoración bursátil -0,41, activos refugio -0,30, financiación -0,20, volatilidad -0,49; MOVE 94,9; amplitud: 8 de 11 sectores sobre su media de 40 semanas (por debajo: Tecnología, Industria, Comunicaciones). (dato 03-12-2026; ACTUALIZADO)"
    ]
   },
   {
@@ -148,7 +148,7 @@
    "linea": "prima de riesgo de Francia en su 10 % más alto desde 2010",
    "meta": "CNBC:BONOS",
    "texto": [
-    "Contexto europeo [TENSIÓN DE FRAGMENTACIÓN · ACTIVIDAD BAJO SU MEDIA]: Alerta: prima de riesgo de Francia en su 10 % más alto desde 2010. Sentimiento económico 95,8 (por debajo de su media histórica de 100; −2,2 en 3 meses; percentil 36); prima de riesgo de Italia 100 p.b. (+17 en 3 meses; percentil 12 desde 2010); prima de riesgo de España 53 p.b. (+8 en 3 meses; percentil 6 desde 2010); prima de riesgo de Francia 126 p.b. (+40 en 3 meses; percentil 98 desde 2010); Bund 3,23 % frente a Treasury 5,02 %; inflación subyacente 2,4 % (general 3,7 %). (bonos: dato 07-12-2026; ACTUALIZADO; IPCA: dato 11-2026, publicado 01-12-2026; ACTUALIZADO, PROVISIONAL)"
+    "Contexto europeo [TENSIÓN DE FRAGMENTACIÓN · ACTIVIDAD BAJO SU MEDIA]: Alerta: prima de riesgo de Francia en su 10 % más alto desde 2010. Sentimiento económico 95,8 (por debajo de su media histórica de 100; −2,2 en 3 meses; percentil 36); prima de riesgo de Italia 101 p.b. (+18 en 3 meses; percentil 13 desde 2010); prima de riesgo de España 53 p.b. (+9 en 3 meses; percentil 6 desde 2010); prima de riesgo de Francia 126 p.b. (+39 en 3 meses; percentil 98 desde 2010); Bund 3,22 % frente a Treasury 5,02 %; inflación subyacente 2,4 % (general 3,7 %). (bonos: dato 07-12-2026; ACTUALIZADO; IPCA: dato 11-2026, publicado 01-12-2026; ACTUALIZADO, PROVISIONAL)"
    ]
   }
  ],
@@ -252,7 +252,7 @@
   "OFR:FSI": {
    "fuente": "OFR",
    "id": "OFR:FSI",
-   "obs": "2026-12-02",
+   "obs": "2026-12-03",
    "frecuencia": "D",
    "pub": null,
    "prox": null,
@@ -450,15 +450,15 @@
   "FRED:BAMLH0A0HYM2": {
    "fuente": "FRED",
    "id": "BAMLH0A0HYM2",
-   "obs": "2026-12-03",
+   "obs": "2026-12-04",
    "estado": "ACTUALIZADO",
    "valor_estado": "",
    "frecuencia": "D",
    "url": "https://fred.stlouisfed.org/series/BAMLH0A0HYM2",
-   "actualizada": "2026-12-04",
+   "actualizada": "2026-12-07",
    "publicacion": "ICE BofA Indices",
    "prox": "2026-12-08",
-   "pub": "2026-12-04"
+   "pub": "2026-12-07"
   },
   "FRED:T10Y3M": {
    "fuente": "FRED",
@@ -1177,7 +1177,7 @@
   }
  },
  "resumen": [
-  "DIAGNOSTICADOR DE MERCADOS · actualizado 07-12-2026 15:16 (hora peninsular aprox.)",
+  "DIAGNOSTICADOR DE MERCADOS · actualizado 07-12-2026 16:24 (hora peninsular aprox.)",
   "Web: https://pablojaca89.github.io/diagnosticador/ · texto: https://pablojaca89.github.io/diagnosticador/resumen.txt",
   "RESUMEN 07-12-2026 · 6 INDICADORES POR PLAZO (todos comprobados con la historia)",
   "LARGO PLAZO (Núcleo indexado: cuándo y cuánto indexarse. Se compra en las caídas aunque la tendencia esté en contra, y no se vende de forma automática. La valoración marca hasta dónde.)",
@@ -1192,28 +1192,28 @@
   "Tendencia por motor (cierre de 11-2026; media de 10 meses + momentum 12 meses): alcista SPY, RSP, VTV, QUAL, XLE, UUP · mixta ACWI, VGK, EEM, QQQ, IWM, DBC · bajista VUG, MTUM, TLT, IEF, TIP, HYG, GLD, URA, FXE · en euros: alcista ninguno · mixta ninguno",
   "Capitulación a corto: 0 de 8 indicios",
   "Curva VIX=CONTANGO (1.º/2.º 0,976; percentil 39 del último año; 4→7 1,7 %)",
-  "Curvas materias: BRENT=BACKWARDATION (-17,5 % a 12 meses); WTI=BACKWARDATION (-14,2 % a 12 meses); TTF=BACKWARDATION (-27,9 % a 12 meses); NG=CONTANGO (25,6 % a 12 meses); HG=CONTANGO (6,2 % a 12 meses)",
+  "Curvas materias: BRENT=BACKWARDATION (-16,9 % a 12 meses); WTI=BACKWARDATION (-13,7 % a 12 meses); TTF=BACKWARDATION (-26,6 % a 12 meses); NG=CONTANGO (24,5 % a 12 meses); HG=CONTANGO (6,3 % a 12 meses)",
   "MOVE=94,9 (07-12-2026)",
   "Gamma de los creadores de mercado (SqueezeMetrics, 04-12-2026) = 2,6 mil M$ por 1 % (positiva); DIX 43,5 %",
   "Blackout estimado=no",
-  "Fallos: Tipos de cambio, €STR, SPF y BLS (BCE)",
+  "Fallos: Precio ACWI, Precio EEM, Precio IWM, Precio VTV, Precio VUG, Precio MTUM, Precio QUAL, Precio BTAL, Precio TLT, Precio IEF, Precio TIP, Precio HYG, Precio DBC, Precio XLE, Precio GLD, Precio URA, Precio UUP, Precio FXE, Precio DBMF, Precio VIXY, Precio CPER, Precio SHY, Precio BIZD, Precio JBBB, Precio JAAA, Precio XLK, Precio XLF, Precio XLV, Precio XLY, Precio XLP, Precio XLI, Precio XLB, Precio XLU, Precio XLRE, Precio XLC, Tipos de cambio, €STR, SPF y BLS (BCE), Precios de la semana en curso (Tiingo IEX)",
   "",
   "PANORAMA POR BLOQUES (lecturas descriptivas; no cambian ninguna regla)",
   "Liquidez efectiva [LIQUIDEZ: ACELERACIÓN · RESERVAS JUSTAS]: liquidez neta 5.774 mil M$ (+5 mil M$ en 13 semanas: balance +1, TGA −5, repo inverso +0); reservas 2.905 mil M$; reservas / activos de los bancos 11,1 % (septiembre de 2019, tensión en los repos: 8,0 %; mínimo desde 2010: 8,0 %); SOFR − IORB 1 p.b. (media de 20 sesiones 3,2; 14 de 20 por encima de 0); el repo inverso está casi a cero: ya no amortigua, así que las subidas de la TGA o la reducción del balance salen directamente de las reservas de los bancos. (dato 02-12-2026, publicado 03-12-2026; ACTUALIZADO; próximo 10-12-2026; TGA diaria: dato 03-12-2026; ACTUALIZADO)",
   "Transmisión del crédito (H.8 + SLOOS) [RESTRICCIÓN EN INMOBILIARIO COMERCIAL]: Empresas (C&I): freno por demanda (endurecen +3,4 %, demanda −11,8 %, préstamos +11,5 % interanual); Inmobiliario comercial (media de no residencial, construcción y multifamiliar): restricción de oferta (endurecen +11,0 %, demanda −18,2 %, préstamos +3,7 % interanual); Hipotecas: freno por demanda (endurecen +0,0 %, demanda −32,1 %, préstamos +1,1 % interanual); Tarjetas: neutral (endurecen +4,0 %, demanda +10,2 %, préstamos +4,4 % interanual); Coches: freno por demanda (endurecen −2,1 %, demanda −12,5 %, préstamos +4,7 % interanual). Desde 1990, el endurecimiento para grandes empresas se relaciona sobre todo con el crecimiento de los préstamos a empresas 5 trimestres después (correlación -0,79, 142 trimestres). (encuesta: dato T4 2026, publicado 02-11-2026; ACTUALIZADO; préstamos: dato 25-11-2026, publicado 04-12-2026; ACTUALIZADO, PROVISIONAL; próximo 11-12-2026)",
   "Mapa de riesgo de crédito [DETERIORO LOCALIZADO]: Empeora en: Hipotecas. Tarjetas: contenido (morosidad 2,83 %, −0,15 p.p. en un año; entradas en morosidad grave 6,87 %, −0,18 p.p. en un año; crédito +4,4 %); Coches: nivel alto (morosidad 3,02 %, +0,03 p.p. en un año; crédito +4,7 %); Hipotecas: empeora (morosidad 1,81 %, +0,02 p.p. en un año; entradas en morosidad grave 1,60 %, +0,32 p.p. en un año; crédito +1,1 %); Inmobiliario comercial: contenido (morosidad 1,48 %, −0,09 p.p. en un año; crédito +3,7 %); Empresas (C&I): contenido (morosidad 1,27 %, −0,06 p.p. en un año; crédito +11,5 %); Préstamos de estudios: mejora (morosidad 7,72 %, −6,54 p.p. en un año). Servicio de la deuda de los hogares: 11,1 % de la renta disponible (hipotecaria 5,8 %, de consumo 5,3 %). Morosidad del crédito al consumo (bancos): 2,62 % (−0,10 p.p. en un año).",
-  "Expectativas de la Fed [SUBIDA DESCONTADA (97 %)]: próxima reunión (09-12-2026): subida 25 p.b. 95 %; hasta 06-2027: +55 p.b.; reuniones con precio: 10.",
+  "Expectativas de la Fed [SUBIDA DESCONTADA (96 %)]: próxima reunión (09-12-2026): subida 25 p.b. 94 %; hasta 06-2027: +55 p.b.; reuniones con precio: 10.",
   "Crédito bancario H.8 [CRECIMIENTO ESTABLE]: Préstamos +7,7 % interanual (+6,9 % anualizado 13 sem.); real +3,6 %. Empresas +11,5 %; CRE +3,7 %; consumo +4,6 %; residencial +1,1 %. Depósitos +7,3 %. Préstamos/depósitos 71,8 %. M2 +5,9 %: el crédito crece más que el dinero (M2). (dato 25-11-2026, publicado 04-12-2026; ACTUALIZADO, PROVISIONAL; próximo 11-12-2026)",
   "Condiciones de crédito SLOOS [SIN CAMBIOS RELEVANTES]: Encuesta de octubre de 2026: neto que endurece: +1,7 % grandes, +5,1 % pequeñas; demanda de crédito de empresas débil (−11,7 %). Endurecimiento en CRE no residencial +8,8 %; hipotecas +0,0 %; tarjetas +4,0 %; coches −2,1 %. Picos de endurecimiento para grandes empresas en recesiones anteriores: 1990–91: 54 %, 2000–01: 60 %, 2008–09: 84 %, 2020: 71 %. (dato T4 2026, publicado 02-11-2026; ACTUALIZADO)",
   "Inmobiliario comercial y financiación no bancaria [SIN SEÑALES DE TENSIÓN]: Sin señales en morosidad CRE ni en las aproximaciones de deuda privada. Morosidad de préstamos CRE (bancos) 1,48 %; fallidos de préstamos CRE (bancos, anualizado) 0,12 %; bancos que endurecen para CRE no residencial 8,8 %; BDC (BIZD) frente a high yield (HYG) +4,6 % en 26 semanas; CLO BBB (JBBB) frente a CLO AAA (JAAA) +0,0 % en 26 semanas. (dato T3 2026, publicado 01-12-2026; ACTUALIZADO, PROVISIONAL)",
   "Beneficios empresariales [REVISIONES AL ALZA]: BPA de T4 2026 revisado +1,5 % desde el 30 de septiembre (media de 5 años −2,3 %): de 93,52 a 94,94 $; desde el 30 de septiembre: BPA a 12 meses +4,8 %, precio −3,2 %, los beneficios esperados suben más que la cotización (el PER se comprime); margen neto estimado 15,0 % (media de 5 años 12,6 %); 52 % de las empresas que dan previsiones las dan positivas (media de 5 años 40 %); PER a 12 meses 17,5 (medias de 5 y 10 años 19,7 y 19,1); crecimiento del BPA esperado T4 2026: +29,5 %; año 2026 +34,4 %, 2027 +16,5 %. (FactSet Earnings Insight del 04-12-2026)",
   "Valoración por regiones [EUROPA Y EMERGENTES MÁS BARATOS]: EE. UU.: PER 23,1, PER esperado 17,7; Mundo desarrollado: PER 21,2, PER esperado 16,5 (−6 % frente a EE. UU.); Europa: PER 16,6, PER esperado 13,8 (−22 % frente a EE. UU.); Emergentes: PER 12,1, PER esperado 8,1 (−54 % frente a EE. UU.). (dato 11-2026; ACTUALIZADO)",
-  "Estrés y volatilidad [ESTRÉS BAJO]: diferencial high yield 3,48 puntos (+83 p.b. en 13 semanas; mínimo de su historia disponible 2,59, máximo 4,61); estrés OFR -1,78 (por debajo de lo normal; percentil 42); aportaciones: crédito -0,83, valoración bursátil -0,40, activos refugio -0,29, financiación -0,06, volatilidad -0,20; MOVE 94,9; amplitud: 8 de 11 sectores sobre su media de 40 semanas (por debajo: Tecnología, Industria, Comunicaciones). (dato 02-12-2026; ACTUALIZADO)",
+  "Estrés y volatilidad [ESTRÉS BAJO]: diferencial high yield 3,55 puntos (+87 p.b. en 13 semanas; mínimo de su historia disponible 2,59, máximo 4,61); estrés OFR -2,23 (por debajo de lo normal; percentil 33); aportaciones: crédito -0,81, valoración bursátil -0,41, activos refugio -0,30, financiación -0,20, volatilidad -0,49; MOVE 94,9; amplitud: 8 de 11 sectores sobre su media de 40 semanas (por debajo: Tecnología, Industria, Comunicaciones). (dato 03-12-2026; ACTUALIZADO)",
   "Inflación subyacente EE. UU. [REACELERA · POR ENCIMA DEL 2 %]: PCE subyacente 3,3 % interanual, 3,6 % anualizado a 3 meses; PCE servicios sin energía ni vivienda 3,7 % interanual, 4,2 % anualizado a 3 meses; IPC general 4,1 % interanual, 5,7 % anualizado a 3 meses; IPC servicios sin alquileres 3,7 % interanual, 4,3 % anualizado a 3 meses. (dato 10-2026, publicado 25-11-2026; ACTUALIZADO, PROVISIONAL; próximo 23-12-2026)",
   "Mercado laboral adelantado [SÓLIDO]: horas semanales 34,4 (+0,1 h en un año); empleo temporal +1,8 % interanual; regla de Sahm -0,03. (dato 11-2026, publicado 04-12-2026; ACTUALIZADO, PROVISIONAL)",
   "Tesoro y prima por plazo [PRIMA NORMAL]: prima por plazo 0,87 % (percentil 56; +0,00 p.p. en 13 semanas); emisión neta del Tesoro 2.223 mil M$ en 12 meses (6,7 % del PIB), 643 mil M$ en los últimos 3 meses. (prima: dato 27-11-2026, publicado 01-12-2026; ACTUALIZADO; deuda: dato 03-12-2026; ACTUALIZADO)",
   "Subastas del Tesoro [DEMANDA NORMAL]: 2 años: cobertura 2,65 (media 2,79), extranjeros y fondos 52 %, creadores de mercado 10 % → normal; 10 años: cobertura 2,46 (media 2,44), extranjeros y fondos 61 %, creadores de mercado 10 % → normal; 30 años: cobertura 2,36 (media 2,43), extranjeros y fondos 68 %, creadores de mercado 11 % → normal. (dato 11-2026; ACTUALIZADO)",
-  "Contexto europeo [TENSIÓN DE FRAGMENTACIÓN · ACTIVIDAD BAJO SU MEDIA]: Alerta: prima de riesgo de Francia en su 10 % más alto desde 2010. Sentimiento económico 95,8 (por debajo de su media histórica de 100; −2,2 en 3 meses; percentil 36); prima de riesgo de Italia 100 p.b. (+17 en 3 meses; percentil 12 desde 2010); prima de riesgo de España 53 p.b. (+8 en 3 meses; percentil 6 desde 2010); prima de riesgo de Francia 126 p.b. (+40 en 3 meses; percentil 98 desde 2010); Bund 3,23 % frente a Treasury 5,02 %; inflación subyacente 2,4 % (general 3,7 %). (bonos: dato 07-12-2026; ACTUALIZADO; IPCA: dato 11-2026, publicado 01-12-2026; ACTUALIZADO, PROVISIONAL)",
+  "Contexto europeo [TENSIÓN DE FRAGMENTACIÓN · ACTIVIDAD BAJO SU MEDIA]: Alerta: prima de riesgo de Francia en su 10 % más alto desde 2010. Sentimiento económico 95,8 (por debajo de su media histórica de 100; −2,2 en 3 meses; percentil 36); prima de riesgo de Italia 101 p.b. (+18 en 3 meses; percentil 13 desde 2010); prima de riesgo de España 53 p.b. (+9 en 3 meses; percentil 6 desde 2010); prima de riesgo de Francia 126 p.b. (+39 en 3 meses; percentil 98 desde 2010); Bund 3,22 % frente a Treasury 5,02 %; inflación subyacente 2,4 % (general 3,7 %). (bonos: dato 07-12-2026; ACTUALIZADO; IPCA: dato 11-2026, publicado 01-12-2026; ACTUALIZADO, PROVISIONAL)",
   "ESTADO DE LOS DATOS: 80 series; pendientes: ninguna; provisionales: EUROSTAT:HICP, FRED:M2SL, FRED:TOTLL, FRED:TOTCI, FRED:CREACBW027SBOG, FRED:CLSACBW027SBOG, FRED:CCLACBW027SBOG, FRED:RREACBW027SBOG, FRED:DPSACBW027SBOG, FRED:DRCCLACBS, FRED:DRSFRMACBS, FRED:DRCLACBS, FRED:TDSP, FRED:MDSP, FRED:CDSP, FRED:DRCRELEXFACBS, FRED:CORCREXFACBS, FRED:PCEPILFE, FRED:IA001260M, FRED:TEMPHELPS, FRED:CP, FRED:TLAACBW027SBOG, FRED:CARACBW027SBOG, FRED:DRBLACBS, FRED:CORBLACBS, FRED:CORCCACBS; revisadas: FRED:GDP."
  ]
 }
