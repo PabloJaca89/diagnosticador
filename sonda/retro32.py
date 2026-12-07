@@ -1,4 +1,4 @@
-"""Comprobación 32 (la 31 calculando el IPC interanual por fechas, por el mes sin dato de oct-2025).
+"""Comprobación 32 (la 31 calculando el IPC interanual por fechas, por el mes sin dato de oct-2025). 
 «Malo» de una semana (fijado antes de mirar): el S&P 500 cae al menos un 20 % por debajo del precio de esa semana en los 12 meses siguientes.
 Eficacia de cada candidata = probabilidad de «malo» cuando está activa − probabilidad en una semana cualquiera del mismo periodo.
 Se queda (fijado antes de mirar) si: eficacia >= 5 puntos, positiva en 1998–2011 y en 2012–fin, al menos 3 episodios y rentabilidad a 12 m por debajo de la media.
