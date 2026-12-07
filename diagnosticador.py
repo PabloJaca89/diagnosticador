@@ -52,13 +52,15 @@ RSI semanal en sobreventa) abren tramos de 1/3; 3) el <b>veto/tope por valoraci�
 Cada tramo es un tercio de ese tope. 4) <b>Confirmación:</b> solo se compra cuando el S&amp;P 500 vuelve a estar por encima de su media
 de 40 semanas (unos 9 meses), para no comprar demasiado pronto en caídas largas como 2001 o 2008. Con miedo (sentimiento sin CAPE &lt; 20), construir poco a poco. Nunca se vende de forma automática.</p>
 <p><b>Salidas de fondos (Reserva Federal, cuentas financieras Z.1).</b> Compras netas de acciones de los fondos de inversión y ETF de EE. UU.
-en el trimestre. Señal: salidas de más de 20 mil millones de dólares. Se publica unas 10 semanas después de cerrar el trimestre y vale hasta la
+en el trimestre. Señal: salidas de más de 20 mil millones de dólares de diciembre de 2018, actualizados cada trimestre con la inflación (IPC de EE. UU.),
+para que el umbral siga valiendo en el futuro. Se publica unas 10 semanas después de cerrar el trimestre y vale hasta la
 siguiente publicación. Mide lo mismo que la gráfica de flujos de BofA (EPFR, de pago), que marca los suelos de 2018, 2020 y 2022.
-<b>Comprobación (1993–2026):</b> 9 trimestres (09-2002, 03-2009, 03-2019, 03-2020, 06-2020, 09-2020, 12-2020, 12-2022, 09-2025). Contando desde la
-publicación: +13,6 % a 6 meses, +21,7 % a 12 (trimestre cualquiera: +12,1 %), ninguna caída de más del 10 % en los 6 meses siguientes (peores −9 % y −7 %).
+<b>Comprobación (1993–2026):</b> 8 trimestres (09-2002, 03-2009, 03-2019, 03-2020, 06-2020, 09-2020, 12-2020, 09-2025). Contando desde la
+publicación: +13,3 % a 6 meses, +20,1 % a 12 (trimestre cualquiera: +12,1 %), ninguna caída de más del 10 % en los 6 meses siguientes (peores −9 % y −7 %).
+Con 20 mil millones fijos saltaba además en 12-2022 (−20,8, con umbral ajustado de 23); con base en 1993 o 2002 el umbral sube más y salta menos
+(4 y 6 veces), siempre sin caídas de más del 10 %. Con la inflación aplicada al revés (en dólares de hoy) saltaba antes del covid (12-2019, −23 %).
 En un trimestre cualquiera, el 18 % de las veces hubo caídas de más del 10 % en 6 meses.
-<b>Cuidado:</b> 9 casos; el umbral es una cifra fija y el mercado crece (la tarjeta muestra qué % suponen hoy 20 mil millones y qué suponían en cada
-caso); parte de las salidas de los fondos tradicionales es el paso de ahorradores a ETF, no pánico. Con un umbral relativo más amplio habría saltado en
+<b>Cuidado:</b> 8 casos; el mercado crece más que la inflación (la tarjeta muestra qué % del patrimonio supone el umbral hoy y en cada caso); parte de las salidas de los fondos tradicionales es el paso de ahorradores a ETF, no pánico. Con un umbral relativo más amplio habría saltado en
 12-2019, antes del covid (−29 %); con el de 20 mil millones, no.</p>
 <p><b>Comprobación (S&amp;P 500, 1998–2026):</b> con la entrada abierta, +12,2 % de media el año siguiente y pérdidas el 18 % de las veces; con la
 confirmación de tendencia, +15,0 % y pérdidas solo el 4 %. Sin confirmación, el plan entraba en 11-2001 (−16 % y −18 % al año siguiente) y en 06-2008 (−28 %);
@@ -3109,11 +3111,16 @@ def main():
             tq = _z["BOGZ1LM653064100Q"].add(_z["BOGZ1LM563064100Q"], fill_value=0) / 1000          # patrimonio en acciones, mil M$
             fq.index = fq.index + pd.offsets.QuarterEnd(0)
             tq.index = tq.index + pd.offsets.QuarterEnd(0)
-            pct20 = (20 / tq.shift(1) * 100)                                                          # % que suponen 20 mil M$ al empezar el trimestre
-            casos = [(f, float(fq[f]), float(pct20[f])) for f in fq.index if f >= pd.Timestamp("1993-03-31") and fq[f] <= -20 and pd.notna(pct20[f])]
+            # Umbral: 20 mil M$ de diciembre de 2018 actualizados con la inflación (IPC EE. UU.) trimestre a trimestre
+            ipc_q = fr["CPIAUCSL"].resample("QE").mean()
+            umbral = (20 * ipc_q / float(ipc_q[ipc_q.index <= pd.Timestamp("2018-12-31")].iloc[-1])).reindex(fq.index).ffill()
+            pct_u = umbral / tq.shift(1) * 100                                                       # % del patrimonio al empezar el trimestre
+            casos = [(f, float(fq[f]), float(umbral[f]), float(pct_u[f])) for f in fq.index
+                     if f >= pd.Timestamp("1993-03-31") and pd.notna(umbral[f]) and fq[f] <= -umbral[f] and pd.notna(pct_u[f])]
             ult = fq.index[-1]
-            flujos = {"ult": ult, "flujo": float(fq.iloc[-1]), "pct20_hoy": float(20 / tq.iloc[-1] * 100),
-                      "senal": bool(fq.iloc[-1] <= -20), "casos": casos,
+            u_hoy = float(umbral.iloc[-1])
+            flujos = {"ult": ult, "flujo": float(fq.iloc[-1]), "umbral": u_hoy, "pct_hoy": float(u_hoy / tq.iloc[-1] * 100),
+                      "senal": bool(fq.iloc[-1] <= -u_hoy), "casos": casos,
                       "proxima": ult + pd.offsets.QuarterEnd(1) + pd.Timedelta(days=72)}
             registrar("Flujos a fondos y ETF de bolsa EE. UU. (Fed Z.1)", fq)
     except Exception as ex:
@@ -3151,9 +3158,9 @@ def main():
         ind1_a = ("Entrada cerrada (0 de 3 tramos): no hay señales de suelo."
                   + (" Y aunque se abriera, con la bolsa de EE. UU. tan cara (ECY por debajo del 1,5 %) la regla no deja indexar nada." if t_val == 0
                      else f" Cuando se abra, el veto/tope por valoración permite como máximo {t_txt} de lo que quieras tener indexado."))
-    ind1_ev = ("Salidas de fondos (1993–2026, 9 trimestres con más de 20 mil M$): contando desde que se publica el dato, el S&P 500 subió de "
-               "media un 13,6 % en 6 meses y un 21,7 % en 12 (un trimestre cualquiera, 12,1 %), sin ninguna caída de más del 10 % en esos 6 meses "
-               "(peores: −9 % en 2002 y −7 % en 2025). En 2008 no saltó durante la caída, sino en marzo de 2009. "
+    ind1_ev = ("Salidas de fondos (1993–2026, umbral de 20 mil M$ de 2018 actualizado con la inflación, 8 trimestres): contando desde que se "
+               "publica el dato, el S&P 500 subió de media un 13,3 % en 6 meses y un 20,1 % en 12 (un trimestre cualquiera, 12,1 %), sin ninguna "
+               "caída de más del 10 % en esos 6 meses (peores: −9 % en 2002 y −7 % en 2025). En 2008 no saltó durante la caída, sino en marzo de 2009. "
                "1998–2026: con la entrada abierta, el S&P 500 subió de media un 12,2 % el año siguiente y acabó en pérdidas el 18 % de las "
                "veces; esperando además a que recupere su media de 40 semanas, un 15,0 % y solo el 4 %. Esperar evitó las entradas de 2001 y "
                "2008 (−16 % a −28 % al año siguiente). Plan completo: caída máxima −24 % frente a −55 % del S&P 500. Capitulación a largo: "
@@ -3165,11 +3172,12 @@ def main():
                 ("Miedo (sentimiento sin CAPE < 20)", f"{fmt(sent, 0)} · {'SÍ' if miedo else 'no'}")]
     if flujos:
         ind1_det.append(("Salidas de fondos y ETF de bolsa de EE. UU. (Fed, trimestral)",
-                         f"último trimestre publicado ({flujos['ult']:%m-%Y}): {_con_signo(flujos['flujo'], 0, '')} mil M$ · señal con salidas de más de "
-                         f"20 mil M$: {'SÍ' if flujos['senal'] else 'no'} · hoy 20 mil M$ son el {fmt(flujos['pct20_hoy'], 2, ' %')} del patrimonio en "
-                         f"bolsa de esos fondos · próxima publicación hacia {flujos['proxima']:%d-%m-%Y}"))
-        ind1_det.append(("Veces que saltó (20 mil M$ en % del patrimonio de entonces)",
-                         " · ".join(f"{f:%m-%Y}: {_con_signo(v, 0, '')} mil M$ (20 = {fmt(p, 2, ' %')})" for f, v, p in flujos["casos"])))
+                         f"último trimestre publicado ({flujos['ult']:%m-%Y}): {_con_signo(flujos['flujo'], 0, '')} mil M$ · umbral: salidas de más de "
+                         f"{fmt(flujos['umbral'], 1)} mil M$ (20 mil M$ de diciembre de 2018 actualizados con la inflación) · señal: "
+                         f"{'SÍ' if flujos['senal'] else 'no'} · el umbral es hoy el {fmt(flujos['pct_hoy'], 2, ' %')} del patrimonio en bolsa de esos "
+                         f"fondos · próxima publicación hacia {flujos['proxima']:%d-%m-%Y}"))
+        ind1_det.append(("Veces que saltó (umbral de entonces y su % del patrimonio)",
+                         " · ".join(f"{f:%m-%Y}: {_con_signo(v, 0, '')} mil M$ (umbral {fmt(u, 1)} = {fmt(p, 2, ' %')})" for f, v, u, p in flujos["casos"])))
     ind1_det += [(f"Entrada de {c['nombre']}", f"{c['puntos']}/6 · tramo {c['tramo']}") for c in conds if c["t"] != "SPY"]
 
     # --- 2. Tendencia por motor (filtro de 10 meses, revisión a fin de mes)
