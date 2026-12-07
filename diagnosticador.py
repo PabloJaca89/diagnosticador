@@ -44,12 +44,22 @@ Se conserva solo el de liquidez; el de estrés pasa al indicador de crédito com
 frente a capitalización, dispersión y correlación siguen como consulta, sin influir en ninguna decisión.</li></ul>
 <p><b>Límites de la comprobación:</b> en dólares, con los fondos elegidos en 2026 y sin costes fiscales. Inclina probabilidades; no asegura.</p>""", []),
     "ind_index": ("Indexación", """
-<p>Cuánto indexarse. Orden fijo: 1) <b>capitulación a largo</b> (sentimiento con ECY por debajo de 20) → todo a la indexación; 2) si no, las
+<p>Cuánto indexarse. Orden fijo: 0) <b>grandes salidas de dinero de los fondos de bolsa</b> → todo a la indexación, aunque la bolsa esté cara;
+1) <b>capitulación a largo</b> (sentimiento con ECY por debajo de 20) → todo a la indexación; 2) si no, las
 <b>señales de entrada</b> del S&amp;P 500 (precio cerca de su media de 200 semanas, crédito girando a la baja desde un pico, VIX vuelve a contango,
 RSI semanal en sobreventa) abren tramos de 1/3; 3) el <b>veto/tope por valoración</b> limita cuánto: con ECY por debajo del 1,5 % no se indexa nada
 (veto); entre 1,5 % y 3 %, como máximo un tercio de lo que quieras tener indexado; entre 3 % y 4,5 %, dos tercios; por encima del 4,5 %, todo.
 Cada tramo es un tercio de ese tope. 4) <b>Confirmación:</b> solo se compra cuando el S&amp;P 500 vuelve a estar por encima de su media
 de 40 semanas (unos 9 meses), para no comprar demasiado pronto en caídas largas como 2001 o 2008. Con miedo (sentimiento sin CAPE &lt; 20), construir poco a poco. Nunca se vende de forma automática.</p>
+<p><b>Salidas de fondos (Reserva Federal, cuentas financieras Z.1).</b> Compras netas de acciones de los fondos de inversión y ETF de EE. UU.
+en el trimestre. Señal: salidas de más de 20 mil millones de dólares. Se publica unas 10 semanas después de cerrar el trimestre y vale hasta la
+siguiente publicación. Mide lo mismo que la gráfica de flujos de BofA (EPFR, de pago), que marca los suelos de 2018, 2020 y 2022.
+<b>Comprobación (1993–2026):</b> 9 trimestres (09-2002, 03-2009, 03-2019, 03-2020, 06-2020, 09-2020, 12-2020, 12-2022, 09-2025). Contando desde la
+publicación: +13,6 % a 6 meses, +21,7 % a 12 (trimestre cualquiera: +12,1 %), ninguna caída de más del 10 % en los 6 meses siguientes (peores −9 % y −7 %).
+En un trimestre cualquiera, el 18 % de las veces hubo caídas de más del 10 % en 6 meses.
+<b>Cuidado:</b> 9 casos; el umbral es una cifra fija y el mercado crece (la tarjeta muestra qué % suponen hoy 20 mil millones y qué suponían en cada
+caso); parte de las salidas de los fondos tradicionales es el paso de ahorradores a ETF, no pánico. Con un umbral relativo más amplio habría saltado en
+12-2019, antes del covid (−29 %); con el de 20 mil millones, no.</p>
 <p><b>Comprobación (S&amp;P 500, 1998–2026):</b> con la entrada abierta, +12,2 % de media el año siguiente y pérdidas el 18 % de las veces; con la
 confirmación de tendencia, +15,0 % y pérdidas solo el 4 %. Sin confirmación, el plan entraba en 11-2001 (−16 % y −18 % al año siguiente) y en 06-2008 (−28 %);
 con ella, en 03-2003 (+26 %), 05-2009 (+21 %) y 05-2020 (+40 %). Plan completo con confirmación: caída máxima −24 % (sin ella −29 %; S&amp;P 500 −55 %).
@@ -3090,6 +3100,26 @@ def main():
             return None, "sin dato"
         return (0, "NADA") if x < 1.5 else (1 / 3, "1/3") if x < 3 else (2 / 3, "2/3") if x < 4.5 else (1, "TODO")
 
+    # --- Salidas de dinero de fondos y ETF de bolsa de EE. UU. (Fed, cuentas financieras Z.1, trimestral; ~10 semanas de retraso)
+    flujos = None
+    try:
+        _z = {k: seguro(f"Fed Z.1 {k}", fred, k) for k in ("BOGZ1FA653064100Q", "BOGZ1FA563064100Q", "BOGZ1LM653064100Q", "BOGZ1LM563064100Q")}
+        if all(v is not None for v in _z.values()):
+            fq = _z["BOGZ1FA653064100Q"].add(_z["BOGZ1FA563064100Q"], fill_value=0) / 4 / 1000      # mil M$ en el trimestre
+            tq = _z["BOGZ1LM653064100Q"].add(_z["BOGZ1LM563064100Q"], fill_value=0) / 1000          # patrimonio en acciones, mil M$
+            fq.index = fq.index + pd.offsets.QuarterEnd(0)
+            tq.index = tq.index + pd.offsets.QuarterEnd(0)
+            pct20 = (20 / tq.shift(1) * 100)                                                          # % que suponen 20 mil M$ al empezar el trimestre
+            casos = [(f, float(fq[f]), float(pct20[f])) for f in fq.index if f >= pd.Timestamp("1993-03-31") and fq[f] <= -20 and pd.notna(pct20[f])]
+            ult = fq.index[-1]
+            flujos = {"ult": ult, "flujo": float(fq.iloc[-1]), "pct20_hoy": float(20 / tq.iloc[-1] * 100),
+                      "senal": bool(fq.iloc[-1] <= -20), "casos": casos,
+                      "proxima": ult + pd.offsets.QuarterEnd(1) + pd.Timedelta(days=72)}
+            registrar("Flujos a fondos y ETF de bolsa EE. UU. (Fed Z.1)", fq)
+    except Exception as ex:
+        print("Flujos Z.1:", ex)
+    sal_fondos = bool(flujos and flujos["senal"])
+
     # --- 1. Indexación
     t_val, t_txt = techo_ecy(ecy)
     c_spy = cond_t.get("SPY")
@@ -3097,7 +3127,12 @@ def main():
     spy_pr = precio("SPY") if W.get("SPY") is not None else None
     tend_ok = bool(spy_pr is not None and len(spy_pr) > 41 and spy_pr.iloc[-1] > spy_pr.rolling(40).mean().iloc[-1])
     dist40 = (spy_pr.iloc[-1] / spy_pr.rolling(40).mean().iloc[-1] - 1) * 100 if spy_pr is not None and len(spy_pr) > 41 else None
-    if cap_l:
+    if sal_fondos:
+        ind1_v = "TODO A LA INDEXACIÓN"
+        ind1_a = (f"Grandes salidas de dinero de los fondos de bolsa ({fmt(flujos['flujo'], 0)} mil M$ en el trimestre que acabó en "
+                  f"{flujos['ult']:%m-%Y}): históricamente, suelo de mercado. Completar la posición aunque la bolsa esté cara. Vigente hasta la "
+                  f"próxima publicación (hacia {flujos['proxima']:%d-%m-%Y}).")
+    elif cap_l:
         ind1_v, ind1_a = "TODO A LA INDEXACIÓN", "Capitulación a largo: entrar aunque pueda caer un 30–40 % más (2008)."
     elif tramo_spy and t_val and not tend_ok:
         ind1_v = "ENTRADA ABIERTA · ESPERAR A LA TENDENCIA"
@@ -3116,7 +3151,10 @@ def main():
         ind1_a = ("Entrada cerrada (0 de 3 tramos): no hay señales de suelo."
                   + (" Y aunque se abriera, con la bolsa de EE. UU. tan cara (ECY por debajo del 1,5 %) la regla no deja indexar nada." if t_val == 0
                      else f" Cuando se abra, el veto/tope por valoración permite como máximo {t_txt} de lo que quieras tener indexado."))
-    ind1_ev = ("1998–2026: con la entrada abierta, el S&P 500 subió de media un 12,2 % el año siguiente y acabó en pérdidas el 18 % de las "
+    ind1_ev = ("Salidas de fondos (1993–2026, 9 trimestres con más de 20 mil M$): contando desde que se publica el dato, el S&P 500 subió de "
+               "media un 13,6 % en 6 meses y un 21,7 % en 12 (un trimestre cualquiera, 12,1 %), sin ninguna caída de más del 10 % en esos 6 meses "
+               "(peores: −9 % en 2002 y −7 % en 2025). En 2008 no saltó durante la caída, sino en marzo de 2009. "
+               "1998–2026: con la entrada abierta, el S&P 500 subió de media un 12,2 % el año siguiente y acabó en pérdidas el 18 % de las "
                "veces; esperando además a que recupere su media de 40 semanas, un 15,0 % y solo el 4 %. Esperar evitó las entradas de 2001 y "
                "2008 (−16 % a −28 % al año siguiente). Plan completo: caída máxima −24 % frente a −55 % del S&P 500. Capitulación a largo: "
                "4 de 4 avisos positivos a 3–5 años.")
@@ -3125,6 +3163,13 @@ def main():
                 ("Valoración EE. UU. (ECY) y veto/tope por valoración", f"{fmt(ecy, 2, ' %')} · {val_txt} · máximo: {t_txt} de lo que quieras tener indexado"),
                 ("Capitulación a largo (sentimiento con ECY < 20)", f"{fmt(sent_ecy, 0)} · {'SÍ' if cap_l else 'no'}"),
                 ("Miedo (sentimiento sin CAPE < 20)", f"{fmt(sent, 0)} · {'SÍ' if miedo else 'no'}")]
+    if flujos:
+        ind1_det.append(("Salidas de fondos y ETF de bolsa de EE. UU. (Fed, trimestral)",
+                         f"último trimestre publicado ({flujos['ult']:%m-%Y}): {_con_signo(flujos['flujo'], 0)} mil M$ · señal con salidas de más de "
+                         f"20 mil M$: {'SÍ' if flujos['senal'] else 'no'} · hoy 20 mil M$ son el {fmt(flujos['pct20_hoy'], 2, ' %')} del patrimonio en "
+                         f"bolsa de esos fondos · próxima publicación hacia {flujos['proxima']:%d-%m-%Y}"))
+        ind1_det.append(("Veces que saltó (20 mil M$ en % del patrimonio de entonces)",
+                         " · ".join(f"{f:%m-%Y}: {fmt(v, 0)} mil M$ (20 = {fmt(p, 2, ' %')})" for f, v, p in flujos["casos"])))
     ind1_det += [(f"Entrada de {c['nombre']}", f"{c['puntos']}/6 · tramo {c['tramo']}") for c in conds if c["t"] != "SPY"]
 
     # --- 2. Tendencia por motor (filtro de 10 meses, revisión a fin de mes)
