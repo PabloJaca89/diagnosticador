@@ -2316,7 +2316,7 @@ def main():
         else:
             ico, cls = "●", estado
         return (f'<tr class="p-{cls}"><td>{plazo}</td><td><a href="#{ancla}">{e(nombre)}</a></td>'
-                (f'<td class="p-est"><details class="p-det"><summary><span class="p-ico">{ico}</span> {e(txt)}</summary>{det}</details></td>' if det else
+                + (f'<td class="p-est"><details class="p-det"><summary><span class="p-ico">{ico}</span> {e(txt)}</summary>{det}</details></td>' if det else
                  f'<td class="p-est"><span class="p-ico">{ico}</span> {e(txt)}</td>') + f'<td>{e(efecto)}</td></tr>', nombre, f"{ico} {txt}", cls)
     filas_p = []
     if flujos:
