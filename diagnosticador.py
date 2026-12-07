@@ -42,7 +42,7 @@ a largo → todo; 2) señales de entrada del S&amp;P 500 por tramos, con confirm
 <li><b>Corto plazo · Táctico:</b> capitulación a corto para la parte especulativa.</li></ul>
 <p><b>Retirado por no superar la comprobación:</b> condiciones de indexación, mapa de rotación, fases y TOP 3, convicción (salvo liquidez), régimen y
 mapa macro, veto por crédito, crédito frente a su media de 40 semanas, high yield como señal, amplitud a corto, gamma propia, entradas de otros índices
-(sin comprobar) y estimaciones gratuitas de flujos (SPY, fondos monetarios).</p>
+(sin comprobar), apalancamiento de los inversores (sin relación clara con los techos) y estimaciones gratuitas de flujos (SPY, fondos monetarios).</p>
 <p><b>Límites de la comprobación:</b> en dólares, con los fondos elegidos en 2026, sin costes fiscales y con muestras pequeñas en las señales de
 suelo. Inclina probabilidades; no asegura.</p>""", []),
     "ind_index": ("Indexación", """
