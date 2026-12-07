@@ -2436,6 +2436,8 @@ def main():
                  '<p>Comprobación (1998–2026): vender al saltar y recomprar con la puntuación de compra en 40 o más daba un 11,0 % anual frente '
                  'al 9,05 % de comprar y mantener, con una caída máxima del −32 % frente al −55 %, fuera de la bolsa el 11 % del tiempo. Acertó en '
                  '2001 y 2008; falsas alarmas en 2010 y 2020 (costaron poco). Desde 2012, casi igual que comprar y mantener (14,0 % frente a 14,4 %).</p>'
+                 '<p><b>Si coincide con una señal de compra (puntuación de 40 o más), no se vende</b> (decisión de Pablo, 08-12-2026): por la asimetría de la '
+                 'bolsa manda la compra. Con esa regla, 1999–2026 en euros (señales + DCA con ECY ≥ 2): 273.013 € frente a 225.198 € del DCA puro.</p>'
                  '<p><b>Solo dos aciertos: no es una prueba.</b> Por eso no suma ni resta puntos ni cambia la conclusión: es un dato para tener '
                  'en cuenta. Ninguna puntuación de salida superó la prueba fuera de muestra.</p>')
     filas_p.append(fila_p("Venta", "Aviso de venta (Sahm + tendencia rota)", "rojo" if aviso_v else False,
@@ -2457,7 +2459,8 @@ def main():
         partes_c.append("estrés de crédito extremo: comprar")
     partes_c.append("parte especulativa: rebote (capitulación a corto)" if sc else "nada en la parte especulativa")
     if aviso_v:
-        partes_c.append("AVISO DE VENTA activo (Sahm + tendencia rota; solo consulta)")
+        partes_c.append("aviso de venta anulado: coincide con señal de compra" if punt >= 40 else
+                        "AVISO DE VENTA activo (Sahm + tendencia rota; solo consulta)")
     # Qué ha cambiado (frente a la foto de hace al menos 6 días)
     foto = {n: [c, t] for _, n, t, c in filas_p}
     cambios, ref_foto = [], None
