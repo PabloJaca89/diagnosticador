@@ -2304,7 +2304,7 @@ def main():
     GRUPOS = [("Largo plazo", "Núcleo indexado: cuándo y cuánto indexarse. Se compra en las caídas aunque la tendencia esté en contra, y no se "
                "vende de forma automática. La valoración marca hasta dónde.", ["1", "5"], []),
               ("Medio plazo", "Resto de motores: cada mes, posición completa, la mitad o liquidez según su tendencia. Liquidez y crédito no deciden "
-               "la tendencia: la liquidez avisa de si el entorno acompaña y el crédito solo cuenta en estrés extremo, como señal de compra.", ["2", "3", "4"], D_TEND),
+               "la tendencia: la liquidez avisa de si el entorno acompaña y el crédito solo cuenta en estrés extremo, como señal de compra.", ["3", "4", "2"], D_TEND),
               ("Corto plazo", "Solo la parte especulativa: rebotes de 1 a 3 meses tras una capitulación.", ["6"], D_CAP)]
     # ---- Panel de señales: qué se cumple y qué no, de un vistazo
     def fila_p(plazo, nombre, estado, txt, efecto, ancla, compra=False, det=None):
