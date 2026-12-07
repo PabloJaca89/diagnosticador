@@ -1,0 +1,920 @@
+{
+ "EUR": {
+  "resumen": {
+   "aportado": 34400,
+   "valor_final": 266400,
+   "multiplica": 7.74,
+   "rentabilidad_anual_TIR_%": 12.09,
+   "caida_max_patrimonio_%": -30.6,
+   "fecha_peor": "2020-03-20",
+   "en_liquidez_al_final": 1010,
+   "aportaciones_dca_condicionadas": 185,
+   "desde": "1999-01-08",
+   "hasta": "2026-11-27"
+  },
+  "resumen_DCA": {
+   "aportado": 34400,
+   "valor_final": 225198,
+   "multiplica": 6.55,
+   "rentabilidad_anual_TIR_%": 11.19,
+   "caida_max_patrimonio_%": -40.1,
+   "fecha_peor": "2009-03-06",
+   "en_liquidez_al_final": 0,
+   "aportaciones_dca_condicionadas": 0,
+   "desde": "1999-01-08",
+   "hasta": "2026-11-27"
+  },
+  "años": {
+   "1999": {
+    "rent_estrategia_%": 1.7,
+    "rent_DCA_%": 33.2,
+    "rent_SP500_%": null,
+    "aportado_año": 2100,
+    "valor_fin_estrategia": 2126,
+    "valor_fin_DCA": 2621,
+    "ECY_fin": -0.77
+   },
+   "2000": {
+    "rent_estrategia_%": 3.1,
+    "rent_DCA_%": -3.2,
+    "rent_SP500_%": -3.2,
+    "aportado_año": 1200,
+    "valor_fin_estrategia": 3413,
+    "valor_fin_DCA": 3621,
+    "ECY_fin": -0.52
+   },
+   "2001": {
+    "rent_estrategia_%": 3.3,
+    "rent_DCA_%": -4.7,
+    "rent_SP500_%": -4.7,
+    "aportado_año": 1200,
+    "valor_fin_estrategia": 4746,
+    "valor_fin_DCA": 4651,
+    "ECY_fin": 1.53
+   },
+   "2002": {
+    "rent_estrategia_%": -1.5,
+    "rent_DCA_%": -35.2,
+    "rent_SP500_%": -35.2,
+    "aportado_año": 1200,
+    "valor_fin_estrategia": 5845,
+    "valor_fin_DCA": 3986,
+    "ECY_fin": 3.1
+   },
+   "2003": {
+    "rent_estrategia_%": 6.7,
+    "rent_DCA_%": 6.7,
+    "rent_SP500_%": 6.8,
+    "aportado_año": 1200,
+    "valor_fin_estrategia": 7495,
+    "valor_fin_DCA": 5510,
+    "ECY_fin": 2.02
+   },
+   "2004": {
+    "rent_estrategia_%": 3.3,
+    "rent_DCA_%": 3.2,
+    "rent_SP500_%": 3.2,
+    "aportado_año": 1200,
+    "valor_fin_estrategia": 8935,
+    "valor_fin_DCA": 6875,
+    "ECY_fin": 2.05
+   },
+   "2005": {
+    "rent_estrategia_%": 17.6,
+    "rent_DCA_%": 19.8,
+    "rent_SP500_%": 19.8,
+    "aportado_año": 1200,
+    "valor_fin_estrategia": 11814,
+    "valor_fin_DCA": 9557,
+    "ECY_fin": 2.19
+   },
+   "2006": {
+    "rent_estrategia_%": 3.5,
+    "rent_DCA_%": 3.9,
+    "rent_SP500_%": 4.0,
+    "aportado_año": 1200,
+    "valor_fin_estrategia": 13467,
+    "valor_fin_DCA": 11187,
+    "ECY_fin": 1.5
+   },
+   "2007": {
+    "rent_estrategia_%": -3.1,
+    "rent_DCA_%": -5.0,
+    "rent_SP500_%": -5.0,
+    "aportado_año": 1200,
+    "valor_fin_estrategia": 14202,
+    "valor_fin_DCA": 11748,
+    "ECY_fin": 1.73
+   },
+   "2008": {
+    "rent_estrategia_%": -5.2,
+    "rent_DCA_%": -36.6,
+    "rent_SP500_%": -36.6,
+    "aportado_año": 1200,
+    "valor_fin_estrategia": 14686,
+    "valor_fin_DCA": 8353,
+    "ECY_fin": 5.11
+   },
+   "2009": {
+    "rent_estrategia_%": 21.7,
+    "rent_DCA_%": 29.2,
+    "rent_SP500_%": 29.2,
+    "aportado_año": 1200,
+    "valor_fin_estrategia": 19266,
+    "valor_fin_DCA": 12216,
+    "ECY_fin": 4.32
+   },
+   "2010": {
+    "rent_estrategia_%": 18.1,
+    "rent_DCA_%": 23.4,
+    "rent_SP500_%": 23.4,
+    "aportado_año": 1200,
+    "valor_fin_estrategia": 24051,
+    "valor_fin_DCA": 16437,
+    "ECY_fin": 4.16
+   },
+   "2011": {
+    "rent_estrategia_%": 4.2,
+    "rent_DCA_%": 4.2,
+    "rent_SP500_%": 4.2,
+    "aportado_año": 1200,
+    "valor_fin_estrategia": 26355,
+    "valor_fin_DCA": 18421,
+    "ECY_fin": 5.26
+   },
+   "2012": {
+    "rent_estrategia_%": 11.9,
+    "rent_DCA_%": 11.9,
+    "rent_SP500_%": 11.9,
+    "aportado_año": 1200,
+    "valor_fin_estrategia": 30699,
+    "valor_fin_DCA": 21818,
+    "ECY_fin": 5.35
+   },
+   "2013": {
+    "rent_estrategia_%": 28.6,
+    "rent_DCA_%": 28.6,
+    "rent_SP500_%": 28.6,
+    "aportado_año": 1200,
+    "valor_fin_estrategia": 40812,
+    "valor_fin_DCA": 29388,
+    "ECY_fin": 3.93
+   },
+   "2014": {
+    "rent_estrategia_%": 30.6,
+    "rent_DCA_%": 30.5,
+    "rent_SP500_%": 30.6,
+    "aportado_año": 1200,
+    "valor_fin_estrategia": 54714,
+    "valor_fin_DCA": 39800,
+    "ECY_fin": 3.88
+   },
+   "2015": {
+    "rent_estrategia_%": 12.1,
+    "rent_DCA_%": 12.1,
+    "rent_SP500_%": 12.1,
+    "aportado_año": 1200,
+    "valor_fin_estrategia": 62552,
+    "valor_fin_DCA": 45839,
+    "ECY_fin": 3.64
+   },
+   "2016": {
+    "rent_estrategia_%": 15.3,
+    "rent_DCA_%": 15.3,
+    "rent_SP500_%": 15.3,
+    "aportado_año": 1200,
+    "valor_fin_estrategia": 73469,
+    "valor_fin_DCA": 54206,
+    "ECY_fin": 3.83
+   },
+   "2017": {
+    "rent_estrategia_%": 6.8,
+    "rent_DCA_%": 6.8,
+    "rent_SP500_%": 6.8,
+    "aportado_año": 1200,
+    "valor_fin_estrategia": 79722,
+    "valor_fin_DCA": 59146,
+    "ECY_fin": 2.55
+   },
+   "2018": {
+    "rent_estrategia_%": -0.5,
+    "rent_DCA_%": -0.6,
+    "rent_SP500_%": -0.6,
+    "aportado_año": 1200,
+    "valor_fin_estrategia": 80427,
+    "valor_fin_DCA": 59917,
+    "ECY_fin": 1.63
+   },
+   "2019": {
+    "rent_estrategia_%": 35.6,
+    "rent_DCA_%": 36.0,
+    "rent_SP500_%": 36.0,
+    "aportado_año": 1200,
+    "valor_fin_estrategia": 110384,
+    "valor_fin_DCA": 82851,
+    "ECY_fin": 3.52
+   },
+   "2020": {
+    "rent_estrategia_%": -4.0,
+    "rent_DCA_%": 6.7,
+    "rent_SP500_%": 6.7,
+    "aportado_año": 1200,
+    "valor_fin_estrategia": 107182,
+    "valor_fin_DCA": 89739,
+    "ECY_fin": 4.17
+   },
+   "2021": {
+    "rent_estrategia_%": 40.6,
+    "rent_DCA_%": 40.5,
+    "rent_SP500_%": 40.5,
+    "aportado_año": 1200,
+    "valor_fin_estrategia": 152109,
+    "valor_fin_DCA": 127554,
+    "ECY_fin": 3.11
+   },
+   "2022": {
+    "rent_estrategia_%": -13.4,
+    "rent_DCA_%": -13.4,
+    "rent_SP500_%": -13.4,
+    "aportado_año": 1200,
+    "valor_fin_estrategia": 132780,
+    "valor_fin_DCA": 111536,
+    "ECY_fin": 2.28
+   },
+   "2023": {
+    "rent_estrategia_%": 22.0,
+    "rent_DCA_%": 22.0,
+    "rent_SP500_%": 22.0,
+    "aportado_año": 1200,
+    "valor_fin_estrategia": 163368,
+    "valor_fin_DCA": 137437,
+    "ECY_fin": 1.47
+   },
+   "2024": {
+    "rent_estrategia_%": 34.4,
+    "rent_DCA_%": 34.6,
+    "rent_SP500_%": 34.6,
+    "aportado_año": 1200,
+    "valor_fin_estrategia": 220991,
+    "valor_fin_DCA": 186343,
+    "ECY_fin": 1.52
+   },
+   "2025": {
+    "rent_estrategia_%": 3.9,
+    "rent_DCA_%": 4.0,
+    "rent_SP500_%": 4.0,
+    "aportado_año": 1200,
+    "valor_fin_estrategia": 230970,
+    "valor_fin_DCA": 195063,
+    "ECY_fin": 1.67
+   },
+   "2026": {
+    "rent_estrategia_%": 14.8,
+    "rent_DCA_%": 14.8,
+    "rent_SP500_%": 14.8,
+    "aportado_año": 1100,
+    "valor_fin_estrategia": 266400,
+    "valor_fin_DCA": 225198,
+    "ECY_fin": 0.88
+   }
+  },
+  "operaciones": [
+   {
+    "op": "compra 2002-12-13 (6061, puntuación 53)",
+    "puntuacion": 53,
+    "señales_activas": [
+     "salidas de fondos",
+     "precio cerca de su media de 200 sem.",
+     "capitulación a largo"
+    ],
+    "ECY": 3.1,
+    "sahm": 0.43,
+    "sp_vs_media40_%": -8.0
+   },
+   {
+    "op": "vende 2008-05-09",
+    "puntuacion": 14,
+    "señales_activas": [
+     "precio cerca de su media de 200 sem."
+    ],
+    "ECY": 3.7,
+    "sahm": 0.5,
+    "sp_vs_media40_%": -2.6
+   },
+   {
+    "op": "recompra 2009-05-29 (15234, puntuación 52)",
+    "puntuacion": 52,
+    "señales_activas": [
+     "precio cerca de su media de 200 sem.",
+     "crédito girando a la baja",
+     "liquidez favorable",
+     "capitulación a largo",
+     "S&P sobre su media de 40 sem."
+    ],
+    "ECY": 7.26,
+    "sahm": 3.53,
+    "sp_vs_media40_%": 1.3
+   },
+   {
+    "op": "vende 2010-05-21",
+    "puntuacion": 38,
+    "señales_activas": [
+     "estrés de crédito extremo",
+     "precio cerca de su media de 200 sem.",
+     "capitulación a largo"
+    ],
+    "ECY": 3.46,
+    "sahm": 1.2,
+    "sp_vs_media40_%": -1.3
+   },
+   {
+    "op": "recompra 2010-11-26 (22573, puntuación 49)",
+    "puntuacion": 49,
+    "señales_activas": [
+     "estrés de crédito extremo",
+     "precio cerca de su media de 200 sem.",
+     "liquidez favorable",
+     "VIX vuelve a contango",
+     "S&P sobre su media de 40 sem."
+    ],
+    "ECY": 4.57,
+    "sahm": 0.07,
+    "sp_vs_media40_%": 4.7
+   },
+   {
+    "op": "compra 2020-03-13 (993, puntuación 43)",
+    "puntuacion": 43,
+    "señales_activas": [
+     "estrés de crédito extremo",
+     "precio cerca de su media de 200 sem.",
+     "capitulación a largo",
+     "VIX vuelve a contango"
+    ],
+    "ECY": 3.23,
+    "sahm": 0.0,
+    "sp_vs_media40_%": -11.9
+   },
+   {
+    "op": "vende 2020-05-15",
+    "puntuacion": 29,
+    "señales_activas": [
+     "precio cerca de su media de 200 sem.",
+     "capitulación a largo",
+     "VIX vuelve a contango"
+    ],
+    "ECY": 4.88,
+    "sahm": 4.0,
+    "sp_vs_media40_%": -4.7
+   },
+   {
+    "op": "recompra 2020-06-05 (102375, puntuación 47)",
+    "puntuacion": 47,
+    "señales_activas": [
+     "precio cerca de su media de 200 sem.",
+     "crédito girando a la baja",
+     "liquidez favorable",
+     "VIX vuelve a contango",
+     "S&P sobre su media de 40 sem."
+    ],
+    "ECY": 4.83,
+    "sahm": 4.0,
+    "sp_vs_media40_%": 5.9
+   },
+   {
+    "op": "vende 2020-06-26",
+    "puntuacion": 82,
+    "señales_activas": [
+     "salidas de fondos",
+     "precio cerca de su media de 200 sem.",
+     "crédito girando a la baja",
+     "liquidez favorable",
+     "capitulación a largo",
+     "VIX vuelve a contango"
+    ],
+    "ECY": 4.83,
+    "sahm": 7.27,
+    "sp_vs_media40_%": -0.7
+   },
+   {
+    "op": "recompra 2020-07-03 (97214, puntuación 62)",
+    "puntuacion": 62,
+    "señales_activas": [
+     "salidas de fondos",
+     "crédito girando a la baja",
+     "liquidez favorable",
+     "VIX vuelve a contango",
+     "S&P sobre su media de 40 sem."
+    ],
+    "ECY": 4.62,
+    "sahm": 7.27,
+    "sp_vs_media40_%": 3.2
+   },
+   {
+    "op": "compra 2026-01-02 (2776, puntuación 45)",
+    "puntuacion": 45,
+    "señales_activas": [
+     "salidas de fondos",
+     "liquidez favorable",
+     "S&P sobre su media de 40 sem."
+    ],
+    "ECY": 1.63,
+    "sahm": 0.43,
+    "sp_vs_media40_%": 8.4
+   }
+  ],
+  "meses_con_DCA_por_año": {
+   "1999": 0,
+   "2000": 0,
+   "2001": 0,
+   "2002": 4,
+   "2003": 12,
+   "2004": 4,
+   "2005": 8,
+   "2006": 0,
+   "2007": 0,
+   "2008": 12,
+   "2009": 12,
+   "2010": 12,
+   "2011": 12,
+   "2012": 12,
+   "2013": 12,
+   "2014": 12,
+   "2015": 12,
+   "2016": 12,
+   "2017": 12,
+   "2018": 3,
+   "2019": 11,
+   "2020": 12,
+   "2021": 12,
+   "2022": 12,
+   "2023": 9,
+   "2024": 0,
+   "2025": 0,
+   "2026": 0
+  }
+ },
+ "USD": {
+  "resumen": {
+   "aportado": 35600,
+   "valor_final": 256696,
+   "multiplica": 7.21,
+   "rentabilidad_anual_TIR_%": 11.29,
+   "caida_max_patrimonio_%": -31.6,
+   "fecha_peor": "2020-03-20",
+   "en_liquidez_al_final": 1017,
+   "aportaciones_dca_condicionadas": 185,
+   "desde": "1998-01-02",
+   "hasta": "2026-11-27"
+  },
+  "resumen_DCA": {
+   "aportado": 35600,
+   "valor_final": 221965,
+   "multiplica": 6.23,
+   "rentabilidad_anual_TIR_%": 10.54,
+   "caida_max_patrimonio_%": -49.1,
+   "fecha_peor": "2009-03-06",
+   "en_liquidez_al_final": 0,
+   "aportaciones_dca_condicionadas": 0,
+   "desde": "1998-01-02",
+   "hasta": "2026-11-27"
+  },
+  "años": {
+   "1998": {
+    "rent_estrategia_%": 4.8,
+    "rent_DCA_%": 27.3,
+    "rent_SP500_%": null,
+    "aportado_año": 2100,
+    "valor_fin_estrategia": 2173,
+    "valor_fin_DCA": 2523,
+    "ECY_fin": 1.59
+   },
+   "1999": {
+    "rent_estrategia_%": 4.9,
+    "rent_DCA_%": 21.0,
+    "rent_SP500_%": 21.0,
+    "aportado_año": 1200,
+    "valor_fin_estrategia": 3511,
+    "valor_fin_DCA": 4395,
+    "ECY_fin": -0.77
+   },
+   "2000": {
+    "rent_estrategia_%": 6.1,
+    "rent_DCA_%": -9.8,
+    "rent_SP500_%": -9.7,
+    "aportado_año": 1200,
+    "valor_fin_estrategia": 4962,
+    "valor_fin_DCA": 5063,
+    "ECY_fin": -0.52
+   },
+   "2001": {
+    "rent_estrategia_%": 3.5,
+    "rent_DCA_%": -10.5,
+    "rent_SP500_%": -10.4,
+    "aportado_año": 1200,
+    "valor_fin_estrategia": 6351,
+    "valor_fin_DCA": 5711,
+    "ECY_fin": 1.53
+   },
+   "2002": {
+    "rent_estrategia_%": -0.3,
+    "rent_DCA_%": -23.5,
+    "rent_SP500_%": -23.5,
+    "aportado_año": 1200,
+    "valor_fin_estrategia": 7522,
+    "valor_fin_DCA": 5438,
+    "ECY_fin": 3.1
+   },
+   "2003": {
+    "rent_estrategia_%": 27.6,
+    "rent_DCA_%": 27.6,
+    "rent_SP500_%": 27.6,
+    "aportado_año": 1200,
+    "valor_fin_estrategia": 10988,
+    "valor_fin_DCA": 8329,
+    "ECY_fin": 2.02
+   },
+   "2004": {
+    "rent_estrategia_%": 11.8,
+    "rent_DCA_%": 12.3,
+    "rent_SP500_%": 12.3,
+    "aportado_año": 1200,
+    "valor_fin_estrategia": 13572,
+    "valor_fin_DCA": 10648,
+    "ECY_fin": 2.05
+   },
+   "2005": {
+    "rent_estrategia_%": 4.6,
+    "rent_DCA_%": 4.8,
+    "rent_SP500_%": 4.8,
+    "aportado_año": 1200,
+    "valor_fin_estrategia": 15452,
+    "valor_fin_DCA": 12412,
+    "ECY_fin": 2.19
+   },
+   "2006": {
+    "rent_estrategia_%": 14.5,
+    "rent_DCA_%": 15.8,
+    "rent_SP500_%": 15.8,
+    "aportado_año": 1200,
+    "valor_fin_estrategia": 18996,
+    "valor_fin_DCA": 15692,
+    "ECY_fin": 1.5
+   },
+   "2007": {
+    "rent_estrategia_%": 5.8,
+    "rent_DCA_%": 5.9,
+    "rent_SP500_%": 5.9,
+    "aportado_año": 1200,
+    "valor_fin_estrategia": 21309,
+    "valor_fin_DCA": 17832,
+    "ECY_fin": 1.73
+   },
+   "2008": {
+    "rent_estrategia_%": -3.6,
+    "rent_DCA_%": -39.4,
+    "rent_SP500_%": -39.4,
+    "aportado_año": 1200,
+    "valor_fin_estrategia": 21758,
+    "valor_fin_DCA": 11675,
+    "ECY_fin": 5.11
+   },
+   "2009": {
+    "rent_estrategia_%": 23.5,
+    "rent_DCA_%": 32.0,
+    "rent_SP500_%": 32.1,
+    "aportado_año": 1200,
+    "valor_fin_estrategia": 28266,
+    "valor_fin_DCA": 16893,
+    "ECY_fin": 4.32
+   },
+   "2010": {
+    "rent_estrategia_%": 3.5,
+    "rent_DCA_%": 14.0,
+    "rent_SP500_%": 14.0,
+    "aportado_año": 1200,
+    "valor_fin_estrategia": 30518,
+    "valor_fin_DCA": 20614,
+    "ECY_fin": 4.16
+   },
+   "2011": {
+    "rent_estrategia_%": 1.9,
+    "rent_DCA_%": 1.9,
+    "rent_SP500_%": 1.9,
+    "aportado_año": 1200,
+    "valor_fin_estrategia": 32296,
+    "valor_fin_DCA": 22205,
+    "ECY_fin": 5.26
+   },
+   "2012": {
+    "rent_estrategia_%": 14.0,
+    "rent_DCA_%": 14.0,
+    "rent_SP500_%": 14.1,
+    "aportado_año": 1200,
+    "valor_fin_estrategia": 38073,
+    "valor_fin_DCA": 26564,
+    "ECY_fin": 5.35
+   },
+   "2013": {
+    "rent_estrategia_%": 33.9,
+    "rent_DCA_%": 33.9,
+    "rent_SP500_%": 33.9,
+    "aportado_año": 1200,
+    "valor_fin_estrategia": 52371,
+    "valor_fin_DCA": 36956,
+    "ECY_fin": 3.93
+   },
+   "2014": {
+    "rent_estrategia_%": 15.6,
+    "rent_DCA_%": 15.6,
+    "rent_SP500_%": 15.6,
+    "aportado_año": 1200,
+    "valor_fin_estrategia": 61846,
+    "valor_fin_DCA": 44028,
+    "ECY_fin": 3.88
+   },
+   "2015": {
+    "rent_estrategia_%": 0.7,
+    "rent_DCA_%": 0.7,
+    "rent_SP500_%": 0.7,
+    "aportado_año": 1200,
+    "valor_fin_estrategia": 63514,
+    "valor_fin_DCA": 45565,
+    "ECY_fin": 3.64
+   },
+   "2016": {
+    "rent_estrategia_%": 11.0,
+    "rent_DCA_%": 11.0,
+    "rent_SP500_%": 11.0,
+    "aportado_año": 1200,
+    "valor_fin_estrategia": 71814,
+    "valor_fin_DCA": 51889,
+    "ECY_fin": 3.83
+   },
+   "2017": {
+    "rent_estrategia_%": 21.7,
+    "rent_DCA_%": 21.7,
+    "rent_SP500_%": 21.7,
+    "aportado_año": 1200,
+    "valor_fin_estrategia": 88728,
+    "valor_fin_DCA": 64478,
+    "ECY_fin": 2.55
+   },
+   "2018": {
+    "rent_estrategia_%": -5.3,
+    "rent_DCA_%": -5.4,
+    "rent_SP500_%": -5.4,
+    "aportado_año": 1200,
+    "valor_fin_estrategia": 85135,
+    "valor_fin_DCA": 62105,
+    "ECY_fin": 1.63
+   },
+   "2019": {
+    "rent_estrategia_%": 32.4,
+    "rent_DCA_%": 32.8,
+    "rent_SP500_%": 32.8,
+    "aportado_año": 1200,
+    "valor_fin_estrategia": 114094,
+    "valor_fin_DCA": 83820,
+    "ECY_fin": 3.52
+   },
+   "2020": {
+    "rent_estrategia_%": 0.1,
+    "rent_DCA_%": 16.5,
+    "rent_SP500_%": 16.5,
+    "aportado_año": 1200,
+    "valor_fin_estrategia": 115566,
+    "valor_fin_DCA": 99033,
+    "ECY_fin": 4.17
+   },
+   "2021": {
+    "rent_estrategia_%": 30.5,
+    "rent_DCA_%": 30.4,
+    "rent_SP500_%": 30.4,
+    "aportado_año": 1200,
+    "valor_fin_estrategia": 152148,
+    "valor_fin_DCA": 130551,
+    "ECY_fin": 3.11
+   },
+   "2022": {
+    "rent_estrategia_%": -18.2,
+    "rent_DCA_%": -18.2,
+    "rent_SP500_%": -18.2,
+    "aportado_año": 1200,
+    "valor_fin_estrategia": 125608,
+    "valor_fin_DCA": 107956,
+    "ECY_fin": 2.28
+   },
+   "2023": {
+    "rent_estrategia_%": 26.2,
+    "rent_DCA_%": 26.2,
+    "rent_SP500_%": 26.2,
+    "aportado_año": 1200,
+    "valor_fin_estrategia": 159857,
+    "valor_fin_DCA": 137582,
+    "ECY_fin": 1.47
+   },
+   "2024": {
+    "rent_estrategia_%": 26.7,
+    "rent_DCA_%": 26.8,
+    "rent_SP500_%": 26.8,
+    "aportado_año": 1200,
+    "valor_fin_estrategia": 203868,
+    "valor_fin_DCA": 175788,
+    "ECY_fin": 1.52
+   },
+   "2025": {
+    "rent_estrategia_%": 17.2,
+    "rent_DCA_%": 17.4,
+    "rent_SP500_%": 17.4,
+    "aportado_año": 1200,
+    "valor_fin_estrategia": 240326,
+    "valor_fin_DCA": 207700,
+    "ECY_fin": 1.67
+   },
+   "2026": {
+    "rent_estrategia_%": 6.3,
+    "rent_DCA_%": 6.3,
+    "rent_SP500_%": 6.3,
+    "aportado_año": 1100,
+    "valor_fin_estrategia": 256696,
+    "valor_fin_DCA": 221965,
+    "ECY_fin": 0.88
+   }
+  },
+  "operaciones": [
+   {
+    "op": "compra 2002-12-13 (7661, puntuación 53)",
+    "puntuacion": 53,
+    "señales_activas": [
+     "salidas de fondos",
+     "precio cerca de su media de 200 sem.",
+     "capitulación a largo"
+    ],
+    "ECY": 3.1,
+    "sahm": 0.43,
+    "sp_vs_media40_%": -8.0
+   },
+   {
+    "op": "vende 2008-05-09",
+    "puntuacion": 14,
+    "señales_activas": [
+     "precio cerca de su media de 200 sem."
+    ],
+    "ECY": 3.7,
+    "sahm": 0.5,
+    "sp_vs_media40_%": -2.6
+   },
+   {
+    "op": "recompra 2009-05-29 (22275, puntuación 52)",
+    "puntuacion": 52,
+    "señales_activas": [
+     "precio cerca de su media de 200 sem.",
+     "crédito girando a la baja",
+     "liquidez favorable",
+     "capitulación a largo",
+     "S&P sobre su media de 40 sem."
+    ],
+    "ECY": 7.26,
+    "sahm": 3.53,
+    "sp_vs_media40_%": 1.3
+   },
+   {
+    "op": "vende 2010-05-21",
+    "puntuacion": 38,
+    "señales_activas": [
+     "estrés de crédito extremo",
+     "precio cerca de su media de 200 sem.",
+     "capitulación a largo"
+    ],
+    "ECY": 3.46,
+    "sahm": 1.2,
+    "sp_vs_media40_%": -1.3
+   },
+   {
+    "op": "recompra 2010-11-26 (28613, puntuación 49)",
+    "puntuacion": 49,
+    "señales_activas": [
+     "estrés de crédito extremo",
+     "precio cerca de su media de 200 sem.",
+     "liquidez favorable",
+     "VIX vuelve a contango",
+     "S&P sobre su media de 40 sem."
+    ],
+    "ECY": 4.57,
+    "sahm": 0.07,
+    "sp_vs_media40_%": 4.7
+   },
+   {
+    "op": "compra 2020-03-13 (1032, puntuación 43)",
+    "puntuacion": 43,
+    "señales_activas": [
+     "estrés de crédito extremo",
+     "precio cerca de su media de 200 sem.",
+     "capitulación a largo",
+     "VIX vuelve a contango"
+    ],
+    "ECY": 3.23,
+    "sahm": 0.0,
+    "sp_vs_media40_%": -11.9
+   },
+   {
+    "op": "vende 2020-05-15",
+    "puntuacion": 29,
+    "señales_activas": [
+     "precio cerca de su media de 200 sem.",
+     "capitulación a largo",
+     "VIX vuelve a contango"
+    ],
+    "ECY": 4.88,
+    "sahm": 4.0,
+    "sp_vs_media40_%": -4.7
+   },
+   {
+    "op": "recompra 2020-06-05 (102467, puntuación 47)",
+    "puntuacion": 47,
+    "señales_activas": [
+     "precio cerca de su media de 200 sem.",
+     "crédito girando a la baja",
+     "liquidez favorable",
+     "VIX vuelve a contango",
+     "S&P sobre su media de 40 sem."
+    ],
+    "ECY": 4.83,
+    "sahm": 4.0,
+    "sp_vs_media40_%": 5.9
+   },
+   {
+    "op": "vende 2020-06-26",
+    "puntuacion": 82,
+    "señales_activas": [
+     "salidas de fondos",
+     "precio cerca de su media de 200 sem.",
+     "crédito girando a la baja",
+     "liquidez favorable",
+     "capitulación a largo",
+     "VIX vuelve a contango"
+    ],
+    "ECY": 4.83,
+    "sahm": 7.27,
+    "sp_vs_media40_%": -0.7
+   },
+   {
+    "op": "recompra 2020-07-03 (96607, puntuación 62)",
+    "puntuacion": 62,
+    "señales_activas": [
+     "salidas de fondos",
+     "crédito girando a la baja",
+     "liquidez favorable",
+     "VIX vuelve a contango",
+     "S&P sobre su media de 40 sem."
+    ],
+    "ECY": 4.62,
+    "sahm": 7.27,
+    "sp_vs_media40_%": 3.2
+   },
+   {
+    "op": "compra 2026-01-02 (2823, puntuación 45)",
+    "puntuacion": 45,
+    "señales_activas": [
+     "salidas de fondos",
+     "liquidez favorable",
+     "S&P sobre su media de 40 sem."
+    ],
+    "ECY": 1.63,
+    "sahm": 0.43,
+    "sp_vs_media40_%": 8.4
+   }
+  ],
+  "meses_con_DCA_por_año": {
+   "1998": 0,
+   "1999": 0,
+   "2000": 0,
+   "2001": 0,
+   "2002": 4,
+   "2003": 12,
+   "2004": 4,
+   "2005": 8,
+   "2006": 0,
+   "2007": 0,
+   "2008": 12,
+   "2009": 12,
+   "2010": 12,
+   "2011": 12,
+   "2012": 12,
+   "2013": 12,
+   "2014": 12,
+   "2015": 12,
+   "2016": 12,
+   "2017": 12,
+   "2018": 3,
+   "2019": 11,
+   "2020": 12,
+   "2021": 12,
+   "2022": 12,
+   "2023": 9,
+   "2024": 0,
+   "2025": 0,
+   "2026": 0
+  }
+ }
+}
