@@ -44,7 +44,7 @@ for q in (5, 2):
     v = [a for a in filas if "r6m" in a]
     res[f"peor_{q}pct"] = {"episodios": filas, "n": len(v),
         "r6m": round(np.mean([a["r6m"] for a in v]), 1) if v else None,
-        "con_caida_10_en_6m": sum(a["caida_max_6m"] <= -10 for a in v),
+        "con_caida_10_en_6m": int(sum(a["caida_max_6m"] <= -10 for a in v)),
         "r12m": round(np.mean([a["r12m"] for a in v if "r12m" in a]), 1) if v else None}
 # ¿se parece a los flujos trimestrales de la Fed (fondos + ETF)?
 try:
@@ -56,5 +56,5 @@ try:
 except Exception as ex:
     res["correlacion_con_Z1_trimestral"] = str(ex)[:80]
 res["ultimas_8_semanas"] = [[str(i.date()), round(float(a), 1)] for i, a in w["flujo"].iloc[-8:].items()]
-json.dump(res, open("sonda/retro12.json", "w"), indent=1, ensure_ascii=False)
-print(json.dumps(res, indent=1, ensure_ascii=False))
+json.dump(res, open("sonda/retro12.json", "w"), indent=1, ensure_ascii=False, default=float)
+print(json.dumps(res, indent=1, ensure_ascii=False, default=float))
