@@ -3129,7 +3129,7 @@ def main():
     dist40 = (spy_pr.iloc[-1] / spy_pr.rolling(40).mean().iloc[-1] - 1) * 100 if spy_pr is not None and len(spy_pr) > 41 else None
     if sal_fondos:
         ind1_v = "TODO A LA INDEXACIÓN"
-        ind1_a = (f"Grandes salidas de dinero de los fondos de bolsa ({fmt(flujos['flujo'], 0)} mil M$ en el trimestre que acabó en "
+        ind1_a = (f"Grandes salidas de dinero de los fondos de bolsa ({_con_signo(flujos['flujo'], 0, '')} mil M$ en el trimestre que acabó en "
                   f"{flujos['ult']:%m-%Y}): históricamente, suelo de mercado. Completar la posición aunque la bolsa esté cara. Vigente hasta la "
                   f"próxima publicación (hacia {flujos['proxima']:%d-%m-%Y}).")
     elif cap_l:
@@ -3165,11 +3165,11 @@ def main():
                 ("Miedo (sentimiento sin CAPE < 20)", f"{fmt(sent, 0)} · {'SÍ' if miedo else 'no'}")]
     if flujos:
         ind1_det.append(("Salidas de fondos y ETF de bolsa de EE. UU. (Fed, trimestral)",
-                         f"último trimestre publicado ({flujos['ult']:%m-%Y}): {_con_signo(flujos['flujo'], 0)} mil M$ · señal con salidas de más de "
+                         f"último trimestre publicado ({flujos['ult']:%m-%Y}): {_con_signo(flujos['flujo'], 0, '')} mil M$ · señal con salidas de más de "
                          f"20 mil M$: {'SÍ' if flujos['senal'] else 'no'} · hoy 20 mil M$ son el {fmt(flujos['pct20_hoy'], 2, ' %')} del patrimonio en "
                          f"bolsa de esos fondos · próxima publicación hacia {flujos['proxima']:%d-%m-%Y}"))
         ind1_det.append(("Veces que saltó (20 mil M$ en % del patrimonio de entonces)",
-                         " · ".join(f"{f:%m-%Y}: {fmt(v, 0)} mil M$ (20 = {fmt(p, 2, ' %')})" for f, v, p in flujos["casos"])))
+                         " · ".join(f"{f:%m-%Y}: {_con_signo(v, 0, '')} mil M$ (20 = {fmt(p, 2, ' %')})" for f, v, p in flujos["casos"])))
     ind1_det += [(f"Entrada de {c['nombre']}", f"{c['puntos']}/6 · tramo {c['tramo']}") for c in conds if c["t"] != "SPY"]
 
     # --- 2. Tendencia por motor (filtro de 10 meses, revisión a fin de mes)
