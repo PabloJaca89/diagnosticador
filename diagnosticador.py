@@ -32,16 +32,18 @@ INFO = {
     "puntuacion": ("Puntuación de compra (sobre 100)", """
 <p>Suma de los puntos de las señales de compra que están activas. Cada señal pesa según su <b>eficacia</b>: cuánto subía, cuando estaba activa,
 la probabilidad de un <b>resultado ideal</b> (S&amp;P 500 más alto a 12 meses y a 3 años, sin caídas de más del 10 % en los 12 meses siguientes),
-frente a una semana cualquiera (1998–2026).</p>
-<ul><li>Salidas de fondos (Fed): <b>35</b> (eficacia +25,8 puntos)</li><li>Estrés de crédito extremo: <b>17</b> (+12,5; desde 2009)</li>
-<li>Entrada del S&amp;P 500: <b>16</b>, proporcional al tramo (⅓, ⅔ o todo) (+11,6)</li><li>Liquidez favorable: <b>14</b> (+10,5; desde 2003)</li>
-<li>Capitulación a largo: <b>13</b> (+9,1)</li><li>Confirmación de tendencia: <b>5</b> (+3,7)</li></ul>
+frente a una semana cualquiera (1998–2026). La antigua «entrada» se ha separado en sus 4 señales para que compitan con las demás.</p>
+<ul><li>Salidas de fondos (Fed): <b>29</b> (eficacia +25,8 puntos)</li><li>Estrés de crédito extremo: <b>14</b> (+12,5; desde 2009)</li>
+<li>Precio cerca de su media de 200 semanas: <b>14</b> (+12,0)</li><li>Crédito girando a la baja desde un pico: <b>12</b> (+10,8)</li>
+<li>Liquidez favorable: <b>12</b> (+10,5; desde 2003)</li><li>Capitulación a largo: <b>10</b> (+9,1)</li>
+<li>VIX vuelve a contango: <b>5</b> (+4,4; desde 2009)</li><li>Confirmación de tendencia: <b>4</b> (+3,7)</li>
+<li>RSI semanal en sobreventa: <b>0</b> (−4,4: grandes subidas después, pero la mitad de las veces con otra caída de más del 10 % antes)</li></ul>
 <p>La capitulación a corto (rebotes de 1–3 meses) y el veto/tope por valoración van aparte.</p>
-<p><b>Resultado histórico por puntuación:</b> 0 puntos → resultado ideal el 30 % de las semanas, S&amp;P 500 +2 % a 12 meses (107 semanas);
-1–19 → 51 %, +8 % (970); 20–39 → 74 %, +15 % (160); 40–59 → 80 %, +23 % (99); 60 o más → 100 %, +21 % y +50 % a 3 años (17 semanas, 2009 y 2020).
-Máximo histórico: 83 (junio de 2020). Las 7 señales a la vez no se han dado nunca; como máximo, 5.</p>
+<p><b>Resultado histórico por puntuación:</b> 0 puntos → resultado ideal el 22 % de las semanas, S&amp;P 500 −1 % a 12 meses (87 semanas);
+1–19 → 45 %, +8 % (745); 20–39 → 66 %, +12 % (386); 40–59 → 88 %, +22 % (91); 60 o más → 100 %, +22 % y +40 % a 3 años (44 semanas).
+Máximo histórico: 86 (junio de 2020), con 8 de las 9 señales a la vez.</p>
 <p><b>Cuidado:</b> los pesos se fijaron con los mismos años con los que se comprueban, así que en el futuro es probable que funcione algo peor que
-estas cifras. Las puntuaciones altas tienen muy pocos casos.</p>""", []),
+estas cifras. Las puntuaciones altas tienen pocos casos.</p>""", []),
     "decision": ("Decisión", """
 <p>Pocos indicadores, cada uno comprobado con la historia (detalle de cada comprobación en el proyecto, documento
 «diagnosticador-comprobacion-historica»). Criterio: lo que no muestra una diferencia clara con datos, o no se puede obtener gratis con fiabilidad y
@@ -2321,20 +2323,21 @@ def main():
               ("Corto plazo", "Solo la parte especulativa: rebotes de 1 a 3 meses tras una capitulación.", ["6"], D_CAP)]
     # ---- Panel de señales: qué se cumple y qué no, de un vistazo
     # Puntuación de compra sobre 100: peso de cada señal según su eficacia (1998–2026; capitulación a corto y veto, aparte)
-    PESOS_P = {"Salidas de fondos (Fed)": 35, "Estrés de crédito extremo": 17, "Entrada del S&P 500": 16, "Liquidez": 14,
-               "Capitulación a largo": 13, "Confirmación (S&P 500 sobre su media de 40 sem.)": 5}
+    PESOS_P = {"Salidas de fondos (Fed)": 29, "Estrés de crédito extremo": 14, "Precio cerca de su media de 200 semanas": 14,
+               "Crédito girando a la baja desde un pico": 12, "Liquidez": 12, "Capitulación a largo": 10, "VIX vuelve a contango": 5,
+               "Confirmación (S&P 500 sobre su media de 40 sem.)": 4, "RSI semanal en sobreventa": 0}
     PUNT = []
 
-    def TRAMO_PUNT(x):     # resultado histórico de cada tramo de puntuación (1998–2026, comprobación 20)
+    def TRAMO_PUNT(x):     # resultado histórico de cada tramo de puntuación (1998–2026, comprobación 21)
         if x <= 0:
-            return "Con 0 puntos, históricamente: S&P 500 +2 % a 12 meses, años negativos 47 %, caídas de más del 10 % en 12 meses 54 %."
+            return "Con 0 puntos, históricamente: S&P 500 −1 % a 12 meses, años negativos 57 %, caídas de más del 10 % en 12 meses 59 %."
         if x < 20:
-            return "Entre 1 y 19, históricamente: +8 % a 12 meses, años negativos 25 %, caídas de más del 10 % en 12 meses 35 %."
+            return "Entre 1 y 19, históricamente: +8 % a 12 meses, años negativos 26 %, caídas de más del 10 % en 12 meses 36 %."
         if x < 40:
-            return "Entre 20 y 39, históricamente: +15 % a 12 meses, años negativos 11 %, caídas de más del 10 % en 12 meses 25 %."
+            return "Entre 20 y 39, históricamente: +12 % a 12 meses, años negativos 16 %, caídas de más del 10 % en 12 meses 33 %."
         if x < 60:
-            return "Entre 40 y 59, históricamente: +23 % a 12 meses, años negativos 5 %, caídas de más del 10 % en 12 meses 15 %."
-        return "Con 60 o más, históricamente: +21 % a 12 meses y +50 % a 3 años, sin años negativos ni caídas de más del 10 % (17 semanas: 2009 y 2020)."
+            return "Entre 40 y 59, históricamente: +22 % a 12 meses, años negativos 10 %, caídas de más del 10 % en 12 meses 7 %."
+        return "Con 60 o más, históricamente: +22 % a 12 meses y +40 % a 3 años, sin años negativos ni caídas de más del 10 % (44 semanas)."
 
     def fila_p(plazo, nombre, estado, txt, efecto, ancla, compra=False, det=None):
         # estado: True (se cumple), False (no), o una clase de color ("rojo", "ambar", "verde") para las que no son sí/no
@@ -2346,7 +2349,7 @@ def main():
             ico, cls = "●", estado
         if nombre in PESOS_P:
             peso = PESOS_P[nombre]
-            gan = (peso * tramo_spy / 3 if nombre == "Entrada del S&P 500" else peso if (vc == 1 if nombre == "Liquidez" else estado is True) else 0)
+            gan = peso if (vc == 1 if nombre == "Liquidez" else estado is True) else 0
             PUNT.append(gan)
             c_pts = f'<td class="p-pts">{fmt(gan, 0)} / {peso}</td>'
         else:
@@ -2370,25 +2373,33 @@ def main():
                '4 de 4 veces, aunque pueden llegar con un 30–40 % de caída aún por delante (2008).</p>')
     filas_p.append(fila_p("Largo", "Capitulación a largo", bool(cap_l), f"sentimiento {fmt(sent_ecy, 0)} (salta por debajo de 20)",
                           "Todo a la indexación", "ind-1", True, det_cap))
-    det_ent = None
-    if c_spy:
-        pu_ = c_spy["pu"]
-
-        def sn(v):
-            return "✔" if v else "✘"
-        det_ent = ('<p>Cuatro señales de suelo; cada una cuenta si se ha dado en algún momento de las <b>últimas 13 semanas</b>:</p><ul>'
-                   f'<li>{sn(pu_["ma200"])} <b>Precio cerca de su media de 200 semanas</b> (2 puntos): a menos de un 5 % por encima de ella, '
-                   f'o por debajo. Ahora a {fmt(pu_["dist"], 1, " %")}.</li>'
-                   f'<li>{sn(comun["credito"])} <b>Crédito girando a la baja desde un pico</b> (2 puntos): el diferencial Baa subió al menos '
-                   'un 40 % sobre su mínimo del año anterior y ya ha bajado un 15 % desde ese pico, con su media de 4 semanas por debajo de la de 13.</li>'
-                   f'<li>{sn(comun["vix"])} <b>VIX vuelve a contango</b> (1 punto): tras estar invertido (VIX por encima del VIX a 3 meses), '
-                   f'dos semanas seguidas por debajo de 0,95. Ahora {fmt(comun["ratio_vix"], 2)}.</li>'
-                   f'<li>{sn(pu_["rsi"])} <b>RSI semanal en sobreventa</b> (1 punto): por debajo de 30. Ahora {fmt(pu_["rsi_v"], 0)}.</li></ul>'
-                   f'<p>Total: <b>{c_spy["puntos"]} de 6 puntos</b>. 2 puntos abren el tramo 1, 4 el tramo 2 y 6 el tramo 3: <b>{tramo_spy} de 3 tramos</b>. '
-                   'Cada tramo es un tercio del máximo que permite el veto/tope por valoración, y solo se compra con la confirmación '
-                   '(S&amp;P 500 sobre su media de 40 semanas).</p>')
-    filas_p.append(fila_p("Largo", "Entrada del S&P 500", bool(tramo_spy), f"{tramo_spy} de 3 tramos ({c_spy['puntos'] if c_spy else 0}/6 puntos)",
-                          "Indexar por tramos", "ind-1", True, det_ent))
+    # Las 4 señales de la entrada, cada una con su peso (comprobación 21)
+    pu_ = c_spy["pu"] if c_spy else {"ma200": None, "dist": None, "rsi": None, "rsi_v": None}
+    filas_p.append(fila_p("Largo", "Precio cerca de su media de 200 semanas", bool(pu_["ma200"]),
+                          f"S&P 500 a {fmt(pu_['dist'], 1, ' %')} de ella (cuenta si ha estado a menos de un 5 % en las últimas 13 semanas)",
+                          "Señal de suelo", "ind-1", True,
+                          '<p>El S&amp;P 500 ha estado, en alguna de las últimas 13 semanas, a menos de un 5 % por encima de su media de 200 semanas '
+                          '(unos 4 años), o por debajo. Es la zona donde suelen formarse los suelos de los mercados bajistas.</p>'
+                          '<p>Comprobación (1998–2026): con la señal activa, resultado ideal el 66 % de las semanas frente al 54 % de una semana '
+                          'cualquiera; S&amp;P 500 +44 % a 3 años frente a +31 %.</p>'))
+    filas_p.append(fila_p("Largo", "Crédito girando a la baja desde un pico", bool(comun["credito"]),
+                          "diferencial Baa tras un pico (cuenta si se ha dado en las últimas 13 semanas)", "Señal de suelo", "ind-1", True,
+                          '<p>El diferencial de los bonos corporativos Baa frente al Tesoro subió al menos un 40 % sobre su mínimo del año anterior '
+                          '(estrés de crédito) y ya ha bajado un 15 % desde ese pico, con su media de 4 semanas por debajo de la de 13: el estrés '
+                          'empieza a remitir.</p><p>Comprobación (1998–2026): resultado ideal el 65 % de las semanas frente al 54 %; con la señal, '
+                          'caídas de más del 10 % en los 12 meses siguientes solo el 19 % de las veces (33 % con la media de 200 semanas).</p>'))
+    filas_p.append(fila_p("Largo", "VIX vuelve a contango", bool(comun["vix"]),
+                          f"VIX/VIX3M {fmt(comun['ratio_vix'], 2)} (cuenta si se ha dado en las últimas 13 semanas)", "Señal de suelo", "ind-1", True,
+                          '<p>Tras estar invertido (VIX por encima del VIX a 3 meses: miedo inmediato), el VIX pasa dos semanas seguidas por debajo '
+                          'de 0,95 del VIX a 3 meses: el miedo inmediato se ha calmado.</p><p>Comprobación (desde 2009, cuando empieza el VIX a 3 meses): '
+                          'resultado ideal el 74 % de las semanas frente al 70 %; años negativos el 7 %.</p>'))
+    filas_p.append(fila_p("Largo", "RSI semanal en sobreventa", bool(pu_["rsi"]),
+                          f"RSI {fmt(pu_['rsi_v'], 0)} (cuenta si ha estado por debajo de 30 en las últimas 13 semanas)", "Sin peso en la puntuación",
+                          "ind-1", True,
+                          '<p>El RSI semanal del S&amp;P 500 ha bajado de 30 en las últimas 13 semanas: caída muy rápida.</p>'
+                          '<p>Comprobación (1998–2026): después subió mucho (+18 % a 12 meses de media), pero la mitad de las veces con otra caída '
+                          'de más del 10 % por el camino. Con el criterio de resultado ideal no mejora a una semana cualquiera (50 % frente a 54 %), '
+                          'así que no suma puntos. Sigue contando para los tramos de la entrada de la tarjeta de Indexación.</p>'))
     filas_p.append(fila_p("Largo", "Confirmación (S&P 500 sobre su media de 40 sem.)", bool(tend_ok), _con_signo(dist40),
                           "Permite comprar el tramo", "ind-1"))
     col_v = {"MUY CARA": "rojo", "CARA": "ambar", "RAZONABLE": "verde", "BARATA": "verde"}.get(val_txt, "gris")
