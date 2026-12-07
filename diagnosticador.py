@@ -39,8 +39,10 @@ frente a una semana cualquiera (1998–2026). La antigua «entrada» se ha separ
 <li>VIX vuelve a contango: <b>5</b> (+4,4; desde 2009)</li><li>Confirmación de tendencia: <b>4</b> (+3,7)</li>
 <li>RSI semanal en sobreventa: <b>0</b> (−4,4: grandes subidas después, pero la mitad de las veces con otra caída de más del 10 % antes)</li></ul>
 <p>La capitulación a corto (rebotes de 1–3 meses) y el veto/tope por valoración van aparte.</p>
-<p><b>Resultado histórico por puntuación:</b> 0 puntos → resultado ideal el 22 % de las semanas, S&amp;P 500 −1 % a 12 meses (87 semanas);
-1–19 → 45 %, +8 % (745); 20–39 → 66 %, +12 % (386); 40–59 → 88 %, +22 % (91); 60 o más → 100 %, +22 % y +40 % a 3 años (44 semanas).
+<p><b>Colores y resultado histórico por franja</b> (resultado ideal · S&amp;P 500 a 12 meses · semanas): <b>rojo</b> 0–19 → 43 %, +7 % (832;
+con 0 puntos exactos, 22 % y −1 %); <b>gris</b> 20–29 → 68 %, +11 % (243); <b>amarillo</b> 30–39 → 62 %, +13 % (142; más rentabilidad y menos años
+negativos que el gris, pero más caídas por el camino); <b>verde</b> 40–59 → 88 %, +22 % (92); <b>verde intenso</b> 60 o más → 100 %, +22 % y +40 % a
+3 años (44).
 Máximo histórico: 86 (junio de 2020), con 8 de las 9 señales a la vez.</p>
 <p><b>Cuidado:</b> los pesos se fijaron con los mismos años con los que se comprueban, así que en el futuro es probable que funcione algo peor que
 estas cifras. Las puntuaciones altas tienen pocos casos.</p>""", []),
@@ -2328,13 +2330,14 @@ def main():
                "Confirmación (S&P 500 sobre su media de 40 sem.)": 4, "RSI semanal en sobreventa": 0}
     PUNT = []
 
-    def TRAMO_PUNT(x):     # resultado histórico de cada tramo de puntuación (1998–2026, comprobación 21)
-        if x <= 0:
-            return "Con 0 puntos, históricamente: S&P 500 −1 % a 12 meses, años negativos 57 %, caídas de más del 10 % en 12 meses 59 %."
+    def TRAMO_PUNT(x):     # resultado histórico de cada franja de puntuación (1998–2026, comprobación 22)
         if x < 20:
-            return "Entre 1 y 19, históricamente: +8 % a 12 meses, años negativos 26 %, caídas de más del 10 % en 12 meses 36 %."
+            return ("Entre 0 y 19, históricamente: S&P 500 +7 % a 12 meses, años negativos 29 %, caídas de más del 10 % en 12 meses 38 %"
+                    + (" (con 0 puntos exactos: −1 %, 57 % y 59 %)." if x <= 0 else "."))
+        if x < 30:
+            return "Entre 20 y 29, históricamente: +11 % a 12 meses, años negativos 18 %, caídas de más del 10 % en 12 meses 30 %."
         if x < 40:
-            return "Entre 20 y 39, históricamente: +12 % a 12 meses, años negativos 16 %, caídas de más del 10 % en 12 meses 33 %."
+            return "Entre 30 y 39, históricamente: +13 % a 12 meses, años negativos 11 %, caídas de más del 10 % en 12 meses 37 %."
         if x < 60:
             return "Entre 40 y 59, históricamente: +22 % a 12 meses, años negativos 10 %, caídas de más del 10 % en 12 meses 7 %."
         return "Con 60 o más, históricamente: +22 % a 12 meses y +40 % a 3 años, sin años negativos ni caídas de más del 10 % (44 semanas)."
@@ -2445,7 +2448,7 @@ def main():
     except Exception as ex:  # noqa
         AVISOS.append(("Panel de señales", f"no se pudo comparar con la semana anterior: {str(ex)[:80]}"))
     punt = round(sum(PUNT))
-    col_pt = "rojo" if punt < 20 else "ambar" if punt < 40 else "verde"
+    col_pt = "rojo" if punt < 20 else "gris" if punt < 30 else "amarillo" if punt < 40 else "verde" if punt < 60 else "verdeint"
     H.append(f'<div class="panel-s"><div class="p-punt"><div class="p-punt-n {col_pt}">{punt}<span>/100</span></div>'
              f'<div><b>Puntuación de compra</b>{i("puntuacion")}<br><span class="nota">{e(TRAMO_PUNT(punt))}</span></div></div>'
              '<p class="p-concl"><b>Hoy:</b> ' + e(" · ".join(partes_c)) + '</p>'
@@ -2782,7 +2785,7 @@ b.medias{color:#b7791f}
 .flujos-l{font-size:.82em;margin:4px 0 6px}
 .p-punt{display:flex;align-items:center;gap:12px;margin:0 0 8px}
 .p-punt-n{font-size:2.2em;font-weight:800;color:#fff;border-radius:12px;padding:2px 12px;line-height:1.2;white-space:nowrap}
-.p-punt-n span{font-size:.45em;font-weight:600;opacity:.85}.p-punt-n.rojo{background:#c0392b}.p-punt-n.ambar{background:#c98a00}.p-punt-n.verde{background:#2e7d32}
+.p-punt-n span{font-size:.45em;font-weight:600;opacity:.85}.p-punt-n.rojo{background:#c0392b}.p-punt-n.gris{background:#7d8794}.p-punt-n.amarillo{background:#e0b000}.p-punt-n.verde{background:#43a047}.p-punt-n.verdeint{background:#1b5e20}
 .p-pts{white-space:nowrap;font-variant-numeric:tabular-nums}
 .panel-s{background:var(--panel);border:1px solid var(--b);border-radius:12px;padding:10px 12px;margin:6px 0 12px}
 .p-concl{font-size:1.05em;margin:0 0 8px}
