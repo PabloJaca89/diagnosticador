@@ -29,6 +29,14 @@ import bloques
 FRED = "https://fred.stlouisfed.org/series/"
 
 INFO = {
+    "estrategia": ("Estrategia fijada (S&P 500)", """
+<p>Decidida por Pablo el 09-12-2026 tras comprobarla con datos de 1998 a 2026, en euros, con el S&amp;P 500 con dividendos.</p>
+<p><b>Resultado:</b> 340.210 € con 39.000 € aportados (12,4 % anual; peor caída −30,8 %), frente a 242.032 € con 35.700 € del DCA normal
+(11,0 %; −41,5 %). En 29 años, 5 ventas (07-2001, 05-2008, 07-2008, 05-2010 —falsa alarma— y 05-2020) y 33 meses con aportación extra.</p>
+<p><b>Cautelas:</b> casi toda la ventaja la da la regla de venta; los umbrales de ECY entre 1,5 y 3 dan resultados parecidos. La venta descansa en dos
+aciertos grandes (2001–02 y 2008) y no protege de caídas sin recesión (2022). Con MSCI World funciona igual; en Europa y emergentes sirve la venta, no
+el filtro de ECY (es de EE. UU.). Reglas elegidas mirando esta historia: no es una garantía.</p>
+<p>La web no sabe si estás dentro o fuera: «Recompra» solo aplica si vendiste.</p>"""),
     "puntuacion": ("Puntuación de compra (sobre 100)", """
 <p>Suma de los puntos de las señales de compra que están activas. Cada señal pesa según su <b>eficacia</b>: cuánto subía, cuando estaba activa,
 la probabilidad de un <b>resultado ideal</b> (S&amp;P 500 más alto a 12 meses y a 3 años, sin caídas de más del 10 % en los 12 meses siguientes),
@@ -2512,11 +2520,25 @@ def main():
         json.dump(fotos, open(ruta_f, "w", encoding="utf-8"), ensure_ascii=False, indent=0)
     except Exception as ex:  # noqa
         AVISOS.append(("Panel de señales", f"no se pudo comparar con la semana anterior: {str(ex)[:80]}"))
+    # Estrategia fijada por Pablo (09-12-2026) para el S&P 500: qué toca hoy
+    vende_hoy = bool(aviso_v and punt < 40)
+    EST_HOY = [("Aportación del mes (100 €)", "invertir, junto con lo acumulado en letras" if dca_si else "a letras (el ECY no supera 2,5)"),
+               ("Aportación extra", "SÍ (ECY por encima de 2,5 y puntuación de 40 o más)" if extra_si else "no"),
+               ("Venta", "SÍ: vender todo y pasar a letras (aviso de venta sin señal de compra)" if vende_hoy else
+                ("no (el aviso coincide con señal de compra)" if aviso_v else "no")),
+               ("Recompra, si se está fuera", "SÍ: comprar todo (puntuación de 40 o más)" if (punt >= 40 and not vende_hoy) else "no")]
+    est_html = ('<div class="p-estr"><b>Estrategia fijada (S&amp;P 500)</b>' + i("estrategia") +
+                '<ol><li>Cada mes, 100 €: si el ECY está por encima de 2,5, se invierten junto con lo acumulado en letras; si no, a letras.</li>'
+                '<li>Si además la puntuación de compra es de 40 o más: aportación extra.</li>'
+                '<li>Venta de todo si la regla de Sahm llega a 0,5 y el S&amp;P 500 cierra la semana bajo su media de 40 semanas, salvo con '
+                'puntuación de 40 o más.</li><li>Recompra de todo la primera semana con puntuación de 40 o más.</li></ol>'
+                '<table class="p-tabla"><tr><th>Qué toca hoy</th><th></th></tr>' +
+                "".join(f'<tr><td>{e(a_)}</td><td><b>{e(b_)}</b></td></tr>' for a_, b_ in EST_HOY) + '</table></div>')
     BLOQUE_P = {"Veto/tope por valoración": 2, "Capitulación a corto": 2, "Aviso de venta (Sahm + tendencia rota)": 3}
     col_pt = "rojo" if punt < 20 else "gris" if punt < 30 else "amarillo" if punt < 40 else "verde" if punt < 60 else "verdeint"
     H.append(f'<div class="panel-s"><div class="p-punt"><div class="p-punt-n {col_pt}">{punt}<span>/100</span></div>'
              f'<div><b>Puntuación de compra</b>{i("puntuacion")}<br><span class="nota">{e(TRAMO_PUNT(punt))}</span></div></div>'
-             '<p class="p-concl"><b>Hoy:</b> ' + e(" · ".join(partes_c)) + '</p>'
+             '<p class="p-concl"><b>Hoy:</b> ' + e(" · ".join(partes_c)) + '</p>' + est_html
              + "".join(
                  f'<h3 class="p-bloque">{tit_b}</h3>' + (f'<p class="nota">{e(txt_b)}</p>' if txt_b else '')
                  + '<table class="p-tabla"><tr><th>Plazo</th><th>Señal</th><th>Puntos</th><th>Hoy</th><th>Si se cumple</th></tr>'
@@ -2773,6 +2795,10 @@ def main():
             num, nom, plazo, clave_i, v, a_, ev, det, alerta = IND_N[n]
             R.append(f"- {nom} ({plazo}) = {v}: {a_}" + (" [" + "; ".join(f"{k}: {x}" for k, x in det) + "]" if det else ""))
     R.append(f"Puntuación de compra: {punt}/100 → {c_idx}. {TRAMO_PUNT(punt)}")
+    R.append("Estrategia fijada (S&P 500): 100 €/mes invertidos si ECY > 2,5 (si no, a letras, que se invierten al volver a superarlo); extra si "
+             "además la puntuación es de 40 o más; venta de todo con regla de Sahm ≥ 0,5 y S&P 500 bajo su media de 40 semanas, salvo con "
+             "puntuación de 40 o más; recompra de todo la primera semana con puntuación de 40 o más.")
+    R.append("Qué toca hoy: " + " · ".join(f"{a_}: {b_}" for a_, b_ in EST_HOY))
     R.append(f"DCA mensual: {'sí' if dca_si else 'no'} (solo con ECY por encima de 2,5; ECY {fmt(ecy, 2, ' %')}) · aportación extra: "
              f"{'sí' if extra_si else 'no'} (ECY > 2,5 y puntuación de 40 o más)")
     if tend:
@@ -2865,7 +2891,7 @@ b.medias{color:#b7791f}
 .panel-s{background:var(--panel);border:1px solid var(--b);border-radius:12px;padding:10px 12px;margin:6px 0 12px}
 .p-concl{font-size:1.05em;margin:0 0 8px}
 .p-tabla{width:100%;font-size:.88em;border-collapse:collapse}.p-tabla td,.p-tabla th{padding:5px 6px;border-bottom:1px solid var(--b);text-align:left;vertical-align:top}
-.p-bloque{margin:12px 0 2px;font-size:1em}.p-tabla a{color:inherit;text-decoration:none;border-bottom:1px dotted currentColor}
+.p-bloque{margin:12px 0 2px;font-size:1em}.p-estr{border:1px solid #9bb7d4;border-radius:8px;padding:8px 10px;margin:8px 0;background:rgba(255,255,255,.45)}.p-estr ol{margin:4px 0 6px 18px;padding:0}.p-tabla a{color:inherit;text-decoration:none;border-bottom:1px dotted currentColor}
 .p-ico{font-weight:700;display:inline-block;width:1.1em}
 tr.p-no .p-ico{color:#8a94a1}tr.p-si .p-ico{color:#2e7d32}tr.p-compra td{background:#d9f2df;font-weight:700}tr.p-compra .p-ico{color:#1b5e20}
 tr.p-rojo .p-ico{color:#c0392b}tr.p-ambar .p-ico{color:#c98a00}tr.p-verde .p-ico{color:#2e7d32}tr.p-gris .p-ico{color:#8a94a1}
