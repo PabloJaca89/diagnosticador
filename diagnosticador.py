@@ -2179,22 +2179,38 @@ def main():
                "(+13,9 % frente a +9,7 % a un año, 1998–2026).")
 
     # --- 5. Valoración (rentabilidad esperada a 10 años)
-    partes5 = [f"EE. UU. {val_txt.lower()} (ECY {fmt(ecy, 2, ' %')})"]
+    f_ecy = f"{fecha_ecy:%m-%Y}" if fecha_ecy is not None else "sin fecha"
+    partes5 = [f"EE. UU. {val_txt.lower()} (ECY {fmt(ecy, 2, ' %')}, dato de {f_ecy}, Shiller)"]
     msci = DB.get("msci") or {}
     u_ = msci.get("ultimo", {}) if isinstance(msci, dict) else {}
     usa_ = u_.get("EE. UU.")
+    f_msci = None
     for reg_ in ("Europa", "Emergentes"):
         if usa_ and reg_ in u_:
-            partes5.append(f"{reg_} {_con_signo((u_[reg_]['per_fwd'] / usa_['per_fwd'] - 1) * 100, 0)} de PER esperado")
+            f_msci = u_[reg_]["fecha"]
+            partes5.append(f"{reg_} {_con_signo((u_[reg_]['per_fwd'] / usa_['per_fwd'] - 1) * 100, 0)} de PER esperado frente a EE. UU. "
+                           f"({fmt(u_[reg_]['per_fwd'], 1)} frente a {fmt(usa_['per_fwd'], 1)}; MSCI, {u_[reg_]['fecha']:%d-%m-%Y})")
     real10 = fr["DFII10"].iloc[-1] if "DFII10" in fr else None
+    f_real = f"{fr['DFII10'].index[-1]:%d-%m-%Y}" if real10 is not None else ""
     if real10 is not None:
-        partes5.append(f"bono de EE. UU. a 10 años con rentabilidad real {fmt(real10, 2, ' %')} (percentil {fmt(pct(fr['DFII10']), 0)} desde 2003)")
+        partes5.append(f"bono de EE. UU. a 10 años con rentabilidad real {fmt(real10, 2, ' %')} (percentil {fmt(pct(fr['DFII10']), 0)} desde 2003; "
+                       f"dato del {f_real})")
     ind5_v = f"BOLSA EE. UU. {val_txt}" + (" · BONOS CON RENTABILIDAD REAL ALTA" if real10 is not None and pct(fr["DFII10"]) >= 80 else "")
     ind5_a = "Para 10 años: " + "; ".join(partes5) + "."
     ind5_ev = ("La valoración explica buena parte de la rentabilidad a 10 años, pero no sirve para elegir el momento (Campbell y Shiller, "
                "1998). Con un ECY entre el 1 % y el 2 %, el S&P 500 rindió de media un 4,2 % real anual los 10 años siguientes, frente al 6,7 % "
                "histórico (AAII con datos de Shiller). Por eso fija el veto/tope por valoración de la indexación.")
-    ind5_det = [("Bolsa por regiones (MSCI)", BLQ["b-valoracion"]["linea"] if "b-valoracion" in BLQ else "sin dato"),
+    ind5_det = [("Cómo se calcula el ECY", f"1/CAPE menos la rentabilidad real del bono de EE. UU. a 10 años. CAPE = precio del S&P 500 / media de los "
+                 f"beneficios reales de los últimos 10 años ({fmt(cape, 1)} → 1/CAPE {fmt(100 / cape if cape else None, 2, ' %')}); rentabilidad real = "
+                 f"rentabilidad del bono a 10 años menos la inflación media de los 10 años anteriores. Cifra publicada por Shiller (shillerdata.com), "
+                 f"mensual; último mes: {f_ecy}. Tramos: muy cara < 1,5 · cara < 3 · razonable < 4,5 · barata ≥ 4,5"),
+                ("Cómo se calcula el PER esperado por regiones", "PER con los beneficios previstos para los próximos 12 meses («P/E Fwd») de las fichas "
+                 "mensuales de MSCI" + (f" (datos a {f_msci:%d-%m-%Y})" if f_msci is not None else "") + ". El % es el PER esperado de la región "
+                 "dividido por el de EE. UU., menos 1: negativo = más barata que EE. UU. Es el dato tal como lo publica MSCI"),
+                ("Cómo se calcula la rentabilidad real del bono", f"Rentabilidad del bono del Tesoro de EE. UU. a 10 años protegido contra la inflación "
+                 f"(TIPS; FRED DFII10, diario; dato del {f_real}). Percentil = % de los días desde enero de 2003 con una rentabilidad real igual o "
+                 f"inferior a la de hoy. «Alta» con percentil de 80 o más"),
+                ("Bolsa por regiones (MSCI)", BLQ["b-valoracion"]["linea"] if "b-valoracion" in BLQ else "sin dato"),
                 ("Treasury para un inversor en euros", BLQ["b-cobertura"]["etiqueta"] if "b-cobertura" in BLQ else "sin dato")]
 
     # --- 6. Táctico (1–3 meses, solo la parte especulativa)
