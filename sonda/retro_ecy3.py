@@ -354,10 +354,13 @@ print(json.dumps(OUT, indent=1, ensure_ascii=False, default=float))
 # Comprobación «ECY > 3» (petición de Pablo, 09-12-2026). En euros desde el 02-01-1998.
 # Estrategia: 1.000 € al S&P 500 (SPY con dividendos) la primera semana de 1998. Cada mes (primer viernes) 100 €: si el ECY de ese momento es > 3,
 # se invierten junto con todo lo acumulado en letras; si no, van a letras. DCA: 1.000 € + 100 € cada mes, siempre invertidos.
-# Euro antes de 1999: marco alemán (FRED DEXGEUS) al cambio fijo 1,95583. Letras: tipo interbancario a 3 meses de la zona euro (FRED IR3TIB01EZM156N, mensual).
+# Euro antes de 1999: marco alemán (FRED DEXGEUS o, si no existe, EXGEUS mensual) al cambio fijo 1,95583. Letras: tipo interbancario a 3 meses de la zona euro (FRED IR3TIB01EZM156N, mensual).
 # ECY de Shiller con un mes de retraso. Coste 0,1 % por compra.
 eur = dg.fred("DEXUSEU")
-dem = dg.fred("DEXGEUS")
+try:
+    dem = dg.fred("DEXGEUS")
+except Exception:
+    dem = dg.fred("EXGEUS")          # mensual (marcos por dólar), si no hay serie diaria
 eur_pre = 1.95583 / dem[dem.index < eur.index[0]]
 eur_all = pd.concat([eur_pre, eur]).sort_index()
 EURW = eur_all.resample("W-FRI").last().ffill().reindex(S.index).ffill()
