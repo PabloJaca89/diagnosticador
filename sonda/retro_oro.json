@@ -1,0 +1,208 @@
+{
+ "señales": {
+  "cruce_dorado": [
+   {
+    "fecha": "1994-09-14",
+    "caida_desde_maximo_previo_%": -1.5,
+    "r3m_%": -2.2,
+    "r6m_%": 6.9,
+    "r12m_%": 28.1,
+    "peor_caida_siguiente_12m_%": -4.0
+   },
+   {
+    "fecha": "1998-12-08",
+    "caida_desde_maximo_previo_%": -0.9,
+    "r3m_%": 8.8,
+    "r6m_%": 12.3,
+    "r12m_%": 20.2,
+    "peor_caida_siguiente_12m_%": -3.9
+   },
+   {
+    "fecha": "1999-11-11",
+    "caida_desde_maximo_previo_%": -2.1,
+    "r3m_%": 0.4,
+    "r6m_%": 2.5,
+    "r12m_%": -0.4,
+    "peor_caida_siguiente_12m_%": -3.5
+   },
+   {
+    "fecha": "2003-05-15",
+    "caida_desde_maximo_previo_%": -12.8,
+    "r3m_%": 5.1,
+    "r6m_%": 11.7,
+    "r12m_%": 17.5,
+    "peor_caida_siguiente_12m_%": -2.8
+   },
+   {
+    "fecha": "2004-11-05",
+    "caida_desde_maximo_previo_%": 0.0,
+    "r3m_%": 3.3,
+    "r6m_%": 1.3,
+    "r12m_%": 6.2,
+    "peor_caida_siguiente_12m_%": -1.8
+   },
+   {
+    "fecha": "2006-09-11",
+    "caida_desde_maximo_previo_%": -1.2,
+    "r3m_%": 9.2,
+    "r6m_%": 9.0,
+    "r12m_%": 15.2,
+    "peor_caida_siguiente_12m_%": 1.0
+   },
+   {
+    "fecha": "2009-06-23",
+    "caida_desde_maximo_previo_%": -30.4,
+    "r3m_%": 19.4,
+    "r6m_%": 26.6,
+    "r12m_%": 24.6,
+    "peor_caida_siguiente_12m_%": -1.6
+   },
+   {
+    "fecha": "2010-10-22",
+    "caida_desde_maximo_previo_%": -1.9,
+    "r3m_%": 9.0,
+    "r6m_%": 14.1,
+    "r12m_%": 6.8,
+    "peor_caida_siguiente_12m_%": -5.3
+   },
+   {
+    "fecha": "2012-01-31",
+    "caida_desde_maximo_previo_%": -2.2,
+    "r3m_%": 7.0,
+    "r6m_%": 5.9,
+    "r12m_%": 16.5,
+    "peor_caida_siguiente_12m_%": -2.0
+   },
+   {
+    "fecha": "2015-12-17",
+    "caida_desde_maximo_previo_%": -3.1,
+    "r3m_%": 0.5,
+    "r6m_%": 2.5,
+    "r12m_%": 12.9,
+    "peor_caida_siguiente_12m_%": -10.2
+   },
+   {
+    "fecha": "2016-04-25",
+    "caida_desde_maximo_previo_%": -0.7,
+    "r3m_%": 4.4,
+    "r6m_%": 3.7,
+    "r12m_%": 16.7,
+    "peor_caida_siguiente_12m_%": -3.8
+   },
+   {
+    "fecha": "2019-04-01",
+    "caida_desde_maximo_previo_%": -1.2,
+    "r3m_%": 3.9,
+    "r6m_%": 3.6,
+    "r12m_%": -12.1,
+    "peor_caida_siguiente_12m_%": -20.4
+   },
+   {
+    "fecha": "2020-07-09",
+    "caida_desde_maximo_previo_%": -6.1,
+    "r3m_%": 10.8,
+    "r6m_%": 22.3,
+    "r12m_%": 40.6,
+    "peor_caida_siguiente_12m_%": 0.1
+   },
+   {
+    "fecha": "2023-02-02",
+    "caida_desde_maximo_previo_%": -8.5,
+    "r3m_%": -1.0,
+    "r6m_%": 8.8,
+    "r12m_%": 20.4,
+    "peor_caida_siguiente_12m_%": -7.5
+   },
+   {
+    "fecha": "2025-07-01",
+    "caida_desde_maximo_previo_%": -0.0,
+    "r3m_%": 8.5,
+    "r6m_%": 11.0,
+    "r12m_%": 22.1,
+    "peor_caida_siguiente_12m_%": 0.4
+   }
+  ]
+ },
+ "base_r12_cualquier_dia_%": 12.3,
+ "estrategias": {
+  "None": {
+   "aportado": 39000,
+   "valor_final": 340210,
+   "TIR_%": 12.44,
+   "caida_max_%": -30.8,
+   "letras_al_final": 4265,
+   "operaciones": []
+  },
+  "letras": {
+   "aportado": 39000,
+   "valor_final": 337549,
+   "TIR_%": 12.39,
+   "caida_max_%": -30.7,
+   "letras_al_final": 1723,
+   "operaciones": [
+    "1998-12-11: cruce dorado, invierte 1119 €",
+    "1999-11-12: cruce dorado, invierte 1114 €",
+    "2004-11-05: cruce dorado, invierte 1519 €",
+    "2006-09-15: cruce dorado, invierte 2254 €",
+    "2019-04-05: cruce dorado, invierte 100 €",
+    "2025-07-04: cruce dorado, invierte 2469 €"
+   ]
+  },
+  "letras_extra": {
+   "aportado": 40300,
+   "valor_final": 349079,
+   "TIR_%": 12.39,
+   "caida_max_%": -30.8,
+   "letras_al_final": 1723,
+   "operaciones": [
+    "1998-12-11: cruce dorado, invierte 1219 €",
+    "1999-11-12: cruce dorado, invierte 1214 €",
+    "2003-05-16: cruce dorado, invierte 100 €",
+    "2004-11-05: cruce dorado, invierte 1619 €",
+    "2006-09-15: cruce dorado, invierte 2354 €",
+    "2009-06-26: cruce dorado, invierte 100 €",
+    "2012-02-03: cruce dorado, invierte 100 €",
+    "2015-12-18: cruce dorado, invierte 100 €",
+    "2016-04-29: cruce dorado, invierte 100 €",
+    "2019-04-05: cruce dorado, invierte 200 €",
+    "2020-07-10: cruce dorado, invierte 100 €",
+    "2023-02-03: cruce dorado, invierte 100 €",
+    "2025-07-04: cruce dorado, invierte 2569 €"
+   ]
+  },
+  "recompra": {
+   "aportado": 39000,
+   "valor_final": 354086,
+   "TIR_%": 12.64,
+   "caida_max_%": -30.8,
+   "letras_al_final": 4265,
+   "operaciones": [
+    "2010-10-22: recompra (cruce dorado)"
+   ]
+  },
+  "todo": {
+   "aportado": 40400,
+   "valor_final": 364275,
+   "TIR_%": 12.6,
+   "caida_max_%": -30.8,
+   "letras_al_final": 1723,
+   "operaciones": [
+    "1998-12-11: cruce dorado, invierte 1219 €",
+    "1999-11-12: cruce dorado, invierte 1214 €",
+    "2003-05-16: cruce dorado, invierte 100 €",
+    "2004-11-05: cruce dorado, invierte 1619 €",
+    "2006-09-15: cruce dorado, invierte 2354 €",
+    "2009-06-26: cruce dorado, invierte 100 €",
+    "2010-10-22: recompra (cruce dorado)",
+    "2010-10-22: cruce dorado, invierte 100 €",
+    "2012-02-03: cruce dorado, invierte 100 €",
+    "2015-12-18: cruce dorado, invierte 100 €",
+    "2016-04-29: cruce dorado, invierte 100 €",
+    "2019-04-05: cruce dorado, invierte 200 €",
+    "2020-07-10: cruce dorado, invierte 100 €",
+    "2023-02-03: cruce dorado, invierte 100 €",
+    "2025-07-04: cruce dorado, invierte 2569 €"
+   ]
+  }
+ }
+}
