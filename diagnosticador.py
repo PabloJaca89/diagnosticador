@@ -2188,8 +2188,9 @@ def main():
     for reg_ in ("Europa", "Emergentes"):
         if usa_ and reg_ in u_:
             f_msci = u_[reg_]["fecha"]
-            partes5.append(f"{reg_} {_con_signo((u_[reg_]['per_fwd'] / usa_['per_fwd'] - 1) * 100, 0)} de PER esperado frente a EE. UU. "
-                           f"({fmt(u_[reg_]['per_fwd'], 1)} frente a {fmt(usa_['per_fwd'], 1)}; MSCI, {u_[reg_]['fecha']:%d-%m-%Y})")
+            dif_ = (u_[reg_]['per_fwd'] / usa_['per_fwd'] - 1) * 100
+            partes5.append(f"bolsa de {reg_} un {fmt(abs(dif_), 0)} % más {'barata' if dif_ < 0 else 'cara'} que la de EE. UU. (por cada euro de "
+                           f"beneficio esperado se paga {fmt(u_[reg_]['per_fwd'], 1)} frente a {fmt(usa_['per_fwd'], 1)}; MSCI, {u_[reg_]['fecha']:%d-%m-%Y})")
     real10 = fr["DFII10"].iloc[-1] if "DFII10" in fr else None
     f_real = f"{fr['DFII10'].index[-1]:%d-%m-%Y}" if real10 is not None else ""
     if real10 is not None:
@@ -2203,13 +2204,15 @@ def main():
     ind5_det = [("Cómo se calcula el ECY", f"1/CAPE menos la rentabilidad real del bono de EE. UU. a 10 años. CAPE = precio del S&P 500 / media de los "
                  f"beneficios reales de los últimos 10 años ({fmt(cape, 1)} → 1/CAPE {fmt(100 / cape if cape else None, 2, ' %')}); rentabilidad real = "
                  f"rentabilidad del bono a 10 años menos la inflación media de los 10 años anteriores. Cifra publicada por Shiller (shillerdata.com), "
-                 f"mensual; último mes: {f_ecy}. Tramos: muy cara < 1,5 · cara < 3 · razonable < 4,5 · barata ≥ 4,5."),
+                 f"mensual; último mes: {f_ecy}. Tramos: muy cara < 1,5 · cara < 3 · razonable < 4,5 · barata ≥ 4,5"),
                 ("Cómo se calcula el PER esperado por regiones", "PER con los beneficios previstos para los próximos 12 meses («P/E Fwd») de las fichas "
-                 "mensuales de MSCI" + (f" (datos a {f_msci:%d-%m-%Y})" if f_msci is not None else "") + ". El % es el PER esperado de la región "
-                 "dividido por el de EE. UU., menos 1: negativo = más barata que EE. UU. Es el dato tal como lo publica MSCI."),
+                 "mensuales de MSCI" + (f" (datos a {f_msci:%d-%m-%Y})" if f_msci is not None else "") + ": cuántas veces el beneficio que se espera "
+                 "para el próximo año se paga al comprar la bolsa de cada zona. Se compara con la bolsa de EE. UU. (índice MSCI USA, grandes y "
+                 "medianas empresas, muy parecido al S&P 500): si en EE. UU. se paga 17,7 y en Europa 13,8, Europa está un 22 % más barata "
+                 "(13,8 / 17,7 − 1). Es el dato tal como lo publica MSCI"),
                 ("Cómo se calcula la rentabilidad real del bono", f"Rentabilidad del bono del Tesoro de EE. UU. a 10 años protegido contra la inflación "
                  f"(TIPS; FRED DFII10, diario; dato del {f_real}). Percentil = % de los días desde enero de 2003 con una rentabilidad real igual o "
-                 f"inferior a la de hoy. «Alta» con percentil de 80 o más."),
+                 f"inferior a la de hoy. «Alta» con percentil de 80 o más"),
                 ("Bolsa por regiones (MSCI)", BLQ["b-valoracion"]["linea"] if "b-valoracion" in BLQ else "sin dato"),
                 ("Treasury para un inversor en euros", BLQ["b-cobertura"]["etiqueta"] if "b-cobertura" in BLQ else "sin dato")]
 
