@@ -2248,9 +2248,9 @@ def main():
                    f'<span class="etq rojo">{len(fuera)} BAJISTA</span>')
     MED = {}
     if ecy is not None:
-        MED["5"] = (svg_medidor(ecy, 0, 7, [(1.5, ROJO), (2, "#e67e22"), (3, AMBAR), (4.5, "#8bc34a"), (7, VERDE)], marcas=[1.5, 2, 3, 4.5],
+        MED["5"] = (svg_medidor(ecy, 0, 7, [(1.5, ROJO), (2.5, "#e67e22"), (3, AMBAR), (4.5, "#8bc34a"), (7, VERDE)], marcas=[1.5, 2.5, 3, 4.5],
                                 izq="quieto", der="comprar"),
-                    f"ECY {fmt(ecy, 2, ' %')} · DCA mensual solo con 2 o más (hoy: {'sí' if ecy >= 2 else 'no'}) · veto/tope en las señales: "
+                    f"ECY {fmt(ecy, 2, ' %')} · DCA mensual solo por encima de 2,5 (hoy: {'sí' if ecy > 2.5 else 'no'}) · veto/tope en las señales: "
                     "por debajo de 1,5 nada, 1/3 hasta 3, 2/3 hasta 4,5, todo por encima")
     if cap_c:
         MED["6"] = (svg_medidor(cap_c["n"], 0, 8, [(6, ROJO), (8, VERDE)], marcas=[6], fmt_marca=lambda x: "6", izq="quieto", der="comprar"),
@@ -2342,7 +2342,7 @@ def main():
     del H[_i0:]
     GRUPOS = [("1 · Señal de compra", "Detalle de las señales que puntúan y tienen tarjeta propia: la liquidez (contexto favorable suma puntos) y el "
                "crédito (solo el estrés extremo suma). El resto de señales de compra se explican al desplegar su fila en el panel.", ["3", "4"], []),
-              ("2 · Contexto", "Valoración: veto/tope de cuánto indexar en las señales y DCA mensual solo con ECY de 2 o más. Capitulación a corto: "
+              ("2 · Contexto", "Valoración: veto/tope de cuánto indexar en las señales y DCA mensual solo con ECY por encima de 2,5. Capitulación a corto: "
                "solo la parte especulativa, rebotes de 1 a 3 meses.", ["5", "6"], D_CAP),
               ("Consulta · Tendencia por motor", "Resto de motores: cada mes, posición completa, la mitad o liquidez según su tendencia. No influye en "
                "la puntuación.", ["2"], D_TEND)]
@@ -2436,15 +2436,17 @@ def main():
     filas_p.append(fila_p("Largo", "Confirmación (S&P 500 sobre su media de 40 sem.)", bool(tend_ok), _con_signo(dist40),
                           "Tendencia a favor", None))
     col_v = {"MUY CARA": "rojo", "CARA": "ambar", "RAZONABLE": "verde", "BARATA": "verde"}.get(val_txt, "gris")
-    dca_si = bool(ecy is not None and ecy >= 2)
+    dca_si = bool(ecy is not None and ecy > 2.5)
     filas_p.append(fila_p("Largo", "Veto/tope por valoración", col_v, f"ECY {fmt(ecy, 2, ' %')}: indexar como máximo {t_txt.lower() if t_txt in ('NADA', 'TODO') else t_txt}"
-                          f" · DCA mensual {'sí' if dca_si else 'no'} (solo con ECY de 2 o más)",
+                          f" · DCA mensual {'sí' if dca_si else 'no'} (solo con ECY por encima de 2,5)",
                           "Limita cuánto indexar y si se hace DCA", "ind-5", False,
                           '<p><b>Tope en las señales de compra:</b> con ECY por debajo de 1,5, nada; hasta 3, un tercio; hasta 4,5, dos tercios; por encima, '
-                          'todo (con 60 puntos o más se indexa todo aunque esté cara).</p><p><b>DCA mensual:</b> la aportación de cada mes se invierte al '
-                          'momento solo si el ECY está en 2 o más; si no, espera en liquidez hasta la siguiente señal de compra (decisión de Pablo, '
-                          '08-12-2026). Comprobación 1999–2026 en euros (señales + DCA con ECY ≥ 2, sin vender): 254.223 € frente a 225.198 € del DCA '
-                          'puro con las mismas aportaciones.</p>'))
+                          'todo (con 60 puntos o más se indexa todo aunque esté cara).</p><p><b>Fórmula de aportación (Pablo, 09-12-2026):</b> el primer '
+                          'viernes de cada mes, 100 €; si el ECY está por encima de 2,5 se invierten junto con todo lo acumulado en letras; si no, van a '
+                          'letras. Si además la puntuación de compra es de 40 o más, aportación extra. Venta con el aviso de venta (salvo con señal de '
+                          'compra) y recompra en la primera semana con 40 puntos o más.</p><p>Comprobación 1998–2026 en euros (100 € de extra): '
+                          '340.210 € con 39.000 € aportados, 12,4 % anual y peor caída −30,8 %, frente a 242.032 € con 35.700 € del DCA normal '
+                          '(11,0 %, −41,5 %). Casi toda la ventaja la da la regla de venta; umbrales de ECY entre 1,5 y 3 dan resultados parecidos.</p>'))
     filas_p.append(fila_p("Medio", "Liquidez", {1: "verde", 0: "ambar", -1: "rojo"}.get(vc, "gris"), ind3_v.lower(),
                           "Contexto: si el entorno acompaña", "ind-3"))
     filas_p.append(fila_p("Medio", "Estrés de crédito extremo", bool(extremo),
@@ -2482,7 +2484,9 @@ def main():
         c_idx = f"ampliar algo la indexación, sin pasar del tope por valoración (hoy: {tope_txt})"
     else:
         c_idx = "no ampliar indexación"
-    partes_c = [c_idx, f"DCA mensual: {'sí' if dca_si else 'no (ECY por debajo de 2: la aportación espera a la próxima señal)'}"]
+    extra_si = bool(dca_si and punt >= 40)
+    partes_c = [c_idx, f"DCA mensual: {'sí' if dca_si else 'no (ECY no supera 2,5: la aportación va a letras)'}",
+                f"aportación extra: {'SÍ (ECY > 2,5 y puntuación de 40 o más)' if extra_si else 'no'}"]
     if extremo:
         partes_c.append("estrés de crédito extremo: comprar")
     partes_c.append("parte especulativa: rebote (capitulación a corto)" if sc else "nada en la parte especulativa")
@@ -2769,7 +2773,8 @@ def main():
             num, nom, plazo, clave_i, v, a_, ev, det, alerta = IND_N[n]
             R.append(f"- {nom} ({plazo}) = {v}: {a_}" + (" [" + "; ".join(f"{k}: {x}" for k, x in det) + "]" if det else ""))
     R.append(f"Puntuación de compra: {punt}/100 → {c_idx}. {TRAMO_PUNT(punt)}")
-    R.append(f"DCA mensual: {'sí' if dca_si else 'no'} (solo con ECY de 2 o más; ECY {fmt(ecy, 2, ' %')})")
+    R.append(f"DCA mensual: {'sí' if dca_si else 'no'} (solo con ECY por encima de 2,5; ECY {fmt(ecy, 2, ' %')}) · aportación extra: "
+             f"{'sí' if extra_si else 'no'} (ECY > 2,5 y puntuación de 40 o más)")
     if tend:
         R.append(f"Tendencia por motor (cierre de {mes_ref:%m-%Y}; media de 10 meses + momentum 12 meses): alcista "
                  + (", ".join(x["t"] for x in en_t) or "ninguno") + " · mixta " + (", ".join(x["t"] for x in medias) or "ninguno")
