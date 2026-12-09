@@ -18,7 +18,7 @@ jobs:
       - env:
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
           TIINGO_API_KEY: ""
-        run: python sonda/sonda_msci.py 2>&1 | tee sonda/sonda_msci.log
+        run: python sonda/retro_indices.py 2>&1 | tee sonda/retro_indices.log
       - run: |
           git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
           git add sonda; git commit -m "Resultado retro" || echo nada; git pull --rebase -q && git push || echo "No se pudo guardar el resultado (otra prueba a la vez)"

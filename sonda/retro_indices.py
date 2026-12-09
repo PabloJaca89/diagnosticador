@@ -408,7 +408,7 @@ def sim(base, umbral, venta, extra):
 import requests as _rq
 def msci_niveles(codigo):
     url = ("https://app2.msci.com/products/service/index/indexmaster/getLevelDataForGraph?currency_symbol=USD&index_variant=NETR"
-           f"&start_date=19961231&end_date={pd.Timestamp.today():%Y%m%d}&data_frequency=DAILY&index_codes={codigo}")
+           f"&start_date=19970101&end_date={pd.Timestamp.today():%Y%m%d}&data_frequency=DAILY&index_codes={codigo}")
     r = _rq.get(url, timeout=60)
     r.raise_for_status()
     js = r.json()
