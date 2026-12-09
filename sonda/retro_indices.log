@@ -254,18 +254,18 @@
     "caida_media_12m": -7.5
    },
    "activa": {
-    "semanas": 226,
-    "p_malo": 13.7,
-    "r12": 7.6,
-    "neg12_%": 24.0,
+    "semanas": 224,
+    "p_malo": 13.8,
+    "r12": 7.4,
+    "neg12_%": 25.0,
     "caida15_12m_%": 21.0,
-    "caida_media_12m": -9.8
+    "caida_media_12m": -9.9
    },
-   "eficacia_puntos": 3.7,
+   "eficacia_puntos": 3.8,
    "eficacia_1998_2011": 12.2,
-   "eficacia_2012_fin": 2.2,
+   "eficacia_2012_fin": 2.3,
    "semanas_1a_mitad": 56,
-   "semanas_2a_mitad": 170,
+   "semanas_2a_mitad": 168,
    "episodios": [
     "2003-08",
     "2004-04",
@@ -3037,7 +3037,8 @@
   "S&P 500 (referencia)": "ETF SPY",
   "MSCI World": "MSCI 990100 NETR USD desde 2000-12-29",
   "MSCI Europe": "MSCI 990500 NETR USD desde 2000-12-29",
-  "MSCI Emergentes": "MSCI 891800 NETR USD desde 2000-12-29"
+  "MSCI Emergentes": "MSCI 891800 NETR USD desde 2000-12-29",
+  "MSCI World ex USA": "MSCI 991000 NETR USD desde 2000-12-29"
  },
  "S&P 500 (referencia)": {
   "desde": "1998-01-02",
@@ -3196,6 +3197,46 @@
    "TIR_%": 8.26,
    "caida_max_%": -32.2,
    "fecha_peor": "2016-02-12",
+   "letras_al_final": 4265
+  }
+ },
+ "MSCI World ex USA": {
+  "desde": "2001-01-05",
+  "hasta": "2026-12-04",
+  "DCA sin venta": {
+   "aportado": 32100,
+   "valor_final": 97251,
+   "multiplica": 3.03,
+   "TIR_%": 7.47,
+   "caida_max_%": -46.2,
+   "fecha_peor": "2009-03-06",
+   "letras_al_final": 0
+  },
+  "DCA + venta": {
+   "aportado": 32100,
+   "valor_final": 114840,
+   "multiplica": 3.58,
+   "TIR_%": 8.49,
+   "caida_max_%": -30.6,
+   "fecha_peor": "2020-03-20",
+   "letras_al_final": 0
+  },
+  "ECY>2,5 + venta": {
+   "aportado": 32100,
+   "valor_final": 113917,
+   "multiplica": 3.55,
+   "TIR_%": 8.44,
+   "caida_max_%": -30.6,
+   "fecha_peor": "2020-03-20",
+   "letras_al_final": 4265
+  },
+  "Fórmula: ECY>2,5 + extra 100 + venta": {
+   "aportado": 35400,
+   "valor_final": 125202,
+   "multiplica": 3.54,
+   "TIR_%": 8.48,
+   "caida_max_%": -30.6,
+   "fecha_peor": "2020-03-20",
    "letras_al_final": 4265
   }
  }

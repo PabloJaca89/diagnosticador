@@ -254,18 +254,18 @@
     "caida_media_12m": -7.5
    },
    "activa": {
-    "semanas": 226,
-    "p_malo": 13.7,
-    "r12": 7.6,
-    "neg12_%": 24.0,
+    "semanas": 224,
+    "p_malo": 13.8,
+    "r12": 7.4,
+    "neg12_%": 25.0,
     "caida15_12m_%": 21.0,
-    "caida_media_12m": -9.8
+    "caida_media_12m": -9.9
    },
-   "eficacia_puntos": 3.7,
+   "eficacia_puntos": 3.8,
    "eficacia_1998_2011": 12.2,
-   "eficacia_2012_fin": 2.2,
+   "eficacia_2012_fin": 2.3,
    "semanas_1a_mitad": 56,
-   "semanas_2a_mitad": 170,
+   "semanas_2a_mitad": 168,
    "episodios": [
     "2003-08",
     "2004-04",
