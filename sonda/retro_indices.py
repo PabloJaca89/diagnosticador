@@ -415,7 +415,7 @@ def msci_niveles(codigo):
     lv = js["indexes"]["INDEX_LEVELS"]
     s = pd.Series({pd.to_datetime(str(x["calc_date"]), format="%Y%m%d"): float(x["level_eod"]) for x in lv}).sort_index()
     return s
-INDICES = {"S&P 500 (referencia)": (None, "SPY"), "MSCI World": ("990100", "URTH"), "MSCI Europe": ("990500", "VGK"), "MSCI Emergentes": ("891800", "EEM")}
+INDICES = {"S&P 500 (referencia)": (None, "SPY"), "MSCI World": ("990100", "URTH"), "MSCI Europe": ("990500", "VGK"), "MSCI Emergentes": ("891800", "EEM"), "MSCI World ex USA": ("991000", "EFA")}
 OUT = {"fuentes": {}}
 CASOS = [("DCA sin venta", "dca", 0.0, False, False), ("DCA + venta", "dca", 0.0, True, False),
          ("ECY>2,5 + venta", "ecy", 2.5, True, False), ("Fórmula: ECY>2,5 + extra 100 + venta", "ecy", 2.5, True, 100)]
