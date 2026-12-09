@@ -36,7 +36,9 @@ INFO = {
 <p><b>Cautelas:</b> casi toda la ventaja la da la regla de venta; los umbrales de ECY entre 1,5 y 3 dan resultados parecidos. La venta descansa en dos
 aciertos grandes (2001–02 y 2008) y no protege de caídas sin recesión (2022). Con MSCI World funciona igual; en Europa y emergentes sirve la venta, no
 el filtro de ECY (es de EE. UU.). Reglas elegidas mirando esta historia: no es una garantía.</p>
-<p>La web no sabe si estás dentro o fuera: «Recompra» solo aplica si vendiste.</p>"""),
+<p>La web no sabe si estás dentro o fuera: «Recompra» solo aplica si vendiste.</p>""",
+                   [("Sahm, «Direct Stimulus Payments to Individuals» (2019)", "https://www.hamiltonproject.org/assets/files/Sahm_web_20190506.pdf"),
+                    ("Regla de Sahm en tiempo real (FRED SAHMREALTIME)", "https://fred.stlouisfed.org/series/SAHMREALTIME")]),
     "puntuacion": ("Puntuación de compra (sobre 100)", """
 <p>Suma de los puntos de las señales de compra que están activas. Cada señal pesa según su <b>eficacia</b>: cuánto subía, cuando estaba activa,
 la probabilidad de un <b>resultado ideal</b> (S&amp;P 500 más alto a 12 meses y a 3 años, sin caídas de más del 10 % en los 12 meses siguientes),
