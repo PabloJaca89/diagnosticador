@@ -1623,21 +1623,23 @@ def b_valoracion(msci):
         filas.append(f'<tr><td><b>{e(reg)}</b></td><td>{fmt(d["per"], 1)}</td><td><b>{fmt(d["per_fwd"], 1)}</b></td>'
                      f'<td>{fmt(100 / d["per_fwd"], 1, " %")}</td><td>{fmt(d["pvc"], 2)}</td><td>{fmt(d["div"], 2, " %")}</td>'
                      f'<td>{sg(desc, 0) if desc is not None else "—"}</td><td>{fd(format(d["fecha"], "%m-%Y"))}</td></tr>')
-        partes.append(f"{reg}: PER {fmt(d['per'], 1)}, PER esperado {fmt(d['per_fwd'], 1)}" + (f" ({sg(desc, 0)} frente a EE. UU.)" if desc is not None else ""))
+        partes.append(f"{reg}: PER {fmt(d['per'], 1)}, PER esperado {fmt(d['per_fwd'], 1)}" + (f" ({fmt(abs(desc), 0)} % más {'barata' if desc < 0 else 'cara'} que EE. UU.)" if desc is not None else ""))
     if not filas:
         return None
     desc_eu = (u["Europa"]["per_fwd"] / usa["per_fwd"] - 1) * 100 if usa and "Europa" in u else None
     desc_em = (u["Emergentes"]["per_fwd"] / usa["per_fwd"] - 1) * 100 if usa and "Emergentes" in u else None
     et = ("EUROPA Y EMERGENTES MÁS BARATOS" if (desc_eu or 0) < -10 and (desc_em or 0) < -10 else
           "DESCUENTO PEQUEÑO FRENTE A EE. UU." if desc_eu is not None else "SIN COMPARACIÓN")
-    linea = "; ".join(x for x in (f"Europa {sg(desc_eu, 0)}" if desc_eu is not None else "",
-                                  f"emergentes {sg(desc_em, 0)}" if desc_em is not None else "") if x) + " de PER esperado frente a EE. UU."
+    def _bc(n, d):
+        return f"{n} un {fmt(abs(d), 0)} % más {'barata' if d < 0 else 'cara'}"
+    linea = ("Según el PER esperado, bolsa de " + " y ".join(x for x in (_bc("Europa", desc_eu) if desc_eu is not None else "",
+             _bc("emergentes", desc_em) if desc_em is not None else "") if x) + " que la de EE. UU.")
     h = msci["hist"]
     n_meses = h.index.nunique() if len(h) else 0
     texto = "; ".join(partes) + "."
     h_ = (f'<p>{e(texto)}</p><table class="bloque-t"><tr><th>Región (MSCI)</th><th>PER (12 meses pasados)</th><th>PER esperado (12 meses)</th>'
           '<th>Rentabilidad por beneficios esperada</th><th>Precio / valor contable</th><th>Rentabilidad por dividendo</th>'
-          '<th>PER esperado frente a EE. UU.</th><th>Fecha</th></tr>' + "".join(filas) + '</table>'
+          '<th>Más barata (−) o cara (+) que EE. UU.</th><th>Fecha</th></tr>' + "".join(filas) + '</table>'
           f'<p class="nota">Fichas mensuales de MSCI (en dólares). Sin histórico gratuito: la web guarda el suyo desde 11-2026 '
           f'({n_meses} {"mes" if n_meses == 1 else "meses"}); el percentil llegará con el tiempo. Rentabilidad por beneficios esperada = 1 / PER esperado.</p>')
     txt = [f"Valoración por regiones [{et}]: {texto} ({txt_meta('MSCI:VAL')})"]
