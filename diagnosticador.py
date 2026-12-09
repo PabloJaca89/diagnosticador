@@ -403,7 +403,7 @@ SESION_CERRADA = _NY.weekday() < 5 and (_NY.hour, _NY.minute) >= (16, 20)
 
 MOTORES = [
     ("ACWI", "RV global"), ("SPY", "RV EE. UU."), ("RSP", "RV EE. UU. equiponderada"),
-    ("VGK", "RV Europa"), ("EEM", "RV emergentes"), ("QQQ", "Nasdaq"),
+    ("VGK", "RV Europa"), ("WXUS", "RV desarrollados sin EE. UU."), ("EEM", "RV emergentes"), ("QQQ", "Nasdaq"),
     ("IWM", "Small caps EE. UU."), ("VTV", "Value"), ("VUG", "Growth"),
     ("MTUM", "Momentum"), ("QUAL", "Calidad"), ("BTAL", "Anti-beta"),
     ("TLT", "Bonos largos"), ("IEF", "Bonos medios"), ("TIP", "Bonos ligados a inflación"),
@@ -421,7 +421,7 @@ OTROS_TIINGO = ["CPER", "URTH", "IEMG", "SHY",
 # Índices para las condiciones de indexación: (ticker, nombre, ¿EE. UU.?)
 
 GRUPO = {
-    "ACWI": "Renta variable", "SPY": "Renta variable", "RSP": "Renta variable", "VGK": "Renta variable",
+    "ACWI": "Renta variable", "SPY": "Renta variable", "RSP": "Renta variable", "VGK": "Renta variable", "WXUS": "Renta variable",
     "EEM": "Renta variable", "QQQ": "Renta variable", "IWM": "Renta variable",
     "VTV": "Factores", "VUG": "Factores", "MTUM": "Factores", "QUAL": "Factores",
     "TLT": "Renta fija", "IEF": "Renta fija", "TIP": "Renta fija", "HYG": "Crédito",
@@ -439,6 +439,7 @@ DESC = {
     "SPY": "SPDR S&P 500: las 500 mayores empresas de EE. UU., ponderadas por tamaño.",
     "RSP": "Invesco S&P 500 Equal Weight: las mismas 500 empresas, todas con el mismo peso.",
     "VGK": "Vanguard FTSE Europe: bolsa de Europa desarrollada.",
+    "WXUS": "Índice MSCI World ex USA (código 991000; datos oficiales de MSCI, con dividendos netos en dólares): grandes y medianas empresas de 22 países desarrollados, sin EE. UU. No es un ETF; lo replican ETF UCITS como Xtrackers MSCI World ex USA (IE0006WW1TQ4).",
     "EEM": "iShares MSCI Emerging Markets: bolsa de países emergentes.",
     "QQQ": "Invesco QQQ: Nasdaq-100, las 100 mayores empresas no financieras del Nasdaq (sesgo tecnológico).",
     "IWM": "iShares Russell 2000: empresas pequeñas de EE. UU.",
@@ -718,6 +719,29 @@ def cboe_indice(nombre):
     if len(s) == 0:
         raise RuntimeError("serie vacía")
     return s.rename(nombre)
+
+
+MSCI_MOTORES = {"WXUS": "991000"}     # motores que se toman de los índices oficiales de MSCI (no gastan consultas de Tiingo)
+
+
+def msci_semanal(ticker):
+    """Cierre semanal (último día de cotización de cada semana) del índice MSCI: con dividendos netos (NETR) y, en BRUTO, sin dividendos (STRD)."""
+    codigo = MSCI_MOTORES[ticker]
+    def niveles(variante):
+        r = get("https://app2.msci.com/products/service/index/indexmaster/getLevelDataForGraph",
+                params={"currency_symbol": "USD", "index_variant": variante, "start_date": "19970101",
+                        "end_date": f"{pd.Timestamp.today():%Y%m%d}", "data_frequency": "DAILY", "index_codes": codigo}, timeout=(10, 60))
+        lv = r.json()["indexes"]["INDEX_LEVELS"]
+        s = pd.Series({pd.to_datetime(str(x["calc_date"]), format="%Y%m%d"): float(x["level_eod"]) for x in lv}).sort_index()
+        if len(s) < 100:
+            raise RuntimeError("serie de MSCI demasiado corta")
+        return s.groupby(s.index.to_period("W-FRI")).tail(1)
+    s = niveles("NETR")
+    try:
+        BRUTO[ticker] = niveles("STRD")
+    except Exception:
+        pass
+    return s.rename(ticker)
 
 
 def tiingo(ticker, frecuencia="weekly"):
@@ -1674,7 +1698,11 @@ def main():
     disponibles = TIINGO_LIMITE_HORA - tiingo_usadas_ultima_hora() - 1   # 1 de margen
     for t in orden:
         s = None
-        if disponibles >= 2:          # siempre queda 1 para los precios de la semana en curso
+        if t in MSCI_MOTORES:
+            s = seguro(f"Precio {t} (MSCI)", msci_semanal, t)
+            if s is not None:
+                copia[t] = (s, BRUTO.get(t, s))
+        elif disponibles >= 2:          # siempre queda 1 para los precios de la semana en curso
             disponibles -= 1
             s = seguro(f"Precio {t}", tiingo, t, "daily" if t in DIARIOS_TIINGO else "weekly")
             if s is not None:
