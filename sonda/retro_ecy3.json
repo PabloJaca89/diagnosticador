@@ -1,0 +1,270 @@
+{
+ "dca": {
+  "aportado": 35700,
+  "valor_final": 242032,
+  "TIR_%": 10.98,
+  "caida_max_%": -41.5,
+  "fecha_peor": "2009-03-06",
+  "letras_al_final": 0,
+  "operaciones": []
+ },
+ "ecy3": {
+  "aportado": 35700,
+  "valor_final": 271202,
+  "TIR_%": 11.56,
+  "caida_max_%": -36.7,
+  "fecha_peor": "2009-03-06",
+  "letras_al_final": 5377,
+  "operaciones": [
+   "1998-02-06: empieza a acumular en letras (ECY 0.62)",
+   "2002-11-01: invierte 6260 € acumulados (ECY 3.11)",
+   "2003-01-03: empieza a acumular en letras (ECY 2.71)",
+   "2003-04-04: invierte 301 € acumulados (ECY 3.31)",
+   "2003-06-06: empieza a acumular en letras (ECY 2.97)",
+   "2003-07-04: invierte 100 € acumulados (ECY 3.11)",
+   "2003-09-05: empieza a acumular en letras (ECY 2.49)",
+   "2008-03-07: invierte 5845 € acumulados (ECY 3.13)",
+   "2017-02-03: empieza a acumular en letras (ECY 2.91)",
+   "2019-08-02: invierte 2988 € acumulados (ECY 3.09)",
+   "2021-05-07: empieza a acumular en letras (ECY 2.96)",
+   "2021-08-06: invierte 300 € acumulados (ECY 3.08)",
+   "2022-06-03: empieza a acumular en letras (ECY 2.51)",
+   "2022-09-02: invierte 300 € acumulados (ECY 3.15)",
+   "2022-10-07: empieza a acumular en letras (ECY 2.90)"
+  ]
+ },
+ "años": {
+  "1998": {
+   "DCA_%": 17.0,
+   "ECY3_%": 14.1,
+   "valor_DCA": 2362,
+   "valor_ECY3": 2290,
+   "meses_a_letras": 11,
+   "ECY_fin": 1.59
+  },
+  "1999": {
+   "DCA_%": 40.7,
+   "ECY3_%": 18.7,
+   "valor_DCA": 4752,
+   "valor_ECY3": 4021,
+   "meses_a_letras": 12,
+   "ECY_fin": -0.77
+  },
+  "2000": {
+   "DCA_%": -3.2,
+   "ECY3_%": 2.5,
+   "valor_DCA": 5684,
+   "valor_ECY3": 5305,
+   "meses_a_letras": 12,
+   "ECY_fin": -0.52
+  },
+  "2001": {
+   "DCA_%": -4.7,
+   "ECY3_%": 1.8,
+   "valor_DCA": 6617,
+   "valor_ECY3": 6617,
+   "meses_a_letras": 12,
+   "ECY_fin": 1.53
+  },
+  "2002": {
+   "DCA_%": -35.2,
+   "ECY3_%": -10.9,
+   "valor_DCA": 5261,
+   "valor_ECY3": 6996,
+   "meses_a_letras": 10,
+   "ECY_fin": 3.1
+  },
+  "2003": {
+   "DCA_%": 6.7,
+   "ECY3_%": 6.7,
+   "valor_DCA": 6871,
+   "valor_ECY3": 8721,
+   "meses_a_letras": 8,
+   "ECY_fin": 2.02
+  },
+  "2004": {
+   "DCA_%": 3.2,
+   "ECY3_%": 3.4,
+   "valor_DCA": 8280,
+   "valor_ECY3": 10210,
+   "meses_a_letras": 12,
+   "ECY_fin": 2.05
+  },
+  "2005": {
+   "DCA_%": 19.8,
+   "ECY3_%": 16.2,
+   "valor_DCA": 11241,
+   "valor_ECY3": 13163,
+   "meses_a_letras": 12,
+   "ECY_fin": 2.19
+  },
+  "2006": {
+   "DCA_%": 3.9,
+   "ECY3_%": 3.6,
+   "valor_DCA": 12937,
+   "valor_ECY3": 14881,
+   "meses_a_letras": 12,
+   "ECY_fin": 1.5
+  },
+  "2007": {
+   "DCA_%": -5.0,
+   "ECY3_%": -1.9,
+   "valor_DCA": 13410,
+   "valor_ECY3": 15754,
+   "meses_a_letras": 12,
+   "ECY_fin": 1.73
+  },
+  "2008": {
+   "DCA_%": -36.6,
+   "ECY3_%": -32.2,
+   "valor_DCA": 9407,
+   "valor_ECY3": 11591,
+   "meses_a_letras": 2,
+   "ECY_fin": 5.11
+  },
+  "2009": {
+   "DCA_%": 29.2,
+   "ECY3_%": 29.2,
+   "valor_DCA": 13579,
+   "valor_ECY3": 16402,
+   "meses_a_letras": 0,
+   "ECY_fin": 4.32
+  },
+  "2010": {
+   "DCA_%": 23.4,
+   "ECY3_%": 23.4,
+   "valor_DCA": 18118,
+   "valor_ECY3": 21604,
+   "meses_a_letras": 0,
+   "ECY_fin": 4.16
+  },
+  "2011": {
+   "DCA_%": 4.2,
+   "ECY3_%": 4.2,
+   "valor_DCA": 20173,
+   "valor_ECY3": 23805,
+   "meses_a_letras": 0,
+   "ECY_fin": 5.26
+  },
+  "2012": {
+   "DCA_%": 11.9,
+   "ECY3_%": 11.9,
+   "valor_DCA": 23779,
+   "valor_ECY3": 27844,
+   "meses_a_letras": 0,
+   "ECY_fin": 5.35
+  },
+  "2013": {
+   "DCA_%": 28.6,
+   "ECY3_%": 28.6,
+   "valor_DCA": 31911,
+   "valor_ECY3": 37140,
+   "meses_a_letras": 0,
+   "ECY_fin": 3.93
+  },
+  "2014": {
+   "DCA_%": 30.5,
+   "ECY3_%": 30.6,
+   "valor_DCA": 43093,
+   "valor_ECY3": 49920,
+   "meses_a_letras": 0,
+   "ECY_fin": 3.88
+  },
+  "2015": {
+   "DCA_%": 12.1,
+   "ECY3_%": 12.1,
+   "valor_DCA": 49529,
+   "valor_ECY3": 57180,
+   "meses_a_letras": 0,
+   "ECY_fin": 3.64
+  },
+  "2016": {
+   "DCA_%": 15.3,
+   "ECY3_%": 15.3,
+   "valor_DCA": 58460,
+   "valor_ECY3": 67277,
+   "meses_a_letras": 0,
+   "ECY_fin": 3.83
+  },
+  "2017": {
+   "DCA_%": 6.8,
+   "ECY3_%": 6.8,
+   "valor_DCA": 63689,
+   "valor_ECY3": 73069,
+   "meses_a_letras": 11,
+   "ECY_fin": 2.55
+  },
+  "2018": {
+   "DCA_%": -0.6,
+   "ECY3_%": -0.5,
+   "valor_DCA": 64433,
+   "valor_ECY3": 73820,
+   "meses_a_letras": 12,
+   "ECY_fin": 1.63
+  },
+  "2019": {
+   "DCA_%": 36.0,
+   "ECY3_%": 35.1,
+   "valor_DCA": 88992,
+   "valor_ECY3": 101119,
+   "meses_a_letras": 7,
+   "ECY_fin": 3.52
+  },
+  "2020": {
+   "DCA_%": 6.7,
+   "ECY3_%": 6.7,
+   "valor_DCA": 96293,
+   "valor_ECY3": 109236,
+   "meses_a_letras": 0,
+   "ECY_fin": 4.17
+  },
+  "2021": {
+   "DCA_%": 40.5,
+   "ECY3_%": 40.5,
+   "valor_DCA": 136765,
+   "valor_ECY3": 154932,
+   "meses_a_letras": 3,
+   "ECY_fin": 3.11
+  },
+  "2022": {
+   "DCA_%": -13.4,
+   "ECY3_%": -13.4,
+   "valor_DCA": 119510,
+   "valor_ECY3": 135249,
+   "meses_a_letras": 6,
+   "ECY_fin": 2.28
+  },
+  "2023": {
+   "DCA_%": 22.0,
+   "ECY3_%": 21.9,
+   "valor_DCA": 147169,
+   "valor_ECY3": 166223,
+   "meses_a_letras": 12,
+   "ECY_fin": 1.47
+  },
+  "2024": {
+   "DCA_%": 34.6,
+   "ECY3_%": 34.2,
+   "valor_DCA": 199438,
+   "valor_ECY3": 224417,
+   "meses_a_letras": 12,
+   "ECY_fin": 1.52
+  },
+  "2025": {
+   "DCA_%": 4.0,
+   "ECY3_%": 3.9,
+   "valor_DCA": 208679,
+   "valor_ECY3": 234506,
+   "meses_a_letras": 12,
+   "ECY_fin": 1.67
+  },
+  "2026": {
+   "DCA_%": 15.4,
+   "ECY3_%": 15.1,
+   "valor_DCA": 242032,
+   "valor_ECY3": 271202,
+   "meses_a_letras": 12,
+   "ECY_fin": 0.75
+  }
+ }
+}
