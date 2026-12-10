@@ -2551,26 +2551,34 @@ def main():
         json.dump(fotos, open(ruta_f, "w", encoding="utf-8"), ensure_ascii=False, indent=0)
     except Exception as ex:  # noqa
         AVISOS.append(("Panel de señales", f"no se pudo comparar con la semana anterior: {str(ex)[:80]}"))
-    # Estrategia fijada por Pablo (09-12-2026) para el S&P 500: qué toca hoy
+    # Estrategia fijada por Pablo (10-12-2026): paso progresivo entre la anti-indexación y el S&P 500. Qué toca hoy
     vende_hoy = bool(aviso_v and punt < 40)
-    EST_HOY = [("Aportación del mes (100 €)", "al S&P 500, junto con todo lo que espera en la anti-indexación" if dca_si else
-                "a la anti-indexación (Tercio, AQR, GEAR, DBMFE y Global Allocation), donde espera: el ECY no supera 2,5"),
+    EST_HOY = [("Aportación del mes (100 €)", "al S&P 500" if dca_si else
+                "a la anti-indexación (Tercio, AQR, GEAR, DBMFE y Global Allocation): el ECY no supera 2,5"),
+               ("Paso de la anti-indexación al S&P 500", "SÍ, el tramo de este mes (en total, 6 meses: una sexta parte cada mes)" if dca_si else
+                "no (el ECY no supera 2,5; si ya habías empezado, se pausa)"),
                ("Aportación extra (otros 100 €)", "SÍ, al S&P 500 (ECY por encima de 2,5 y puntuación de 40 o más)" if extra_si else "no"),
-               ("Venta", "SÍ: vender S&P 500 y Tercio; lo vendido, 50 % a DBMFE y 50 % a letras; AQR, GEAR, DBMFE y Global Allocation se quedan" if vende_hoy else
+               ("Venta", "SÍ: vender la MITAD del S&P 500 y de Tercio (50 % a DBMFE y 50 % a letras); la otra mitad, si dentro de 4 semanas el aviso "
+                         "sigue activo. AQR, GEAR, DBMFE y Global Allocation no se venden" if vende_hoy else
                 ("no (el aviso coincide con señal de compra: nunca vender con señal de compra)" if aviso_v else "no")),
-               ("Recompra, si se vendió", "SÍ: todo al S&P 500 (puntuación de 40 o más y sin aviso de venta)" if (punt >= 40 and not vende_hoy) else "no")]
+               ("Recompra, si se vendió", "SÍ: un tercio al S&P 500 ahora; otro tercio a las 4 semanas y el resto a las 8, si no salta el aviso de venta"
+                if (punt >= 40 and not vende_hoy) else "no")]
     est_html = ('<div class="p-estr"><b>Estrategia fijada (S&amp;P 500)</b>' + i("estrategia") +
-                '<ol><li>Cada mes, 100 €: si el ECY está por encima de 2,5, al S&amp;P 500 junto con todo lo que espera en la anti-indexación; '
-                'si no, a la anti-indexación.</li>'
-                '<li>Si además la puntuación de compra es de 40 o más: otros 100 € al S&amp;P 500.</li>'
-                '<li>Venta si la regla de Sahm llega a 0,5 y el S&amp;P 500 cierra la semana bajo su media de 40 semanas, salvo con '
-                'puntuación de 40 o más: S&amp;P 500 y Tercio se venden; lo vendido, 50 % a DBMFE y 50 % a letras; AQR, GEAR, DBMFE y Global Allocation se quedan.</li>'
-                '<li>Recompra de todo al S&amp;P 500 la primera semana con puntuación de 40 o más.</li></ol>'
+                '<ol><li>Bolsa cara (ECY de 2,5 o menos): los 100 € de cada mes, a la anti-indexación.</li>'
+                '<li>Bolsa no cara (ECY por encima de 2,5): los 100 € al S&amp;P 500 y la anti-indexación pasa al S&amp;P 500 poco a poco, '
+                'en 6 meses. Con puntuación de 40 o más, otros 100 €.</li>'
+                '<li>Aviso de venta: S&amp;P 500 y Tercio se venden en dos mitades (la segunda, si el aviso sigue 4 semanas después); lo vendido, '
+                '50 % DBMFE y 50 % letras. AQR, GEAR, DBMFE y Global Allocation no se venden.</li>'
+                '<li>Recompra en tres tercios (0, 4 y 8 semanas) desde la primera semana con puntuación de 40 o más.</li></ol>'
                 '<p class="nota">Detalle y justificación: desplegable «INSTRUCCIONES» de la cabecera.</p>'
                 '<table class="p-tabla"><tr><th>Qué toca hoy</th><th></th></tr>' +
                 "".join(f'<tr><td>{e(a_)}</td><td><b>{e(b_)}</b></td></tr>' for a_, b_ in EST_HOY) + '</table></div>')
-    # INSTRUCCIONES (cabecera): reglas completas de compra y venta y la tabla que las justifica
-    # (decididas por Pablo el 10-12-2026; comprobación en claude/diagnosticador-comprobacion-cartera.md, sonda/retro_cartera*.py)
+    # INSTRUCCIONES (cabecera). Decididas por Pablo el 10-12-2026; comprobación en claude/diagnosticador-comprobacion-cartera.md
+    # (rama pruebas-amplitud, sonda/retro_cartera3.py)
+    def _tabla(cab, filas, marca=None):
+        return ('<table><tr>' + "".join(f'<th>{c_}</th>' for c_ in cab) + '</tr>'
+                + "".join(f'<tr{" class=" + chr(34) + marca[a_] + chr(34) if marca and a_ in marca else ""}><td>{a_}</td>'
+                          + "".join(f'<td>{x_}</td>' for x_ in r_) + '</tr>' for a_, r_ in filas) + '</table>')
     instr_html = (
         '<details class="instr"><summary>INSTRUCCIONES</summary>'
         '<div class="hoy"><b>Hoy toca</b> (ECY ' + e(fmt(ecy, 2, " %")) + f' · puntuación de compra {punt} · aviso de venta '
@@ -2578,53 +2586,54 @@ def main():
         + "".join(f'<li>{e(a_)}: <b>{e(b_)}</b></li>' for a_, b_ in EST_HOY) + '</ul></div>'
         '<p><b>Qué es cada cosa.</b> <b>ECY</b>: rentabilidad del S&amp;P 500 frente al bono a 10 años con el CAPE de Shiller (cuanto más bajo, '
         'más cara la bolsa). <b>Puntuación de compra</b>: 0–100, suma de las señales de compra activas de esta web. <b>Anti-indexación</b>: '
-        'Tercio Capital, AQR Style Premia, Jupiter GEAR, DBMFE y Global Allocation con sus pesos (los satélites van aparte y no siguen estas reglas). '
-        '<b>Letras</b>: letras del Tesoro o fondo monetario.</p>'
-        '<p><b>AL COMPRAR</b> (primer viernes de cada mes)</p><ol>'
-        '<li>Aportar 100 €.</li>'
-        '<li>Si el ECY está por encima de 2,5: los 100 € al S&amp;P 500, y con ellos todo lo que esté esperando en la anti-indexación.</li>'
-        '<li>Si el ECY es de 2,5 o menos: los 100 € a la anti-indexación, donde esperan hasta que el ECY vuelva a superar 2,5.</li>'
-        '<li>Si además el ECY supera 2,5 y la puntuación de compra es de 40 o más: otros 100 € al S&amp;P 500 ese mes.</li></ol>'
-        '<p><b>AL VENDER</b> (se mira cada viernes)</p><ol>'
-        '<li>Aviso de venta: regla de Sahm de 0,5 o más <b>y</b> el S&amp;P 500 cierra la semana por debajo de su media de 40 semanas.</li>'
+        'Tercio Capital, AQR Style Premia, Jupiter GEAR, DBMFE y Global Allocation con sus pesos; es donde espera el dinero mientras la bolsa está cara '
+        '(los satélites van aparte y no siguen estas reglas). <b>Letras</b>: letras del Tesoro o fondo monetario.</p>'
+        '<p><b>1 · BOLSA CARA</b> (ECY de 2,5 o menos, sin aviso de venta)</p><ol>'
+        '<li>Lo que ya esté en el S&amp;P 500 se queda.</li>'
+        '<li>Los 100 € de cada mes, a la anti-indexación, repartidos según sus pesos.</li></ol>'
+        '<p><b>2 · LA BOLSA DEJA DE ESTAR CARA</b> (ECY por encima de 2,5; se mira el primer viernes de cada mes)</p><ol>'
+        '<li>Los 100 € del mes, al S&amp;P 500.</li>'
+        '<li>La anti-indexación (también AQR, GEAR, DBMFE y Global Allocation) pasa al S&amp;P 500 en 6 meses: cada mes, una sexta parte de lo que '
+        'había al empezar.</li>'
+        '<li>Si un mes el ECY vuelve a 2,5 o menos, el paso se pausa (lo ya pasado no se deshace) y se sigue cuando vuelva a superarlo.</li>'
+        '<li>Si además la puntuación de compra es de 40 o más: otros 100 € al S&amp;P 500 ese mes.</li></ol>'
+        '<p><b>3 · AVISO DE VENTA</b> (regla de Sahm de 0,5 o más y el S&amp;P 500 cierra la semana bajo su media de 40 semanas; se mira cada viernes)</p><ol>'
         '<li>Si esa semana la puntuación de compra es de 40 o más, no se hace nada: nunca vender con señal de compra.</li>'
-        '<li>Si no: vender el S&amp;P 500 y Tercio. Lo vendido, 50 % a DBMFE y 50 % a letras.</li>'
-        '<li>AQR, GEAR, DBMFE y Global Allocation se quedan donde están (Global Allocation, por contrarian: suele aguantar o ganar en las crisis; '
-        'sin comprobación histórica por falta de datos mensuales).</li>'
-        '<li>Mientras se esté fuera, las aportaciones mensuales también 50 % DBMFE y 50 % letras.</li>'
-        '<li>Recompra: la primera semana con puntuación de 40 o más y sin aviso de venta, todo (letras, DBMFE, AQR, GEAR, Global Allocation) al S&amp;P 500.</li></ol>'
+        '<li>Si no: vender la MITAD del S&amp;P 500 y la mitad de Tercio. Lo vendido, 50 % a DBMFE y 50 % a letras.</li>'
+        '<li>4 semanas después, si el aviso sigue activo: vender la otra mitad, igual. Si ya no está activo, la segunda mitad no se vende.</li>'
+        '<li>AQR, GEAR, DBMFE y Global Allocation NO se venden.</li>'
+        '<li>Mientras dure, los 100 € de cada mes: 50 % DBMFE y 50 % letras.</li></ol>'
+        '<p><b>4 · RECOMPRA</b> (primera semana con puntuación de 40 o más y sin aviso de venta)</p><ol>'
+        '<li>Un tercio de todo lo que no está en el S&amp;P 500 (letras, DBMFE, AQR, GEAR, Global Allocation) pasa al S&amp;P 500.</li>'
+        '<li>4 semanas después, otro tercio (la mitad de lo que quede); 8 semanas después, el resto. Si en esa semana hay aviso de venta, el tramo espera.</li></ol>'
         '<p><b>Por qué</b> (1998 – nov. 2026, euros, mismas aportaciones en todas: 38.900 €; medido mes a mes y sin contar las aportaciones)</p>'
-        '<table><tr><th>Qué se hace con el dinero</th><th>Valor final</th><th>Rentab. anual</th><th>Peor caída</th><th>2000–03</th>'
-        '<th>2007–09</th></tr>'
-        + "".join(f'<tr{c_}><td>{a_}</td>' + "".join(f'<td>{x_}</td>' for x_ in r_) + '</tr>' for c_, a_, r_ in (
-            ("", "S&amp;P 500 cada mes, sin vender nunca", ("265.637 €", "11,2 %", "−59,7 %", "−46,6 %", "−43,7 %")),
-            ("", "Fórmula: lo que espera, en letras; lo vendido, en letras", ("337.209 €", "12,4 %", "−20,6 %", "−0,8 %", "−10,5 %")),
-            ("", "50 % fórmula + 50 % anti-indexación, fijo", ("248.266 €", "10,8 %", "−29,2 %", "−4,0 %", "−27,0 %")),
-            (' class="error"', "Lo que espera y lo vendido, en anti-indexación (error)", ("267.803 €", "11,2 %", "−47,2 %", "−13,2 %", "−45,0 %")),
-            ("", "Espera en anti-indexación; con el aviso, todo a letras", ("354.378 €", "12,7 %", "−21,6 %", "+10,1 %", "−14,6 %")),
-            ("", "Como la anterior, pero AQR, GEAR y DBMFE se quedan", ("359.647 €", "12,8 %", "−21,7 %", "+15,1 %", "−14,7 %")),
-            (' class="elegida"', "ELEGIDA: además, lo vendido 50 % DBMFE + 50 % letras", ("394.401 €", "13,2 %", "−21,9 %", "+27,0 %", "−6,0 %")),
-            ("", "Lo vendido, 100 % a DBMFE", ("432.360 €", "13,7 %", "−22,0 %", "+38,9 %", "+2,9 %"))))
-        + '</table>'
-        '<p><b>Qué aporta cada pieza</b> (fondos reales, en dólares; GEAR ≈ AQR Equity Market Neutral, QMNIX; Global Allocation clase R, informes CNMV)</p>'
-        '<table><tr><th>Fondo</th><th>2019</th><th>2020</th><th>2022</th><th>oct-22 → abr-23</th><th>oct-22 → abr-25</th></tr>'
-        + "".join(f'<tr><td>{a_}</td>' + "".join(f'<td>{x_}</td>' for x_ in r_) + '</tr>' for a_, r_ in (
-            ("S&amp;P 500 (SPY)", ("+31,2 %", "+18,4 %", "−18,2 %", "+8,6 %", "+48,8 %")),
-            ("DBMF (tendencia)", ("—", "+1,8 %", "+21,5 %", "−16,5 %", "−13,1 %")),
-            ("AQR Style Premia (QSPIX)", ("−8,2 %", "−22,0 %", "+30,6 %", "+1,7 %", "+42,9 %")),
-            ("AQR Equity Market Neutral (QMNIX)", ("−11,3 %", "−19,5 %", "+27,2 %", "+8,6 %", "+74,6 %")),
-            ("Global Allocation R", ("—", "—", "+74,9 %", "—", "—"))))
-        + '</table>'
-        '<p class="nota">DBMF gana en caídas largas (2001–02 y 2008 con su equivalente) pero devuelve las subidas cuando la tendencia gira. AQR y GEAR no '
-        'protegen en un desplome, pero brillan cuando bolsa y bonos caen a la vez por inflación (2022) y siguen sumando después; sufren cuando la bolsa cara '
-        'se encarece más (2019–2020). Su sitio es el dinero que espera con la bolsa cara.</p>'
-        '<p class="nota"><b>Cautelas.</b> Antes de que existieran los fondos se usan equivalentes: Tercio = índice de grandes compañías value de '
-        'Europa y EE. UU. (el fondo real nació en 2022 y puede comportarse muy distinto); AQR = factores de AQR (fondo real QSPIX desde 2014); '
-        'GEAR = factores de AQR (desde 2015, AQR Equity Market Neutral, QMNIX, no el GEAR real); DBMFE = factor de tendencia de AQR (AQMIX desde 2010, '
-        'DBMF desde 2019). Global Allocation y satélites quedan fuera por falta de datos. La ventaja de enviar lo vendido a DBMFE descansa en '
-        '2001–02 y 2008, medidos con el equivalente; la tendencia suele perder en los rebotes bruscos (DBMF devolvió en oct-2022 – mar-2023 casi '
-        'toda la subida de 2022), por eso solo la mitad. En 2022 no saltó el aviso de venta: ninguna regla de venta protegió ese año (−13,4 % en todas '
-        'las variantes con fórmula). Sin impuestos (DBMFE es un ETF: venderlo tributa). Reglas elegidas mirando esta historia: no es una garantía.</p>'
+        + _tabla(("Qué se hace con el dinero", "Valor final", "Rentab. anual", "Peor caída", "2000–03", "2007–09"), (
+            ("S&amp;P 500 cada mes, sin vender nunca", ("265.637 €", "11,2 %", "−59,7 %", "−46,6 %", "−43,7 %")),
+            ("Fórmula sola (lo que espera y lo vendido, en letras)", ("337.209 €", "12,4 %", "−20,6 %", "−0,8 %", "−10,5 %")),
+            ("50 % fórmula + 50 % anti-indexación, fijo", ("248.266 €", "10,8 %", "−29,2 %", "−4,0 %", "−27,0 %")),
+            ("Lo vendido, a la anti-indexación con Tercio (error)", ("267.803 €", "11,2 %", "−47,2 %", "−13,2 %", "−45,0 %")),
+            ("Mismas reglas, todo de golpe", ("394.445 €", "13,3 %", "−21,9 %", "+26,9 %", "−6,0 %")),
+            ("ELEGIDA: todo progresivo (paso en 6 meses, venta en mitades, recompra en tercios)", ("403.429 €", "13,4 %", "−22,1 %", "+32,3 %", "−3,7 %"))),
+            {"Lo vendido, a la anti-indexación con Tercio (error)": "error",
+             "ELEGIDA: todo progresivo (paso en 6 meses, venta en mitades, recompra en tercios)": "elegida"})
+        + '<p class="nota">Ir poco a poco no costó rentabilidad: la venta en dos mitades evitó vender todo en falsas alarmas (2010, 2020) y la recompra '
+        'en tercios rindió casi igual que de golpe.</p>'
+        '<p><b>Qué aporta cada pieza</b> (rentabilidad anual real)</p>'
+        + _tabla(("Fondo", "2019", "2020", "2021", "2022", "2023", "2024", "2025"), (
+            ("S&amp;P 500 (SPY, $)", ("+31,2 %", "+18,4 %", "+28,7 %", "−18,2 %", "+26,2 %", "+24,9 %", "+17,7 %")),
+            ("Jupiter Merian GEAR (L EUR cubierta)", ("−14,9 %", "−4,0 %", "+17,0 %", "+7,6 %", "+7,7 %", "+8,8 %", "+13,7 %")),
+            ("AQR Style Premia UCITS (B EUR)", ("—", "—", "+16,7 %", "+23,1 %", "+7,8 %", "+23,0 %", "+15,6 %")),
+            ("DBMF (tendencia, $)", ("—", "+1,8 %", "+11,4 %", "+21,5 %", "−8,9 %", "+7,2 %", "+13,8 %")),
+            ("Global Allocation R (CNMV)", ("—", "—", "+32,4 %", "+74,9 %", "−1,1 %", "−6,8 %", "—"))))
+        + '<p class="nota">DBMF gana en las caídas largas, pero devuelve lo ganado cuando la tendencia gira (oct-2022 a mar-2023). GEAR y AQR no '
+        'protegen en un desplome, pero suman cuando bolsa y bonos caen a la vez (2022) y en años de bolsa normal; sufrieron cuando la bolsa cara se '
+        'encareció más (GEAR 2019–2020). Por eso están en la anti-indexación mientras la bolsa está cara y no se venden con el aviso.</p>'
+        '<p class="nota"><b>Cautelas.</b> Donde no hay datos reales se usan equivalentes: Tercio = índice de grandes compañías value de Europa y EE. UU. '
+        '(el fondo nació en 2022 y puede comportarse muy distinto); GEAR real desde 2018 y AQR UCITS real desde 2021 (rentabilidades anuales repartidas '
+        'por meses); antes, fondos de AQR en EE. UU. (QMNIX, QSPIX) y factores de AQR; DBMFE = factor de tendencia de AQR, AQMIX desde 2010, DBMF desde '
+        '2019. Global Allocation y satélites quedan fuera de la comprobación por falta de datos mensuales. La ventaja de DBMFE descansa en 2001–02 y 2008, '
+        'medidos con el equivalente; por eso solo la mitad de lo vendido. En 2022 no saltó el aviso de venta: ninguna regla protegió ese año. Reglas elegidas '
+        'mirando esta historia: no es una garantía.</p>'
         '</details>')
     H[0] = H[0].replace("<!--INSTRUCCIONES-->", instr_html)
     BLOQUE_P = {"Veto/tope por valoración": 2, "Capitulación a corto": 2, "Aviso de venta (Sahm + tendencia rota)": 3}
