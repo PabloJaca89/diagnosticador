@@ -40,7 +40,7 @@ if INDICE == "MSCI":
           "anual msci", round(100 * ((1 + x.iloc[:, 0]).prod() ** (12 / len(x)) - 1), 2), "anual french", round(100 * ((1 + x.iloc[:, 1]).prod() ** (12 / len(x)) - 1), 2))
 PESO = {"A": 18.5 / 27.1, "D": 8.6 / 27.1}
 INICIAL = {"T": 37.74, "A": 18.5, "D": 8.6, "L": 13.26}
-def sim(simetrica, capital=0.0, umbral_bajo=1.5, n=6, registro=None, ev=None):
+def sim(simetrica, capital=0.0, umbral_bajo=1.5, n=6, registro=None, ev=None, minimo=0.0):
     log = (lambda w, txt, x: ev.append((w, txt, x))) if ev is not None else (lambda *a: None)
     W = [None]
     sp = 0.0; b = {"T": 0.0, "A": 0.0, "D": 0.0, "L": 0.0}
@@ -50,18 +50,24 @@ def sim(simetrica, capital=0.0, umbral_bajo=1.5, n=6, registro=None, ev=None):
     sube = {"rest": n}; baja = {"rest": n}
     def vender(fr):
         nonlocal sp
+        if (sp + b["T"]) * fr < minimo: return False
         log(W[0], "vende S&P y Tercio (" + ("½" if fr < 1 else "lo que queda") + ") → 50 % DBMFE, 50 % letras", (sp + b["T"]) * fr)
         x = (sp + b["T"]) * fr * (1 - COSTE); sp -= sp * fr; b["T"] -= b["T"] * fr; b["D"] += x / 2; b["L"] += x / 2
+        return True
     def a_sp(fr, txt="pasa al S&P"):                     # Tercio no pasa al S&P: solo se vende con el aviso
         nonlocal sp
+        if (b["A"] + b["D"] + b["L"]) * fr < minimo: return False
         log(W[0], txt, (b["A"] + b["D"] + b["L"]) * fr)
         for k in ("A", "D", "L"):
             x = b[k] * fr; b[k] -= x; sp += x * (1 - COSTE)
+        return True
     def a_anti(fr):
         nonlocal sp
+        if sp * fr < minimo: return False
         log(W[0], f"S&P → anti-indexación (tramo, ECY {f.at[W[0], 'ecy']:.2f})", sp * fr)
         x = sp * fr; sp -= x
         for k, p in PESO.items(): b[k] += x * p * (1 - COSTE)
+        return True
     for i, w in enumerate(semw):
         if i > 0:
             sp *= PXW[w] / PXW[semw[i - 1]]
@@ -89,13 +95,13 @@ def sim(simetrica, capital=0.0, umbral_bajo=1.5, n=6, registro=None, ev=None):
             elif (i == 0 and capital == 0) or ecy > 2.5:
                 sp += a * (1 - COSTE); baja["rest"] = n
                 if (b["A"] + b["D"] + b["L"]) > 1e-9 and not rp:
-                    a_sp(1 / sube["rest"], f"anti-indexación → S&P (tramo, ECY {ecy:.2f})"); sube["rest"] = max(1, sube["rest"] - 1)
+                    if a_sp(1 / sube["rest"], f"anti-indexación → S&P (tramo, ECY {ecy:.2f})"): sube["rest"] = max(1, sube["rest"] - 1)
                 else:
                     sube["rest"] = n
             else:
                 for k, p in PESO.items(): b[k] += a * p
                 if simetrica and ecy < umbral_bajo and sp > 1e-9 and not rp:
-                    a_anti(1 / baja["rest"]); baja["rest"] = max(1, baja["rest"] - 1)
+                    if a_anti(1 / baja["rest"]): baja["rest"] = max(1, baja["rest"] - 1)
                 elif sp <= 1e-9:
                     baja["rest"] = n
         serie.append(sp + sum(b.values()))
@@ -156,3 +162,21 @@ json.dump(OUT, open(f"sonda/cartera/resultado6{'_msci' if INDICE == 'MSCI' else 
 ev = []; reg = []; s, fl = sim(True, 10000, registro=reg, ev=ev)
 EV = [{"fecha": str(w.date()), "mov": txt, "importe": round(x)} for w, txt, x in ev if x > 1]
 json.dump(EV, open(f"sonda/cartera/movimientos6{'_msci' if INDICE == 'MSCI' else ''}_recorte{os.environ['RECORTE']}.json", "w"), indent=1, ensure_ascii=False)
+
+# Regla de Pablo (10-12-2026): ningún movimiento de menos de 1.001 € (se acumula y se mueve con el siguiente)
+ev2 = []; reg2 = []; s2, fl2 = sim(True, 10000, registro=reg2, ev=ev2, minimo=1001)
+res2, ix2, v2 = medir(s2, fl2)
+B2 = pd.DataFrame(reg2).set_index("fecha"); tot2 = B2.sum(axis=1)
+ap = f["aporte_formula"].cumsum() + 10000
+anios2 = []
+for y in range(1998, 2027):
+    m = ix2[ix2.index.year == y]; ini = float(ix2[ix2.index.year == y - 1].iloc[-1]) if y > 1998 else 1.0
+    dd = float((m / np.maximum.accumulate(np.r_[ini, m.values])[1:] - 1).min())
+    fin = B2[B2.index.year == y].iloc[-1]; tot = fin.sum()
+    lim = M[-1] if y == 2026 else pd.Timestamp(f"{y}-12-31")
+    anios2.append({"año": y, "rentab_%": round(100 * (float(m.iloc[-1]) / ini - 1), 1), "peor_caida_año_%": round(100 * dd, 1),
+                   "valor_fin": round(float(v2[v2.index.year == y].iloc[-1])), "aportado": round(float(ap[ap.index <= lim].iloc[-1])),
+                   "SP": round(100 * fin["SP"] / tot, 1), "Tercio": round(100 * fin["T"] / tot, 1), "AyG": round(100 * fin["A"] / tot, 1),
+                   "DBMFE": round(100 * fin["D"] / tot, 1), "letras": round(100 * fin["L"] / tot, 1), "ECY_fin": round(float(f["ecy"][f.index.year == y].iloc[-1]), 2)})
+MOV2 = [{"fecha": str(w.date()), "mov": txt, "importe": round(x), "aportado": round(float(ap[w])), "valor": round(float(tot2[w]))} for w, txt, x in ev2]
+json.dump({"resumen": res2, "anio_a_anio": anios2, "movimientos": MOV2}, open(f"sonda/cartera/resultado6_min1001{'_msci' if INDICE == 'MSCI' else ''}_recorte{os.environ['RECORTE']}.json", "w"), indent=1, ensure_ascii=False)
