@@ -1,0 +1,25 @@
+name: Cartera (temporal)
+on:
+  push:
+    branches: [pruebas-amplitud]
+    paths: [sonda/datos_cartera.py, .github/workflows/cartera.yml]
+permissions:
+  contents: write
+jobs:
+  r:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pandas numpy requests xlrd openpyxl pypdf
+      - env:
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+          TIINGO_API_KEY: ${{ secrets.TIINGO_API_KEY }}
+        run: python sonda/datos_cartera.py 2>&1 | tail -200 | tee sonda/cartera/ejecucion.log
+      - run: |
+          git checkout -- sonda/retro_extra.json sonda/retro_extra_base.json 2>/dev/null || true
+          git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
+          git add sonda/cartera; git commit -m "Datos cartera" || echo nada; git pull --rebase -q && git push || echo "No se pudo guardar"
