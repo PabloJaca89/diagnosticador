@@ -1,0 +1,652 @@
+{
+ "resumen": {
+  "aportado": 48900,
+  "valor_final": 783653,
+  "TIR_%": 13.37,
+  "rentab_anual_%": 13.17,
+  "peor_caida_%": -20.5,
+  "fecha_peor": "2020-03",
+  "tramos_%": {
+   "2000-03 a 2003-03 (estallido puntocom)": 44.7,
+   "2007-10 a 2009-02 (crisis financiera)": 15.2,
+   "2020-02 a 2020-03 (covid)": -14.3,
+   "2022 (inflación y subida de tipos)": -13.4,
+   "2003-03 a 2007-10 (bolsa alcista)": 51.1,
+   "2009-02 a 2021-12 (bolsa alcista larga)": 623.9,
+   "2023-01 a 2026-11 (bolsa alcista reciente)": 82.9
+  }
+ },
+ "anio_a_anio": [
+  {
+   "año": 1998,
+   "rentab_%": 11.6,
+   "peor_caida_año_%": -8.0,
+   "valor_fin": 13396,
+   "aportado": 12100,
+   "SP": 0.0,
+   "Tercio": 40.3,
+   "AyG": 29.3,
+   "DBMFE": 17.2,
+   "letras": 13.2,
+   "ECY_fin": 1.59
+  },
+  {
+   "año": 1999,
+   "rentab_%": 10.7,
+   "peor_caida_año_%": -2.5,
+   "valor_fin": 16117,
+   "aportado": 13300,
+   "SP": 0.0,
+   "Tercio": 41.1,
+   "AyG": 29.9,
+   "DBMFE": 17.7,
+   "letras": 11.3,
+   "ECY_fin": -0.77
+  },
+  {
+   "año": 2000,
+   "rentab_%": 13.6,
+   "peor_caida_año_%": -2.1,
+   "valor_fin": 19613,
+   "aportado": 14500,
+   "SP": 0.0,
+   "Tercio": 40.6,
+   "AyG": 31.1,
+   "DBMFE": 18.5,
+   "letras": 9.7,
+   "ECY_fin": -0.52
+  },
+  {
+   "año": 2001,
+   "rentab_%": 12.2,
+   "peor_caida_año_%": -2.1,
+   "valor_fin": 23284,
+   "aportado": 15700,
+   "SP": 0.0,
+   "Tercio": 0.0,
+   "AyG": 32.9,
+   "DBMFE": 39.8,
+   "letras": 27.3,
+   "ECY_fin": 1.53
+  },
+  {
+   "año": 2002,
+   "rentab_%": 15.1,
+   "peor_caida_año_%": -1.7,
+   "valor_fin": 28093,
+   "aportado": 16900,
+   "SP": 32.1,
+   "Tercio": 0.0,
+   "AyG": 21.5,
+   "DBMFE": 29.3,
+   "letras": 17.0,
+   "ECY_fin": 3.1
+  },
+  {
+   "año": 2003,
+   "rentab_%": 9.8,
+   "peor_caida_año_%": -5.3,
+   "valor_fin": 32440,
+   "aportado": 18400,
+   "SP": 98.7,
+   "Tercio": 0.0,
+   "AyG": 0.9,
+   "DBMFE": 0.4,
+   "letras": 0.0,
+   "ECY_fin": 2.02
+  },
+  {
+   "año": 2004,
+   "rentab_%": 3.5,
+   "peor_caida_año_%": -4.5,
+   "valor_fin": 34779,
+   "aportado": 19600,
+   "SP": 95.0,
+   "Tercio": 0.0,
+   "AyG": 3.4,
+   "DBMFE": 1.6,
+   "letras": 0.0,
+   "ECY_fin": 2.05
+  },
+  {
+   "año": 2005,
+   "rentab_%": 19.2,
+   "peor_caida_año_%": -3.6,
+   "valor_fin": 42785,
+   "aportado": 20800,
+   "SP": 92.6,
+   "Tercio": 0.0,
+   "AyG": 5.0,
+   "DBMFE": 2.5,
+   "letras": 0.0,
+   "ECY_fin": 2.19
+  },
+  {
+   "año": 2006,
+   "rentab_%": 3.1,
+   "peor_caida_año_%": -7.0,
+   "valor_fin": 45365,
+   "aportado": 22000,
+   "SP": 45.4,
+   "Tercio": 0.0,
+   "AyG": 37.0,
+   "DBMFE": 17.6,
+   "letras": 0.0,
+   "ECY_fin": 1.5
+  },
+  {
+   "año": 2007,
+   "rentab_%": 8.4,
+   "peor_caida_año_%": -2.8,
+   "valor_fin": 50416,
+   "aportado": 23200,
+   "SP": 0.0,
+   "Tercio": 0.0,
+   "AyG": 67.0,
+   "DBMFE": 33.0,
+   "letras": 0.0,
+   "ECY_fin": 1.73
+  },
+  {
+   "año": 2008,
+   "rentab_%": 12.4,
+   "peor_caida_año_%": -1.5,
+   "valor_fin": 58065,
+   "aportado": 24500,
+   "SP": 0.0,
+   "Tercio": 0.0,
+   "AyG": 19.8,
+   "DBMFE": 48.6,
+   "letras": 31.6,
+   "ECY_fin": 5.11
+  },
+  {
+   "año": 2009,
+   "rentab_%": 15.4,
+   "peor_caida_año_%": -5.9,
+   "valor_fin": 69269,
+   "aportado": 26500,
+   "SP": 100.0,
+   "Tercio": 0.0,
+   "AyG": 0.0,
+   "DBMFE": 0.0,
+   "letras": 0.0,
+   "ECY_fin": 4.32
+  },
+  {
+   "año": 2010,
+   "rentab_%": 19.6,
+   "peor_caida_año_%": -4.5,
+   "valor_fin": 84498,
+   "aportado": 28000,
+   "SP": 83.9,
+   "Tercio": 0.0,
+   "AyG": 0.0,
+   "DBMFE": 8.2,
+   "letras": 7.8,
+   "ECY_fin": 4.16
+  },
+  {
+   "año": 2011,
+   "rentab_%": 4.1,
+   "peor_caida_año_%": -14.4,
+   "valor_fin": 89512,
+   "aportado": 29400,
+   "SP": 100.0,
+   "Tercio": 0.0,
+   "AyG": 0.0,
+   "DBMFE": 0.0,
+   "letras": 0.0,
+   "ECY_fin": 5.26
+  },
+  {
+   "año": 2012,
+   "rentab_%": 11.9,
+   "peor_caida_año_%": -4.7,
+   "valor_fin": 101386,
+   "aportado": 30600,
+   "SP": 100.0,
+   "Tercio": 0.0,
+   "AyG": 0.0,
+   "DBMFE": 0.0,
+   "letras": 0.0,
+   "ECY_fin": 5.35
+  },
+  {
+   "año": 2013,
+   "rentab_%": 28.6,
+   "peor_caida_año_%": -2.7,
+   "valor_fin": 131737,
+   "aportado": 31800,
+   "SP": 100.0,
+   "Tercio": 0.0,
+   "AyG": 0.0,
+   "DBMFE": 0.0,
+   "letras": 0.0,
+   "ECY_fin": 3.93
+  },
+  {
+   "año": 2014,
+   "rentab_%": 30.5,
+   "peor_caida_año_%": -1.2,
+   "valor_fin": 173420,
+   "aportado": 33000,
+   "SP": 100.0,
+   "Tercio": 0.0,
+   "AyG": 0.0,
+   "DBMFE": 0.0,
+   "letras": 0.0,
+   "ECY_fin": 3.88
+  },
+  {
+   "año": 2015,
+   "rentab_%": 12.1,
+   "peor_caida_año_%": -10.5,
+   "valor_fin": 195583,
+   "aportado": 34200,
+   "SP": 100.0,
+   "Tercio": 0.0,
+   "AyG": 0.0,
+   "DBMFE": 0.0,
+   "letras": 0.0,
+   "ECY_fin": 3.64
+  },
+  {
+   "año": 2016,
+   "rentab_%": 15.3,
+   "peor_caida_año_%": -4.9,
+   "valor_fin": 227032,
+   "aportado": 35600,
+   "SP": 100.0,
+   "Tercio": 0.0,
+   "AyG": 0.0,
+   "DBMFE": 0.0,
+   "letras": 0.0,
+   "ECY_fin": 3.83
+  },
+  {
+   "año": 2017,
+   "rentab_%": 6.8,
+   "peor_caida_año_%": -7.1,
+   "valor_fin": 243757,
+   "aportado": 36800,
+   "SP": 100.0,
+   "Tercio": 0.0,
+   "AyG": 0.0,
+   "DBMFE": 0.0,
+   "letras": 0.0,
+   "ECY_fin": 2.55
+  },
+  {
+   "año": 2018,
+   "rentab_%": -0.6,
+   "peor_caida_año_%": -12.9,
+   "valor_fin": 243385,
+   "aportado": 38000,
+   "SP": 99.5,
+   "Tercio": 0.0,
+   "AyG": 0.3,
+   "DBMFE": 0.1,
+   "letras": 0.0,
+   "ECY_fin": 1.63
+  },
+  {
+   "año": 2019,
+   "rentab_%": 35.8,
+   "peor_caida_año_%": -6.1,
+   "valor_fin": 331840,
+   "aportado": 39200,
+   "SP": 99.6,
+   "Tercio": 0.0,
+   "AyG": 0.2,
+   "DBMFE": 0.1,
+   "letras": 0.0,
+   "ECY_fin": 3.52
+  },
+  {
+   "año": 2020,
+   "rentab_%": 3.9,
+   "peor_caida_año_%": -20.5,
+   "valor_fin": 346914,
+   "aportado": 41200,
+   "SP": 100.0,
+   "Tercio": 0.0,
+   "AyG": 0.0,
+   "DBMFE": 0.0,
+   "letras": 0.0,
+   "ECY_fin": 4.17
+  },
+  {
+   "año": 2021,
+   "rentab_%": 40.5,
+   "peor_caida_año_%": -0.7,
+   "valor_fin": 489769,
+   "aportado": 43000,
+   "SP": 100.0,
+   "Tercio": 0.0,
+   "AyG": 0.0,
+   "DBMFE": 0.0,
+   "letras": 0.0,
+   "ECY_fin": 3.11
+  },
+  {
+   "año": 2022,
+   "rentab_%": -13.4,
+   "peor_caida_año_%": -13.4,
+   "valor_fin": 425116,
+   "aportado": 44200,
+   "SP": 100.0,
+   "Tercio": 0.0,
+   "AyG": 0.0,
+   "DBMFE": 0.0,
+   "letras": 0.0,
+   "ECY_fin": 2.28
+  },
+  {
+   "año": 2023,
+   "rentab_%": 21.5,
+   "peor_caida_año_%": -6.0,
+   "valor_fin": 517726,
+   "aportado": 45400,
+   "SP": 83.6,
+   "Tercio": 0.0,
+   "AyG": 11.3,
+   "DBMFE": 5.1,
+   "letras": 0.0,
+   "ECY_fin": 1.47
+  },
+  {
+   "año": 2024,
+   "rentab_%": 20.3,
+   "peor_caida_año_%": -1.2,
+   "valor_fin": 623954,
+   "aportado": 46600,
+   "SP": 18.7,
+   "Tercio": 0.0,
+   "AyG": 57.8,
+   "DBMFE": 23.6,
+   "letras": 0.0,
+   "ECY_fin": 1.52
+  },
+  {
+   "año": 2025,
+   "rentab_%": 13.9,
+   "peor_caida_año_%": 0.0,
+   "valor_fin": 711788,
+   "aportado": 47800,
+   "SP": 0.0,
+   "Tercio": 0.0,
+   "AyG": 71.0,
+   "DBMFE": 29.0,
+   "letras": 0.0,
+   "ECY_fin": 1.67
+  },
+  {
+   "año": 2026,
+   "rentab_%": 9.9,
+   "peor_caida_año_%": -0.7,
+   "valor_fin": 783653,
+   "aportado": 48900,
+   "SP": 0.0,
+   "Tercio": 0.0,
+   "AyG": 70.1,
+   "DBMFE": 29.9,
+   "letras": 0.0,
+   "ECY_fin": 0.75
+  }
+ ],
+ "movimientos": [
+  {
+   "fecha": "2001-07-13",
+   "mov": "vende S&P y Tercio (½) → 50 % DBMFE, 50 % letras",
+   "importe": 4164,
+   "aportado": 15200,
+   "valor": 21702
+  },
+  {
+   "fecha": "2001-08-10",
+   "mov": "vende S&P y Tercio (lo que queda) → 50 % DBMFE, 50 % letras",
+   "importe": 3961,
+   "aportado": 15300,
+   "valor": 21895
+  },
+  {
+   "fecha": "2002-12-13",
+   "mov": "recompra 1.er tercio → S&P",
+   "importe": 9349,
+   "aportado": 16900,
+   "valor": 28039
+  },
+  {
+   "fecha": "2003-01-10",
+   "mov": "recompra 2.º tercio → S&P",
+   "importe": 9642,
+   "aportado": 17100,
+   "valor": 28966
+  },
+  {
+   "fecha": "2003-02-07",
+   "mov": "recompra último tercio → S&P",
+   "importe": 9857,
+   "aportado": 17300,
+   "valor": 26942
+  },
+  {
+   "fecha": "2006-06-02",
+   "mov": "S&P → anti-indexación (tramo, ECY 1.41)",
+   "importe": 6297,
+   "aportado": 21400,
+   "valor": 41716
+  },
+  {
+   "fecha": "2006-07-07",
+   "mov": "S&P → anti-indexación (tramo, ECY 1.39)",
+   "importe": 6251,
+   "aportado": 21500,
+   "valor": 41599
+  },
+  {
+   "fecha": "2006-12-01",
+   "mov": "S&P → anti-indexación (tramo, ECY 1.50)",
+   "importe": 6695,
+   "aportado": 22000,
+   "valor": 44425
+  },
+  {
+   "fecha": "2007-04-06",
+   "mov": "S&P → anti-indexación (tramo, ECY 1.40)",
+   "importe": 6920,
+   "aportado": 22400,
+   "valor": 46638
+  },
+  {
+   "fecha": "2007-08-03",
+   "mov": "S&P → anti-indexación (tramo, ECY 1.20)",
+   "importe": 6725,
+   "aportado": 22800,
+   "valor": 47584
+  },
+  {
+   "fecha": "2007-09-07",
+   "mov": "S&P → anti-indexación (tramo, ECY 1.29)",
+   "importe": 6837,
+   "aportado": 22900,
+   "valor": 47762
+  },
+  {
+   "fecha": "2008-03-07",
+   "mov": "anti-indexación → S&P (tramo, ECY 3.13)",
+   "importe": 8608,
+   "aportado": 23500,
+   "valor": 51736
+  },
+  {
+   "fecha": "2008-04-04",
+   "mov": "anti-indexación → S&P (tramo, ECY 3.23)",
+   "importe": 8553,
+   "aportado": 23600,
+   "valor": 51843
+  },
+  {
+   "fecha": "2008-05-02",
+   "mov": "anti-indexación → S&P (tramo, ECY 3.70)",
+   "importe": 8526,
+   "aportado": 23700,
+   "valor": 52783
+  },
+  {
+   "fecha": "2008-05-09",
+   "mov": "vende S&P y Tercio (½) → 50 % DBMFE, 50 % letras",
+   "importe": 13338,
+   "aportado": 23700,
+   "valor": 52270
+  },
+  {
+   "fecha": "2008-06-06",
+   "mov": "vende S&P y Tercio (lo que queda) → 50 % DBMFE, 50 % letras",
+   "importe": 12851,
+   "aportado": 23800,
+   "valor": 52343
+  },
+  {
+   "fecha": "2008-06-20",
+   "mov": "recompra 1.er tercio → S&P",
+   "importe": 17759,
+   "aportado": 23800,
+   "valor": 53260
+  },
+  {
+   "fecha": "2008-07-18",
+   "mov": "vende S&P y Tercio (½) → 50 % DBMFE, 50 % letras",
+   "importe": 8469,
+   "aportado": 24000,
+   "valor": 52401
+  },
+  {
+   "fecha": "2008-08-15",
+   "mov": "vende S&P y Tercio (lo que queda) → 50 % DBMFE, 50 % letras",
+   "importe": 9442,
+   "aportado": 24100,
+   "valor": 53046
+  },
+  {
+   "fecha": "2009-04-17",
+   "mov": "recompra 1.er tercio → S&P",
+   "importe": 19214,
+   "aportado": 24900,
+   "valor": 57623
+  },
+  {
+   "fecha": "2009-05-15",
+   "mov": "recompra 2.º tercio → S&P",
+   "importe": 18765,
+   "aportado": 25100,
+   "valor": 56527
+  },
+  {
+   "fecha": "2009-06-12",
+   "mov": "recompra último tercio → S&P",
+   "importe": 18630,
+   "aportado": 25300,
+   "valor": 57841
+  },
+  {
+   "fecha": "2010-05-21",
+   "mov": "vende S&P y Tercio (½) → 50 % DBMFE, 50 % letras",
+   "importe": 38967,
+   "aportado": 27300,
+   "valor": 77895
+  },
+  {
+   "fecha": "2010-11-26",
+   "mov": "recompra 1.er tercio → S&P",
+   "importe": 13410,
+   "aportado": 27900,
+   "valor": 80911
+  },
+  {
+   "fecha": "2010-12-24",
+   "mov": "recompra 2.º tercio → S&P",
+   "importe": 13543,
+   "aportado": 28000,
+   "valor": 85288
+  },
+  {
+   "fecha": "2011-01-21",
+   "mov": "recompra último tercio → S&P",
+   "importe": 13488,
+   "aportado": 28100,
+   "valor": 84307
+  },
+  {
+   "fecha": "2020-05-15",
+   "mov": "vende S&P y Tercio (½) → 50 % DBMFE, 50 % letras",
+   "importe": 152655,
+   "aportado": 39800,
+   "valor": 306339
+  },
+  {
+   "fecha": "2020-05-22",
+   "mov": "recompra 1.er tercio → S&P",
+   "importe": 51064,
+   "aportado": 39800,
+   "valor": 309553
+  },
+  {
+   "fecha": "2020-06-19",
+   "mov": "recompra 2.º tercio → S&P",
+   "importe": 50528,
+   "aportado": 40000,
+   "valor": 313115
+  },
+  {
+   "fecha": "2020-07-17",
+   "mov": "recompra último tercio → S&P",
+   "importe": 50917,
+   "aportado": 40200,
+   "valor": 318824
+  },
+  {
+   "fecha": "2023-12-01",
+   "mov": "S&P → anti-indexación (tramo, ECY 1.47)",
+   "importe": 84658,
+   "aportado": 45400,
+   "valor": 508674
+  },
+  {
+   "fecha": "2024-06-07",
+   "mov": "S&P → anti-indexación (tramo, ECY 1.31)",
+   "importe": 99833,
+   "aportado": 46000,
+   "valor": 592717
+  },
+  {
+   "fecha": "2024-07-05",
+   "mov": "S&P → anti-indexación (tramo, ECY 1.30)",
+   "importe": 103823,
+   "aportado": 46100,
+   "valor": 610657
+  },
+  {
+   "fecha": "2024-08-02",
+   "mov": "S&P → anti-indexación (tramo, ECY 1.36)",
+   "importe": 98967,
+   "aportado": 46200,
+   "valor": 595071
+  },
+  {
+   "fecha": "2024-09-06",
+   "mov": "S&P → anti-indexación (tramo, ECY 1.39)",
+   "importe": 98796,
+   "aportado": 46300,
+   "valor": 595386
+  },
+  {
+   "fecha": "2025-01-03",
+   "mov": "S&P → anti-indexación (tramo, ECY 1.26)",
+   "importe": 117324,
+   "aportado": 46700,
+   "valor": 625944
+  }
+ ]
+}
