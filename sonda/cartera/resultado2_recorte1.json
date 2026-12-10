@@ -44,6 +44,28 @@
     "2020-02 a 2020-03 (covid)": -14.4,
     "2022 (inflación y subida de tipos)": -13.4
    }
+  },
+  "E. Como B y lo vendido (S&P y Tercio) 50 % DBMFE + 50 % letras": {
+   "valor_final": 406148,
+   "TIR_%": 13.4,
+   "peor_caida_%": -21.5,
+   "tramos_%": {
+    "2000-03 a 2003-03 (estallido puntocom)": 34.6,
+    "2007-10 a 2009-02 (crisis financiera)": -5.8,
+    "2020-02 a 2020-03 (covid)": -14.4,
+    "2022 (inflación y subida de tipos)": -13.4
+   }
+  },
+  "F. Lo vendido 50 % DBMFE + 50 % letras, pero AQR/GEAR/DBMFE de la espera a letras": {
+   "valor_final": 395380,
+   "TIR_%": 13.26,
+   "peor_caida_%": -21.4,
+   "tramos_%": {
+    "2000-03 a 2003-03 (estallido puntocom)": 25.0,
+    "2007-10 a 2009-02 (crisis financiera)": -5.7,
+    "2020-02 a 2020-03 (covid)": -14.4,
+    "2022 (inflación y subida de tipos)": -13.4
+   }
   }
  },
  "piezas_en_periodos_vendido_%": {
