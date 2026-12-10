@@ -40,7 +40,8 @@ if INDICE == "MSCI":
           "anual msci", round(100 * ((1 + x.iloc[:, 0]).prod() ** (12 / len(x)) - 1), 2), "anual french", round(100 * ((1 + x.iloc[:, 1]).prod() ** (12 / len(x)) - 1), 2))
 PESO = {"A": 18.5 / 27.1, "D": 8.6 / 27.1}
 INICIAL = {"T": 37.74, "A": 18.5, "D": 8.6, "L": 13.26}
-def sim(simetrica, capital=0.0, umbral_bajo=1.5, n=6, registro=None, ev=None, minimo=0.0, partes_venta=2, semanas_venta=4, peso=None, inicial=None, n_baja=None, modo="fijo"):
+def sim(simetrica, capital=0.0, umbral_bajo=1.5, n=6, registro=None, ev=None, minimo=0.0, partes_venta=2, semanas_venta=4, peso=None, inicial=None, n_baja=None, modo="fijo", destino_venta="DL"):
+    # destino_venta "DL": lo vendido y las aportaciones mientras está vendido, 50 % DBMFE y 50 % letras; "anti": a ANTIFRÁGIL con sus pesos (Pablo, 10-12-2026)
     # modo "fijo" (Pablo, 10-12-2026): se toma la cantidad del mes en que empieza el paso y, ese mismo mes y los siguientes, se pasa 1/n de
     # esa cantidad hasta vaciarlo (el último tramo, todo lo que quede); un tramo de menos del mínimo deja el mes sin efecto y se acumula al
     # siguiente. Si cambia la situación, el paso se pausa (sigue con la misma cantidad de partida). modo "resto": versión anterior (1/n, 1/(n−1)…
@@ -69,7 +70,11 @@ def sim(simetrica, capital=0.0, umbral_bajo=1.5, n=6, registro=None, ev=None, mi
         nonlocal sp
         if (sp + b["T"]) * fr < minimo: return False
         log(W[0], "vende S&P y Tercio (" + ("½" if fr < 1 else "lo que queda") + ") → 50 % DBMFE, 50 % letras", (sp + b["T"]) * fr)
-        x = (sp + b["T"]) * fr * (1 - COSTE); sp -= sp * fr; b["T"] -= b["T"] * fr; b["D"] += x / 2; b["L"] += x / 2
+        x = (sp + b["T"]) * fr * (1 - COSTE); sp -= sp * fr; b["T"] -= b["T"] * fr
+        if destino_venta == "anti":
+            for k, p in PESO_.items(): b[k] += x * p
+        else:
+            b["D"] += x / 2; b["L"] += x / 2
         return True
     def a_sp(fr, txt="pasa al S&P"):                     # Tercio no pasa al S&P: solo se vende con el aviso
         nonlocal sp
@@ -111,7 +116,10 @@ def sim(simetrica, capital=0.0, umbral_bajo=1.5, n=6, registro=None, ev=None, mi
             flujos.append((w, a))
             a -= capital if i == 0 else 0.0
             if fuera:
-                b["D"] += a / 2; b["L"] += a / 2
+                if destino_venta == "anti":
+                    for k, p in PESO_.items(): b[k] += a * p
+                else:
+                    b["D"] += a / 2; b["L"] += a / 2
             elif (i == 0 and capital == 0) or ecy > 2.5:
                 sp += a * (1 - COSTE); baja["rest"] = nb; reini("baja")
                 if (b["A"] + b["D"] + b["L"]) > 1e-9 and not rp:
