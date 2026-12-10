@@ -202,8 +202,8 @@ def construir(hoy, ecy, fecha_ecy, sh, punt, aviso_v, sahm_v, sahm_s, dist40, sp
                   + (f" Ejemplo: si vendiste la primera mitad la semana del {_f(r_av[0])}, la segunda tocaría la del "
                      f"{_f(r_av[0] + pd.Timedelta(weeks=4))}." if r_av else "")))
         D.append(("¿Vendo también ANTIFRÁGIL?", "No: ANTIFRÁGIL no se vende nunca con el aviso."))
-        D.append(("¿Qué hago con los 100 € de cada mes mientras estoy vendido?",
-                  "50 % a DBMFE y 50 % a letras. Mientras estés vendido la valoración no cuenta: ni aportación al S&P 500 ni pasos entre el "
+        D.append(("¿Qué hago con los 100 € de cada mes mientras el S&P 500 y Tercio están vendidos?",
+                  "50 % a DBMFE y 50 % a letras. Mientras estén vendidos la valoración no cuenta: ni aportación al S&P 500 ni pasos entre el "
                   "S&P 500 y ANTIFRÁGIL."))
 
     # --- Compra
@@ -223,6 +223,10 @@ def construir(hoy, ecy, fecha_ecy, sh, punt, aviso_v, sahm_v, sahm_s, dist40, sp
                       "recomprar después de una venta. La aportación extra solo se hace con bolsa barata."))
 
     # --- Siempre
+    D.append(("¿Es lo mismo pasar el S&P 500 a ANTIFRÁGIL que venderlo?",
+              "No. El paso a ANTIFRÁGIL es solo por valoración (ECY por debajo de 1,5): de 1/6 en 1/6, un tramo al mes, solo el S&P 500, y va a "
+              "ANTIFRÁGIL según sus pesos. La venta es solo por la señal de venta (regla de Sahm de 0,5 o más y S&P 500 bajo su media de 40 semanas, a "
+              "la vez): se vende todo el S&P 500 y Tercio en 2 movimientos de 1/2, separados 4 semanas, y va 50 % a DBMFE y 50 % a letras."))
     D.append(("¿Y Tercio?", "No recibe aportaciones ni se amplía nunca. Solo se vende con el aviso de venta, junto con el S&P 500, y lo vendido "
                            "no vuelve a Tercio."))
     D.append(("¿Las aportaciones de 100 € cuentan para el mínimo de 1.001 €?", "No: el mínimo es solo para los movimientos entre fondos."))
