@@ -8,6 +8,36 @@ import numpy as np, pandas as pd
 os.environ.setdefault("RECORTE", "0.5")
 ns = runpy.run_path("sonda/retro_cartera3.py", run_name="x")
 R, f, semw, PXW, COSTE, LET, mfin, M, TRAMOS = (ns[k] for k in ("R", "f", "semw", "PXW", "COSTE", "LET", "mfin", "M", "TRAMOS"))
+INDICE = os.environ.get("INDICE", "SP")
+if INDICE == "MSCI":
+    # MSCI World con dividendos netos en dólares (990100 NETR USD, app2.msci.com) desde 29-12-2000; antes, mercado de países desarrollados
+    # de Kenneth French (Mkt-RF + RF, mensual, repartido por igual entre las semanas del mes). En euros con el mismo cambio que el S&P 500.
+    import zipfile
+    md = pd.read_csv("sonda/cartera/msci_world_daily.csv", index_col=0, parse_dates=True).iloc[:, 0]
+    mw = md.resample("W-FRI").last().reindex(semw, method="ffill")
+    z = zipfile.ZipFile("sonda/cartera/french_Developed_5_Factors_CSV.zip"); txt = z.read(z.namelist()[0]).decode("latin-1").splitlines()
+    i0 = next(i for i, l in enumerate(txt) if l.strip().startswith(",Mkt-RF"))
+    fr = {}
+    for l in txt[i0 + 1:]:
+        q = [c.strip() for c in l.split(",")]
+        if len(q) < 2 or not q[0].isdigit() or len(q[0]) != 6: break
+        fr[pd.Timestamp(q[0][:4] + "-" + q[0][4:] + "-01") + pd.offsets.MonthEnd(0)] = (float(q[1]) + float(q[-1])) / 100
+    fr = pd.Series(fr)
+    rw = pd.Series(0.0, index=semw)
+    for m, g in pd.Series(semw, index=semw).groupby(semw.to_period("M")):
+        rw[g.index] = (1 + fr.get(m.to_timestamp("M"), 0.0)) ** (1 / len(g)) - 1
+    corte = pd.Timestamp("2000-12-29")
+    usd = pd.Series(np.nan, index=semw)
+    pos = semw.get_indexer([corte], method="bfill")[0]
+    usd.iloc[pos:] = mw.iloc[pos:].values
+    for k in range(pos - 1, -1, -1):
+        usd.iloc[k] = usd.iloc[k + 1] / (1 + rw.iloc[k + 1])
+    PXW = usd / f["eurusd"]
+    # Validación: correlación mensual French desarrollados vs MSCI World donde se solapan
+    mm = md.resample("ME").last().pct_change().dropna()
+    x = pd.concat([mm, fr], axis=1).dropna()
+    print("validacion_french_vs_msci", round(float(x.corr().iloc[0, 1]), 3), len(x),
+          "anual msci", round(100 * ((1 + x.iloc[:, 0]).prod() ** (12 / len(x)) - 1), 2), "anual french", round(100 * ((1 + x.iloc[:, 1]).prod() ** (12 / len(x)) - 1), 2))
 PESO = {"A": 18.5 / 27.1, "D": 8.6 / 27.1}
 INICIAL = {"T": 37.74, "A": 18.5, "D": 8.6, "L": 13.26}
 def sim(simetrica, capital=0.0, umbral_bajo=1.5, n=6, registro=None, ev=None):
@@ -121,8 +151,8 @@ for y in range(1998, 2027):
                   "GEAR": round(50 * fin["A"] / tot, 1), "DBMFE": round(100 * fin["D"] / tot, 1), "letras": round(100 * fin["L"] / tot, 1),
                   "ECY_fin": round(float(f["ecy"][f.index.year == y].iloc[-1]), 2)})
 OUT["anio_a_anio_D"] = anios
-json.dump(OUT, open(f"sonda/cartera/resultado6_recorte{os.environ['RECORTE']}.json", "w"), indent=1, ensure_ascii=False)
+json.dump(OUT, open(f"sonda/cartera/resultado6{'_msci' if INDICE == 'MSCI' else ''}_recorte{os.environ['RECORTE']}.json", "w"), indent=1, ensure_ascii=False)
 
 ev = []; reg = []; s, fl = sim(True, 10000, registro=reg, ev=ev)
 EV = [{"fecha": str(w.date()), "mov": txt, "importe": round(x)} for w, txt, x in ev if x > 1]
-json.dump(EV, open(f"sonda/cartera/movimientos6_recorte{os.environ['RECORTE']}.json", "w"), indent=1, ensure_ascii=False)
+json.dump(EV, open(f"sonda/cartera/movimientos6{'_msci' if INDICE == 'MSCI' else ''}_recorte{os.environ['RECORTE']}.json", "w"), indent=1, ensure_ascii=False)
