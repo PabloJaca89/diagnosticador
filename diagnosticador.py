@@ -36,6 +36,7 @@ INFO = {
 <p><b>Cautelas:</b> casi toda la ventaja la da la regla de venta; los umbrales de ECY entre 1,5 y 3 dan resultados parecidos. La venta descansa en dos
 aciertos grandes (2001–02 y 2008) y no protege de caídas sin recesión (2022). Con MSCI World funciona igual; en Europa y emergentes sirve la venta, no
 el filtro de ECY (es de EE. UU.). Reglas elegidas mirando esta historia: no es una garantía.</p>
+<p><b>Ampliación (10-12-2026):</b> lo que espera va a la anti-indexación (no a letras) y, con el aviso de venta, S&amp;P 500 y Tercio pasan 50 % a DBMFE y 50 % a letras; AQR, GEAR y DBMFE se quedan. Reglas completas y tabla que lo justifica en el desplegable «INSTRUCCIONES» de la cabecera.</p>
 <p>La web no sabe si estás dentro o fuera: «Recompra» solo aplica si vendiste.</p>""",
                    [("Sahm, «Direct Stimulus Payments to Individuals» (2019)", "https://www.hamiltonproject.org/assets/files/Sahm_web_20190506.pdf"),
                     ("Regla de Sahm en tiempo real (FRED SAHMREALTIME)", "https://fred.stlouisfed.org/series/SAHMREALTIME")]),
@@ -2480,8 +2481,8 @@ def main():
                           "Limita cuánto indexar y si se hace DCA", "ind-5", False,
                           '<p><b>Tope en las señales de compra:</b> con ECY por debajo de 1,5, nada; hasta 3, un tercio; hasta 4,5, dos tercios; por encima, '
                           'todo (con 60 puntos o más se indexa todo aunque esté cara).</p><p><b>Fórmula de aportación (Pablo, 09-12-2026):</b> el primer '
-                          'viernes de cada mes, 100 €; si el ECY está por encima de 2,5 se invierten junto con todo lo acumulado en letras; si no, van a '
-                          'letras. Si además la puntuación de compra es de 40 o más, aportación extra. Venta con el aviso de venta (salvo con señal de '
+                          'viernes de cada mes, 100 €; si el ECY está por encima de 2,5 van al S&amp;P 500 junto con todo lo que espera en la '
+                          'anti-indexación; si no, a la anti-indexación (ver «INSTRUCCIONES»). Si además la puntuación de compra es de 40 o más, aportación extra. Venta con el aviso de venta (salvo con señal de '
                           'compra) y recompra en la primera semana con 40 puntos o más.</p><p>Comprobación 1998–2026 en euros (100 € de extra): '
                           '340.210 € con 39.000 € aportados, 12,4 % anual y peor caída −30,8 %, frente a 242.032 € con 35.700 € del DCA normal '
                           '(11,0 %, −41,5 %). Casi toda la ventaja la da la regla de venta; umbrales de ECY entre 1,5 y 3 dan resultados parecidos.</p>'))
@@ -2523,7 +2524,7 @@ def main():
     else:
         c_idx = "no ampliar indexación"
     extra_si = bool(dca_si and punt >= 40)
-    partes_c = [c_idx, f"DCA mensual: {'sí' if dca_si else 'no (ECY no supera 2,5: la aportación va a letras)'}",
+    partes_c = [c_idx, f"DCA mensual: {'sí' if dca_si else 'no (ECY no supera 2,5: la aportación va a la anti-indexación)'}",
                 f"aportación extra: {'SÍ (ECY > 2,5 y puntuación de 40 o más)' if extra_si else 'no'}"]
     if extremo:
         partes_c.append("estrés de crédito extremo: comprar")
@@ -2552,18 +2553,65 @@ def main():
         AVISOS.append(("Panel de señales", f"no se pudo comparar con la semana anterior: {str(ex)[:80]}"))
     # Estrategia fijada por Pablo (09-12-2026) para el S&P 500: qué toca hoy
     vende_hoy = bool(aviso_v and punt < 40)
-    EST_HOY = [("Aportación del mes (100 €)", "invertir, junto con lo acumulado en letras" if dca_si else "a letras (el ECY no supera 2,5)"),
-               ("Aportación extra", "SÍ (ECY por encima de 2,5 y puntuación de 40 o más)" if extra_si else "no"),
-               ("Venta", "SÍ: vender todo y pasar a letras (aviso de venta sin señal de compra)" if vende_hoy else
-                ("no (el aviso coincide con señal de compra)" if aviso_v else "no")),
-               ("Recompra, si se está fuera", "SÍ: comprar todo (puntuación de 40 o más)" if (punt >= 40 and not vende_hoy) else "no")]
+    EST_HOY = [("Aportación del mes (100 €)", "al S&P 500, junto con todo lo que espera en la anti-indexación" if dca_si else
+                "a la anti-indexación (Tercio, AQR, GEAR y DBMFE), donde espera: el ECY no supera 2,5"),
+               ("Aportación extra (otros 100 €)", "SÍ, al S&P 500 (ECY por encima de 2,5 y puntuación de 40 o más)" if extra_si else "no"),
+               ("Venta", "SÍ: vender S&P 500 y Tercio; lo vendido, 50 % a DBMFE y 50 % a letras; AQR, GEAR y DBMFE se quedan" if vende_hoy else
+                ("no (el aviso coincide con señal de compra: nunca vender con señal de compra)" if aviso_v else "no")),
+               ("Recompra, si se vendió", "SÍ: todo al S&P 500 (puntuación de 40 o más y sin aviso de venta)" if (punt >= 40 and not vende_hoy) else "no")]
     est_html = ('<div class="p-estr"><b>Estrategia fijada (S&amp;P 500)</b>' + i("estrategia") +
-                '<ol><li>Cada mes, 100 €: si el ECY está por encima de 2,5, se invierten junto con lo acumulado en letras; si no, a letras.</li>'
-                '<li>Si además la puntuación de compra es de 40 o más: aportación extra.</li>'
-                '<li>Venta de todo si la regla de Sahm llega a 0,5 y el S&amp;P 500 cierra la semana bajo su media de 40 semanas, salvo con '
-                'puntuación de 40 o más.</li><li>Recompra de todo la primera semana con puntuación de 40 o más.</li></ol>'
+                '<ol><li>Cada mes, 100 €: si el ECY está por encima de 2,5, al S&amp;P 500 junto con todo lo que espera en la anti-indexación; '
+                'si no, a la anti-indexación.</li>'
+                '<li>Si además la puntuación de compra es de 40 o más: otros 100 € al S&amp;P 500.</li>'
+                '<li>Venta si la regla de Sahm llega a 0,5 y el S&amp;P 500 cierra la semana bajo su media de 40 semanas, salvo con '
+                'puntuación de 40 o más: S&amp;P 500 y Tercio se venden; lo vendido, 50 % a DBMFE y 50 % a letras.</li>'
+                '<li>Recompra de todo al S&amp;P 500 la primera semana con puntuación de 40 o más.</li></ol>'
+                '<p class="nota">Detalle y justificación: desplegable «INSTRUCCIONES» de la cabecera.</p>'
                 '<table class="p-tabla"><tr><th>Qué toca hoy</th><th></th></tr>' +
                 "".join(f'<tr><td>{e(a_)}</td><td><b>{e(b_)}</b></td></tr>' for a_, b_ in EST_HOY) + '</table></div>')
+    # INSTRUCCIONES (cabecera): reglas completas de compra y venta y la tabla que las justifica
+    # (decididas por Pablo el 10-12-2026; comprobación en claude/diagnosticador-comprobacion-cartera.md, sonda/retro_cartera*.py)
+    instr_html = (
+        '<details class="instr"><summary>INSTRUCCIONES</summary>'
+        '<div class="hoy"><b>Hoy toca</b> (ECY ' + e(fmt(ecy, 2, " %")) + f' · puntuación de compra {punt} · aviso de venta '
+        + ("activo" if aviso_v else "no") + '):<ul>'
+        + "".join(f'<li>{e(a_)}: <b>{e(b_)}</b></li>' for a_, b_ in EST_HOY) + '</ul></div>'
+        '<p><b>Qué es cada cosa.</b> <b>ECY</b>: rentabilidad del S&amp;P 500 frente al bono a 10 años con el CAPE de Shiller (cuanto más bajo, '
+        'más cara la bolsa). <b>Puntuación de compra</b>: 0–100, suma de las señales de compra activas de esta web. <b>Anti-indexación</b>: '
+        'Tercio Capital, AQR Style Premia, Jupiter GEAR y DBMFE con sus pesos. <b>Letras</b>: letras del Tesoro o fondo monetario.</p>'
+        '<p><b>AL COMPRAR</b> (primer viernes de cada mes)</p><ol>'
+        '<li>Aportar 100 €.</li>'
+        '<li>Si el ECY está por encima de 2,5: los 100 € al S&amp;P 500, y con ellos todo lo que esté esperando en la anti-indexación.</li>'
+        '<li>Si el ECY es de 2,5 o menos: los 100 € a la anti-indexación, donde esperan hasta que el ECY vuelva a superar 2,5.</li>'
+        '<li>Si además el ECY supera 2,5 y la puntuación de compra es de 40 o más: otros 100 € al S&amp;P 500 ese mes.</li></ol>'
+        '<p><b>AL VENDER</b> (se mira cada viernes)</p><ol>'
+        '<li>Aviso de venta: regla de Sahm de 0,5 o más <b>y</b> el S&amp;P 500 cierra la semana por debajo de su media de 40 semanas.</li>'
+        '<li>Si esa semana la puntuación de compra es de 40 o más, no se hace nada: nunca vender con señal de compra.</li>'
+        '<li>Si no: vender el S&amp;P 500 y Tercio. Lo vendido, 50 % a DBMFE y 50 % a letras. AQR, GEAR y DBMFE se quedan donde están.</li>'
+        '<li>Mientras se esté fuera, las aportaciones mensuales también 50 % DBMFE y 50 % letras.</li>'
+        '<li>Recompra: la primera semana con puntuación de 40 o más y sin aviso de venta, todo (letras, DBMFE, AQR, GEAR) al S&amp;P 500.</li></ol>'
+        '<p><b>Por qué</b> (1998 – nov. 2026, euros, mismas aportaciones en todas: 38.900 €; medido mes a mes y sin contar las aportaciones)</p>'
+        '<table><tr><th>Qué se hace con el dinero</th><th>Valor final</th><th>Rentab. anual</th><th>Peor caída</th><th>2000–03</th>'
+        '<th>2007–09</th></tr>'
+        + "".join(f'<tr{c_}><td>{a_}</td>' + "".join(f'<td>{x_}</td>' for x_ in r_) + '</tr>' for c_, a_, r_ in (
+            ("", "S&amp;P 500 cada mes, sin vender nunca", ("265.637 €", "11,2 %", "−59,7 %", "−46,6 %", "−43,7 %")),
+            ("", "Fórmula: lo que espera, en letras; lo vendido, en letras", ("337.209 €", "12,4 %", "−20,6 %", "−0,8 %", "−10,5 %")),
+            ("", "50 % fórmula + 50 % anti-indexación, fijo", ("248.266 €", "10,8 %", "−29,2 %", "−4,0 %", "−27,0 %")),
+            (' class="error"', "Lo que espera y lo vendido, en anti-indexación (error)", ("267.803 €", "11,2 %", "−47,2 %", "−13,2 %", "−45,0 %")),
+            ("", "Espera en anti-indexación; con el aviso, todo a letras", ("354.378 €", "12,7 %", "−21,6 %", "+10,1 %", "−14,6 %")),
+            ("", "Como la anterior, pero AQR, GEAR y DBMFE se quedan", ("359.647 €", "12,8 %", "−21,7 %", "+15,1 %", "−14,7 %")),
+            (' class="elegida"', "ELEGIDA: además, lo vendido 50 % DBMFE + 50 % letras", ("394.401 €", "13,2 %", "−21,9 %", "+27,0 %", "−6,0 %")),
+            ("", "Lo vendido, 100 % a DBMFE", ("432.360 €", "13,7 %", "−22,0 %", "+38,9 %", "+2,9 %"))))
+        + '</table>'
+        '<p class="nota"><b>Cautelas.</b> Antes de que existieran los fondos se usan equivalentes: Tercio = índice de grandes compañías value de '
+        'Europa y EE. UU. (el fondo real nació en 2022 y puede comportarse muy distinto); AQR = factores de AQR (fondo real QSPIX desde 2014); '
+        'GEAR = factores de AQR (desde 2015, AQR Equity Market Neutral, QMNIX, no el GEAR real); DBMFE = factor de tendencia de AQR (AQMIX desde 2010, '
+        'DBMF desde 2019). Global Allocation y satélites quedan fuera por falta de datos. La ventaja de enviar lo vendido a DBMFE descansa en '
+        '2001–02 y 2008, medidos con el equivalente; la tendencia suele perder en los rebotes bruscos (DBMF devolvió en oct-2022 – mar-2023 casi '
+        'toda la subida de 2022), por eso solo la mitad. En 2022 no saltó el aviso de venta: ninguna regla de venta protegió ese año (−13,4 % en todas '
+        'las variantes con fórmula). Sin impuestos (DBMFE es un ETF: venderlo tributa). Reglas elegidas mirando esta historia: no es una garantía.</p>'
+        '</details>')
+    H[0] = H[0].replace("<!--INSTRUCCIONES-->", instr_html)
     BLOQUE_P = {"Veto/tope por valoración": 2, "Capitulación a corto": 2, "Aviso de venta (Sahm + tendencia rota)": 3}
     col_pt = "rojo" if punt < 20 else "gris" if punt < 30 else "amarillo" if punt < 40 else "verde" if punt < 60 else "verdeint"
     H.append(f'<div class="panel-s"><div class="p-punt"><div class="p-punt-n {col_pt}">{punt}<span>/100</span></div>'
@@ -2825,9 +2873,11 @@ def main():
             num, nom, plazo, clave_i, v, a_, ev, det, alerta = IND_N[n]
             R.append(f"- {nom} ({plazo}) = {v}: {a_}" + (" [" + "; ".join(f"{k}: {x}" for k, x in det) + "]" if det else ""))
     R.append(f"Puntuación de compra: {punt}/100 → {c_idx}. {TRAMO_PUNT(punt)}")
-    R.append("Estrategia fijada (S&P 500): 100 €/mes invertidos si ECY > 2,5 (si no, a letras, que se invierten al volver a superarlo); extra si "
-             "además la puntuación es de 40 o más; venta de todo con regla de Sahm ≥ 0,5 y S&P 500 bajo su media de 40 semanas, salvo con "
-             "puntuación de 40 o más; recompra de todo la primera semana con puntuación de 40 o más.")
+    R.append("INSTRUCCIONES (Pablo, 10-12-2026): cada mes 100 €; si ECY > 2,5, al S&P 500 junto con todo lo que espera en la anti-indexación "
+             "(Tercio, AQR, GEAR, DBMFE); si no, a la anti-indexación. Extra de 100 € al S&P 500 si además la puntuación es de 40 o más. "
+             "Venta con regla de Sahm ≥ 0,5 y S&P 500 bajo su media de 40 semanas, salvo con puntuación de 40 o más: se venden S&P 500 y Tercio, "
+             "lo vendido 50 % a DBMFE y 50 % a letras; AQR, GEAR y DBMFE se quedan; aportaciones mientras tanto 50/50. Recompra de todo al "
+             "S&P 500 la primera semana con puntuación de 40 o más y sin aviso.")
     R.append("Qué toca hoy: " + " · ".join(f"{a_}: {b_}" for a_, b_ in EST_HOY))
     R.append(f"DCA mensual: {'sí' if dca_si else 'no'} (solo con ECY por encima de 2,5; ECY {fmt(ecy, 2, ' %')}) · aportación extra: "
              f"{'sí' if extra_si else 'no'} (ECY > 2,5 y puntuación de 40 o más)")
@@ -2900,6 +2950,15 @@ header{display:flex;justify-content:space-between;align-items:center;flex-wrap:w
 h1{font-size:1.25em;margin:0}
 .fecha{color:var(--s);font-size:.85em}
 .apariencia{font-size:.8em;color:var(--s)}
+details.instr{flex-basis:100%;background:var(--panel);border:1px solid var(--b);border-radius:8px;padding:6px 12px}
+details.instr>summary{cursor:pointer;font-weight:700;letter-spacing:.04em}
+details.instr ol{margin:6px 0 8px;padding-left:22px}details.instr li{margin:3px 0}
+details.instr table{border-collapse:collapse;font-size:.85em;margin:6px 0;width:100%}
+details.instr th,details.instr td{border-bottom:1px solid var(--b);padding:3px 6px;text-align:right}
+details.instr th:first-child,details.instr td:first-child{text-align:left}
+details.instr tr.elegida td{font-weight:700;background:rgba(31,122,69,.10)}
+details.instr tr.error td{color:#c0392b}
+details.instr .hoy{margin:6px 0;padding:6px 10px;border-left:4px solid #2f6fdb;background:rgba(47,111,219,.07)}
 .apariencia select{font-size:1em;border:1px solid var(--b);border-radius:6px;background:var(--panel);color:var(--f);padding:2px 4px}
 nav{display:flex;gap:6px;border-bottom:1px solid var(--b);margin-bottom:14px;flex-wrap:wrap}
 nav button{border:0;background:none;padding:9px 14px;font-size:1em;cursor:pointer;color:var(--s);border-bottom:3px solid transparent}
@@ -3031,6 +3090,7 @@ svg.historico{max-width:760px;width:100%;background:var(--panel);border-radius:8
 <span class="fecha">Actualizado <span class="fd">{{FECHA}}</span> (hora peninsular aprox.)</span>
 <label class="apariencia">Apariencia
 <select id="tema"><option value="azul">Azul suave</option><option value="gris">Gris claro</option><option value="arena">Arena</option><option value="blanco">Blanco</option></select></label>
+<!--INSTRUCCIONES-->
 </header>
 <nav><button class="activa" data-t="t1">Diagnosticador</button><button data-t="t4">Datos de apoyo</button><button data-t="t2">Opciones</button><button data-t="t3">Calendario</button></nav>
 """
