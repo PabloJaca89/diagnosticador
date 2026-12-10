@@ -2554,19 +2554,43 @@ def main():
     # Estrategia fijada por Pablo (10-12-2026): paso progresivo entre la anti-indexación y el S&P 500. Qué toca este mes,
     # en orden lógico: de bolsa barata (con señal de compra) a bolsa muy cara, y después aviso de venta y recompra
     vende_hoy = bool(aviso_v and punt < 40)
-    EST_HOY = [("Aportación del mes (100 €)", "al S&P 500 (bolsa barata: ECY por encima de 2,5)" if dca_si else
-                "a AQR, GEAR, DBMFE y Global Allocation (Tercio no se amplía): el ECY no supera 2,5"),
-               ("Aportación extra (otros 100 €)", "SÍ, al S&P 500 (ECY por encima de 2,5 y puntuación de 40 o más)" if extra_si else
-                "no (solo con ECY por encima de 2,5 y puntuación de 40 o más)"),
-               ("Paso de la anti-indexación al S&P 500", "SÍ, el tramo de este mes (en total, 6 meses: una sexta parte cada mes)" if dca_si else
-                "no (solo con ECY por encima de 2,5; si ya habías empezado, se pausa)"),
-               ("Paso del S&P 500 a la anti-indexación", "SÍ, el tramo de este mes (en total, 6 meses: una sexta parte cada mes, a AQR, GEAR, DBMFE y "
-                "Global Allocation): el ECY está por debajo de 1,5" if (ecy is not None and ecy < 1.5) else "no (solo con ECY por debajo de 1,5)"),
-               ("Venta", "SÍ: vender la MITAD del S&P 500 y de Tercio (50 % a DBMFE y 50 % a letras); la otra mitad, si dentro de 4 semanas el aviso "
-                         "sigue activo. AQR, GEAR, DBMFE y Global Allocation no se venden" if vende_hoy else
-                ("no (el aviso coincide con señal de compra: nunca vender con señal de compra)" if aviso_v else "no (sin aviso de venta)")),
-               ("Recompra, si se vendió", "SÍ: un tercio al S&P 500 ahora; otro tercio a las 4 semanas y el resto a las 8, si no salta el aviso de venta"
-                if (punt >= 40 and not vende_hoy) else "no (sin señal de compra)")]
+    _ecy_t = fmt(ecy, 2) if ecy is not None else "sin dato"
+    _sahm_t = fmt(sahm_v, 2) if sahm_v is not None else "sin dato"
+    _d40_t = (f"{abs(dist40):.1f}".replace(".", ",") + " % " + ("por encima" if dist40 >= 0 else "por debajo")) if dist40 is not None else "sin dato"
+    EST_HOY = [("Aportación del mes (100 €)",
+                f"al S&P 500. Bolsa barata (ECY {_ecy_t}, por encima de 2,5): el dinero nuevo se indexa." if dca_si else
+                f"a AQR, GEAR, DBMFE y Global Allocation, según sus pesos (Tercio no se amplía). "
+                + (f"Bolsa muy cara (ECY {_ecy_t}, por debajo de 1,5)" if (ecy is not None and ecy < 1.5) else f"Bolsa cara (ECY {_ecy_t}, entre 1,5 y 2,5)")
+                + ": el dinero nuevo espera en la anti-indexación."),
+               ("Aportación extra (otros 100 €)",
+                f"SÍ, al S&P 500: bolsa barata (ECY {_ecy_t}) y señal de compra (puntuación {punt})." if extra_si else
+                f"no: solo se hace con bolsa barata (ECY por encima de 2,5) y señal de compra (puntuación de 40 o más); ahora ECY {_ecy_t} y "
+                f"puntuación {punt}. Este mes se aportan solo los 100 € normales."),
+               ("Paso de la anti-indexación al S&P 500",
+                "SÍ, el tramo de este mes: pasar al S&P 500 una sexta parte de lo que había en AQR, GEAR, DBMFE y Global Allocation al empezar "
+                "(en total, 6 meses). Tercio se queda." if dca_si else
+                f"no: solo con bolsa barata (ECY por encima de 2,5); ahora ECY {_ecy_t}. AQR, GEAR, DBMFE y Global Allocation se quedan como están; "
+                "si ya habías empezado el paso, se pausa."),
+               ("Paso del S&P 500 a la anti-indexación",
+                f"SÍ, el tramo de este mes: bolsa muy cara (ECY {_ecy_t}, por debajo de 1,5). Pasar una sexta parte de lo que había en el S&P 500 "
+                "al empezar a AQR, GEAR, DBMFE y Global Allocation (en total, 6 meses; si ya no queda S&P 500, no hay nada que hacer)."
+                if (ecy is not None and ecy < 1.5) else
+                f"no: solo con bolsa muy cara (ECY por debajo de 1,5); ahora ECY {_ecy_t}. Lo que tengas en el S&P 500 se queda; si ya habías "
+                "empezado el paso, se pausa."),
+               ("Venta",
+                f"SÍ, hay aviso de venta (Sahm {_sahm_t} y S&P 500 {_d40_t} de su media de 40 semanas) sin señal de compra: vender la MITAD del "
+                "S&P 500 y de Tercio (50 % a DBMFE y 50 % a letras); la otra mitad, si dentro de 4 semanas el aviso sigue activo. AQR, GEAR, "
+                "DBMFE y Global Allocation no se venden." if vende_hoy else
+                (f"no: hay aviso de venta (Sahm {_sahm_t} y S&P 500 {_d40_t} de su media de 40 semanas), pero coincide con señal de compra "
+                 f"(puntuación {punt}) y nunca se vende con señal de compra. Se mantiene todo." if aviso_v else
+                 f"no: no hay aviso de venta (hace falta Sahm de 0,5 o más y el S&P 500 bajo su media de 40 semanas; ahora Sahm {_sahm_t} y "
+                 f"S&P 500 {_d40_t} de su media). Se mantienen el S&P 500 y Tercio.")),
+               ("Recompra, si se vendió",
+                f"SÍ, hay señal de compra (puntuación {punt}) sin aviso de venta: si tienes la cartera vendida, pasar al S&P 500 un tercio de lo que "
+                "está fuera (letras, DBMFE, AQR, GEAR, Global Allocation); otro tercio a las 4 semanas y el resto a las 8, si no salta el aviso de venta. "
+                "Si no estás vendido, no hay nada que recomprar." if (punt >= 40 and not vende_hoy) else
+                f"no: solo con señal de compra (puntuación de 40 o más) y sin aviso de venta; ahora puntuación {punt}. Solo afecta si tienes la cartera "
+                "vendida: en ese caso, lo vendido sigue esperando en DBMFE y letras.")]
     est_html = ('<div class="p-estr"><b>Estrategia fijada (S&amp;P 500)</b>' + i("estrategia") +
                 '<ol><li>Bolsa barata (ECY por encima de 2,5): los 100 € al S&amp;P 500 (con señal de compra, otros 100 €) y la anti-indexación pasa '
                 'al S&amp;P 500 poco a poco, en 6 meses.</li>'
