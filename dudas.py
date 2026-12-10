@@ -1,0 +1,262 @@
+"""DUDAS DE HOY (petición de Pablo, 10-12-2026).
+
+Dudas razonables según la situación del día, con la respuesta que dan las reglas de «INSTRUCCIONES»,
+y un texto listo para copiar y pegar a Claude. Sin IA: todo sale de las mismas reglas y datos de la web.
+"""
+import html
+import json
+import os
+
+import pandas as pd
+
+PESOS = (("Global Allocation", 0.25), ("DBMFE", 0.25), ("GEAR", 0.125), ("AQR", 0.125), ("letras", 0.25))
+
+
+def _e(t):
+    return html.escape(str(t), quote=False)
+
+
+def _f(d):
+    return f"{pd.Timestamp(d):%d-%m-%Y}"
+
+
+def _n(x, dec=2):
+    s = f"{x:,.{dec}f}".replace(",", "X").replace(".", ",").replace("X", ".")
+    return s
+
+
+def _eur(x):
+    return _n(x, 0) + " €"
+
+
+def _primer_viernes(y, m):
+    d = pd.Timestamp(year=y, month=m, day=1)
+    return d + pd.Timedelta(days=(4 - d.weekday()) % 7)
+
+
+def _reparto(total):
+    return ", ".join(f"{n} {_eur(total * p)}" for n, p in PESOS)
+
+
+def _situacion(x):
+    if x is None:
+        return None, "sin dato"
+    return (2, "bolsa barata") if x > 2.5 else (1, "bolsa cara") if x >= 1.5 else (0, "bolsa muy cara")
+
+
+def _racha_ecy(sh):
+    """Desde qué mes el ECY está en la misma situación que hoy (barata / cara / muy cara)."""
+    try:
+        s = sh["ECY"].dropna()
+        cat = [_situacion(float(x))[0] for x in s]
+        k = 0
+        while k < len(cat) and cat[-1 - k] == cat[-1]:
+            k += 1
+        return s.index[-k], k, k == len(cat)
+    except Exception:  # noqa
+        return None
+
+
+def _racha_aviso(sahm_s, spy_pr):
+    """Semanas seguidas con aviso de venta (Sahm ≥ 0,5 y S&P 500 bajo su media de 40 semanas), contando la actual.
+    La regla de Sahm de un mes se publica a primeros del mes siguiente: se toma como conocida 7 días después de empezar ese mes."""
+    try:
+        sa = sahm_s.dropna().copy()
+        sa.index = sa.index + pd.offsets.MonthBegin(1) + pd.Timedelta(days=7)
+        p = spy_pr.dropna()
+        bajo = p < p.rolling(40).mean()
+        sw = sa.reindex(p.index.union(sa.index)).ffill().reindex(p.index)
+        av = ((sw >= 0.5) & bajo).tolist()
+        k = 1
+        while k < len(av) and av[-1 - k]:
+            k += 1
+        return p.index[-k], k
+    except Exception:  # noqa
+        return None
+
+
+def _historial(carpeta, hoy, punt, aviso, ecy):
+    """Guarda cada día la puntuación y el aviso (para saber desde cuándo hay señal de compra). Devuelve el historial."""
+    ruta = os.path.join(carpeta, "dudas_historial.json")
+    try:
+        h = json.load(open(ruta, encoding="utf-8")) if os.path.exists(ruta) else {}
+    except Exception:  # noqa
+        h = {}
+    h[f"{hoy:%Y-%m-%d}"] = {"punt": punt, "aviso": bool(aviso), "ecy": ecy}
+    h = {k: h[k] for k in sorted(h)[-500:]}
+    try:
+        os.makedirs(carpeta, exist_ok=True)
+        json.dump(h, open(ruta, "w", encoding="utf-8"), ensure_ascii=False, indent=0)
+    except Exception:  # noqa
+        pass
+    return h
+
+
+def _racha_compra(h):
+    """Primer día de la racha actual con puntuación ≥ 40 y sin aviso de venta. Devuelve (fecha, ¿racha desde el inicio del historial?)."""
+    dias = sorted(h)
+    k = 0
+    while k < len(dias) and h[dias[-1 - k]]["punt"] >= 40 and not h[dias[-1 - k]]["aviso"]:
+        k += 1
+    if k == 0:
+        return None
+    return pd.Timestamp(dias[-k]), k == len(dias)
+
+
+def construir(hoy, ecy, fecha_ecy, sh, punt, aviso_v, sahm_v, sahm_s, dist40, spy_pr, est_hoy, carpeta):
+    """Devuelve (html, preguntas, texto_para_claude)."""
+    cod, situ = _situacion(ecy)
+    ecy_t = _n(ecy) if ecy is not None else "sin dato"
+    sahm_t = _n(sahm_v) if sahm_v is not None else "sin dato"
+    sahm_mes = f"{sahm_s.dropna().index[-1]:%m-%Y}" if sahm_s is not None and len(sahm_s.dropna()) else "sin fecha"
+    d40_t = (_n(abs(dist40), 1) + " % " + ("por encima" if dist40 >= 0 else "por debajo")) if dist40 is not None else "sin dato"
+    vende_hoy = bool(aviso_v and punt < 40)
+    hist = _historial(carpeta, hoy, punt, aviso_v, ecy)
+
+    pv = _primer_viernes(hoy.year, hoy.month)
+    prox = pv if pv >= hoy else _primer_viernes((hoy + pd.offsets.MonthBegin(1)).year, (hoy + pd.offsets.MonthBegin(1)).month)
+    racha = _racha_ecy(sh) if sh is not None else None
+    r_av = _racha_aviso(sahm_s, spy_pr) if (aviso_v and sahm_s is not None and spy_pr is not None) else None
+    r_co = _racha_compra(hist) if (punt >= 40 and not aviso_v) else None
+
+    D = []      # (pregunta, respuesta)
+
+    # --- Calendario
+    if pv == hoy:
+        D.append(("¿Hago hoy lo de «ESTE MES»?",
+                  "Sí: hoy es el primer viernes del mes, el día de revisar la valoración y hacer la aportación y el tramo del mes."))
+    elif pv < hoy:
+        D.append((f"El primer viernes de este mes fue el {_f(pv)}: si no lo hice, ¿lo hago ahora?",
+                  "Las reglas dicen el primer viernes; la comprobación histórica lo hace la primera semana del mes. Si se te pasó, lo más "
+                  "parecido a lo comprobado es hacerlo cuanto antes, con lo que dice «ESTE MES». Lo siguiente toca el " + _f(prox) + "."))
+
+    # --- Valoración
+    if cod == 0:
+        D.append(("¿Cuánto paso este mes del S&P 500 a ANTIFRÁGIL?",
+                  "Se toma lo que había en el S&P 500 el mes en que empieza el paso y, ese mismo mes y los siguientes, se pasa 1/6 de esa "
+                  "cantidad hasta vaciarlo, mientras siga la bolsa muy cara. Ejemplo: con 12.000 € al empezar, 2.000 € al mes durante 6 meses "
+                  "(no un sexto de lo que vaya quedando). El último tramo pasa todo lo que quede."))
+        D.append(("¿Y si esa sexta parte sale por menos de 1.001 €?",
+                  "Ese mes queda sin efecto y el tramo se acumula: se pasa junto con el del mes siguiente cuando sumen 1.001 € o más. Ejemplo: con "
+                  "4.800 € en el S&P 500, el sexto es 800 €; este mes nada y el mes siguiente 1.600 €. El mínimo cuenta para el total del tramo, "
+                  "no para cada fondo de ANTIFRÁGIL."))
+        D.append(("¿Cómo reparto lo que pasa a ANTIFRÁGIL?",
+                  "Según sus pesos. Ejemplo con 2.000 €: " + _reparto(2000) + "."))
+        if racha and racha[1] > 1:
+            D.append((f"La bolsa está muy cara desde {racha[0]:%m-%Y} ({racha[1]} meses seguidos" + (" o más" if racha[2] else "")
+                      + "): ¿llego tarde para empezar el paso?",
+                      "No. La regla mira el dato de cada mes: mientras el ECY siga por debajo de 1,5, toca el tramo del mes. Si aún no lo habías "
+                      "empezado, este es tu primer sexto."))
+        D.append(("¿Y si el mes que viene el ECY sube a 1,5 o más?",
+                  "El paso se pausa: lo ya pasado no se deshace, y se sigue cuando vuelva a bajar de 1,5. Con el ECY entre 1,5 y 2,5 el S&P 500 "
+                  "que quede se mantiene."))
+        D.append(("¿Sigo aportando algo al S&P 500?", "No: los 100 € de cada mes van a ANTIFRÁGIL, según sus pesos. Tercio tampoco recibe nada."))
+    elif cod == 1:
+        D.append(("¿Vendo algo del S&P 500?",
+                  f"No. Con la bolsa cara (ECY {ecy_t}, entre 1,5 y 2,5) el S&P 500 se mantiene; solo se vende con el aviso de venta."))
+        D.append(("¿Dónde van los 100 € del mes?", "A ANTIFRÁGIL, según sus pesos. Ejemplo: " + _reparto(100) + ". Tercio no recibe nada."))
+        D.append(("Estaba pasando dinero entre el S&P 500 y ANTIFRÁGIL: ¿sigo?",
+                  "No: con la bolsa cara los dos pasos se pausan. Lo ya pasado no se deshace."))
+    elif cod == 2:
+        D.append(("¿Cuánto paso este mes de ANTIFRÁGIL al S&P 500?",
+                  "Se toma lo que había en ANTIFRÁGIL (todas sus partes, letras incluidas) el mes en que empieza el paso y, ese mismo mes y los "
+                  "siguientes, se pasa 1/6 de esa cantidad hasta vaciarlo, mientras siga la bolsa barata. Tercio no se toca. Si un tramo sale por "
+                  "menos de 1.001 €, ese mes queda sin efecto y se acumula al siguiente."))
+        D.append(("¿Toca aportación extra?",
+                  ("Sí: bolsa barata y señal de compra (puntuación " + str(punt) + "): otros 100 € al S&P 500.") if punt >= 40 else
+                  ("No: la puntuación es " + str(punt) + " y hace falta 40 o más. Solo los 100 € normales, al S&P 500.")))
+        D.append(("¿Y si el mes que viene el ECY baja a 2,5 o menos?",
+                  "El paso se pausa (lo ya pasado no se deshace) y los 100 € vuelven a ir a ANTIFRÁGIL."))
+    if ecy is not None:
+        for umbral in (1.5, 2.5):
+            if abs(ecy - umbral) <= 0.2:
+                D.append((f"El ECY ({ecy_t}) está cerca de {_n(umbral, 1)}: ¿me adelanto?",
+                          "No. Se decide con el dato del primer viernes de cada mes (próximo: " + _f(prox) + ")."))
+    if fecha_ecy is not None and (pd.Timestamp(fecha_ecy).year, pd.Timestamp(fecha_ecy).month) != (hoy.year, hoy.month):
+        D.append(("¿El ECY está al día?",
+                  f"Es el último publicado (de {pd.Timestamp(fecha_ecy):%m-%Y}); el de este mes aún no ha salido. Se usa el último disponible."))
+
+    # --- Venta
+    if not aviso_v:
+        if dist40 is not None and dist40 < 0:
+            D.append(("El S&P 500 está por debajo de su media de 40 semanas: ¿vendo?",
+                      f"No. El aviso de venta necesita las dos cosas a la vez: eso y la regla de Sahm en 0,5 o más (ahora {sahm_t}, dato de "
+                      f"{sahm_mes}). Con una sola no se vende."))
+        if sahm_v is not None and sahm_v >= 0.5:
+            D.append(("La regla de Sahm ya pasa de 0,5: ¿vendo?",
+                      f"No mientras el S&P 500 siga por encima de su media de 40 semanas (ahora {d40_t}). Hacen falta las dos cosas a la vez."))
+        elif sahm_v is not None and sahm_v >= 0.3:
+            D.append((f"La regla de Sahm ({sahm_t}) se acerca a 0,5: ¿me preparo para vender?",
+                      "No se hace nada por adelantado. Solo cuenta cuando llegue a 0,5 y, a la vez, el S&P 500 cierre la semana bajo su media de 40 semanas."))
+    elif not vende_hoy:
+        D.append(("Hay aviso de venta: ¿por qué no vendo?",
+                  f"Porque coincide con señal de compra (puntuación {punt}) y nunca se vende con señal de compra. Si otra semana sigue el aviso y la "
+                  "puntuación baja de 40, entonces sí."))
+    else:
+        desde = (f" El aviso está activo desde la semana del {_f(r_av[0])} ({r_av[1]} semana" + ("s" if r_av[1] != 1 else "") + ").") if r_av else ""
+        D.append(("¿Vendo ya?",
+                  "Sí, si aún no has vendido la primera mitad: la mitad del S&P 500 y la mitad de Tercio, y lo vendido 50 % a DBMFE y 50 % a "
+                  "letras. El mínimo de 1.001 € cuenta para el total vendido." + desde))
+        D.append(("¿Cuándo vendo la otra mitad?",
+                  "4 semanas después de vender la primera, si el aviso sigue activo ese día. Si ya no está activo, la segunda mitad no se vende."
+                  + (f" Ejemplo: si vendiste la primera mitad la semana del {_f(r_av[0])}, la segunda tocaría la del "
+                     f"{_f(r_av[0] + pd.Timedelta(weeks=4))}." if r_av else "")))
+        D.append(("¿Vendo también ANTIFRÁGIL?", "No: ANTIFRÁGIL no se vende nunca con el aviso."))
+        D.append(("¿Qué hago con los 100 € de cada mes mientras estoy vendido?",
+                  "50 % a DBMFE y 50 % a letras. Mientras estés vendido la valoración no cuenta: ni aportación al S&P 500 ni pasos entre el "
+                  "S&P 500 y ANTIFRÁGIL."))
+
+    # --- Compra
+    if punt >= 40 and not aviso_v:
+        if r_co:
+            ini = r_co[0]
+            D.append(("Vendí con un aviso de venta: ¿cuándo recompro?",
+                      ("Hay señal de compra " + ("al menos " if r_co[1] else "") + f"desde el {_f(ini)}. Compra S&P hasta 33 % esa semana; hasta "
+                       f"66 % la del {_f(ini + pd.Timedelta(weeks=4))}; hasta 100 % la del {_f(ini + pd.Timedelta(weeks=8))}. Si en la semana de "
+                       "un tramo hay aviso de venta, ese tramo espera. Si no vendiste, esto no te afecta.")))
+        D.append(("¿Qué significa «Compra S&P hasta 33 %»?",
+                  "Que un tercio de todo lo que está fuera del S&P 500 (ANTIFRÁGIL y lo vendido en DBMFE y letras) pasa al S&P 500. Tercio no "
+                  "entra. Ejemplo: con 30.000 € fuera, 10.000 €; a las 4 semanas, otros 10.000 €; a las 8, el resto."))
+        if cod in (0, 1):
+            D.append(("Hay señal de compra pero la bolsa está cara: ¿compro S&P 500?",
+                      "Según las INSTRUCCIONES, no: con la bolsa cara o muy cara la señal de compra solo sirve para no vender con el aviso y para "
+                      "recomprar después de una venta. La aportación extra solo se hace con bolsa barata."))
+
+    # --- Siempre
+    D.append(("¿Y Tercio?", "No recibe aportaciones ni se amplía nunca. Solo se vende con el aviso de venta, junto con el S&P 500, y lo vendido "
+                           "no vuelve a Tercio."))
+    D.append(("¿Las aportaciones de 100 € cuentan para el mínimo de 1.001 €?", "No: el mínimo es solo para los movimientos entre fondos."))
+
+    # --- Texto para Claude
+    ctx = [f"Hola Claude. Tengo dudas sobre mi estrategia de cartera (proyecto NOTION / diagnosticador). Datos de la web a {_f(hoy)}:",
+           f"- Situación: {situ} (ECY {ecy_t}" + (f", dato de {pd.Timestamp(fecha_ecy):%m-%Y}" if fecha_ecy is not None else "") + ")"
+           + (f"; en esta situación desde {racha[0]:%m-%Y} ({racha[1]} meses seguidos" + (" o más" if racha[2] else "") + ")" if racha else "") + ".",
+           f"- Puntuación de compra: {punt}/100.",
+           f"- Aviso de venta: {'SÍ' if aviso_v else 'no'} (Sahm {sahm_t}, dato de {sahm_mes}; S&P 500 {d40_t} de su media de 40 semanas)"
+           + (f"; activo desde la semana del {_f(r_av[0])}" if r_av else "") + ".",
+           f"- Próxima revisión mensual (primer viernes): {_f(prox)}.",
+           "- Qué toca este mes según la web:"] + [f"  · {a}: {b}" for a, b in est_hoy]
+    ctx += ["Dudas que me surgen (con la respuesta de la web):"] + [f"{k}. {p} → {r}" for k, (p, r) in enumerate(D, 1)]
+    ctx += ["", "Mi situación: S&P 500 ___ € · Tercio ___ € · ANTIFRÁGIL ___ € · ¿He hecho ya algún tramo, venta o recompra? ___",
+            "Mi duda: ___"]
+    texto = "\n".join(ctx)
+
+    h = ('<details class="instr dudas"><summary>DUDAS DE HOY</summary>'
+         '<p class="nota">Dudas que pueden surgir con la situación de hoy y lo que dicen las reglas de «INSTRUCCIONES». Si no se resuelve, '
+         'rellena tu situación al final del texto y cópialo para Claude.</p><ol>'
+         + "".join(f'<li><b>{_e(p)}</b><br>{_e(r)}</li>' for p, r in D) + '</ol>'
+         '<p><b>Texto para Claude</b> (puedes escribir en él antes de copiar)</p>'
+         f'<textarea id="dudas-txt" rows="14">{_e(texto)}</textarea>'
+         '<p><button type="button" id="dudas-copiar" onclick="(function(b){var t=document.getElementById(\'dudas-txt\');'
+         'function ok(){b.textContent=\'Copiado\';setTimeout(function(){b.textContent=\'Copiar texto\';},2000);}'
+         'if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(t.value).then(ok,function(){t.select();'
+         'document.execCommand(\'copy\');ok();});}else{t.select();document.execCommand(\'copy\');ok();}})(this)">Copiar texto</button></p>'
+         '</details>')
+    return h, [p for p, _ in D], texto
+
+
+CSS = ("details.dudas ol{padding-left:22px}details.dudas li{margin:6px 0;text-align:left}"
+       "details.dudas textarea{width:100%;box-sizing:border-box;font:inherit;font-size:.85em;background:var(--panel);color:inherit;"
+       "border:1px solid var(--b);border-radius:6px;padding:6px}"
+       "details.dudas button{cursor:pointer;padding:5px 14px;border:1px solid var(--b);border-radius:6px;background:rgba(47,111,219,.12);"
+       "color:inherit;font-weight:600}")
