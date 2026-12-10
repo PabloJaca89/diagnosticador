@@ -1,0 +1,130 @@
+{
+ "sin Global Allocation · sextos en los dos sentidos (actual)": {
+  "valor_final": 722675,
+  "TIR_%": 13.01,
+  "peor_caida_%": -20.5,
+  "fecha_peor": "2020-03",
+  "tramos_%": {
+   "2000-03 a 2003-03 (estallido puntocom)": 41.9,
+   "2007-10 a 2009-02 (crisis financiera)": 15.8,
+   "2020-02 a 2020-03 (covid)": -14.3,
+   "2022 (inflación y subida de tipos)": -13.4,
+   "2003-03 a 2007-10 (bolsa alcista)": 48.6,
+   "2009-02 a 2021-12 (bolsa alcista larga)": 627.0,
+   "2023-01 a 2026-11 (bolsa alcista reciente)": 69.9
+  },
+  "movimientos": 36
+ },
+ "sin Global Allocation · décimos en los dos sentidos": {
+  "valor_final": 688551,
+  "TIR_%": 12.79,
+  "peor_caida_%": -20.5,
+  "fecha_peor": "2020-03",
+  "tramos_%": {
+   "2000-03 a 2003-03 (estallido puntocom)": 41.9,
+   "2007-10 a 2009-02 (crisis financiera)": 8.1,
+   "2020-02 a 2020-03 (covid)": -14.3,
+   "2022 (inflación y subida de tipos)": -13.4,
+   "2003-03 a 2007-10 (bolsa alcista)": 47.1,
+   "2009-02 a 2021-12 (bolsa alcista larga)": 626.9,
+   "2023-01 a 2026-11 (bolsa alcista reciente)": 73.0
+  },
+  "movimientos": 40
+ },
+ "sin Global Allocation · décimos solo del S&P a ANTIFRÁGIL": {
+  "valor_final": 690787,
+  "TIR_%": 12.81,
+  "peor_caida_%": -20.5,
+  "fecha_peor": "2020-03",
+  "tramos_%": {
+   "2000-03 a 2003-03 (estallido puntocom)": 41.9,
+   "2007-10 a 2009-02 (crisis financiera)": 8.5,
+   "2020-02 a 2020-03 (covid)": -14.3,
+   "2022 (inflación y subida de tipos)": -13.4,
+   "2003-03 a 2007-10 (bolsa alcista)": 47.1,
+   "2009-02 a 2021-12 (bolsa alcista larga)": 627.0,
+   "2023-01 a 2026-11 (bolsa alcista reciente)": 73.0
+  },
+  "movimientos": 40
+ },
+ "sin Global Allocation · décimos solo de ANTIFRÁGIL al S&P": {
+  "valor_final": 719300,
+  "TIR_%": 12.99,
+  "peor_caida_%": -20.5,
+  "fecha_peor": "2020-03",
+  "tramos_%": {
+   "2000-03 a 2003-03 (estallido puntocom)": 41.9,
+   "2007-10 a 2009-02 (crisis financiera)": 15.2,
+   "2020-02 a 2020-03 (covid)": -14.3,
+   "2022 (inflación y subida de tipos)": -13.4,
+   "2003-03 a 2007-10 (bolsa alcista)": 48.6,
+   "2009-02 a 2021-12 (bolsa alcista larga)": 626.9,
+   "2023-01 a 2026-11 (bolsa alcista reciente)": 69.9
+  },
+  "movimientos": 36
+ },
+ "Global Allocation como letras · sextos en los dos sentidos (actual)": {
+  "valor_final": 671686,
+  "TIR_%": 12.68,
+  "peor_caida_%": -20.5,
+  "fecha_peor": "2020-03",
+  "tramos_%": {
+   "2000-03 a 2003-03 (estallido puntocom)": 37.0,
+   "2007-10 a 2009-02 (crisis financiera)": 15.0,
+   "2020-02 a 2020-03 (covid)": -14.3,
+   "2022 (inflación y subida de tipos)": -13.4,
+   "2003-03 a 2007-10 (bolsa alcista)": 46.6,
+   "2009-02 a 2021-12 (bolsa alcista larga)": 629.4,
+   "2023-01 a 2026-11 (bolsa alcista reciente)": 64.8
+  },
+  "movimientos": 36
+ },
+ "Global Allocation como letras · décimos en los dos sentidos": {
+  "valor_final": 642578,
+  "TIR_%": 12.48,
+  "peor_caida_%": -20.5,
+  "fecha_peor": "2020-03",
+  "tramos_%": {
+   "2000-03 a 2003-03 (estallido puntocom)": 37.0,
+   "2007-10 a 2009-02 (crisis financiera)": 7.5,
+   "2020-02 a 2020-03 (covid)": -14.3,
+   "2022 (inflación y subida de tipos)": -13.4,
+   "2003-03 a 2007-10 (bolsa alcista)": 45.7,
+   "2009-02 a 2021-12 (bolsa alcista larga)": 629.2,
+   "2023-01 a 2026-11 (bolsa alcista reciente)": 67.8
+  },
+  "movimientos": 40
+ },
+ "Global Allocation como letras · décimos solo del S&P a ANTIFRÁGIL": {
+  "valor_final": 644841,
+  "TIR_%": 12.5,
+  "peor_caida_%": -20.5,
+  "fecha_peor": "2020-03",
+  "tramos_%": {
+   "2000-03 a 2003-03 (estallido puntocom)": 37.0,
+   "2007-10 a 2009-02 (crisis financiera)": 8.0,
+   "2020-02 a 2020-03 (covid)": -14.3,
+   "2022 (inflación y subida de tipos)": -13.4,
+   "2003-03 a 2007-10 (bolsa alcista)": 45.7,
+   "2009-02 a 2021-12 (bolsa alcista larga)": 628.6,
+   "2023-01 a 2026-11 (bolsa alcista reciente)": 67.8
+  },
+  "movimientos": 40
+ },
+ "Global Allocation como letras · décimos solo de ANTIFRÁGIL al S&P": {
+  "valor_final": 668278,
+  "TIR_%": 12.66,
+  "peor_caida_%": -20.5,
+  "fecha_peor": "2020-03",
+  "tramos_%": {
+   "2000-03 a 2003-03 (estallido puntocom)": 37.0,
+   "2007-10 a 2009-02 (crisis financiera)": 14.2,
+   "2020-02 a 2020-03 (covid)": -14.3,
+   "2022 (inflación y subida de tipos)": -13.4,
+   "2003-03 a 2007-10 (bolsa alcista)": 46.6,
+   "2009-02 a 2021-12 (bolsa alcista larga)": 630.3,
+   "2023-01 a 2026-11 (bolsa alcista reciente)": 64.8
+  },
+  "movimientos": 36
+ }
+}
