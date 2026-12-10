@@ -1,0 +1,6 @@
+DAILY 200 {"msci_index_code":"990100","index_variant_type":"NETR","ISO_currency_symbol":"USD","indexes":{"INDEX_LEVELS":[{"level_eod":2487.6134344967827,"calc_date":20001229},{"level_eod":2487.6134344967827,"ca
+DAILY 2000-12-29 00:00:00 2026-12-09 00:00:00 6769
+END_OF_MONTH 200 {"msci_index_code":"990100","index_variant_type":"NETR","ISO_currency_symbol":"USD","indexes":{"INDEX_LEVELS":[{"level_eod":2487.6134344967827,"calc_date":20001229},{"level_eod":2535.5162035972844,"ca
+END_OF_MONTH 2000-12-29 00:00:00 2026-11-30 00:00:00 312
+MONTHLY 200 {"timestamp":"Dec 10, 2026, 3:41:06 PM","user":"sys_x_bmapip01","error_code":"  300","error_message":"  Invalid Parameter data_frequency : 'MONTHLY'"}
+MONTHLY FALLO 'indexes'
