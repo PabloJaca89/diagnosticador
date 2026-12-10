@@ -1,0 +1,237 @@
+[
+ {
+  "fecha": "2001-07-13",
+  "mov": "vende S&P y Tercio (½) → 50 % DBMFE, 50 % letras",
+  "importe": 4164
+ },
+ {
+  "fecha": "2001-08-10",
+  "mov": "vende S&P y Tercio (lo que queda) → 50 % DBMFE, 50 % letras",
+  "importe": 3961
+ },
+ {
+  "fecha": "2002-12-13",
+  "mov": "recompra 1.er tercio → S&P",
+  "importe": 10438
+ },
+ {
+  "fecha": "2003-01-10",
+  "mov": "recompra 2.º tercio → S&P",
+  "importe": 10829
+ },
+ {
+  "fecha": "2003-02-07",
+  "mov": "recompra último tercio → S&P",
+  "importe": 11117
+ },
+ {
+  "fecha": "2006-06-02",
+  "mov": "S&P → anti-indexación (tramo, ECY 1.41)",
+  "importe": 7041
+ },
+ {
+  "fecha": "2006-07-07",
+  "mov": "S&P → anti-indexación (tramo, ECY 1.39)",
+  "importe": 6990
+ },
+ {
+  "fecha": "2006-12-01",
+  "mov": "S&P → anti-indexación (tramo, ECY 1.50)",
+  "importe": 7487
+ },
+ {
+  "fecha": "2007-04-06",
+  "mov": "S&P → anti-indexación (tramo, ECY 1.40)",
+  "importe": 7738
+ },
+ {
+  "fecha": "2007-08-03",
+  "mov": "S&P → anti-indexación (tramo, ECY 1.20)",
+  "importe": 7520
+ },
+ {
+  "fecha": "2007-09-07",
+  "mov": "S&P → anti-indexación (tramo, ECY 1.29)",
+  "importe": 7646
+ },
+ {
+  "fecha": "2008-03-07",
+  "mov": "anti-indexación → S&P (tramo, ECY 3.13)",
+  "importe": 9960
+ },
+ {
+  "fecha": "2008-04-04",
+  "mov": "anti-indexación → S&P (tramo, ECY 3.23)",
+  "importe": 9878
+ },
+ {
+  "fecha": "2008-05-02",
+  "mov": "anti-indexación → S&P (tramo, ECY 3.70)",
+  "importe": 9833
+ },
+ {
+  "fecha": "2008-05-09",
+  "mov": "vende S&P y Tercio (½) → 50 % DBMFE, 50 % letras",
+  "importe": 15384
+ },
+ {
+  "fecha": "2008-06-06",
+  "mov": "vende S&P y Tercio (lo que queda) → 50 % DBMFE, 50 % letras",
+  "importe": 14822
+ },
+ {
+  "fecha": "2008-06-20",
+  "mov": "recompra 1.er tercio → S&P",
+  "importe": 20593
+ },
+ {
+  "fecha": "2008-07-18",
+  "mov": "vende S&P y Tercio (½) → 50 % DBMFE, 50 % letras",
+  "importe": 9805
+ },
+ {
+  "fecha": "2008-08-15",
+  "mov": "vende S&P y Tercio (lo que queda) → 50 % DBMFE, 50 % letras",
+  "importe": 10931
+ },
+ {
+  "fecha": "2009-04-17",
+  "mov": "recompra 1.er tercio → S&P",
+  "importe": 21923
+ },
+ {
+  "fecha": "2009-05-15",
+  "mov": "recompra 2.º tercio → S&P",
+  "importe": 21361
+ },
+ {
+  "fecha": "2009-06-12",
+  "mov": "recompra último tercio → S&P",
+  "importe": 21228
+ },
+ {
+  "fecha": "2010-05-21",
+  "mov": "vende S&P y Tercio (½) → 50 % DBMFE, 50 % letras",
+  "importe": 44207
+ },
+ {
+  "fecha": "2010-11-26",
+  "mov": "recompra 1.er tercio → S&P",
+  "importe": 15186
+ },
+ {
+  "fecha": "2010-12-24",
+  "mov": "recompra 2.º tercio → S&P",
+  "importe": 15336
+ },
+ {
+  "fecha": "2011-01-21",
+  "mov": "recompra último tercio → S&P",
+  "importe": 15274
+ },
+ {
+  "fecha": "2019-02-01",
+  "mov": "anti-indexación → S&P (tramo, ECY 2.50)",
+  "importe": 202
+ },
+ {
+  "fecha": "2019-03-01",
+  "mov": "anti-indexación → S&P (tramo, ECY 2.50)",
+  "importe": 201
+ },
+ {
+  "fecha": "2019-05-03",
+  "mov": "anti-indexación → S&P (tramo, ECY 2.61)",
+  "importe": 225
+ },
+ {
+  "fecha": "2019-06-07",
+  "mov": "anti-indexación → S&P (tramo, ECY 2.61)",
+  "importe": 221
+ },
+ {
+  "fecha": "2019-07-05",
+  "mov": "anti-indexación → S&P (tramo, ECY 2.84)",
+  "importe": 220
+ },
+ {
+  "fecha": "2019-08-02",
+  "mov": "anti-indexación → S&P (tramo, ECY 3.09)",
+  "importe": 221
+ },
+ {
+  "fecha": "2020-05-15",
+  "mov": "vende S&P y Tercio (½) → 50 % DBMFE, 50 % letras",
+  "importe": 172288
+ },
+ {
+  "fecha": "2020-05-22",
+  "mov": "recompra 1.er tercio → S&P",
+  "importe": 57189
+ },
+ {
+  "fecha": "2020-06-19",
+  "mov": "recompra 2.º tercio → S&P",
+  "importe": 56593
+ },
+ {
+  "fecha": "2020-07-17",
+  "mov": "recompra último tercio → S&P",
+  "importe": 57031
+ },
+ {
+  "fecha": "2023-02-03",
+  "mov": "anti-indexación → S&P (tramo, ECY 2.51)",
+  "importe": 33
+ },
+ {
+  "fecha": "2023-03-03",
+  "mov": "anti-indexación → S&P (tramo, ECY 2.65)",
+  "importe": 33
+ },
+ {
+  "fecha": "2023-05-05",
+  "mov": "anti-indexación → S&P (tramo, ECY 2.55)",
+  "importe": 58
+ },
+ {
+  "fecha": "2023-06-02",
+  "mov": "anti-indexación → S&P (tramo, ECY 2.71)",
+  "importe": 59
+ },
+ {
+  "fecha": "2023-07-07",
+  "mov": "anti-indexación → S&P (tramo, ECY 2.61)",
+  "importe": 59
+ },
+ {
+  "fecha": "2023-12-01",
+  "mov": "S&P → anti-indexación (tramo, ECY 1.47)",
+  "importe": 95107
+ },
+ {
+  "fecha": "2024-06-07",
+  "mov": "S&P → anti-indexación (tramo, ECY 1.31)",
+  "importe": 112154
+ },
+ {
+  "fecha": "2024-07-05",
+  "mov": "S&P → anti-indexación (tramo, ECY 1.30)",
+  "importe": 116637
+ },
+ {
+  "fecha": "2024-08-02",
+  "mov": "S&P → anti-indexación (tramo, ECY 1.36)",
+  "importe": 111182
+ },
+ {
+  "fecha": "2024-09-06",
+  "mov": "S&P → anti-indexación (tramo, ECY 1.39)",
+  "importe": 110989
+ },
+ {
+  "fecha": "2025-01-03",
+  "mov": "S&P → anti-indexación (tramo, ECY 1.26)",
+  "importe": 131805
+ }
+]
