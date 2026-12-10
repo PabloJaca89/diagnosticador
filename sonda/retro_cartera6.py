@@ -40,13 +40,13 @@ if INDICE == "MSCI":
           "anual msci", round(100 * ((1 + x.iloc[:, 0]).prod() ** (12 / len(x)) - 1), 2), "anual french", round(100 * ((1 + x.iloc[:, 1]).prod() ** (12 / len(x)) - 1), 2))
 PESO = {"A": 18.5 / 27.1, "D": 8.6 / 27.1}
 INICIAL = {"T": 37.74, "A": 18.5, "D": 8.6, "L": 13.26}
-def sim(simetrica, capital=0.0, umbral_bajo=1.5, n=6, registro=None, ev=None, minimo=0.0):
+def sim(simetrica, capital=0.0, umbral_bajo=1.5, n=6, registro=None, ev=None, minimo=0.0, partes_venta=2, semanas_venta=4):
     log = (lambda w, txt, x: ev.append((w, txt, x))) if ev is not None else (lambda *a: None)
     W = [None]
     sp = 0.0; b = {"T": 0.0, "A": 0.0, "D": 0.0, "L": 0.0}
     tot0 = sum(INICIAL.values())
     for k, p in INICIAL.items(): b[k] = capital * p / tot0
-    fuera = False; vp = None; rp = []; serie = []; flujos = []
+    fuera = False; vp = None; rp = []; serie = []; flujos = []; quedan_v = 0
     sube = {"rest": n}; baja = {"rest": n}
     def vender(fr):
         nonlocal sp
@@ -78,10 +78,13 @@ def sim(simetrica, capital=0.0, umbral_bajo=1.5, n=6, registro=None, ev=None, mi
         aviso = bool(f.at[w, "aviso_venta"]) and not verde
         nuevo = i == 0 or w.month != semw[i - 1].month
         if aviso and not fuera and (sp + b["T"]) > 0:
-            fuera = True; rp = []; vender(0.5); vp = w + pd.Timedelta(weeks=4)
+            fuera = True; rp = []; vender(1 / partes_venta); quedan_v = partes_venta - 1; vp = (w + pd.Timedelta(weeks=semanas_venta)) if quedan_v else None
         elif vp is not None and w >= vp:
-            if aviso: vender(1.0)
-            vp = None
+            if aviso:
+                vender(1 / quedan_v); quedan_v -= 1
+                vp = (w + pd.Timedelta(weeks=semanas_venta)) if quedan_v else None
+            else:
+                vp = None
         if fuera and not aviso and verde:
             fuera = False; vp = None; a_sp(1 / 3, "recompra 1.er tercio → S&P"); rp = [(w + pd.Timedelta(weeks=4), 0.5), (w + pd.Timedelta(weeks=8), 1.0)]
         if rp and w >= rp[0][0] and not aviso:
@@ -180,3 +183,15 @@ for y in range(1998, 2027):
                    "DBMFE": round(100 * fin["D"] / tot, 1), "letras": round(100 * fin["L"] / tot, 1), "ECY_fin": round(float(f["ecy"][f.index.year == y].iloc[-1]), 2)})
 MOV2 = [{"fecha": str(w.date()), "mov": txt, "importe": round(x), "aportado": round(float(ap[w])), "valor": round(float(tot2[w]))} for w, txt, x in ev2]
 json.dump({"resumen": res2, "anio_a_anio": anios2, "movimientos": MOV2}, open(f"sonda/cartera/resultado6_min1001{'_msci' if INDICE == 'MSCI' else ''}_recorte{os.environ['RECORTE']}.json", "w"), indent=1, ensure_ascii=False)
+
+# Petición de Pablo (10-12-2026): ¿vender el S&P 500 y Tercio en mitades, tercios, cuartos o de golpe? (con regla simétrica y mínimo de 1.001 €)
+OUTV = {}
+for nombre, pv, sv in (("De golpe", 1, 4), ("Mitades cada 4 semanas (actual)", 2, 4), ("Tercios cada 4 semanas", 3, 4), ("Cuartos cada 4 semanas", 4, 4),
+                       ("Tercios cada 2 semanas", 3, 2), ("Cuartos cada 2 semanas", 4, 2)):
+    evv = []; sv_, flv = sim(True, 10000, ev=evv, minimo=1001, partes_venta=pv, semanas_venta=sv)
+    r_, ix_, v_ = medir(sv_, flv)
+    OUTV[nombre] = {"valor_final": r_["valor_final"], "TIR_%": r_["TIR_%"], "peor_caida_%": r_["peor_caida_%"], "fecha_peor": r_["fecha_peor"],
+                    "2000-03": r_["tramos_%"]["2000-03 a 2003-03 (estallido puntocom)"], "2007-09": r_["tramos_%"]["2007-10 a 2009-02 (crisis financiera)"],
+                    "movimientos": len(evv), "mov_2008": sum(1 for w, _, _ in evv if w.year == 2008),
+                    "ventas": [str(w.date()) + " " + str(round(x)) for w, t_, x in evv if t_.startswith("vende")]}
+json.dump(OUTV, open(f"sonda/cartera/resultado6_ventas{'_msci' if INDICE == 'MSCI' else ''}_recorte{os.environ['RECORTE']}.json", "w"), indent=1, ensure_ascii=False)
