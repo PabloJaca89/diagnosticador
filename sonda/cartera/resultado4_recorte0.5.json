@@ -37,12 +37,12 @@
    }
   },
   "Vender con el aviso y recomprar S&P 500 (que sigue las mismas reglas)": {
-   "valor_final": 332442,
-   "anual_%": 12.81,
+   "valor_final": 344481,
+   "anual_%": 12.94,
    "peor_caida_%": -24.6,
    "tramos_%": {
-    "2000-03 a 2003-03 (estallido puntocom)": 41.8,
-    "2007-10 a 2009-02 (crisis financiera)": -5.5,
+    "2000-03 a 2003-03 (estallido puntocom)": 52.1,
+    "2007-10 a 2009-02 (crisis financiera)": -6.4,
     "2020-02 a 2020-03 (covid)": -14.4,
     "2022 (inflación y subida de tipos)": -13.4
    }

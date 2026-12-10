@@ -78,5 +78,45 @@
   "2007-09": -3.9,
   "2023-26": 94.8,
   "mov": 24
+ },
+ "sin GA · tercios GA-MN-DBMFE · 10.000 € + aport.": {
+  "valor": 732159,
+  "TIR": 13.07,
+  "caida": -20.6,
+  "fecha_caida": "2020-03",
+  "2000-03": 46.0,
+  "2007-09": 15.0,
+  "2023-26": 72.7,
+  "mov": 37
+ },
+ "sin GA · tercios GA-MN-DBMFE · solo aport.": {
+  "valor": 393737,
+  "TIR": 13.2,
+  "caida": -20.5,
+  "fecha_caida": "2020-03",
+  "2000-03": 30.4,
+  "2007-09": -0.2,
+  "2023-26": 94.9,
+  "mov": 24
+ },
+ "GA como letras · tercios GA-MN-DBMFE · 10.000 € + aport.": {
+  "valor": 665214,
+  "TIR": 12.64,
+  "caida": -20.6,
+  "fecha_caida": "2020-03",
+  "2000-03": 37.0,
+  "2007-09": 12.1,
+  "2023-26": 67.5,
+  "mov": 37
+ },
+ "GA como letras · tercios GA-MN-DBMFE · solo aport.": {
+  "valor": 380732,
+  "TIR": 13.02,
+  "caida": -20.5,
+  "fecha_caida": "2020-03",
+  "2000-03": 22.3,
+  "2007-09": -2.8,
+  "2023-26": 94.8,
+  "mov": 24
  }
 }
