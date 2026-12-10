@@ -1,0 +1,352 @@
+{
+ "hasta": "2026-11-30",
+ "aportado": 38900,
+ "carteras": {
+  "1. Fórmula del S&P 500 (100 %)": {
+   "valor_final": 337209,
+   "TIR_%": 12.44,
+   "rentab_anual_sin_aportaciones_%": 11.29,
+   "volatilidad_%": 12.2,
+   "peor_caida_%": -20.6,
+   "fecha_peor_caida": "2020-03",
+   "corr_con_S&P": 0.84,
+   "tramos_%": {
+    "2000-03 a 2003-03 (estallido puntocom)": -0.8,
+    "2007-10 a 2009-02 (crisis financiera)": -10.5,
+    "2020-02 a 2020-03 (covid)": -14.4,
+    "2022 (inflación y subida de tipos)": -13.4,
+    "2003-03 a 2007-10 (bolsa alcista)": 40.5,
+    "2009-02 a 2021-12 (bolsa alcista larga)": 651.0,
+    "2023-01 a 2026-11 (bolsa alcista reciente)": 94.7
+   }
+  },
+  "2. Anti-indexación actual (100 %)": {
+   "valor_final": 159324,
+   "TIR_%": 8.47,
+   "rentab_anual_sin_aportaciones_%": 7.82,
+   "volatilidad_%": 11.6,
+   "peor_caida_%": -42.5,
+   "fecha_peor_caida": "2009-02",
+   "corr_con_S&P": 0.71,
+   "tramos_%": {
+    "2000-03 a 2003-03 (estallido puntocom)": -7.7,
+    "2007-10 a 2009-02 (crisis financiera)": -40.5,
+    "2020-02 a 2020-03 (covid)": -17.2,
+    "2022 (inflación y subida de tipos)": 10.1,
+    "2003-03 a 2007-10 (bolsa alcista)": 101.2,
+    "2009-02 a 2021-12 (bolsa alcista larga)": 185.4,
+    "2023-01 a 2026-11 (bolsa alcista reciente)": 95.6
+   }
+  },
+  "3. Anti-indexación con Tercio −26 % a letras (100 %)": {
+   "valor_final": 127549,
+   "TIR_%": 7.24,
+   "rentab_anual_sin_aportaciones_%": 6.87,
+   "volatilidad_%": 8.7,
+   "peor_caida_%": -31.5,
+   "fecha_peor_caida": "2009-02",
+   "corr_con_S&P": 0.69,
+   "tramos_%": {
+    "2000-03 a 2003-03 (estallido puntocom)": 1.2,
+    "2007-10 a 2009-02 (crisis financiera)": -30.3,
+    "2020-02 a 2020-03 (covid)": -12.9,
+    "2022 (inflación y subida de tipos)": 9.9,
+    "2003-03 a 2007-10 (bolsa alcista)": 79.0,
+    "2009-02 a 2021-12 (bolsa alcista larga)": 125.2,
+    "2023-01 a 2026-11 (bolsa alcista reciente)": 75.0
+   }
+  },
+  "4. 50 % fórmula + 50 % anti-indexación actual": {
+   "valor_final": 248266,
+   "TIR_%": 10.84,
+   "rentab_anual_sin_aportaciones_%": 9.92,
+   "volatilidad_%": 11.1,
+   "peor_caida_%": -29.2,
+   "fecha_peor_caida": "2009-02",
+   "corr_con_S&P": 0.88,
+   "tramos_%": {
+    "2000-03 a 2003-03 (estallido puntocom)": -4.0,
+    "2007-10 a 2009-02 (crisis financiera)": -27.0,
+    "2020-02 a 2020-03 (covid)": -15.2,
+    "2022 (inflación y subida de tipos)": -7.2,
+    "2003-03 a 2007-10 (bolsa alcista)": 69.0,
+    "2009-02 a 2021-12 (bolsa alcista larga)": 433.6,
+    "2023-01 a 2026-11 (bolsa alcista reciente)": 95.1
+   }
+  },
+  "5. 80 % fórmula + 20 % Tercio": {
+   "valor_final": 304837,
+   "TIR_%": 11.92,
+   "rentab_anual_sin_aportaciones_%": 10.73,
+   "volatilidad_%": 12.4,
+   "peor_caida_%": -24.0,
+   "fecha_peor_caida": "2009-02",
+   "corr_con_S&P": 0.88,
+   "tramos_%": {
+    "2000-03 a 2003-03 (estallido puntocom)": -7.4,
+    "2007-10 a 2009-02 (crisis financiera)": -21.1,
+    "2020-02 a 2020-03 (covid)": -15.4,
+    "2022 (inflación y subida de tipos)": -12.1,
+    "2003-03 a 2007-10 (bolsa alcista)": 53.5,
+    "2009-02 a 2021-12 (bolsa alcista larga)": 604.7,
+    "2023-01 a 2026-11 (bolsa alcista reciente)": 97.1
+   }
+  },
+  "Ref. S&P 500 comprado cada mes, sin vender (100 %)": {
+   "valor_final": 265637,
+   "TIR_%": 11.2,
+   "rentab_anual_sin_aportaciones_%": 8.99,
+   "volatilidad_%": 16.1,
+   "peor_caida_%": -59.7,
+   "fecha_peor_caida": "2009-02",
+   "corr_con_S&P": 1.0,
+   "tramos_%": {
+    "2000-03 a 2003-03 (estallido puntocom)": -46.6,
+    "2007-10 a 2009-02 (crisis financiera)": -43.7,
+    "2020-02 a 2020-03 (covid)": -14.4,
+    "2022 (inflación y subida de tipos)": -13.4,
+    "2003-03 a 2007-10 (bolsa alcista)": 43.5,
+    "2009-02 a 2021-12 (bolsa alcista larga)": 827.9,
+    "2023-01 a 2026-11 (bolsa alcista reciente)": 95.3
+   }
+  },
+  "Ref. letras (100 %)": {
+   "valor_final": 47313,
+   "TIR_%": 1.31,
+   "rentab_anual_sin_aportaciones_%": 1.77,
+   "volatilidad_%": 0.5,
+   "peor_caida_%": -2.5,
+   "fecha_peor_caida": "2022-06",
+   "corr_con_S&P": -0.13,
+   "tramos_%": {
+    "2000-03 a 2003-03 (estallido puntocom)": 12.5,
+    "2007-10 a 2009-02 (crisis financiera)": 6.0,
+    "2020-02 a 2020-03 (covid)": -0.0,
+    "2022 (inflación y subida de tipos)": 0.3,
+    "2003-03 a 2007-10 (bolsa alcista)": 13.3,
+    "2009-02 a 2021-12 (bolsa alcista larga)": 1.8,
+    "2023-01 a 2026-11 (bolsa alcista reciente)": 12.0
+   }
+  },
+  "6. Plan real: fórmula + lo que espera va a la anti-indexación actual": {
+   "valor_final": 267803,
+   "TIR_%": 11.24,
+   "rentab_anual_sin_aportaciones_%": 9.83,
+   "volatilidad_%": 13.9,
+   "peor_caida_%": -47.2,
+   "fecha_peor_caida": "2009-02",
+   "corr_con_S&P": 0.93,
+   "tramos_%": {
+    "2000-03 a 2003-03 (estallido puntocom)": -13.2,
+    "2007-10 a 2009-02 (crisis financiera)": -45.0,
+    "2020-02 a 2020-03 (covid)": -14.4,
+    "2022 (inflación y subida de tipos)": -13.4,
+    "2003-03 a 2007-10 (bolsa alcista)": 51.5,
+    "2009-02 a 2021-12 (bolsa alcista larga)": 727.3,
+    "2023-01 a 2026-11 (bolsa alcista reciente)": 95.6
+   }
+  },
+  "7. Plan real con Tercio −26 % a letras": {
+   "valor_final": 287348,
+   "TIR_%": 11.61,
+   "rentab_anual_sin_aportaciones_%": 10.37,
+   "volatilidad_%": 13.2,
+   "peor_caida_%": -39.2,
+   "fecha_peor_caida": "2009-02",
+   "corr_con_S&P": 0.92,
+   "tramos_%": {
+    "2000-03 a 2003-03 (estallido puntocom)": -7.4,
+    "2007-10 a 2009-02 (crisis financiera)": -36.9,
+    "2020-02 a 2020-03 (covid)": -14.4,
+    "2022 (inflación y subida de tipos)": -13.4,
+    "2003-03 a 2007-10 (bolsa alcista)": 49.0,
+    "2009-02 a 2021-12 (bolsa alcista larga)": 705.0,
+    "2023-01 a 2026-11 (bolsa alcista reciente)": 95.4
+   }
+  },
+  "8. Plan: espera en anti-indexación, lo vendido a letras": {
+   "valor_final": 337537,
+   "TIR_%": 12.45,
+   "rentab_anual_sin_aportaciones_%": 11.44,
+   "volatilidad_%": 13.0,
+   "peor_caida_%": -21.4,
+   "fecha_peor_caida": "2008-03",
+   "corr_con_S&P": 0.9,
+   "tramos_%": {
+    "2000-03 a 2003-03 (estallido puntocom)": -6.0,
+    "2007-10 a 2009-02 (crisis financiera)": -14.5,
+    "2020-02 a 2020-03 (covid)": -14.4,
+    "2022 (inflación y subida de tipos)": -13.4,
+    "2003-03 a 2007-10 (bolsa alcista)": 51.2,
+    "2009-02 a 2021-12 (bolsa alcista larga)": 650.5,
+    "2023-01 a 2026-11 (bolsa alcista reciente)": 95.6
+   }
+  },
+  "9. Plan: como 8 y con el aviso de venta también la anti-indexación a letras": {
+   "valor_final": 354463,
+   "TIR_%": 12.7,
+   "rentab_anual_sin_aportaciones_%": 12.03,
+   "volatilidad_%": 12.8,
+   "peor_caida_%": -21.6,
+   "fecha_peor_caida": "2008-03",
+   "corr_con_S&P": 0.85,
+   "tramos_%": {
+    "2000-03 a 2003-03 (estallido puntocom)": 10.3,
+    "2007-10 a 2009-02 (crisis financiera)": -14.7,
+    "2020-02 a 2020-03 (covid)": -14.4,
+    "2022 (inflación y subida de tipos)": -13.4,
+    "2003-03 a 2007-10 (bolsa alcista)": 50.4,
+    "2009-02 a 2021-12 (bolsa alcista larga)": 650.7,
+    "2023-01 a 2026-11 (bolsa alcista reciente)": 95.5
+   }
+  },
+  "10. Como 9 con Tercio −26 % a letras": {
+   "valor_final": 351828,
+   "TIR_%": 12.66,
+   "rentab_anual_sin_aportaciones_%": 11.91,
+   "volatilidad_%": 12.6,
+   "peor_caida_%": -20.6,
+   "fecha_peor_caida": "2020-03",
+   "corr_con_S&P": 0.85,
+   "tramos_%": {
+    "2000-03 a 2003-03 (estallido puntocom)": 8.3,
+    "2007-10 a 2009-02 (crisis financiera)": -13.5,
+    "2020-02 a 2020-03 (covid)": -14.4,
+    "2022 (inflación y subida de tipos)": -13.4,
+    "2003-03 a 2007-10 (bolsa alcista)": 48.5,
+    "2009-02 a 2021-12 (bolsa alcista larga)": 650.7,
+    "2023-01 a 2026-11 (bolsa alcista reciente)": 95.3
+   }
+  }
+ },
+ "piezas": {
+  "tercio": {
+   "anual_%": 7.43,
+   "vol_%": 17.6,
+   "peor_caida_%": -61.3,
+   "corr_S&P": 0.75,
+   "tramos_%": {
+    "2000-03 a 2003-03 (estallido puntocom)": -34.8,
+    "2007-10 a 2009-02 (crisis financiera)": -58.4,
+    "2020-02 a 2020-03 (covid)": -25.4,
+    "2022 (inflación y subida de tipos)": 1.9,
+    "2003-03 a 2007-10 (bolsa alcista)": 127.3,
+    "2009-02 a 2021-12 (bolsa alcista larga)": 324.9,
+    "2023-01 a 2026-11 (bolsa alcista reciente)": 117.7
+   }
+  },
+  "style": {
+   "anual_%": 8.37,
+   "vol_%": 9.0,
+   "peor_caida_%": -42.7,
+   "corr_S&P": -0.05,
+   "tramos_%": {
+    "2000-03 a 2003-03 (estallido puntocom)": 65.9,
+    "2007-10 a 2009-02 (crisis financiera)": 3.1,
+    "2020-02 a 2020-03 (covid)": -4.0,
+    "2022 (inflación y subida de tipos)": 28.3,
+    "2003-03 a 2007-10 (bolsa alcista)": 65.1,
+    "2009-02 a 2021-12 (bolsa alcista larga)": 42.6,
+    "2023-01 a 2026-11 (bolsa alcista reciente)": 86.7
+   }
+  },
+  "gear": {
+   "anual_%": 5.05,
+   "vol_%": 6.7,
+   "peor_caida_%": -41.5,
+   "corr_S&P": -0.22,
+   "tramos_%": {
+    "2000-03 a 2003-03 (estallido puntocom)": 49.3,
+    "2007-10 a 2009-02 (crisis financiera)": 2.3,
+    "2020-02 a 2020-03 (covid)": -2.0,
+    "2022 (inflación y subida de tipos)": 25.0,
+    "2003-03 a 2007-10 (bolsa alcista)": 31.5,
+    "2009-02 a 2021-12 (bolsa alcista larga)": -1.7,
+    "2023-01 a 2026-11 (bolsa alcista reciente)": 61.8
+   }
+  },
+  "ga": {
+   "anual_%": 2.09,
+   "vol_%": 10.3,
+   "peor_caida_%": -46.2,
+   "corr_S&P": 0.05,
+   "tramos_%": {
+    "2000-03 a 2003-03 (estallido puntocom)": 38.3,
+    "2007-10 a 2009-02 (crisis financiera)": 3.6,
+    "2020-02 a 2020-03 (covid)": -2.0,
+    "2022 (inflación y subida de tipos)": -33.8,
+    "2003-03 a 2007-10 (bolsa alcista)": 10.0,
+    "2009-02 a 2021-12 (bolsa alcista larga)": 107.3,
+    "2023-01 a 2026-11 (bolsa alcista reciente)": -15.8
+   }
+  },
+  "tendencia": {
+   "anual_%": 7.86,
+   "vol_%": 10.1,
+   "peor_caida_%": -27.9,
+   "corr_S&P": -0.15,
+   "tramos_%": {
+    "2000-03 a 2003-03 (estallido puntocom)": 81.4,
+    "2007-10 a 2009-02 (crisis financiera)": 29.0,
+    "2020-02 a 2020-03 (covid)": 1.3,
+    "2022 (inflación y subida de tipos)": 19.4,
+    "2003-03 a 2007-10 (bolsa alcista)": 79.5,
+    "2009-02 a 2021-12 (bolsa alcista larga)": 7.0,
+    "2023-01 a 2026-11 (bolsa alcista reciente)": 20.1
+   }
+  },
+  "letras": {
+   "anual_%": 1.77,
+   "vol_%": 0.5,
+   "peor_caida_%": -2.5,
+   "corr_S&P": -0.13,
+   "tramos_%": {
+    "2000-03 a 2003-03 (estallido puntocom)": 12.5,
+    "2007-10 a 2009-02 (crisis financiera)": 6.0,
+    "2020-02 a 2020-03 (covid)": -0.0,
+    "2022 (inflación y subida de tipos)": 0.3,
+    "2003-03 a 2007-10 (bolsa alcista)": 13.3,
+    "2009-02 a 2021-12 (bolsa alcista larga)": 1.8,
+    "2023-01 a 2026-11 (bolsa alcista reciente)": 12.0
+   }
+  },
+  "sp": {
+   "anual_%": 8.99,
+   "vol_%": 16.1,
+   "peor_caida_%": -59.7,
+   "corr_S&P": 1.0,
+   "tramos_%": {
+    "2000-03 a 2003-03 (estallido puntocom)": -46.6,
+    "2007-10 a 2009-02 (crisis financiera)": -43.7,
+    "2020-02 a 2020-03 (covid)": -14.4,
+    "2022 (inflación y subida de tipos)": -13.4,
+    "2003-03 a 2007-10 (bolsa alcista)": 43.5,
+    "2009-02 a 2021-12 (bolsa alcista larga)": 827.9,
+    "2023-01 a 2026-11 (bolsa alcista reciente)": 95.3
+   }
+  }
+ },
+ "validacion_equivalentes": {
+  "Style Premia: factores AQR vs QSPIX": [
+   0.28,
+   145
+  ],
+  "GEAR: factores AQR vs QMNIX": [
+   0.46,
+   133
+  ],
+  "Tendencia: TSMOM vs AQMIX": [
+   0.75,
+   196
+  ],
+  "Tendencia: TSMOM vs DBMF": [
+   0.6,
+   84
+  ]
+ },
+ "control_plan_con_letras_igual_a_formula": [
+  340210,
+  340210
+ ],
+ "semanas_con_ECY_bajo_2,5_%": 48.7
+}
