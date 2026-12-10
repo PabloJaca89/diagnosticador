@@ -2554,7 +2554,7 @@ def main():
     # Estrategia fijada por Pablo (10-12-2026): paso progresivo entre la anti-indexación y el S&P 500. Qué toca hoy
     vende_hoy = bool(aviso_v and punt < 40)
     EST_HOY = [("Aportación del mes (100 €)", "al S&P 500" if dca_si else
-                "a la anti-indexación (Tercio, AQR, GEAR, DBMFE y Global Allocation): el ECY no supera 2,5"),
+                "a AQR, GEAR, DBMFE y Global Allocation (Tercio no se amplía): el ECY no supera 2,5"),
                ("Paso de la anti-indexación al S&P 500", "SÍ, el tramo de este mes (en total, 6 meses: una sexta parte cada mes)" if dca_si else
                 "no (el ECY no supera 2,5; si ya habías empezado, se pausa)"),
                ("Aportación extra (otros 100 €)", "SÍ, al S&P 500 (ECY por encima de 2,5 y puntuación de 40 o más)" if extra_si else "no"),
@@ -2564,7 +2564,7 @@ def main():
                ("Recompra, si se vendió", "SÍ: un tercio al S&P 500 ahora; otro tercio a las 4 semanas y el resto a las 8, si no salta el aviso de venta"
                 if (punt >= 40 and not vende_hoy) else "no")]
     est_html = ('<div class="p-estr"><b>Estrategia fijada (S&amp;P 500)</b>' + i("estrategia") +
-                '<ol><li>Bolsa cara (ECY de 2,5 o menos): los 100 € de cada mes, a la anti-indexación.</li>'
+                '<ol><li>Bolsa cara (ECY de 2,5 o menos): los 100 € de cada mes, a AQR, GEAR, DBMFE y Global Allocation. Tercio no se amplía nunca.</li>'
                 '<li>Bolsa no cara (ECY por encima de 2,5): los 100 € al S&amp;P 500 y la anti-indexación pasa al S&amp;P 500 poco a poco, '
                 'en 6 meses. Con puntuación de 40 o más, otros 100 €.</li>'
                 '<li>Aviso de venta: S&amp;P 500 y Tercio se venden en dos mitades (la segunda, si el aviso sigue 4 semanas después); lo vendido, '
@@ -2586,15 +2586,17 @@ def main():
         + "".join(f'<li>{e(a_)}: <b>{e(b_)}</b></li>' for a_, b_ in EST_HOY) + '</ul></div>'
         '<p><b>Qué es cada cosa.</b> <b>ECY</b>: rentabilidad del S&amp;P 500 frente al bono a 10 años con el CAPE de Shiller (cuanto más bajo, '
         'más cara la bolsa). <b>Puntuación de compra</b>: 0–100, suma de las señales de compra activas de esta web. <b>Anti-indexación</b>: '
-        'Tercio Capital, AQR Style Premia, Jupiter GEAR, DBMFE y Global Allocation con sus pesos; es donde espera el dinero mientras la bolsa está cara '
-        '(los satélites van aparte y no siguen estas reglas). <b>Letras</b>: letras del Tesoro o fondo monetario.</p>'
+        'AQR Style Premia, Jupiter GEAR, DBMFE y Global Allocation, con sus pesos: es donde espera el dinero mientras la bolsa está cara. '
+        '<b>Tercio Capital</b>: stock picking con bastante beta de mercado; no recibe aportaciones ni se amplía nunca; se mantiene y solo se vende con el '
+        'aviso de venta, igual que el S&amp;P 500 (los satélites van aparte y no siguen estas reglas). <b>Letras</b>: letras del Tesoro o fondo monetario.</p>'
         '<p><b>1 · BOLSA CARA</b> (ECY de 2,5 o menos, sin aviso de venta)</p><ol>'
         '<li>Lo que ya esté en el S&amp;P 500 se queda.</li>'
-        '<li>Los 100 € de cada mes, a la anti-indexación, repartidos según sus pesos.</li></ol>'
+        '<li>Los 100 € de cada mes, a AQR, GEAR, DBMFE y Global Allocation, repartidos según sus pesos.</li>'
+        '<li>Tercio no recibe nada: se mantiene.</li></ol>'
         '<p><b>2 · LA BOLSA DEJA DE ESTAR CARA</b> (ECY por encima de 2,5; se mira el primer viernes de cada mes)</p><ol>'
         '<li>Los 100 € del mes, al S&amp;P 500.</li>'
-        '<li>La anti-indexación (también AQR, GEAR, DBMFE y Global Allocation) pasa al S&amp;P 500 en 6 meses: cada mes, una sexta parte de lo que '
-        'había al empezar.</li>'
+        '<li>La anti-indexación (AQR, GEAR, DBMFE y Global Allocation) pasa al S&amp;P 500 en 6 meses: cada mes, una sexta parte de lo que '
+        'había al empezar. Tercio se queda como está.</li>'
         '<li>Si un mes el ECY vuelve a 2,5 o menos, el paso se pausa (lo ya pasado no se deshace) y se sigue cuando vuelva a superarlo.</li>'
         '<li>Si además la puntuación de compra es de 40 o más: otros 100 € al S&amp;P 500 ese mes.</li></ol>'
         '<p><b>3 · AVISO DE VENTA</b> (regla de Sahm de 0,5 o más y el S&amp;P 500 cierra la semana bajo su media de 40 semanas; se mira cada viernes)</p><ol>'
@@ -2612,10 +2614,15 @@ def main():
             ("Fórmula sola (lo que espera y lo vendido, en letras)", ("337.209 €", "12,4 %", "−20,6 %", "−0,8 %", "−10,5 %")),
             ("50 % fórmula + 50 % anti-indexación, fijo", ("248.266 €", "10,8 %", "−29,2 %", "−4,0 %", "−27,0 %")),
             ("Lo vendido, a la anti-indexación con Tercio (error)", ("267.803 €", "11,2 %", "−47,2 %", "−13,2 %", "−45,0 %")),
-            ("Mismas reglas, todo de golpe", ("394.445 €", "13,3 %", "−21,9 %", "+26,9 %", "−6,0 %")),
-            ("ELEGIDA: todo progresivo (paso en 6 meses, venta en mitades, recompra en tercios)", ("403.429 €", "13,4 %", "−22,1 %", "+32,3 %", "−3,7 %"))),
+            ("Mismas reglas, todo de golpe", ("403.676 €", "13,4 %", "−20,6 %", "+29,7 %", "−0,9 %")),
+            ("ELEGIDA: todo progresivo (paso en 6 meses, venta en mitades, recompra en tercios)", ("411.971 €", "13,5 %", "−20,6 %", "+37,2 %", "+0,5 %"))),
             {"Lo vendido, a la anti-indexación con Tercio (error)": "error",
              "ELEGIDA: todo progresivo (paso en 6 meses, venta en mitades, recompra en tercios)": "elegida"})
+        + '<p><b>Tercio: mantenerlo siempre o venderlo con el aviso</b> (10.000 € en 1998 en el equivalente de Tercio; lo vendido, 50 % DBMFE y 50 % '
+        'letras, y en la recompra al S&amp;P 500, que sigue las mismas reglas)</p>'
+        + _tabla(("Tercio", "Valor final", "Rentab. anual", "Peor caída", "2000–03", "2007–09"), (
+            ("Mantener siempre", ("81.440 €", "7,4 %", "−61,3 %", "−34,8 %", "−58,4 %")),
+            ("Venderlo con el aviso de venta", ("332.442 €", "12,8 %", "−24,6 %", "+41,8 %", "−5,5 %"))))
         + '<p class="nota">Ir poco a poco no costó rentabilidad: la venta en dos mitades evitó vender todo en falsas alarmas (2010, 2020) y la recompra '
         'en tercios rindió casi igual que de golpe.</p>'
         '<p><b>Qué aporta cada pieza</b> (rentabilidad anual real)</p>'
