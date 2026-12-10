@@ -40,15 +40,15 @@ if INDICE == "MSCI":
           "anual msci", round(100 * ((1 + x.iloc[:, 0]).prod() ** (12 / len(x)) - 1), 2), "anual french", round(100 * ((1 + x.iloc[:, 1]).prod() ** (12 / len(x)) - 1), 2))
 PESO = {"A": 18.5 / 27.1, "D": 8.6 / 27.1}
 INICIAL = {"T": 37.74, "A": 18.5, "D": 8.6, "L": 13.26}
-def sim(simetrica, capital=0.0, umbral_bajo=1.5, n=6, registro=None, ev=None, minimo=0.0, partes_venta=2, semanas_venta=4, peso=None, inicial=None):
-    PESO_ = peso or PESO; INI_ = inicial or INICIAL
+def sim(simetrica, capital=0.0, umbral_bajo=1.5, n=6, registro=None, ev=None, minimo=0.0, partes_venta=2, semanas_venta=4, peso=None, inicial=None, n_baja=None):
+    PESO_ = peso or PESO; INI_ = inicial or INICIAL; nb = n_baja or n
     log = (lambda w, txt, x: ev.append((w, txt, x))) if ev is not None else (lambda *a: None)
     W = [None]
     sp = 0.0; b = {"T": 0.0, "A": 0.0, "D": 0.0, "L": 0.0}
     tot0 = sum(INI_.values())
     for k, p in INI_.items(): b[k] = capital * p / tot0
     fuera = False; vp = None; rp = []; serie = []; flujos = []; quedan_v = 0
-    sube = {"rest": n}; baja = {"rest": n}
+    sube = {"rest": n}; baja = {"rest": nb}
     def vender(fr):
         nonlocal sp
         if (sp + b["T"]) * fr < minimo: return False
@@ -97,7 +97,7 @@ def sim(simetrica, capital=0.0, umbral_bajo=1.5, n=6, registro=None, ev=None, mi
             if fuera:
                 b["D"] += a / 2; b["L"] += a / 2
             elif (i == 0 and capital == 0) or ecy > 2.5:
-                sp += a * (1 - COSTE); baja["rest"] = n
+                sp += a * (1 - COSTE); baja["rest"] = nb
                 if (b["A"] + b["D"] + b["L"]) > 1e-9 and not rp:
                     if a_sp(1 / sube["rest"], f"anti-indexación → S&P (tramo, ECY {ecy:.2f})"): sube["rest"] = max(1, sube["rest"] - 1)
                 else:
@@ -107,7 +107,7 @@ def sim(simetrica, capital=0.0, umbral_bajo=1.5, n=6, registro=None, ev=None, mi
                 if simetrica and ecy < umbral_bajo and sp > 1e-9 and not rp:
                     if a_anti(1 / baja["rest"]): baja["rest"] = max(1, baja["rest"] - 1)
                 elif sp <= 1e-9:
-                    baja["rest"] = n
+                    baja["rest"] = nb
         serie.append(sp + sum(b.values()))
         if registro is not None: registro.append({"fecha": w, "SP": sp, **b})
     return pd.Series(serie, index=semw), flujos
@@ -213,3 +213,15 @@ for nv, pe in (("sin Global Allocation (1/3 cada uno)", {"A": 1 / 3, "D": 1 / 3,
         OUTA[f"{nv} · ECY < {u}"] = {"valor_final": ra["valor_final"], "TIR_%": ra["TIR_%"], "peor_caida_%": ra["peor_caida_%"], "fecha_peor": ra["fecha_peor"],
             "tramos_%": ra["tramos_%"], "movimientos": len(eva), "pasos_SP_a_antifragil": [str(w.date()) for w, t_, x in eva if t_.startswith("S&P →")], "pesos_fin": pesos_fin}
 json.dump(OUTA, open(f"sonda/cartera/resultado6_antifragil{'_msci' if INDICE == 'MSCI' else ''}_recorte{os.environ['RECORTE']}.json", "w"), indent=1, ensure_ascii=False)
+
+# Petición de Pablo (10-12-2026): traspasar en décimos (10 meses) en lugar de sextos (6 meses). Umbral simétrico 1,5, ANTIFRÁGIL.
+OUTD = {}
+for nv, pe in (("sin Global Allocation", {"A": 1 / 3, "D": 1 / 3, "L": 1 / 3}), ("Global Allocation como letras", {"A": 0.25, "D": 0.25, "L": 0.5})):
+    ini = {"T": t_ini, **{k: (1 - t_ini) * p for k, p in pe.items()}}
+    for nom, n_s, n_b in (("sextos en los dos sentidos (actual)", 6, 6), ("décimos en los dos sentidos", 10, 10),
+                          ("décimos solo del S&P a ANTIFRÁGIL", 6, 10), ("décimos solo de ANTIFRÁGIL al S&P", 10, 6)):
+        evd = []; sd, fld = sim(True, 10000, n=n_s, n_baja=n_b, ev=evd, minimo=1001, peso=pe, inicial=ini)
+        rd, ixd, vd = medir(sd, fld)
+        OUTD[f"{nv} · {nom}"] = {"valor_final": rd["valor_final"], "TIR_%": rd["TIR_%"], "peor_caida_%": rd["peor_caida_%"], "fecha_peor": rd["fecha_peor"],
+                                 "tramos_%": rd["tramos_%"], "movimientos": len(evd)}
+json.dump(OUTD, open(f"sonda/cartera/resultado6_decimos{'_msci' if INDICE == 'MSCI' else ''}_recorte{os.environ['RECORTE']}.json", "w"), indent=1, ensure_ascii=False)
