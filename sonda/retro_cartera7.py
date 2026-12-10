@@ -11,7 +11,8 @@ DEST_PABLO = {"sin GA": {"A": 0.5, "D": 0.5}, "sinGA": {"A": 0.5, "D": 0.5}, "GA
 import pandas as pd, numpy as np
 t_ini=37.74/78.1
 out={}
-for nv,pe in (("sinGA",{"A":1/3,"D":1/3,"L":1/3}),("GAletras",{"A":0.25,"D":0.25,"L":0.5})):
+# Pablo, 10-12-2026, noche: ANTIFRÁGIL = 1/3 Global Allocation, 1/3 DBMFE, 1/3 market neutral (sin letras); GA sin datos: a medias entre DBMFE y market neutral, o como letras (prudente)
+for nv,pe in (("sinGA",{"A":0.5,"D":0.5}),("GAletras",{"A":1/3,"D":1/3,"L":1/3})):
     ini={"T":t_ini,**{k:(1-t_ini)*p for k,p in pe.items()}}
     ev=[];reg=[];s,fl=sim(True,10000,registro=reg,ev=ev,minimo=1001, destino_venta=DEST_PABLO[nv],peso=pe,inicial=ini)
     res,ix,v=medir(s,fl)
