@@ -1,0 +1,118 @@
+"""Petición de Pablo (10-12-2026): regla simétrica por valoración. Con ECY < 1,5 (primer viernes del mes), el S&P 500 pasa a la
+anti-indexación (AQR, GEAR y DBMFE; Tercio no se amplía) en 6 meses: cada mes una sexta parte de lo que había al empezar; se pausa si el ECY
+vuelve a 1,5 o más. Con ECY > 2,5, la anti-indexación pasa al S&P 500 en 6 meses (Tercio se queda). Venta en mitades, recompra en tercios.
+Se prueba sin capital inicial (solo aportaciones) y con 10.000 € iniciales repartidos como la cartera de Pablo tras recortar Tercio un 26 %:
+Tercio 37,74 · AQR 9,25 · GEAR 9,25 · DBMFE 8,6 · letras 13,26 (Global Allocation y satélites, sin datos, fuera)."""
+import os, json, runpy
+import numpy as np, pandas as pd
+os.environ.setdefault("RECORTE", "0.5")
+ns = runpy.run_path("sonda/retro_cartera3.py", run_name="x")
+R, f, semw, PXW, COSTE, LET, mfin, M, TRAMOS = (ns[k] for k in ("R", "f", "semw", "PXW", "COSTE", "LET", "mfin", "M", "TRAMOS"))
+PESO = {"A": 18.5 / 27.1, "D": 8.6 / 27.1}
+INICIAL = {"T": 37.74, "A": 18.5, "D": 8.6, "L": 13.26}
+def sim(simetrica, capital=0.0, umbral_bajo=1.5, n=6, registro=None):
+    sp = 0.0; b = {"T": 0.0, "A": 0.0, "D": 0.0, "L": 0.0}
+    tot0 = sum(INICIAL.values())
+    for k, p in INICIAL.items(): b[k] = capital * p / tot0
+    fuera = False; vp = None; rp = []; serie = []; flujos = []
+    sube = {"rest": n}; baja = {"rest": n}
+    def vender(fr):
+        nonlocal sp
+        x = (sp + b["T"]) * fr * (1 - COSTE); sp -= sp * fr; b["T"] -= b["T"] * fr; b["D"] += x / 2; b["L"] += x / 2
+    def a_sp(fr):                     # Tercio no pasa al S&P: solo se vende con el aviso
+        nonlocal sp
+        for k in ("A", "D", "L"):
+            x = b[k] * fr; b[k] -= x; sp += x * (1 - COSTE)
+    def a_anti(fr):
+        nonlocal sp
+        x = sp * fr; sp -= x
+        for k, p in PESO.items(): b[k] += x * p * (1 - COSTE)
+    for i, w in enumerate(semw):
+        if i > 0:
+            sp *= PXW[w] / PXW[semw[i - 1]]
+            for k in ("T", "A", "D"): b[k] *= 1 + R[k][w]
+            b["L"] *= 1 + LET[w]
+        verde = f.at[w, "compra"] >= 40; ecy = f.at[w, "ecy"]
+        aviso = bool(f.at[w, "aviso_venta"]) and not verde
+        nuevo = i == 0 or w.month != semw[i - 1].month
+        if aviso and not fuera and (sp + b["T"]) > 0:
+            fuera = True; rp = []; vender(0.5); vp = w + pd.Timedelta(weeks=4)
+        elif vp is not None and w >= vp:
+            if aviso: vender(1.0)
+            vp = None
+        if fuera and not aviso and verde:
+            fuera = False; vp = None; a_sp(1 / 3); rp = [(w + pd.Timedelta(weeks=4), 0.5), (w + pd.Timedelta(weeks=8), 1.0)]
+        if rp and w >= rp[0][0] and not aviso:
+            a_sp(rp[0][1]); rp.pop(0)
+        if nuevo:
+            a = f.at[w, "aporte_formula"] + (capital if i == 0 else 0.0)
+            flujos.append((w, a))
+            a -= capital if i == 0 else 0.0
+            if fuera:
+                b["D"] += a / 2; b["L"] += a / 2
+            elif (i == 0 and capital == 0) or ecy > 2.5:
+                sp += a * (1 - COSTE); baja["rest"] = n
+                if (b["A"] + b["D"] + b["L"]) > 1e-9 and not rp:
+                    a_sp(1 / sube["rest"]); sube["rest"] = max(1, sube["rest"] - 1)
+                else:
+                    sube["rest"] = n
+            else:
+                for k, p in PESO.items(): b[k] += a * p
+                if simetrica and ecy < umbral_bajo and sp > 1e-9 and not rp:
+                    a_anti(1 / baja["rest"]); baja["rest"] = max(1, baja["rest"] - 1)
+                elif sp <= 1e-9:
+                    baja["rest"] = n
+        serie.append(sp + sum(b.values()))
+        if registro is not None: registro.append({"fecha": w, "SP": sp, **b})
+    return pd.Series(serie, index=semw), flujos
+def medir(s, flujos):
+    flujos = [(d, c) for d, c in flujos if d <= M[-1]]
+    v = mfin(s).reindex(M)
+    fl = pd.Series(0.0, index=M)
+    for d, c in flujos: fl[d.to_period("M").to_timestamp("M")] += c
+    r = (v / (v.shift(1) + fl) - 1); r.iloc[0] = v.iloc[0] / fl.iloc[0] - 1; ix = (1 + r).cumprod()
+    fl2 = [(d, -c) for d, c in flujos] + [(M[-1], float(v.iloc[-1]))]
+    def vpn(t): return sum(c / (1 + t) ** ((d - fl2[0][0]).days / 365.25) for d, c in fl2)
+    lo, hi = -0.9, 1.0
+    for _ in range(200):
+        mi = (lo + hi) / 2; lo, hi = (mi, hi) if vpn(mi) > 0 else (lo, mi)
+    return {"aportado": round(sum(c for _, c in flujos)), "valor_final": round(float(v.iloc[-1])), "TIR_%": round(100 * mi, 2),
+            "rentab_anual_%": round(100 * (float(ix.iloc[-1]) ** (12 / len(ix)) - 1), 2),
+            "peor_caida_%": round(100 * float((ix / ix.cummax() - 1).min()), 1), "fecha_peor": str((ix / ix.cummax() - 1).idxmin().date())[:7],
+            "tramos_%": {t: round(100 * float(ix[bb] / ix[aa] - 1), 1) for t, (aa, bb) in TRAMOS.items()}}, ix, v
+OUT = {"recorte": os.environ["RECORTE"], "variantes": {}}
+for nombre, kw in (("A. Solo aportaciones · reglas actuales", {"simetrica": False}),
+                   ("B. Solo aportaciones · con regla simétrica (ECY < 1,5)", {"simetrica": True}),
+                   ("C. 10.000 € como tu cartera · reglas actuales", {"simetrica": False, "capital": 10000}),
+                   ("D. 10.000 € como tu cartera · con regla simétrica (ECY < 1,5)", {"simetrica": True, "capital": 10000}),
+                   ("E. 10.000 € como tu cartera · simétrica con ECY < 2", {"simetrica": True, "capital": 10000, "umbral_bajo": 2.0}),
+                   ("F. 10.000 € como tu cartera · simétrica con ECY < 1", {"simetrica": True, "capital": 10000, "umbral_bajo": 1.0})):
+    s, fl = sim(**kw); OUT["variantes"][nombre] = medir(s, fl)[0]
+# Referencias con los mismos flujos (10.000 € + aportaciones)
+def ref(r_w):
+    v = 0.0; serie = []; flujos = []
+    for i, w in enumerate(semw):
+        if i > 0: v *= 1 + r_w[w]
+        if i == 0 or w.month != semw[i - 1].month:
+            a = f.at[w, "aporte_formula"] + (10000 if i == 0 else 0); flujos.append((w, a)); v += a * (1 - COSTE)
+        serie.append(v)
+    return pd.Series(serie, index=semw), flujos
+r_sp = PXW.pct_change().fillna(0)
+tot0 = sum(INICIAL.values())
+r_anti = sum(INICIAL[k] / tot0 * (R[k] if k != "L" else LET) for k in INICIAL)
+OUT["variantes"]["Ref. S&P 500 siempre, sin vender"] = medir(*ref(r_sp))[0]
+OUT["variantes"]["Ref. tu cartera anti-indexación siempre, sin reglas"] = medir(*ref(r_anti))[0]
+# Año a año de D
+reg = []; s, fl = sim(True, 10000, registro=reg); B = pd.DataFrame(reg).set_index("fecha"); _, ix, v = medir(s, fl)
+anios = []
+for y in range(1998, 2027):
+    m = ix[ix.index.year == y]; ini = float(ix[ix.index.year == y - 1].iloc[-1]) if y > 1998 else 1.0
+    dd = float((m / np.maximum.accumulate(np.r_[ini, m.values])[1:] - 1).min())
+    fin = B[B.index.year == y].iloc[-1]; tot = fin.sum()
+    anios.append({"año": y, "rentab_%": round(100 * (float(m.iloc[-1]) / ini - 1), 1), "acumulado_%": round(100 * (float(m.iloc[-1]) - 1), 1),
+                  "peor_caida_año_%": round(100 * dd, 1), "valor_fin": round(float(v[v.index.year == y].iloc[-1])),
+                  "SP": round(100 * fin["SP"] / tot, 1), "Tercio": round(100 * fin["T"] / tot, 1), "AQR": round(50 * fin["A"] / tot, 1),
+                  "GEAR": round(50 * fin["A"] / tot, 1), "DBMFE": round(100 * fin["D"] / tot, 1), "letras": round(100 * fin["L"] / tot, 1),
+                  "ECY_fin": round(float(f["ecy"][f.index.year == y].iloc[-1]), 2)})
+OUT["anio_a_anio_D"] = anios
+json.dump(OUT, open(f"sonda/cartera/resultado6_recorte{os.environ['RECORTE']}.json", "w"), indent=1, ensure_ascii=False)
