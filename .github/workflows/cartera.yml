@@ -18,7 +18,7 @@ jobs:
       - env:
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
           TIINGO_API_KEY: ${{ secrets.TIINGO_API_KEY }}
-        run: python sonda/datos_cartera.py 2>&1 | tail -200 | tee sonda/cartera/ejecucion.log
+        run: mkdir -p sonda/cartera && python sonda/datos_cartera.py 2>&1 | tail -200 | tee sonda/cartera/ejecucion.log
       - run: |
           git checkout -- sonda/retro_extra.json sonda/retro_extra_base.json 2>/dev/null || true
           git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
