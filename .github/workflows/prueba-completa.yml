@@ -2,7 +2,7 @@ name: Prueba completa (temporal)
 on:
   push:
     branches: [pruebas-amplitud]
-    paths: [diagnosticador.py, bloques.py, sonda/historico.py, .github/workflows/prueba-completa.yml]
+    paths: [diagnosticador.py, bloques.py, dudas.py, sonda/historico.py, .github/workflows/prueba-completa.yml]
 permissions:
   contents: write
 jobs:
