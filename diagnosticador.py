@@ -36,7 +36,7 @@ INFO = {
 pasa al S&amp;P 500 en 6 meses.</li>
 <li><b>Bolsa cara</b> (ECY entre 1,5 y 2,5): los 100 € a ANTIFRÁGIL; el S&amp;P 500 se mantiene.</li>
 <li><b>Bolsa muy cara</b> (ECY por debajo de 1,5): los 100 € a ANTIFRÁGIL y el S&amp;P 500 pasa a ANTIFRÁGIL en 6 meses.</li>
-<li><b>Aviso de venta</b> (salvo con puntuación de 40 o más): S&amp;P 500 y Tercio se venden en dos mitades (1/3 DBMFE, 1/3 Global Allocation y 1/3 market neutral (GEAR + AQR)).</li>
+<li><b>Aviso de venta</b> (salvo con puntuación de 40 o más): S&amp;P 500 y Tercio se venden en dos mitades; lo vendido, a ANTIFRÁGIL.</li>
 <li><b>Recompra</b> tras una venta: en tercios, desde la primera semana con puntuación de 40 o más sin aviso.</li></ul>
 <p>Los pasos de 6 meses: se toma lo que había el mes en que empieza el paso y, ese mismo mes y los siguientes, se pasa 1/6 de esa cantidad. Ningún
 movimiento de menos de 1.001 €: ese mes queda sin efecto y el tramo se acumula al siguiente. Tercio no se amplía nunca; los satélites van aparte.</p>
@@ -2422,7 +2422,7 @@ def main():
                  '2001 y 2008; falsas alarmas en 2010 y 2020 (costaron poco). Desde 2012, casi igual que comprar y mantener (14,0 % frente a 14,4 %).</p>'
                  '<p><b>Si coincide con una señal de compra (puntuación de 40 o más), no se vende</b> (decisión de Pablo, 08-12-2026): por la asimetría de la '
                  'bolsa manda la compra.</p>'
-                 '<p><b>En la estrategia</b> (10-12-2026): vender la mitad del S&amp;P 500 y de Tercio (1/3 DBMFE, 1/3 Global Allocation y 1/3 market neutral (GEAR + AQR)) y la otra mitad '
+                 '<p><b>En la estrategia</b> (10-12-2026): vender la mitad del S&amp;P 500 y de Tercio (a ANTIFRÁGIL, según sus pesos) y la otra mitad '
                  'si el aviso sigue 4 semanas después; ANTIFRÁGIL no se vende. Resultados en «INSTRUCCIONES».</p>'
                  '<p><b>Solo dos aciertos grandes (2001 y 2008): no es una prueba.</b> No suma ni resta puntos. Ninguna puntuación de salida superó '
                  'la prueba fuera de muestra.</p>')
@@ -2495,7 +2495,7 @@ def main():
                 "empezado el paso, se pausa."),
                ("Venta del S&P 500 y Tercio (solo por la señal de venta, 2 mitades)",
                 f"SÍ, hay aviso de venta (Sahm {_sahm_t} y S&P 500 {_d40_t} de su media de 40 semanas) sin señal de compra: vender la MITAD del "
-                "S&P 500 que tengas, y también la mitad de Tercio (1/3 DBMFE, 1/3 Global Allocation y 1/3 market neutral (GEAR + AQR)); la otra mitad, si dentro de 4 semanas el aviso "
+                "S&P 500 que tengas, y también la mitad de Tercio (a ANTIFRÁGIL, según sus pesos); la otra mitad, si dentro de 4 semanas el aviso "
                 "sigue activo. ANTIFRÁGIL no se vende. Si no tienes S&P 500 ni Tercio, no hay nada que vender." if vende_hoy else
                 (f"no: hay aviso de venta (Sahm {_sahm_t} y S&P 500 {_d40_t} de su media de 40 semanas), pero coincide con señal de compra "
                  f"(puntuación {punt}) y nunca se vende con señal de compra. Se mantiene todo." if aviso_v else
@@ -2513,7 +2513,7 @@ def main():
                 '<li>Bolsa cara (ECY 1,5–2,5): los 100 € de cada mes, a ANTIFRÁGIL; el S&amp;P 500 se mantiene. Tercio no se amplía nunca.</li>'
                 '<li>Bolsa muy cara (ECY por debajo de 1,5): además, <b>paso del S&amp;P 500 a ANTIFRÁGIL</b>, solo por valoración: de 1/6 en 1/6, un tramo al mes durante 6 meses.</li>'
                 '<li><b>Señal de venta del S&amp;P 500</b> (aviso de venta: regla de Sahm de 0,5 o más y S&amp;P 500 bajo su media de 40 semanas; con cualquier valoración): '
-                'se vende todo el S&amp;P 500 y Tercio en 2 movimientos de 1/2 (el segundo, 4 semanas después, si el aviso sigue); lo vendido, 1/3 DBMFE, 1/3 Global Allocation y 1/3 market neutral (GEAR + AQR). ANTIFRÁGIL no se vende.</li>'
+                'se vende todo el S&amp;P 500 y Tercio en 2 movimientos de 1/2 (el segundo, 4 semanas después, si el aviso sigue); lo vendido, a ANTIFRÁGIL, según sus pesos. ANTIFRÁGIL no se vende.</li>'
                 '<li>Recompra tras una venta: compra S&amp;P hasta 33 %, hasta 66 % (4 semanas) y hasta 100 % (8 semanas), desde la primera semana con puntuación de 40 o más.</li></ol>'
                 '<p class="nota">Detalle y justificación: desplegable «INSTRUCCIONES» de la cabecera.</p>'
                 '<table class="p-tabla"><tr><th>Qué toca este mes</th><th></th></tr>' +
@@ -2530,17 +2530,17 @@ def main():
         + ("activo" if aviso_v else "no") + '):<ul>'
         + "".join(f'<li>{e(a_)}: <b>{e(b_)}</b></li>' for a_, b_ in EST_HOY) + '</ul></div>'
         '<p><b>Qué es cada cosa.</b> <b>ECY</b>: rentabilidad del S&amp;P 500 frente al bono a 10 años con el CAPE de Shiller (cuanto más bajo, '
-        'más cara la bolsa). <b>Puntuación de compra</b>: 0–100, suma de las señales de compra activas de esta web. <b>ANTIFRÁGIL</b>: 25 % Global Allocation R FI (contrarian), 25 % DBMFE (tendencia), 12,5 % Jupiter Merian GEAR y 12,5 % AQR Style Premia '
-        '(bloque market neutral) y 25 % letras o monetario: es donde va el dinero mientras la bolsa está cara. '
+        'más cara la bolsa). <b>Puntuación de compra</b>: 0–100, suma de las señales de compra activas de esta web. <b>ANTIFRÁGIL</b>: 1/3 Global Allocation R FI (contrarian), 1/3 DBMFE (tendencia) y 1/3 bloque market neutral (1/6 Jupiter Merian GEAR y '
+        '1/6 AQR Style Premia): es donde va el dinero mientras la bolsa está cara y lo vendido con la señal de venta. '
         '<b>Tercio Capital</b>: stock picking con bastante beta de mercado; no recibe aportaciones ni se amplía nunca; se mantiene y solo se vende con el '
-        'aviso de venta, igual que el S&amp;P 500 (los satélites van aparte y no siguen estas reglas). <b>Letras</b>: letras del Tesoro o fondo monetario.</p>'
+        'aviso de venta, igual que el S&amp;P 500 (los satélites van aparte y no siguen estas reglas). <b>Letras</b>: letras del Tesoro o fondo monetario (ya no forman parte de ANTIFRÁGIL; se usan solo en las comparaciones).</p>'
         '<div class="hoy dos"><p><b>DOS MOVIMIENTOS DISTINTOS: NO CONFUNDIRLOS</b></p>'
         + _tabla(("", "Paso del S&amp;P 500 a ANTIFRÁGIL", "Venta del S&amp;P 500 (señal de venta)"), (
             ("Por qué", ("Solo por valoración: ECY por debajo de 1,5 (bolsa muy cara)", "Solo por el aviso de venta: regla de Sahm de 0,5 o más y S&amp;P 500 bajo su media de 40 semanas, las dos a la vez (con cualquier ECY)")),
             ("Cuándo se mira", ("El primer viernes de cada mes", "Cada viernes")),
             ("Cómo", ("De 1/6 en 1/6: un tramo al mes, 6 meses, con la cantidad del primer mes", "Todo, en 2 movimientos de 1/2: la mitad al saltar y la otra mitad 4 semanas después, si el aviso sigue")),
             ("Qué se mueve", ("Solo el S&amp;P 500 (Tercio se queda)", "El S&amp;P 500 y Tercio")),
-            ("A dónde va", ("A ANTIFRÁGIL, según sus pesos", "1/3 DBMFE, 1/3 Global Allocation y 1/3 market neutral (GEAR + AQR): sin letras (no es la composición de ANTIFRÁGIL)")),
+            ("A dónde va", ("A ANTIFRÁGIL, según sus pesos", "También a ANTIFRÁGIL, según sus pesos")),
             ("Si deja de cumplirse", ("El paso se pausa; lo pasado no se deshace", "La segunda mitad no se vende; lo vendido sigue fuera hasta la recompra")),
             ("Excepción", ("Espera si hay una recompra en marcha", "No se vende con señal de compra (puntuación de 40 o más)"))))
         + '</div>'
@@ -2567,10 +2567,10 @@ def main():
         '<p><b>4 · SEÑAL DE VENTA DEL S&amp;P 500: VENDER TODO EN 2 MITADES</b> (solo por el aviso de venta: la regla de Sahm llega a 0,5 o más y, a la vez, '
         'el S&amp;P 500 cierra la semana bajo su media de 40 semanas; con cualquier valoración)</p><ol>'
         '<li>Si esa semana la puntuación de compra es de 40 o más, no se hace nada: nunca vender con señal de compra.</li>'
-        '<li>Si no: vender la MITAD del S&amp;P 500 y la mitad de Tercio. Lo vendido, 1/3 DBMFE, 1/3 Global Allocation y 1/3 market neutral (GEAR + AQR).</li>'
+        '<li>Si no: vender la MITAD del S&amp;P 500 y la mitad de Tercio. Lo vendido, a ANTIFRÁGIL, según sus pesos.</li>'
         '<li>4 semanas después, si el aviso sigue activo: vender la otra mitad, igual. Si ya no está activo, la segunda mitad no se vende.</li>'
         '<li>ANTIFRÁGIL NO se vende.</li>'
-        '<li>Mientras el S&amp;P 500 y Tercio estén vendidos, los 100 € de cada mes van igual: 1/3 DBMFE, 1/3 Global Allocation y 1/3 market neutral (GEAR + AQR), y la valoración no cuenta.</li></ol>'
+        '<li>Mientras el S&amp;P 500 y Tercio estén vendidos, los 100 € de cada mes van igual: a ANTIFRÁGIL, según sus pesos, y la valoración no cuenta.</li></ol>'
         '<p><b>5 · RECOMPRA</b> (con la cartera vendida: primera semana con puntuación de 40 o más y sin aviso de venta)</p><ol>'
         '<li><b>Compra S&amp;P hasta 33 %:</b> un tercio de todo lo que no está en el S&amp;P 500 (ANTIFRÁGIL y lo vendido) pasa al S&amp;P 500.</li>'
         '<li><b>Compra S&amp;P hasta 66 %:</b> 4 semanas después, otro tercio (la mitad de lo que quede fuera).</li>'
@@ -2579,30 +2579,30 @@ def main():
         '(sin satélites).</li>'
         '<li>Terminada la recompra, se vuelve a seguir la valoración (puntos 1, 2 y 3).</li></ol>'
         '<p><b>Por qué</b> (1998 – nov. 2026, euros, mismas aportaciones en todas: 38.900 €; ningún movimiento de menos de 1.001 €; medido mes a mes '
-        'y sin contar las aportaciones. ANTIFRÁGIL con su composición actual: la parte de Global Allocation, sin datos mensuales, repartida entre las demás)</p>'
+        'y sin contar las aportaciones. ANTIFRÁGIL con su composición actual: el tercio de Global Allocation, sin datos mensuales, repartido a medias entre DBMFE y market neutral)</p>'
         + _tabla(("Qué se hace con el dinero", "Valor final", "Rentab. anual", "Peor caída", "2000–03", "2007–09"), (
             ("S&amp;P 500 cada mes, sin vender nunca", ("264.855 €", "11,1 %", "−59,5 %", "−46,4 %", "−43,7 %")),
             ("Fórmula sola (lo que espera y lo vendido, en letras)", ("337.209 €", "12,4 %", "−20,6 %", "−0,8 %", "−10,5 %")),
-            ("50 % fórmula + 50 % ANTIFRÁGIL, fijo", ("207.273 €", "9,9 %", "−15,8 %", "+21,8 %", "+1,9 %")),
-            ("Mismas reglas, todo de golpe", ("380.294 €", "13,0 %", "−20,6 %", "+33,4 %", "+1,9 %")),
-            ("ELEGIDA: todo progresivo (paso en 6 meses, venta en mitades, recompra en tercios)", ("393.737 €", "13,2 %", "−20,5 %", "+30,4 %", "−0,2 %"))),
+            ("50 % fórmula + 50 % ANTIFRÁGIL, fijo", ("219.533 €", "10,2 %", "−15,4 %", "+31,8 %", "+4,7 %")),
+            ("Mismas reglas, todo de golpe", ("396.292 €", "13,2 %", "−20,6 %", "+43,9 %", "+2,2 %")),
+            ("ELEGIDA: todo progresivo (paso en 6 meses, venta en mitades, recompra en tercios)", ("410.358 €", "13,4 %", "−20,6 %", "+40,8 %", "+0,2 %"))),
             {"ELEGIDA: todo progresivo (paso en 6 meses, venta en mitades, recompra en tercios)": "elegida"})
         + '<p><b>Con una cartera como la tuya</b> (10.000 € en enero de 1998: Tercio 48 % y el resto en ANTIFRÁGIL; más las mismas aportaciones: '
         '48.900 € en total; ningún movimiento de menos de 1.001 €)</p>'
         + _tabla(("Qué se hace con el dinero", "Valor final", "Rentab. anual", "Peor caída", "2007–09", "2023–26"), (
             ("S&amp;P 500 siempre, sin vender", ("385.184 €", "10,2 %", "−59,6 %", "−43,7 %", "+95,3 %")),
-            ("Tercio + ANTIFRÁGIL siempre, sin reglas", ("177.008 €", "6,6 %", "−31,5 %", "−30,3 %", "+65,6 %")),
-            ("Reglas sin la simétrica", ("696.042 €", "12,8 %", "−20,9 %", "−3,6 %", "+95,1 %")),
-            ("ELEGIDA: con la simétrica (ECY por debajo de 1,5)", ("732.159 €", "13,1 %", "−20,6 %", "+15,0 %", "+72,7 %")),
-            ("Simétrica con ECY por debajo de 2", ("588.557 €", "12,1 %", "−20,6 %", "+15,3 %", "+54,9 %")),
-            ("Prudente (Global Allocation como letras): sin la simétrica", ("659.067 €", "12,6 %", "−20,8 %", "−6,2 %", "+95,0 %")),
-            ("Prudente (Global Allocation como letras): con la simétrica", ("665.214 €", "12,6 %", "−20,6 %", "+12,1 %", "+67,5 %"))),
+            ("Tercio + ANTIFRÁGIL siempre, sin reglas", ("212.165 €", "7,4 %", "−30,3 %", "−29,3 %", "+71,5 %")),
+            ("Reglas sin la simétrica", ("738.120 €", "13,1 %", "−20,8 %", "−3,5 %", "+95,1 %")),
+            ("ELEGIDA: con la simétrica (ECY por debajo de 1,5)", ("842.109 €", "13,7 %", "−20,6 %", "+16,4 %", "+83,1 %")),
+            ("Simétrica con ECY por debajo de 2", ("701.730 €", "12,9 %", "−20,6 %", "+16,6 %", "+66,2 %")),
+            ("Prudente (Global Allocation como letras): sin la simétrica", ("679.963 €", "12,7 %", "−20,8 %", "−6,1 %", "+95,1 %")),
+            ("Prudente (Global Allocation como letras): con la simétrica", ("715.732 €", "13,0 %", "−20,6 %", "+12,9 %", "+72,7 %"))),
             {"ELEGIDA: con la simétrica (ECY por debajo de 1,5)": "elegida"})
         + '<p class="nota">La regla simétrica gana casi todo en un solo episodio: sacó el dinero del S&amp;P 500 en 2006–07, antes de la crisis '
-        '(+15,0 % frente a −3,6 % en 2007–09). A cambio, desde finales de 2023 está fuera del S&amp;P 500 (2023–26: +72,7 % frente a +95,1 %). '
-        'Con ANTIFRÁGIL la ventaja final es pequeña, también si Global Allocation rindiera como letras: lo que aporta '
-        'es la protección en una crisis, no más rentabilidad. Con el umbral en 2 sale bastante peor (demasiado tiempo fuera en 2013–2021).</p>'
-        + '<p><b>Tercio: mantenerlo siempre o venderlo con el aviso</b> (10.000 € en 1998 en el equivalente de Tercio; lo vendido, 1/3 DBMFE, 1/3 Global Allocation y 1/3 market neutral (GEAR + AQR), y en la recompra al S&amp;P 500, que sigue las mismas reglas)</p>'
+        '(+16,4 % frente a −3,5 % en 2007–09). A cambio, desde finales de 2023 está fuera del S&amp;P 500 (2023–26: +83,1 % frente a +95,1 %). '
+        'Con la ANTIFRÁGIL de tres tercios suma más (842.109 frente a 738.120 €; prudente, 715.732 frente a 679.963 €), pero esa diferencia '
+        'depende de cómo se sustituye Global Allocation, que no tiene datos mensuales: lo seguro es la protección en una crisis. Con el umbral en 2 sale bastante peor (demasiado tiempo fuera en 2013–2021).</p>'
+        + '<p><b>Tercio: mantenerlo siempre o venderlo con el aviso</b> (10.000 € en 1998 en el equivalente de Tercio; lo vendido, a ANTIFRÁGIL, según sus pesos, y en la recompra al S&amp;P 500, que sigue las mismas reglas)</p>'
         + _tabla(("Tercio", "Valor final", "Rentab. anual", "Peor caída", "2000–03", "2007–09"), (
             ("Mantener siempre", ("81.440 €", "7,4 %", "−61,3 %", "−34,8 %", "−58,4 %")),
             ("Venderlo con el aviso de venta", ("344.481 €", "12,9 %", "−24,6 %", "+52,1 %", "−6,4 %"))))
@@ -2621,7 +2621,7 @@ def main():
         '<p class="nota"><b>Cautelas.</b> Donde no hay datos reales se usan equivalentes: Tercio = índice de grandes compañías value de Europa y EE. UU. '
         '(el fondo nació en 2022 y puede comportarse muy distinto); GEAR real desde 2018 y AQR UCITS real desde 2021 (rentabilidades anuales repartidas '
         'por meses); antes, fondos de AQR en EE. UU. (QMNIX, QSPIX) y factores de AQR; DBMFE = factor de tendencia de AQR, AQMIX desde 2010, DBMF desde '
-        '2019. Global Allocation no tiene datos mensuales (solo anuales: 2021 +32,4 %, 2022 +74,9 %, 2023 −1,1 %, 2024 −6,8 %): en la comprobación su 25 % se reparte entre las demás partes de ANTIFRÁGIL (y su tercio de lo vendido, a medias entre DBMFE y market neutral) o, en la variante prudente, cuenta como letras. Los satélites quedan fuera. La ventaja de DBMFE descansa en 2001–02 y 2008, '
+        '2019. Global Allocation no tiene datos mensuales (solo anuales: 2021 +32,4 %, 2022 +74,9 %, 2023 −1,1 %, 2024 −6,8 %): en la comprobación su tercio se reparte a medias entre DBMFE y market neutral o, en la variante prudente, cuenta como letras: es la mayor incertidumbre de estas cifras. Los satélites quedan fuera. La ventaja de DBMFE descansa en 2001–02 y 2008, '
         'medidos con el equivalente; por eso solo un tercio de lo vendido. En 2022 no saltó el aviso de venta: ninguna regla protegió ese año. Reglas elegidas '
         'mirando esta historia: no es una garantía.</p>'
         '</details>')
@@ -2894,11 +2894,11 @@ def main():
             num, nom, plazo, clave_i, v, a_, ev, det, alerta = IND_N[n]
             R.append(f"- {nom} ({plazo}) = {v}: {a_}" + (" [" + "; ".join(f"{k}: {x}" for k, x in det) + "]" if det else ""))
     R.append(f"Puntuación de compra: {punt}/100 → {c_idx}. {TRAMO_PUNT(punt)}")
-    R.append("INSTRUCCIONES (Pablo, 10-12-2026), todo progresivo: cada mes 100 €. ECY > 2,5: al S&P 500, y ANTIFRÁGIL (25 % Global Allocation, 25 % DBMFE, "
-             "12,5 % GEAR, 12,5 % AQR, 25 % letras) pasa al S&P 500 en 6 meses (cada mes, empezando por el primero, 1/6 de lo que había ese primer mes; pausa si el ECY baja de nuevo). ECY ≤ 2,5: a ANTIFRÁGIL; Tercio no se amplía "
+    R.append("INSTRUCCIONES (Pablo, 10-12-2026), todo progresivo: cada mes 100 €. ECY > 2,5: al S&P 500, y ANTIFRÁGIL (1/3 Global Allocation, 1/3 DBMFE, "
+             "1/3 market neutral: 1/6 GEAR y 1/6 AQR) pasa al S&P 500 en 6 meses (cada mes, empezando por el primero, 1/6 de lo que había ese primer mes; pausa si el ECY baja de nuevo). ECY ≤ 2,5: a ANTIFRÁGIL; Tercio no se amplía "
              "nunca. ECY < 1,5: además, el S&P 500 pasa a ANTIFRÁGIL en 6 meses. Extra de 100 € al S&P 500 con ECY > 2,5 y puntuación ≥ 40. "
              "Aviso de venta (Sahm ≥ 0,5 y S&P 500 bajo su media de 40 semanas, salvo puntuación ≥ 40): vender la mitad del S&P 500 y de Tercio "
-             "(1/3 DBMFE, 1/3 Global Allocation y 1/3 market neutral (GEAR + AQR)) y la otra mitad si sigue el aviso 4 semanas después; ANTIFRÁGIL no se vende. "
+             "(a ANTIFRÁGIL, según sus pesos) y la otra mitad si sigue el aviso 4 semanas después; ANTIFRÁGIL no se vende. "
              "Recompra: compra S&P hasta 33 %, 66 % y 100 % (0, 4 y 8 semanas) desde la primera semana con puntuación ≥ 40 sin aviso. Ningún movimiento de menos de 1.001 €: ese mes queda sin efecto y se acumula al siguiente.")
     R.append("Qué toca este mes: " + " · ".join(f"{a_}: {b_}" for a_, b_ in EST_HOY))
     if dudas_pregs:

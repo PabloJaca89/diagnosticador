@@ -20,7 +20,8 @@ def serie_fija(r_w, capital):
         serie.append(v)
     return pd.Series(serie, index=semw), flujos
 OUT = {}
-for nv, pe in (("sin GA", {"A": 1 / 3, "D": 1 / 3, "L": 1 / 3}), ("GA como letras", {"A": 0.25, "D": 0.25, "L": 0.5})):
+# Pablo, 10-12-2026, noche: ANTIFRÁGIL = 1/3 Global Allocation, 1/3 DBMFE, 1/3 market neutral (sin letras)
+for nv, pe in (("sin GA", {"A": 0.5, "D": 0.5}), ("GA como letras", {"A": 1 / 3, "D": 1 / 3, "L": 1 / 3})):
     ini = {"T": t_ini, **{k: (1 - t_ini) * p for k, p in pe.items()}}
     r_anti = sum(pe[k] * (R[k] if k != "L" else LET) for k in pe)
     r_cart = t_ini * R["T"] + (1 - t_ini) * r_anti
