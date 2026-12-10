@@ -2592,6 +2592,7 @@ def main():
         'AQR Style Premia, Jupiter GEAR, DBMFE y Global Allocation, con sus pesos: es donde espera el dinero mientras la bolsa está cara. '
         '<b>Tercio Capital</b>: stock picking con bastante beta de mercado; no recibe aportaciones ni se amplía nunca; se mantiene y solo se vende con el '
         'aviso de venta, igual que el S&amp;P 500 (los satélites van aparte y no siguen estas reglas). <b>Letras</b>: letras del Tesoro o fondo monetario.</p>'
+        '<p><b>Regla general:</b> ningún movimiento de menos de 1.001 €. Si un tramo sale por menos, no se hace: ese dinero se queda donde está y se mueve junto con el siguiente tramo o movimiento que supere esa cifra. Las aportaciones mensuales no cuentan como movimiento.</p>'
         '<p><b>1 · BOLSA CARA</b> (ECY de 2,5 o menos, sin aviso de venta)</p><ol>'
         '<li>Con el ECY entre 1,5 y 2,5, lo que ya esté en el S&amp;P 500 se queda.</li>'
         '<li>Los 100 € de cada mes, a AQR, GEAR, DBMFE y Global Allocation, repartidos según sus pesos.</li>'
@@ -2929,7 +2930,7 @@ def main():
              "nunca. ECY < 1,5: además, el S&P 500 pasa a la anti-indexación en 6 meses. Extra de 100 € al S&P 500 con ECY > 2,5 y puntuación ≥ 40. "
              "Aviso de venta (Sahm ≥ 0,5 y S&P 500 bajo su media de 40 semanas, salvo puntuación ≥ 40): vender la mitad del S&P 500 y de Tercio "
              "(50 % DBMFE, 50 % letras) y la otra mitad si sigue el aviso 4 semanas después; AQR, GEAR, DBMFE y Global Allocation no se venden. "
-             "Recompra en tercios (0, 4 y 8 semanas) desde la primera semana con puntuación ≥ 40 sin aviso.")
+             "Recompra en tercios (0, 4 y 8 semanas) desde la primera semana con puntuación ≥ 40 sin aviso. Ningún movimiento de menos de 1.001 €: se acumula al siguiente.")
     R.append("Qué toca hoy: " + " · ".join(f"{a_}: {b_}" for a_, b_ in EST_HOY))
     R.append(f"DCA mensual: {'sí' if dca_si else 'no'} (solo con ECY por encima de 2,5; ECY {fmt(ecy, 2, ' %')}) · aportación extra: "
              f"{'sí' if extra_si else 'no'} (ECY > 2,5 y puntuación de 40 o más)")
