@@ -2552,9 +2552,9 @@ def main():
     except Exception as ex:  # noqa
         AVISOS.append(("Panel de señales", f"no se pudo comparar con la semana anterior: {str(ex)[:80]}"))
     # Estrategia fijada por Pablo (10-12-2026): paso progresivo entre la anti-indexación y el S&P 500. Qué toca este mes,
-    # en orden lógico: de bolsa no cara (con señal de compra) a bolsa muy cara, y después aviso de venta y recompra
+    # en orden lógico: de bolsa barata (con señal de compra) a bolsa muy cara, y después aviso de venta y recompra
     vende_hoy = bool(aviso_v and punt < 40)
-    EST_HOY = [("Aportación del mes (100 €)", "al S&P 500 (bolsa no cara: ECY por encima de 2,5)" if dca_si else
+    EST_HOY = [("Aportación del mes (100 €)", "al S&P 500 (bolsa barata: ECY por encima de 2,5)" if dca_si else
                 "a AQR, GEAR, DBMFE y Global Allocation (Tercio no se amplía): el ECY no supera 2,5"),
                ("Aportación extra (otros 100 €)", "SÍ, al S&P 500 (ECY por encima de 2,5 y puntuación de 40 o más)" if extra_si else
                 "no (solo con ECY por encima de 2,5 y puntuación de 40 o más)"),
@@ -2568,7 +2568,7 @@ def main():
                ("Recompra, si se vendió", "SÍ: un tercio al S&P 500 ahora; otro tercio a las 4 semanas y el resto a las 8, si no salta el aviso de venta"
                 if (punt >= 40 and not vende_hoy) else "no (sin señal de compra)")]
     est_html = ('<div class="p-estr"><b>Estrategia fijada (S&amp;P 500)</b>' + i("estrategia") +
-                '<ol><li>Bolsa no cara (ECY por encima de 2,5): los 100 € al S&amp;P 500 (con señal de compra, otros 100 €) y la anti-indexación pasa '
+                '<ol><li>Bolsa barata (ECY por encima de 2,5): los 100 € al S&amp;P 500 (con señal de compra, otros 100 €) y la anti-indexación pasa '
                 'al S&amp;P 500 poco a poco, en 6 meses.</li>'
                 '<li>Bolsa cara (ECY 1,5–2,5): los 100 € de cada mes, a AQR, GEAR, DBMFE y Global Allocation; el S&amp;P 500 se mantiene. Tercio no se amplía nunca.</li>'
                 '<li>Bolsa muy cara (ECY por debajo de 1,5): además, el S&amp;P 500 pasa a la anti-indexación poco a poco, en 6 meses.</li>'
@@ -2597,7 +2597,7 @@ def main():
         '<p><b>Regla general:</b> ningún movimiento de menos de 1.001 €. Si un tramo sale por menos, no se hace: ese dinero se queda donde está y se mueve '
         'junto con el siguiente tramo o movimiento que supere esa cifra. Las aportaciones mensuales no cuentan como movimiento. La valoración se mira el '
         'primer viernes de cada mes; el aviso de venta y la señal de compra, cada viernes.</p>'
-        '<p><b>1 · BOLSA NO CARA</b> (ECY por encima de 2,5)</p><ol>'
+        '<p><b>1 · BOLSA BARATA</b> (ECY por encima de 2,5)</p><ol>'
         '<li>Los 100 € del mes, al S&amp;P 500.</li>'
         '<li>Con señal de compra (puntuación de 40 o más): otros 100 € al S&amp;P 500 ese mes.</li>'
         '<li>La anti-indexación (AQR, GEAR, DBMFE y Global Allocation) pasa al S&amp;P 500 en 6 meses: cada mes, una sexta parte de lo que '
