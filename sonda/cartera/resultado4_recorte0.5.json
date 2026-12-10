@@ -1,0 +1,51 @@
+{
+ "recorte": "0.5",
+ "a_reglas_sin_aportar_a_tercio": {
+  "De golpe": {
+   "valor_final": 403676,
+   "TIR_%": 13.37,
+   "peor_caida_%": -20.6,
+   "tramos_%": {
+    "2000-03 a 2003-03 (estallido puntocom)": 29.7,
+    "2007-10 a 2009-02 (crisis financiera)": -0.9,
+    "2020-02 a 2020-03 (covid)": -14.4,
+    "2022 (inflación y subida de tipos)": -13.4
+   }
+  },
+  "Progresivo (6 meses, venta en mitades, recompra en tercios)": {
+   "valor_final": 411971,
+   "TIR_%": 13.48,
+   "peor_caida_%": -20.6,
+   "tramos_%": {
+    "2000-03 a 2003-03 (estallido puntocom)": 37.2,
+    "2007-10 a 2009-02 (crisis financiera)": 0.5,
+    "2020-02 a 2020-03 (covid)": -14.4,
+    "2022 (inflación y subida de tipos)": -13.4
+   }
+  }
+ },
+ "b_tercio_10000_en_1998": {
+  "Mantener siempre": {
+   "valor_final": 81440,
+   "anual_%": 7.43,
+   "peor_caida_%": -61.3,
+   "tramos_%": {
+    "2000-03 a 2003-03 (estallido puntocom)": -34.8,
+    "2007-10 a 2009-02 (crisis financiera)": -58.4,
+    "2020-02 a 2020-03 (covid)": -25.4,
+    "2022 (inflación y subida de tipos)": 1.9
+   }
+  },
+  "Vender con el aviso y recomprar S&P 500 (que sigue las mismas reglas)": {
+   "valor_final": 332442,
+   "anual_%": 12.81,
+   "peor_caida_%": -24.6,
+   "tramos_%": {
+    "2000-03 a 2003-03 (estallido puntocom)": 41.8,
+    "2007-10 a 2009-02 (crisis financiera)": -5.5,
+    "2020-02 a 2020-03 (covid)": -14.4,
+    "2022 (inflación y subida de tipos)": -13.4
+   }
+  }
+ }
+}
