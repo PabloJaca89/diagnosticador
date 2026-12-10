@@ -237,3 +237,14 @@ for nv, pe in (("sin Global Allocation", {"A": 1 / 3, "D": 1 / 3, "L": 1 / 3}), 
         OUTC[f"{nv} · {nom}"] = {"valor_final": rc_["valor_final"], "TIR_%": rc_["TIR_%"], "peor_caida_%": rc_["peor_caida_%"], "fecha_peor": rc_["fecha_peor"],
                                  "tramos_%": rc_["tramos_%"], "movimientos": len(evc)}
 json.dump(OUTC, open(f"sonda/cartera/resultado6_cuartos{'_msci' if INDICE == 'MSCI' else ''}_recorte{os.environ['RECORTE']}.json", "w"), indent=1, ensure_ascii=False)
+
+# Petición de Pablo (10-12-2026): traspasar en quintos (5 meses) frente a sextos. Umbral simétrico 1,5, ANTIFRÁGIL.
+OUTQ = {}
+for nv, pe in (("sin Global Allocation", {"A": 1 / 3, "D": 1 / 3, "L": 1 / 3}), ("Global Allocation como letras", {"A": 0.25, "D": 0.25, "L": 0.5})):
+    ini = {"T": t_ini, **{k: (1 - t_ini) * p for k, p in pe.items()}}
+    for nom, n_s, n_b in (("sextos en los dos sentidos (actual)", 6, 6), ("quintos en los dos sentidos", 5, 5),
+                          ("quintos solo del S&P a ANTIFRÁGIL", 6, 5), ("quintos solo de ANTIFRÁGIL al S&P", 5, 6)):
+        evq = []; sq, flq = sim(True, 10000, n=n_s, n_baja=n_b, ev=evq, minimo=1001, peso=pe, inicial=ini)
+        rq, ixq, vq = medir(sq, flq)
+        OUTQ[f"{nv} · {nom}"] = {"valor_final": rq["valor_final"], "TIR_%": rq["TIR_%"], "peor_caida_%": rq["peor_caida_%"], "tramos_%": rq["tramos_%"], "movimientos": len(evq)}
+json.dump(OUTQ, open(f"sonda/cartera/resultado6_quintos{'_msci' if INDICE == 'MSCI' else ''}_recorte{os.environ['RECORTE']}.json", "w"), indent=1, ensure_ascii=False)
