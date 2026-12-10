@@ -40,12 +40,13 @@ if INDICE == "MSCI":
           "anual msci", round(100 * ((1 + x.iloc[:, 0]).prod() ** (12 / len(x)) - 1), 2), "anual french", round(100 * ((1 + x.iloc[:, 1]).prod() ** (12 / len(x)) - 1), 2))
 PESO = {"A": 18.5 / 27.1, "D": 8.6 / 27.1}
 INICIAL = {"T": 37.74, "A": 18.5, "D": 8.6, "L": 13.26}
-def sim(simetrica, capital=0.0, umbral_bajo=1.5, n=6, registro=None, ev=None, minimo=0.0, partes_venta=2, semanas_venta=4):
+def sim(simetrica, capital=0.0, umbral_bajo=1.5, n=6, registro=None, ev=None, minimo=0.0, partes_venta=2, semanas_venta=4, peso=None, inicial=None):
+    PESO_ = peso or PESO; INI_ = inicial or INICIAL
     log = (lambda w, txt, x: ev.append((w, txt, x))) if ev is not None else (lambda *a: None)
     W = [None]
     sp = 0.0; b = {"T": 0.0, "A": 0.0, "D": 0.0, "L": 0.0}
-    tot0 = sum(INICIAL.values())
-    for k, p in INICIAL.items(): b[k] = capital * p / tot0
+    tot0 = sum(INI_.values())
+    for k, p in INI_.items(): b[k] = capital * p / tot0
     fuera = False; vp = None; rp = []; serie = []; flujos = []; quedan_v = 0
     sube = {"rest": n}; baja = {"rest": n}
     def vender(fr):
@@ -66,7 +67,7 @@ def sim(simetrica, capital=0.0, umbral_bajo=1.5, n=6, registro=None, ev=None, mi
         if sp * fr < minimo: return False
         log(W[0], f"S&P → anti-indexación (tramo, ECY {f.at[W[0], 'ecy']:.2f})", sp * fr)
         x = sp * fr; sp -= x
-        for k, p in PESO.items(): b[k] += x * p * (1 - COSTE)
+        for k, p in PESO_.items(): b[k] += x * p * (1 - COSTE)
         return True
     for i, w in enumerate(semw):
         if i > 0:
@@ -102,7 +103,7 @@ def sim(simetrica, capital=0.0, umbral_bajo=1.5, n=6, registro=None, ev=None, mi
                 else:
                     sube["rest"] = n
             else:
-                for k, p in PESO.items(): b[k] += a * p
+                for k, p in PESO_.items(): b[k] += a * p
                 if simetrica and ecy < umbral_bajo and sp > 1e-9 and not rp:
                     if a_anti(1 / baja["rest"]): baja["rest"] = max(1, baja["rest"] - 1)
                 elif sp <= 1e-9:
@@ -195,3 +196,20 @@ for nombre, pv, sv in (("De golpe", 1, 4), ("Mitades cada 4 semanas (actual)", 2
                     "movimientos": len(evv), "mov_2008": sum(1 for w, _, _ in evv if w.year == 2008),
                     "ventas": [str(w.date()) + " " + str(round(x)) for w, t_, x in evv if t_.startswith("vende")]}
 json.dump(OUTV, open(f"sonda/cartera/resultado6_ventas{'_msci' if INDICE == 'MSCI' else ''}_recorte{os.environ['RECORTE']}.json", "w"), indent=1, ensure_ascii=False)
+
+# Petición de Pablo (10-12-2026): ANTIFRÁGIL = 25 % Global Allocation, 25 % DBMFE, 12,5 % GEAR, 12,5 % AQR, 25 % letras.
+# Global Allocation no tiene datos mensuales: variante 1, fuera y el resto a partes iguales (1/3 DBMFE, 1/3 AQR+GEAR, 1/3 letras);
+# variante 2, su 25 % como letras (lo más prudente). Cartera de partida: Tercio 48,3 % (como antes) y el resto ANTIFRÁGIL.
+# Umbral de la regla simétrica: ECY < 1,5 frente a ECY < 1,25 (y 1,0 de referencia).
+OUTA = {}
+t_ini = 37.74 / 78.1
+for nv, pe in (("sin Global Allocation (1/3 cada uno)", {"A": 1 / 3, "D": 1 / 3, "L": 1 / 3}), ("Global Allocation como letras", {"A": 0.25, "D": 0.25, "L": 0.5})):
+    ini = {"T": t_ini, **{k: (1 - t_ini) * p for k, p in pe.items()}}
+    for u in (1.5, 1.25, 1.0):
+        eva = []; rega = []; sa, fla = sim(True, 10000, umbral_bajo=u, ev=eva, minimo=1001, peso=pe, inicial=ini, registro=rega)
+        ra, ixa, va = medir(sa, fla)
+        Ba = pd.DataFrame(rega).set_index("fecha")
+        pesos_fin = {y: {k: round(100 * float(Ba[Ba.index.year == y].iloc[-1][k] / Ba[Ba.index.year == y].iloc[-1].sum()), 1) for k in ("SP", "T", "A", "D", "L")} for y in (2007, 2008, 2023, 2024, 2025, 2026)}
+        OUTA[f"{nv} · ECY < {u}"] = {"valor_final": ra["valor_final"], "TIR_%": ra["TIR_%"], "peor_caida_%": ra["peor_caida_%"], "fecha_peor": ra["fecha_peor"],
+            "tramos_%": ra["tramos_%"], "movimientos": len(eva), "pasos_SP_a_antifragil": [str(w.date()) for w, t_, x in eva if t_.startswith("S&P →")], "pesos_fin": pesos_fin}
+json.dump(OUTA, open(f"sonda/cartera/resultado6_antifragil{'_msci' if INDICE == 'MSCI' else ''}_recorte{os.environ['RECORTE']}.json", "w"), indent=1, ensure_ascii=False)
