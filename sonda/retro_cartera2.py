@@ -13,6 +13,11 @@ def mezcla(p):
 r_alt = mezcla(W_ALT); rw = {"tercio": sw(COMP["tercio"]), "alt": sw(r_alt), "tendencia": sw(COMP["tendencia"]),
                               "style": sw(COMP["style"]), "gear": sw(COMP["gear"])}
 peso_t = W_T / (W_T + sum(W_ALT.values()))
+def poner(ven, destino, x):
+    if destino == "mitad":
+        ven["letras"] += x / 2; ven["tendencia"] += x / 2
+    else:
+        ven[destino] += x
 def plan(destino_venta, alt_se_queda):
     """destino_venta: dónde va lo vendido del S&P (y Tercio) con el aviso: 'letras', 'alt' o 'tendencia'.
     alt_se_queda: con el aviso, las alternativas (AQR, GEAR, DBMFE) de la anti-indexación se quedan donde están."""
@@ -32,14 +37,14 @@ def plan(destino_venta, alt_se_queda):
             if not fuera and (k == 0 or ok):
                 uds += (a + total_fuera()) * (1 - COSTE) / PXW[w]; esp_t = esp_a = 0.0; ven = {x: 0.0 for x in ven}
             elif fuera:
-                ven[destino_venta] += a
+                poner(ven, destino_venta, a)
             else:
                 esp_t += a * peso_t; esp_a += a * (1 - peso_t)
         if aviso:
             if uds > 0:
-                ven[destino_venta] += uds * PXW[w] * (1 - COSTE); uds = 0.0; fuera = True
+                poner(ven, destino_venta, uds * PXW[w] * (1 - COSTE)); uds = 0.0; fuera = True
             if esp_t > 0:
-                ven[destino_venta] += esp_t * (1 - COSTE); esp_t = 0.0
+                poner(ven, destino_venta, esp_t * (1 - COSTE)); esp_t = 0.0
             if esp_a > 0 and not alt_se_queda:
                 ven["letras"] += esp_a * (1 - COSTE); esp_a = 0.0
         serie.append(uds * PXW[w] + total_fuera())
@@ -53,6 +58,8 @@ OUT = {"recorte": os.environ["RECORTE"], "variantes": {
     "B. Con el aviso, AQR/GEAR/DBMFE se quedan; S&P y Tercio a letras": medir(plan("letras", True)),
     "C. Como B y lo vendido (S&P y Tercio) a AQR/GEAR/DBMFE": medir(plan("alt", True)),
     "D. Como B y lo vendido (S&P y Tercio) a DBMFE": medir(plan("tendencia", True)),
+    "E. Como B y lo vendido (S&P y Tercio) 50 % DBMFE + 50 % letras": medir(plan("mitad", True)),
+    "F. Lo vendido 50 % DBMFE + 50 % letras, pero AQR/GEAR/DBMFE de la espera a letras": medir(plan("mitad", False)),
 }}
 # Piezas en los periodos con la fórmula vendida (del aviso a la recompra)
 VENTAS = [("2001-07-13", "2002-12-13"), ("2008-05-09", "2008-06-20"), ("2008-07-18", "2009-04-17"), ("2010-05-21", "2010-11-26"), ("2020-05-15", "2020-05-22")]
@@ -65,4 +72,4 @@ for a, b in VENTAS:
         d[n] = round(100 * float((1 + x).prod() - 1), 1)
     OUT["piezas_en_periodos_vendido_%"][f"{a} → {b}"] = d
 json.dump(OUT, open(f"sonda/cartera/resultado2_recorte{os.environ['RECORTE']}.json", "w"), indent=1, ensure_ascii=False)
-print(json.dumps(OUT, indent=1, ensure_ascii=False))
+
