@@ -20,7 +20,7 @@ COMP["gear"] = anual_a_mensual(COMP["gear"].copy(), {2018: -4.60, 2019: -14.93, 
 COMP["style"] = anual_a_mensual(COMP["style"].copy(), {2021: 16.71, 2022: 23.08, 2023: 7.79, 2024: 23.00, 2025: 15.58, 2026: 14.54})
 R = {"T": sw(COMP["tercio"]), "A": sw(0.5 * COMP["style"] + 0.5 * COMP["gear"]), "D": sw(COMP["tendencia"])}
 PESO = {"T": 51 / 78.1, "A": 18.5 / 78.1, "D": 8.6 / 78.1}
-def sim(n_paso=1, venta_mitades=False, recompra_tercios=False):
+def sim(n_paso=1, venta_mitades=False, recompra_tercios=False, registro=None, eventos=None):
     """n_paso: en cuántos meses (con ECY > 2,5) pasa la anti-indexación al S&P (1 = de golpe).
     venta_mitades: con el aviso se vende la mitad de S&P y Tercio; la otra mitad si 4 semanas después sigue el aviso.
     recompra_tercios: en la recompra, 1/3 al S&P; otro tercio a las 4 semanas y el resto a las 8, si no hay aviso.
@@ -78,6 +78,7 @@ def sim(n_paso=1, venta_mitades=False, recompra_tercios=False):
                 for k in PESO: b[k] += a * PESO[k]
                 paso_rest = n_paso if n_paso == 1 else paso_rest
         serie.append(sp + sum(b.values()))
+        if registro is not None: registro.append({"fecha": w, "SP": sp, **b})
     return pd.Series(serie, index=semw)
 def medir(s):
     v = mfin(s).reindex(M); r = twr(v); ix = (1 + r).cumprod()
