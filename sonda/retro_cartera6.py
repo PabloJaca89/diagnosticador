@@ -10,7 +10,9 @@ ns = runpy.run_path("sonda/retro_cartera3.py", run_name="x")
 R, f, semw, PXW, COSTE, LET, mfin, M, TRAMOS = (ns[k] for k in ("R", "f", "semw", "PXW", "COSTE", "LET", "mfin", "M", "TRAMOS"))
 PESO = {"A": 18.5 / 27.1, "D": 8.6 / 27.1}
 INICIAL = {"T": 37.74, "A": 18.5, "D": 8.6, "L": 13.26}
-def sim(simetrica, capital=0.0, umbral_bajo=1.5, n=6, registro=None):
+def sim(simetrica, capital=0.0, umbral_bajo=1.5, n=6, registro=None, ev=None):
+    log = (lambda w, txt, x: ev.append((w, txt, x))) if ev is not None else (lambda *a: None)
+    W = [None]
     sp = 0.0; b = {"T": 0.0, "A": 0.0, "D": 0.0, "L": 0.0}
     tot0 = sum(INICIAL.values())
     for k, p in INICIAL.items(): b[k] = capital * p / tot0
@@ -18,13 +20,16 @@ def sim(simetrica, capital=0.0, umbral_bajo=1.5, n=6, registro=None):
     sube = {"rest": n}; baja = {"rest": n}
     def vender(fr):
         nonlocal sp
+        log(W[0], "vende S&P y Tercio (" + ("½" if fr < 1 else "lo que queda") + ") → 50 % DBMFE, 50 % letras", (sp + b["T"]) * fr)
         x = (sp + b["T"]) * fr * (1 - COSTE); sp -= sp * fr; b["T"] -= b["T"] * fr; b["D"] += x / 2; b["L"] += x / 2
-    def a_sp(fr):                     # Tercio no pasa al S&P: solo se vende con el aviso
+    def a_sp(fr, txt="pasa al S&P"):                     # Tercio no pasa al S&P: solo se vende con el aviso
         nonlocal sp
+        log(W[0], txt, (b["A"] + b["D"] + b["L"]) * fr)
         for k in ("A", "D", "L"):
             x = b[k] * fr; b[k] -= x; sp += x * (1 - COSTE)
     def a_anti(fr):
         nonlocal sp
+        log(W[0], f"S&P → anti-indexación (tramo, ECY {f.at[W[0], 'ecy']:.2f})", sp * fr)
         x = sp * fr; sp -= x
         for k, p in PESO.items(): b[k] += x * p * (1 - COSTE)
     for i, w in enumerate(semw):
@@ -32,6 +37,7 @@ def sim(simetrica, capital=0.0, umbral_bajo=1.5, n=6, registro=None):
             sp *= PXW[w] / PXW[semw[i - 1]]
             for k in ("T", "A", "D"): b[k] *= 1 + R[k][w]
             b["L"] *= 1 + LET[w]
+        W[0] = w
         verde = f.at[w, "compra"] >= 40; ecy = f.at[w, "ecy"]
         aviso = bool(f.at[w, "aviso_venta"]) and not verde
         nuevo = i == 0 or w.month != semw[i - 1].month
@@ -41,9 +47,9 @@ def sim(simetrica, capital=0.0, umbral_bajo=1.5, n=6, registro=None):
             if aviso: vender(1.0)
             vp = None
         if fuera and not aviso and verde:
-            fuera = False; vp = None; a_sp(1 / 3); rp = [(w + pd.Timedelta(weeks=4), 0.5), (w + pd.Timedelta(weeks=8), 1.0)]
+            fuera = False; vp = None; a_sp(1 / 3, "recompra 1.er tercio → S&P"); rp = [(w + pd.Timedelta(weeks=4), 0.5), (w + pd.Timedelta(weeks=8), 1.0)]
         if rp and w >= rp[0][0] and not aviso:
-            a_sp(rp[0][1]); rp.pop(0)
+            a_sp(rp[0][1], "recompra " + ("2.º tercio" if rp[0][1] < 1 else "último tercio") + " → S&P"); rp.pop(0)
         if nuevo:
             a = f.at[w, "aporte_formula"] + (capital if i == 0 else 0.0)
             flujos.append((w, a))
@@ -53,7 +59,7 @@ def sim(simetrica, capital=0.0, umbral_bajo=1.5, n=6, registro=None):
             elif (i == 0 and capital == 0) or ecy > 2.5:
                 sp += a * (1 - COSTE); baja["rest"] = n
                 if (b["A"] + b["D"] + b["L"]) > 1e-9 and not rp:
-                    a_sp(1 / sube["rest"]); sube["rest"] = max(1, sube["rest"] - 1)
+                    a_sp(1 / sube["rest"], f"anti-indexación → S&P (tramo, ECY {ecy:.2f})"); sube["rest"] = max(1, sube["rest"] - 1)
                 else:
                     sube["rest"] = n
             else:
@@ -116,3 +122,7 @@ for y in range(1998, 2027):
                   "ECY_fin": round(float(f["ecy"][f.index.year == y].iloc[-1]), 2)})
 OUT["anio_a_anio_D"] = anios
 json.dump(OUT, open(f"sonda/cartera/resultado6_recorte{os.environ['RECORTE']}.json", "w"), indent=1, ensure_ascii=False)
+
+ev = []; reg = []; s, fl = sim(True, 10000, registro=reg, ev=ev)
+EV = [{"fecha": str(w.date()), "mov": txt, "importe": round(x)} for w, txt, x in ev if x > 1]
+json.dump(EV, open(f"sonda/cartera/movimientos6_recorte{os.environ['RECORTE']}.json", "w"), indent=1, ensure_ascii=False)
