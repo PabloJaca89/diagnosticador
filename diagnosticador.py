@@ -30,14 +30,17 @@ import dudas
 FRED = "https://fred.stlouisfed.org/series/"
 
 INFO = {
-    "estrategia": ("Estrategia fijada (S&P 500)", """
-<p>Decidida por Pablo el 09-12-2026 tras comprobarla con datos de 1998 a 2026, en euros, con el S&amp;P 500 con dividendos.</p>
-<p><b>Resultado:</b> 340.210 € con 39.000 € aportados (12,4 % anual; peor caída −30,8 %), frente a 242.032 € con 35.700 € del DCA normal
-(11,0 %; −41,5 %). En 29 años, 5 ventas (07-2001, 05-2008, 07-2008, 05-2010 —falsa alarma— y 05-2020) y 33 meses con aportación extra.</p>
-<p><b>Cautelas:</b> casi toda la ventaja la da la regla de venta; los umbrales de ECY entre 1,5 y 3 dan resultados parecidos. La venta descansa en dos
-aciertos grandes (2001–02 y 2008) y no protege de caídas sin recesión (2022). Con MSCI World funciona igual; en Europa y emergentes sirve la venta, no
-el filtro de ECY (es de EE. UU.). Reglas elegidas mirando esta historia: no es una garantía.</p>
-<p><b>Ampliación (10-12-2026):</b> todo progresivo. Lo que espera va a ANTIFRÁGIL (Tercio no se amplía); con ECY por encima de 2,5 pasa al S&amp;P 500 en 6 meses; con ECY por debajo de 1,5 el S&amp;P 500 pasa a ANTIFRÁGIL en 6 meses; con el aviso de venta, S&amp;P 500 y Tercio se venden en dos mitades (50 % DBMFE, 50 % letras) y la recompra va en tercios. Reglas completas y tablas en el desplegable «INSTRUCCIONES» de la cabecera.</p>
+    "estrategia": ("Estrategia fijada", """
+<p>Decidida por Pablo el 10-12-2026 tras comprobarla con datos de 1998 a 2026, en euros. Todo progresivo:</p>
+<ul><li><b>Bolsa barata</b> (ECY por encima de 2,5): los 100 € del mes al S&amp;P 500 (con puntuación de compra de 40 o más, otros 100 €) y ANTIFRÁGIL
+pasa al S&amp;P 500 en 6 meses.</li>
+<li><b>Bolsa cara</b> (ECY entre 1,5 y 2,5): los 100 € a ANTIFRÁGIL; el S&amp;P 500 se mantiene.</li>
+<li><b>Bolsa muy cara</b> (ECY por debajo de 1,5): los 100 € a ANTIFRÁGIL y el S&amp;P 500 pasa a ANTIFRÁGIL en 6 meses.</li>
+<li><b>Aviso de venta</b> (salvo con puntuación de 40 o más): S&amp;P 500 y Tercio se venden en dos mitades (50 % DBMFE, 50 % letras).</li>
+<li><b>Recompra</b> tras una venta: en tercios, desde la primera semana con puntuación de 40 o más sin aviso.</li></ul>
+<p>Los pasos de 6 meses: se toma lo que había el mes en que empieza el paso y, ese mismo mes y los siguientes, se pasa 1/6 de esa cantidad. Ningún
+movimiento de menos de 1.001 €: ese mes queda sin efecto y el tramo se acumula al siguiente. Tercio no se amplía nunca; los satélites van aparte.</p>
+<p>Reglas completas, resultados y cautelas en el desplegable «INSTRUCCIONES» de la cabecera; dudas del día en «DUDAS DE HOY».</p>
 <p>La web no sabe si estás dentro o fuera: «Recompra» solo aplica si vendiste.</p>""",
                    [("Sahm, «Direct Stimulus Payments to Individuals» (2019)", "https://www.hamiltonproject.org/assets/files/Sahm_web_20190506.pdf"),
                     ("Regla de Sahm en tiempo real (FRED SAHMREALTIME)", "https://fred.stlouisfed.org/series/SAHMREALTIME")]),
@@ -50,7 +53,8 @@ frente a una semana cualquiera (1998–2026). La antigua «entrada» se ha separ
 <li>Liquidez favorable: <b>12</b> (+10,5; desde 2003)</li><li>Capitulación a largo: <b>10</b> (+9,1)</li>
 <li>VIX vuelve a contango: <b>5</b> (+4,4; desde 2009)</li><li>Confirmación de tendencia: <b>4</b> (+3,7)</li>
 <li>RSI semanal en sobreventa: <b>0</b> (−4,4: grandes subidas después, pero la mitad de las veces con otra caída de más del 10 % antes)</li></ul>
-<p>La capitulación a corto (rebotes de 1–3 meses) y el veto/tope por valoración van aparte.</p>
+<p>La capitulación a corto (rebotes de 1–3 meses) va aparte.</p>
+<p><b>Para qué sirve en la estrategia:</b> con 40 o más, aportación extra de 100 € al S&amp;P 500 (solo con bolsa barata), no se vende aunque haya aviso de venta y, si se había vendido, empieza la recompra. Por debajo de 40 no cambia nada.</p>
 <p><b>Colores y resultado histórico por franja</b> (resultado ideal · S&amp;P 500 a 12 meses · semanas): <b>rojo</b> 0–19 → 43 %, +7 % (832;
 con 0 puntos exactos, 22 % y −1 %); <b>gris</b> 20–29 → 68 %, +11 % (243); <b>amarillo</b> 30–39 → 62 %, +13 % (142; más rentabilidad y menos años
 negativos que el gris, pero más caídas por el camino); <b>verde</b> 40–59 → 88 %, +22 % (92); <b>verde intenso</b> 60 o más → 100 %, +22 % y +40 % a
@@ -62,11 +66,11 @@ estas cifras. Las puntuaciones altas tienen pocos casos.</p>""", []),
 <p>Pocos indicadores, cada uno comprobado con la historia (detalle de cada comprobación en el proyecto, documento
 «diagnosticador-comprobacion-historica»). Criterio: lo que no muestra una diferencia clara con datos, o no se puede obtener gratis con fiabilidad y
 una actualización aprovechable, queda fuera.</p>
-<ul><li><b>Puntuación de compra (sobre 100):</b> suma de las señales de suelo activas, cada una con su peso según su eficacia. Marca cuánto indexar:
-rojo (0–19) y gris (20–29), no ampliar; amarillo (30–39), ampliar algo; verde (40–59), ampliar mucho, sin pasar del tope por valoración;
-verde intenso (60 o más), todo a la indexación aunque la bolsa esté cara. Plan con esta regla sin vender nunca (amarillo ⅓, verde ⅔,
-verde intenso todo; 1998–2026): 9,7 % anual y caída máxima −39 % (S&amp;P 500: 9,2 % y −55 %; regla anterior por tramos: 8,4 % y −24 %).</li>
-<li><b>Largo plazo · Valoración:</b> rentabilidad esperada a 10 años; fija el veto/tope de la indexación.</li>
+<ul><li><b>Puntuación de compra (sobre 100):</b> suma de las señales de suelo activas, cada una con su peso según su eficacia. En la estrategia
+solo cuenta llegar a 40: aportación extra con bolsa barata, no vender con el aviso de venta y recompra tras una venta.</li>
+<li><b>Largo plazo · Valoración (ECY):</b> decide cada mes dónde va el dinero: bolsa barata (por encima de 2,5), al S&amp;P 500; cara (1,5–2,5), a
+ANTIFRÁGIL; muy cara (por debajo de 1,5), a ANTIFRÁGIL y el S&amp;P 500 también pasa a ANTIFRÁGIL.</li>
+<li><b>Señal de venta · Aviso de venta:</b> regla de Sahm de 0,5 o más y S&amp;P 500 bajo su media de 40 semanas: S&amp;P 500 y Tercio se venden en dos mitades.</li>
 <li><b>Medio plazo · Tendencia por motor:</b> filtro de 10 meses y momentum a 12 meses, revisión mensual.</li>
 <li><b>Medio plazo · Liquidez:</b> liquidez neta de la Fed y condiciones financieras de Chicago.</li>
 <li><b>Medio plazo · Crédito:</b> solo el estrés extremo, como señal de compra.</li>
@@ -76,33 +80,6 @@ mapa macro, veto por crédito, crédito frente a su media de 40 semanas, high yi
 (sin comprobar), apalancamiento de los inversores (sin relación clara con los techos) y estimaciones gratuitas de flujos (SPY, fondos monetarios).</p>
 <p><b>Límites de la comprobación:</b> en dólares, con los fondos elegidos en 2026, sin costes fiscales y con muestras pequeñas en las señales de
 suelo. Inclina probabilidades; no asegura.</p>""", []),
-    "ind_index": ("Indexación", """
-<p>Cuánto indexarse. Orden fijo: 0) <b>grandes salidas de dinero de los fondos de bolsa</b> → todo a la indexación, aunque la bolsa esté cara;
-1) <b>capitulación a largo</b> (sentimiento con ECY por debajo de 20) → todo a la indexación; 2) si no, las
-<b>señales de entrada</b> del S&amp;P 500 (precio cerca de su media de 200 semanas, crédito girando a la baja desde un pico, VIX vuelve a contango,
-RSI semanal en sobreventa) abren tramos de 1/3; 3) el <b>veto/tope por valoración</b> limita cuánto: con ECY por debajo del 1,5 % no se indexa nada
-(veto); entre 1,5 % y 3 %, como máximo un tercio de lo que quieras tener indexado; entre 3 % y 4,5 %, dos tercios; por encima del 4,5 %, todo.
-Cada tramo es un tercio de ese tope. 4) <b>Confirmación:</b> solo se compra cuando el S&amp;P 500 vuelve a estar por encima de su media
-de 40 semanas (unos 9 meses), para no comprar demasiado pronto en caídas largas como 2001 o 2008. Con miedo (sentimiento sin CAPE &lt; 20), construir poco a poco. Nunca se vende de forma automática.</p>
-<p><b>Salidas de fondos (Reserva Federal, cuentas financieras Z.1).</b> Compras netas de acciones de los fondos de inversión y ETF de EE. UU.
-en el trimestre. Señal: salidas de más de 20 mil millones de dólares de diciembre de 2018, actualizados cada trimestre con la inflación (IPC de EE. UU.),
-para que el umbral siga valiendo en el futuro. Se publica unas 10 semanas después de cerrar el trimestre y vale hasta la
-siguiente publicación. Mide lo mismo que la gráfica de flujos de BofA (EPFR, de pago), que marca los suelos de 2018, 2020 y 2022.
-<b>Comprobación (1993–2026):</b> 8 trimestres (09-2002, 03-2009, 03-2019, 03-2020, 06-2020, 09-2020, 12-2020, 09-2025). Contando desde la
-publicación: +13,3 % a 6 meses, +20,1 % a 12 (trimestre cualquiera: +12,1 %), ninguna caída de más del 10 % en los 6 meses siguientes (peores −9 % y −7 %).
-Con 20 mil millones fijos saltaba además en 12-2022 (−20,8, con umbral ajustado de 23); con base en 1993 o 2002 el umbral sube más y salta menos
-(4 y 6 veces), siempre sin caídas de más del 10 %. Con la inflación aplicada al revés (en dólares de hoy) saltaba antes del covid (12-2019, −23 %).
-En un trimestre cualquiera, el 18 % de las veces hubo caídas de más del 10 % en 6 meses.
-<b>Cuidado:</b> 8 casos; el mercado crece más que la inflación (la tarjeta muestra qué % del patrimonio supone el umbral hoy y en cada caso); parte de las salidas de los fondos tradicionales es el paso de ahorradores a ETF, no pánico. Con un umbral relativo más amplio habría saltado en
-12-2019, antes del covid (−29 %); con el de 20 mil millones, no.</p>
-<p><b>Comprobación (S&amp;P 500, 1998–2026):</b> con la entrada abierta, +12,2 % de media el año siguiente y pérdidas el 18 % de las veces; con la
-confirmación de tendencia, +15,0 % y pérdidas solo el 4 %. Sin confirmación, el plan entraba en 11-2001 (−16 % y −18 % al año siguiente) y en 06-2008 (−28 %);
-con ella, en 03-2003 (+26 %), 05-2009 (+21 %) y 05-2020 (+40 %). Plan completo con confirmación: caída máxima −24 % (sin ella −29 %; S&amp;P 500 −55 %).
-Otras confirmaciones probadas y descartadas: crédito mejorando (seguía entrando en 2001) y regla de Sahm (perdía demasiada rentabilidad).
-Entrada sin confirmación, a 3 años: +38 % frente a +24 % con la entrada cerrada.
-10 aperturas: bien en 2011, 2016, 2018, 2020, 2022, 2023 y 2025; mal en 1999, 2001 y 2008. Plan completo: 7,2 % anual con caída máxima −29 %
-(S&amp;P 500: 9,2 % y −55 %). Capitulación a largo: 4 avisos (2002, 2003, 2008, 2020), todos positivos a 3 y 5 años. El antiguo veto por crédito se retiró: solo
-31 semanas desde 1998 y sin resultado concluyente.</p>""", []),
     "ind_tend": ("Tendencia por motor", """
 <p>Dos señales por motor, con cierres de mes: 1) precio por encima de la media de sus 10 últimos cierres de mes (Faber); 2) rentabilidad de los
 últimos 12 meses mayor que la de la liquidez (momentum, Moskowitz, Ooi y Pedersen). Las dos: <b>ALCISTA</b>, posición completa; una:
@@ -132,7 +109,7 @@ pequeña y nunca fue señal de venta), el antiguo veto por crédito (31 semanas,
 <p>Rentabilidad esperada a largo plazo: ECY de Shiller para EE. UU., PER esperado de Europa y emergentes frente a EE. UU. (MSCI) y rentabilidad real del
 bono de EE. UU. a 10 años (TIPS).</p>
 <p><b>Evidencia:</b> la valoración explica buena parte de la rentabilidad a 10 años, pero casi nada a 1 año, por eso no se usa para elegir el momento
-sino para fijar el veto/tope por valoración de la indexación.</p>""",
+sino para decidir, cada mes, dónde va el dinero (S&amp;P 500 o ANTIFRÁGIL).</p>""",
         [("Campbell y Shiller (1998): Valuation Ratios and the Long-Run Stock Market Outlook", "https://doi.org/10.3905/jpm.24.2.11"),
          ("Datos de Shiller", "https://shillerdata.com/")]),
     "ind_tact": ("Táctico", """
@@ -1901,10 +1878,8 @@ def main():
         val_txt = "sin dato"
     elif ecy < 1.5:
         val_txt = "MUY CARA"
-    elif ecy < 3:
+    elif ecy <= 2.5:
         val_txt = "CARA"
-    elif ecy < 4.5:
-        val_txt = "RAZONABLE"
     else:
         val_txt = "BARATA"
 
@@ -2034,10 +2009,6 @@ def main():
     cond_t = {c["t"]: c for c in conds}
     BLQ = {b["id"]: b for b in bloques.BLOQUES}
 
-    def techo_ecy(x):
-        if x is None:
-            return None, "sin dato"
-        return (0, "NADA") if x < 1.5 else (1 / 3, "1/3") if x < 3 else (2 / 3, "2/3") if x < 4.5 else (1, "TODO")
 
     # --- Salidas de dinero de fondos y ETF de bolsa de EE. UU. (Fed, cuentas financieras Z.1, trimestral; ~10 semanas de retraso)
     flujos = None
@@ -2064,62 +2035,11 @@ def main():
         print("Flujos Z.1:", ex)
     sal_fondos = bool(flujos and flujos["senal"])
 
-    # --- 1. Indexación
-    t_val, t_txt = techo_ecy(ecy)
+    # --- 1. Entrada del S&P 500 (sus señales puntúan en el panel)
     c_spy = cond_t.get("SPY")
-    tramo_spy = c_spy["tramo"] if c_spy else 0
     spy_pr = precio("SPY") if W.get("SPY") is not None else None
     tend_ok = bool(spy_pr is not None and len(spy_pr) > 41 and spy_pr.iloc[-1] > spy_pr.rolling(40).mean().iloc[-1])
     dist40 = (spy_pr.iloc[-1] / spy_pr.rolling(40).mean().iloc[-1] - 1) * 100 if spy_pr is not None and len(spy_pr) > 41 else None
-    if sal_fondos:
-        ind1_v = "TODO A LA INDEXACIÓN"
-        ind1_a = (f"Grandes salidas de dinero de los fondos de bolsa ({_con_signo(flujos['flujo'], 0, '')} mil M$ en el trimestre que acabó en "
-                  f"{flujos['ult']:%m-%Y}): históricamente, suelo de mercado. Completar la posición aunque la bolsa esté cara. Vigente hasta la "
-                  f"próxima publicación (hacia {flujos['proxima']:%d-%m-%Y}).")
-    elif cap_l:
-        ind1_v, ind1_a = "TODO A LA INDEXACIÓN", "Capitulación a largo: entrar aunque pueda caer un 30–40 % más (2008)."
-    elif tramo_spy and t_val and not tend_ok:
-        ind1_v = "ENTRADA ABIERTA · ESPERAR A LA TENDENCIA"
-        ind1_a = (f"Hay señales de entrada (tramo {tramo_spy}), pero el S&P 500 sigue por debajo de su media de 40 semanas: esperar a que la supere "
-                  "para no comprar demasiado pronto (2001, 2008).")
-    elif tramo_spy and t_val:
-        objetivo = t_val * tramo_spy / 3
-        ind1_v = f"TRAMO {tramo_spy} DE 3"
-        ind1_a = (f"Indexar hasta el {fmt(100 * objetivo, 0)} % de lo que quieras tener indexado (veto/tope por valoración: {t_txt})"
-                  + (" · miedo: construir poco a poco" if miedo else "") + ".")
-    elif tramo_spy:
-        ind1_v, ind1_a = "ENTRADA ABIERTA, PERO DEMASIADO CARO", (f"Hay señales de entrada (tramo {tramo_spy}), pero con la bolsa de EE. UU. tan cara "
-                                                              "(ECY por debajo del 1,5 %) la regla no deja indexar nada: no ampliar.")
-    else:
-        ind1_v = "NO AMPLIAR"
-        ind1_a = ("Entrada cerrada (0 de 3 tramos): no hay señales de suelo."
-                  + (" Y aunque se abriera, con la bolsa de EE. UU. tan cara (ECY por debajo del 1,5 %) la regla no deja indexar nada." if t_val == 0
-                     else f" Cuando se abra, el veto/tope por valoración permite como máximo {t_txt} de lo que quieras tener indexado."))
-    ind1_ev = ("Salidas de fondos (1993–2026, umbral de 20 mil M$ de 2018 actualizado con la inflación, 8 trimestres): contando desde que se "
-               "publica el dato, el S&P 500 subió de media un 13,3 % en 6 meses y un 20,1 % en 12 (un trimestre cualquiera, 12,1 %), sin ninguna "
-               "caída de más del 10 % en esos 6 meses (peores: −9 % en 2002 y −7 % en 2025). En 2008 no saltó durante la caída, sino en marzo de 2009. "
-               "1998–2026: con la entrada abierta, el S&P 500 subió de media un 12,2 % el año siguiente y acabó en pérdidas el 18 % de las "
-               "veces; esperando además a que recupere su media de 40 semanas, un 15,0 % y solo el 4 %. Esperar evitó las entradas de 2001 y "
-               "2008 (−16 % a −28 % al año siguiente). Plan completo: caída máxima −24 % frente a −55 % del S&P 500. Capitulación a largo: "
-               "4 de 4 avisos positivos a 3–5 años.")
-    ind1_det = [("Entrada del S&P 500", f'{c_spy["puntos"]}/6 puntos · tramo {tramo_spy} de 3' if c_spy else "sin dato"),
-                ("Señales de entrada del S&P 500 (en las últimas 13 semanas)",
-                 (lambda pu: f"cerca de su media de 200 semanas (2 puntos): {'SÍ' if pu['ma200'] else 'no'} (a {fmt(pu['dist'], 1, ' %')}) · "
-                             f"crédito girando a la baja desde un pico (2): {'SÍ' if comun['credito'] else 'no'} · VIX vuelve a contango (1): "
-                             f"{'SÍ' if comun['vix'] else 'no'} · RSI semanal en sobreventa (1): {'SÍ' if pu['rsi'] else 'no'} (RSI {fmt(pu['rsi_v'], 0)})")
-                 (c_spy["pu"]) if c_spy else "sin dato"),
-                ("Confirmación: S&P 500 sobre su media de 40 semanas", f"{'SÍ' if tend_ok else 'no'} ({_con_signo(dist40)})"),
-                ("Valoración EE. UU. (ECY) y veto/tope por valoración", f"{fmt(ecy, 2, ' %')} · {val_txt} · máximo: {t_txt} de lo que quieras tener indexado"),
-                ("Capitulación a largo (sentimiento con ECY < 20)", f"{fmt(sent_ecy, 0)} · {'SÍ' if cap_l else 'no'}"),
-                ("Miedo (sentimiento sin CAPE < 20)", f"{fmt(sent, 0)} · {'SÍ' if miedo else 'no'}")]
-    if flujos:
-        ind1_det.append(("Salidas de fondos y ETF de bolsa de EE. UU. (Fed, trimestral)",
-                         f"último trimestre publicado ({flujos['ult']:%m-%Y}): {_con_signo(flujos['flujo'], 0, '')} mil M$ · umbral: salidas de más de "
-                         f"{fmt(flujos['umbral'], 1)} mil M$ (20 mil M$ de diciembre de 2018 actualizados con la inflación) · señal: "
-                         f"{'SÍ' if flujos['senal'] else 'no'} · el umbral es hoy el {fmt(flujos['pct_hoy'], 2, ' %')} del patrimonio en bolsa de esos "
-                         f"fondos · próxima publicación hacia {flujos['proxima']:%d-%m-%Y}"))
-        ind1_det.append(("Veces que saltó (umbral de entonces y su % del patrimonio)",
-                         " · ".join(f"{f:%m-%Y}: {_con_signo(v, 0, '')} mil M$ (umbral {fmt(u, 1)} = {fmt(p, 2, ' %')})" for f, v, u, p in flujos["casos"])))
 
     # --- 2. Tendencia por motor (filtro de 10 meses, revisión a fin de mes)
     mes_actual = pd.Timestamp(HOY.year, HOY.month, 1)
@@ -2240,11 +2160,11 @@ def main():
     ind5_a = "Para 10 años: " + "; ".join(partes5) + "."
     ind5_ev = ("La valoración explica buena parte de la rentabilidad a 10 años, pero no sirve para elegir el momento (Campbell y Shiller, "
                "1998). Con un ECY entre el 1 % y el 2 %, el S&P 500 rindió de media un 4,2 % real anual los 10 años siguientes, frente al 6,7 % "
-               "histórico (AAII con datos de Shiller). Por eso fija el veto/tope por valoración de la indexación.")
+               "histórico (AAII con datos de Shiller). Por eso decide, cada mes, dónde va el dinero: S&P 500 o ANTIFRÁGIL.")
     ind5_det = [("Cómo se calcula el ECY", f"1/CAPE menos la rentabilidad real del bono de EE. UU. a 10 años. CAPE = precio del S&P 500 / media de los "
                  f"beneficios reales de los últimos 10 años ({fmt(cape, 1)} → 1/CAPE {fmt(100 / cape if cape else None, 2, ' %')}); rentabilidad real = "
                  f"rentabilidad del bono a 10 años menos la inflación media de los 10 años anteriores. Cifra publicada por Shiller (shillerdata.com), "
-                 f"mensual; último mes: {f_ecy}. Tramos: muy cara < 1,5 · cara < 3 · razonable < 4,5 · barata ≥ 4,5"),
+                 f"mensual; último mes: {f_ecy}. Tramos de la estrategia: muy cara por debajo de 1,5 · cara de 1,5 a 2,5 · barata por encima de 2,5"),
                 ("Cómo se calcula el PER esperado por regiones", "PER con los beneficios previstos para los próximos 12 meses («P/E Fwd») de las fichas "
                  "mensuales de MSCI" + (f" (datos a {f_msci:%d-%m-%Y})" if f_msci is not None else "") + ": cuántas veces el beneficio que se espera "
                  "para el próximo año se paga al comprar la bolsa de cada zona. Se compara con la bolsa de EE. UU. (índice MSCI USA, grandes y "
@@ -2263,35 +2183,28 @@ def main():
               f"Capitulación a corto: {cap_c['n'] if cap_c else '—'} de 8 indicios de pánico (hacen falta 6).")
     ind6_ev = ("14 avisos desde 1997: a 3 meses +10,6 % de media (en un periodo cualquiera, +3,7 %), pero 4 de 14 negativos a un año.")
 
-    INDS = [("1", "Indexación", "largo plazo", "ind_index", ind1_v, ind1_a, ind1_ev, ind1_det, ind1_v not in ("NO AMPLIAR", "ENTRADA ABIERTA, PERO DEMASIADO CARO")),
-            ("2", "Tendencia por motor", "medio plazo · revisión mensual", "ind_tend", ind2_v, ind2_a, ind2_ev, None, False),
+    INDS = [("2", "Tendencia por motor", "medio plazo · revisión mensual", "ind_tend", ind2_v, ind2_a, ind2_ev, None, False),
             ("3", "Liquidez", "6–12 meses", "ind_liq", ind3_v, ind3_a, ind3_ev, ind3_det, vc == -1),
             ("4", "Crédito", "6–12 meses", "ind_cred", ind4_v, ind4_a, ind4_ev, ind4_det, False),
             ("5", "Valoración", "10 años", "ind_val", ind5_v, ind5_a, ind5_ev, ind5_det, False),
             ("6", "Táctico", "1–3 meses · parte especulativa", "ind_tact", ind6_v, ind6_a, ind6_ev, None, sc)]
     VERDE, AMBAR, ROJO, GRIS = "#2e7d32", "#e0a100", "#c0392b", "#b9bec6"
     # Color de la etiqueta de cada indicador (verde favorable · ámbar a medias / esperar · rojo desfavorable · gris sin señal)
-    if ind1_v.startswith("TODO") or ind1_v.startswith("TRAMO"):
-        col1 = "verde"
-    elif ind1_v.startswith("ENTRADA ABIERTA"):
-        col1 = "ambar"
-    else:
-        col1 = "rojo"
     col3 = {"FAVORABLE": "verde", "NEUTRAL": "ambar", "DESFAVORABLE": "rojo"}.get(ind3_v, "gris")
     col4 = "verde" if extremo else "rojo" if ind4_v == "SIN SEÑAL" else "gris"
     col5 = {"MUY CARA": "rojo", "CARA": "ambar", "RAZONABLE": "verde", "BARATA": "verde"}.get(val_txt, "gris")
     col6 = "verde" if sc else "rojo"
-    ETQ = {"1": col1, "3": col3, "4": col4, "5": col5, "6": col6}
+    ETQ = {"3": col3, "4": col4, "5": col5, "6": col6}
     if tend:
         ETQ["2"] = None
         v2_html = (f'<span class="etq verde">{len(en_t)} ALCISTA</span> <span class="etq ambar">{len(medias)} MIXTA</span> '
                    f'<span class="etq rojo">{len(fuera)} BAJISTA</span>')
     MED = {}
     if ecy is not None:
-        MED["5"] = (svg_medidor(ecy, 0, 7, [(1.5, ROJO), (2.5, "#e67e22"), (3, AMBAR), (4.5, "#8bc34a"), (7, VERDE)], marcas=[1.5, 2.5, 3, 4.5],
-                                izq="quieto", der="comprar"),
-                    f"ECY {fmt(ecy, 2, ' %')} · DCA mensual solo por encima de 2,5 (hoy: {'sí' if ecy > 2.5 else 'no'}) · veto/tope en las señales: "
-                    "por debajo de 1,5 nada, 1/3 hasta 3, 2/3 hasta 4,5, todo por encima")
+        MED["5"] = (svg_medidor(ecy, 0, 7, [(1.5, ROJO), (2.5, AMBAR), (7, VERDE)], marcas=[1.5, 2.5],
+                                izq="muy cara", der="barata"),
+                    f"ECY {fmt(ecy, 2, ' %')} · por debajo de 1,5, muy cara: a ANTIFRÁGIL y el S&P 500 pasa a ANTIFRÁGIL · de 1,5 a 2,5, cara: "
+                    "a ANTIFRÁGIL · por encima de 2,5, barata: al S&P 500 y ANTIFRÁGIL pasa al S&P 500")
     if cap_c:
         MED["6"] = (svg_medidor(cap_c["n"], 0, 8, [(6, ROJO), (8, VERDE)], marcas=[6], fmt_marca=lambda x: "6", izq="quieto", der="comprar"),
                     f"{cap_c['n']} de 8 indicios de pánico (señal con 6)")
@@ -2382,7 +2295,7 @@ def main():
     del H[_i0:]
     GRUPOS = [("1 · Señal de compra", "Detalle de las señales que puntúan y tienen tarjeta propia: la liquidez (contexto favorable suma puntos) y el "
                "crédito (solo el estrés extremo suma). El resto de señales de compra se explican al desplegar su fila en el panel.", ["3", "4"], []),
-              ("2 · Contexto", "Valoración: veto/tope de cuánto indexar en las señales y DCA mensual solo con ECY por encima de 2,5. Capitulación a corto: "
+              ("2 · Contexto", "Valoración: decide cada mes dónde va el dinero (S&P 500 o ANTIFRÁGIL; ver «INSTRUCCIONES»). Capitulación a corto: "
                "solo la parte especulativa, rebotes de 1 a 3 meses.", ["5", "6"], D_CAP),
               ("Consulta · Tendencia por motor", "Resto de motores: cada mes, posición completa, la mitad o liquidez según su tendencia. No influye en "
                "la puntuación.", ["2"], D_TEND)]
@@ -2477,24 +2390,25 @@ def main():
                           "Tendencia a favor", None))
     col_v = {"MUY CARA": "rojo", "CARA": "ambar", "RAZONABLE": "verde", "BARATA": "verde"}.get(val_txt, "gris")
     dca_si = bool(ecy is not None and ecy > 2.5)
-    filas_p.append(fila_p("Largo", "Veto/tope por valoración", col_v, f"ECY {fmt(ecy, 2, ' %')}: indexar como máximo {t_txt.lower() if t_txt in ('NADA', 'TODO') else t_txt}"
-                          f" · DCA mensual {'sí' if dca_si else 'no'} (solo con ECY por encima de 2,5)",
-                          "Limita cuánto indexar y si se hace DCA", "ind-5", False,
-                          '<p><b>Tope en las señales de compra:</b> con ECY por debajo de 1,5, nada; hasta 3, un tercio; hasta 4,5, dos tercios; por encima, '
-                          'todo (con 60 puntos o más se indexa todo aunque esté cara).</p><p><b>Fórmula de aportación (Pablo, 09-12-2026):</b> el primer '
-                          'viernes de cada mes, 100 €; si el ECY está por encima de 2,5 van al S&amp;P 500 junto con todo lo que espera en la '
-                          'ANTIFRÁGIL (en 6 meses); si no, a ANTIFRÁGIL; por debajo de 1,5, además, el S&amp;P 500 pasa a ANTIFRÁGIL en 6 meses (ver «INSTRUCCIONES»). Si además la puntuación de compra es de 40 o más, aportación extra. Venta con el aviso de venta (salvo con señal de '
-                          'compra) y recompra en la primera semana con 40 puntos o más.</p><p>Comprobación 1998–2026 en euros (100 € de extra): '
-                          '340.210 € con 39.000 € aportados, 12,4 % anual y peor caída −30,8 %, frente a 242.032 € con 35.700 € del DCA normal '
-                          '(11,0 %, −41,5 %). Casi toda la ventaja la da la regla de venta; umbrales de ECY entre 1,5 y 3 dan resultados parecidos.</p>'))
+    situ_v = ("sin dato" if ecy is None else "bolsa barata" if ecy > 2.5 else "bolsa cara" if ecy >= 1.5 else "bolsa muy cara")
+    filas_p.append(fila_p("Largo", "Valoración (ECY)", col_v, f"ECY {fmt(ecy, 2, ' %')}: {situ_v}" + (
+                              ": al S&P 500 y ANTIFRÁGIL → S&P 500" if dca_si else ": a ANTIFRÁGIL y S&P 500 → ANTIFRÁGIL"
+                              if (ecy is not None and ecy < 1.5) else ": a ANTIFRÁGIL; el S&P 500 se mantiene" if ecy is not None else ""),
+                          "Decide dónde va el dinero cada mes", "ind-5", False,
+                          '<p>Se mira el primer viernes de cada mes (ver «INSTRUCCIONES»):</p><ul>'
+                          '<li><b>Bolsa barata</b> (ECY por encima de 2,5): los 100 € al S&amp;P 500 (con puntuación de 40 o más, otros 100 €) y '
+                          'ANTIFRÁGIL pasa al S&amp;P 500 en 6 meses.</li>'
+                          '<li><b>Bolsa cara</b> (1,5–2,5): los 100 € a ANTIFRÁGIL; el S&amp;P 500 se mantiene.</li>'
+                          '<li><b>Bolsa muy cara</b> (por debajo de 1,5): los 100 € a ANTIFRÁGIL y el S&amp;P 500 pasa a ANTIFRÁGIL en 6 meses.</li></ul>'
+                          '<p>Con la cartera vendida por un aviso de venta, la valoración no cuenta hasta terminar la recompra.</p>'))
     filas_p.append(fila_p("Medio", "Liquidez", {1: "verde", 0: "ambar", -1: "rojo"}.get(vc, "gris"), ind3_v.lower(),
-                          "Contexto: si el entorno acompaña", "ind-3"))
+                          "Señal de suelo (suma puntos)", "ind-3"))
     filas_p.append(fila_p("Medio", "Estrés de crédito extremo", bool(extremo),
                           f"Baa {'sube' if baa_w is not None and baa_w.iloc[-1] > baa_w.iloc[-14] else 'no sube'} en 13 sem. · VIX/VIX3M "
-                          f"{fmt(ratio_vix_w.iloc[-1], 2) if ratio_vix_w is not None else '—'}", "Comprar", "ind-4", True))
+                          f"{fmt(ratio_vix_w.iloc[-1], 2) if ratio_vix_w is not None else '—'}", "Señal de suelo", "ind-4", True))
     filas_p.append(fila_p("Corto", "Capitulación a corto", bool(sc), f"{cap_c['n'] if cap_c else '—'} de 8 indicios (salta con 6)",
                           "Rebote 1–3 meses (parte especulativa)", "ind-6", True))
-    # Aviso de venta: regla de Sahm en tiempo real + S&P 500 bajo su media de 40 semanas. SOLO CONSULTA (decisión de Pablo, 07-12-2026;
+    # Aviso de venta: regla de Sahm en tiempo real + S&P 500 bajo su media de 40 semanas. Desde el 10-12-2026 es regla de la estrategia (antes, solo consulta: decisión de Pablo, 07-12-2026;
     # comprobaciones 29–32: ninguna puntuación de salida superó la prueba fuera de muestra; esta es la regla de la literatura que mejor salió)
     sahm_s = fr.get("SAHMREALTIME")
     sahm_v = float(sahm_s.iloc[-1]) if sahm_s is not None and len(sahm_s) else None
@@ -2507,32 +2421,32 @@ def main():
                  'al 9,05 % de comprar y mantener, con una caída máxima del −32 % frente al −55 %, fuera de la bolsa el 11 % del tiempo. Acertó en '
                  '2001 y 2008; falsas alarmas en 2010 y 2020 (costaron poco). Desde 2012, casi igual que comprar y mantener (14,0 % frente a 14,4 %).</p>'
                  '<p><b>Si coincide con una señal de compra (puntuación de 40 o más), no se vende</b> (decisión de Pablo, 08-12-2026): por la asimetría de la '
-                 'bolsa manda la compra. Con esa regla, 1999–2026 en euros (señales + DCA con ECY ≥ 2): 273.013 € frente a 225.198 € del DCA puro.</p>'
-                 '<p><b>Solo dos aciertos: no es una prueba.</b> Por eso no suma ni resta puntos ni cambia la conclusión: es un dato para tener '
-                 'en cuenta. Ninguna puntuación de salida superó la prueba fuera de muestra.</p>')
+                 'bolsa manda la compra.</p>'
+                 '<p><b>En la estrategia</b> (10-12-2026): vender la mitad del S&amp;P 500 y de Tercio (50 % DBMFE, 50 % letras) y la otra mitad '
+                 'si el aviso sigue 4 semanas después; ANTIFRÁGIL no se vende. Resultados en «INSTRUCCIONES».</p>'
+                 '<p><b>Solo dos aciertos grandes (2001 y 2008): no es una prueba.</b> No suma ni resta puntos. Ninguna puntuación de salida superó '
+                 'la prueba fuera de muestra.</p>')
     filas_p.append(fila_p("Venta", "Aviso de venta (Sahm + tendencia rota)", "rojo" if aviso_v else False,
                           f"{txt_sahm} · S&P 500 {_con_signo(dist40)} respecto a su media de 40 sem.",
-                          "Solo consulta: no suma ni resta puntos", None, False, det_venta))
-    # Conclusión: cuánto indexar según la franja de la puntuación (decisión de Pablo, 07-12-2026)
+                          "Vender S&P 500 y Tercio en dos mitades", None, False, det_venta))
+    # Conclusión «Hoy»: lo que dicen las INSTRUCCIONES (Pablo, 10-12-2026)
     punt = round(sum(PUNT))
-    tope_txt = t_txt.lower() if t_txt in ("NADA", "TODO") else t_txt
-    if punt >= 60:
-        c_idx = "TODO A LA INDEXACIÓN, aunque la bolsa esté cara"
-    elif punt >= 40:
-        c_idx = f"ampliar mucho la indexación, sin pasar del tope por valoración (hoy: {tope_txt})"
-    elif punt >= 30:
-        c_idx = f"ampliar algo la indexación, sin pasar del tope por valoración (hoy: {tope_txt})"
-    else:
-        c_idx = "no ampliar indexación"
     extra_si = bool(dca_si and punt >= 40)
-    partes_c = [c_idx, f"DCA mensual: {'sí' if dca_si else 'no (ECY no supera 2,5: la aportación va a ANTIFRÁGIL)'}",
-                f"aportación extra: {'SÍ (ECY > 2,5 y puntuación de 40 o más)' if extra_si else 'no'}"]
+    if ecy is None:
+        c_idx = "valoración sin dato"
+    elif dca_si:
+        c_idx = "bolsa barata: los 100 € al S&P 500 y ANTIFRÁGIL pasa al S&P 500 (1/6 al mes)"
+    elif ecy < 1.5:
+        c_idx = "bolsa muy cara: los 100 € a ANTIFRÁGIL y el S&P 500 pasa a ANTIFRÁGIL (1/6 al mes)"
+    else:
+        c_idx = "bolsa cara: los 100 € a ANTIFRÁGIL; el S&P 500 se mantiene"
+    partes_c = [c_idx, f"aportación extra: {'SÍ (bolsa barata y puntuación de 40 o más)' if extra_si else 'no'}"]
     if extremo:
-        partes_c.append("estrés de crédito extremo: comprar")
+        partes_c.append("estrés de crédito extremo (señal de suelo)")
     partes_c.append("parte especulativa: rebote (capitulación a corto)" if sc else "nada en la parte especulativa")
     if aviso_v:
         partes_c.append("aviso de venta anulado: coincide con señal de compra" if punt >= 40 else
-                        "AVISO DE VENTA activo (Sahm + tendencia rota; solo consulta)")
+                        "AVISO DE VENTA activo: vender la mitad del S&P 500 y de Tercio")
     # Qué ha cambiado (frente a la foto de hace al menos 6 días)
     foto = {n: [c, t] for _, n, t, c in filas_p}
     cambios, ref_foto = [], None
@@ -2568,13 +2482,14 @@ def main():
                 f"no: solo se hace con bolsa barata (ECY por encima de 2,5) y señal de compra (puntuación de 40 o más); ahora ECY {_ecy_t} y "
                 f"puntuación {punt}. Este mes se aportan solo los 100 € normales."),
                ("Paso de ANTIFRÁGIL al S&P 500",
-                "SÍ, el tramo de este mes: pasar al S&P 500 una sexta parte de lo que había en ANTIFRÁGIL al empezar "
-                "(en total, 6 meses). Tercio se queda." if dca_si else
+                "SÍ, el tramo de este mes: pasar al S&P 500 1/6 de lo que había en ANTIFRÁGIL el mes en que empezó el paso "
+                "(si empieza este mes, 1/6 de lo que hay ahora; en total, 6 meses; menos de 1.001 €: este mes nada y se acumula al siguiente). Tercio se queda." if dca_si else
                 f"no: solo con bolsa barata (ECY por encima de 2,5); ahora ECY {_ecy_t}. ANTIFRÁGIL se queda como está; "
                 "si ya habías empezado el paso, se pausa."),
                ("Paso del S&P 500 a ANTIFRÁGIL",
-                f"SÍ, el tramo de este mes: bolsa muy cara (ECY {_ecy_t}, por debajo de 1,5). Pasar una sexta parte de lo que había en el S&P 500 "
-                "al empezar a ANTIFRÁGIL (en total, 6 meses; si ya no queda S&P 500, no hay nada que hacer)."
+                f"SÍ, el tramo de este mes: bolsa muy cara (ECY {_ecy_t}, por debajo de 1,5). Pasar a ANTIFRÁGIL 1/6 de lo que había en el S&P 500 "
+                "el mes en que empezó el paso (si empieza este mes, 1/6 de lo que hay ahora; en total, 6 meses; menos de 1.001 €: este mes nada y se "
+                "acumula al siguiente; si ya no queda S&P 500, no hay nada que hacer)."
                 if (ecy is not None and ecy < 1.5) else
                 f"no: solo con bolsa muy cara (ECY por debajo de 1,5); ahora ECY {_ecy_t}. Lo que tengas en el S&P 500 se queda; si ya habías "
                 "empezado el paso, se pausa."),
@@ -2619,14 +2534,15 @@ def main():
         '(bloque market neutral) y 25 % letras o monetario: es donde va el dinero mientras la bolsa está cara. '
         '<b>Tercio Capital</b>: stock picking con bastante beta de mercado; no recibe aportaciones ni se amplía nunca; se mantiene y solo se vende con el '
         'aviso de venta, igual que el S&amp;P 500 (los satélites van aparte y no siguen estas reglas). <b>Letras</b>: letras del Tesoro o fondo monetario.</p>'
-        '<p><b>Regla general:</b> ningún movimiento de menos de 1.001 €. Si un tramo sale por menos, no se hace: ese dinero se queda donde está y se mueve '
-        'junto con el siguiente tramo o movimiento que supere esa cifra. Las aportaciones mensuales no cuentan como movimiento. La valoración se mira el '
+        '<p><b>Regla general:</b> ningún movimiento de menos de 1.001 €. Si un tramo sale por menos, ese mes queda sin efecto y el tramo se acumula: se '
+        'mueve junto con el siguiente cuando sumen esa cifra. Ejemplo: con 4.800 € en el S&amp;P 500, el sexto es 800 €; ese mes nada y el '
+        'siguiente, 1.600 €. Las aportaciones mensuales no cuentan como movimiento. La valoración se mira el '
         'primer viernes de cada mes; el aviso de venta y la señal de compra, cada viernes.</p>'
         '<p><b>1 · BOLSA BARATA</b> (ECY por encima de 2,5)</p><ol>'
         '<li>Los 100 € del mes, al S&amp;P 500.</li>'
         '<li>Con señal de compra (puntuación de 40 o más): otros 100 € al S&amp;P 500 ese mes.</li>'
-        '<li>ANTIFRÁGIL pasa al S&amp;P 500 en 6 meses: cada mes, una sexta parte de lo que '
-        'había al empezar. Tercio se queda como está.</li>'
+        '<li>ANTIFRÁGIL pasa al S&amp;P 500 en 6 meses: se toma lo que había en ANTIFRÁGIL el mes en que empieza el paso y, ese mismo mes y '
+        'los siguientes, se pasa 1/6 de esa cantidad hasta vaciarlo (el último tramo, todo lo que quede). Tercio se queda como está.</li>'
         '<li>Si un mes el ECY vuelve a 2,5 o menos, el paso se pausa (lo ya pasado no se deshace) y se sigue cuando vuelva a superarlo.</li></ol>'
         '<p><b>2 · BOLSA CARA</b> (ECY entre 1,5 y 2,5)</p><ol>'
         '<li>Lo que ya esté en el S&amp;P 500 se queda.</li>'
@@ -2634,8 +2550,8 @@ def main():
         '<li>Tercio no recibe nada: se mantiene.</li></ol>'
         '<p><b>3 · BOLSA MUY CARA</b> (ECY por debajo de 1,5)</p><ol>'
         '<li>Las aportaciones, como con la bolsa cara: a ANTIFRÁGIL.</li>'
-        '<li>Además, el S&amp;P 500 pasa a ANTIFRÁGIL (según sus pesos) en 6 meses: '
-        'cada mes, una sexta parte de lo que había al empezar.</li>'
+        '<li>Además, el S&amp;P 500 pasa a ANTIFRÁGIL (según sus pesos) en 6 meses: se toma lo que había en el S&amp;P 500 el mes en que '
+        'empieza el paso y, ese mismo mes y los siguientes, se pasa 1/6 de esa cantidad hasta vaciarlo (el último tramo, todo lo que quede).</li>'
         '<li>Si un mes el ECY vuelve a 1,5 o más, el paso se pausa (lo ya pasado no se deshace) y se sigue cuando vuelva a bajar de 1,5.</li>'
         '<li>Si hay una recompra en marcha (punto 5), este paso espera.</li></ol>'
         '<p><b>4 · AVISO DE VENTA</b> (regla de Sahm de 0,5 o más y el S&amp;P 500 cierra la semana bajo su media de 40 semanas; puede llegar con '
@@ -2659,22 +2575,22 @@ def main():
             ("Fórmula sola (lo que espera y lo vendido, en letras)", ("337.209 €", "12,4 %", "−20,6 %", "−0,8 %", "−10,5 %")),
             ("50 % fórmula + 50 % ANTIFRÁGIL, fijo", ("207.273 €", "9,9 %", "−15,8 %", "+21,8 %", "+1,9 %")),
             ("Mismas reglas, todo de golpe", ("388.334 €", "13,1 %", "−20,6 %", "+30,1 %", "+3,0 %")),
-            ("ELEGIDA: todo progresivo (paso en 6 meses, venta en mitades, recompra en tercios)", ("399.786 €", "13,3 %", "−20,4 %", "+27,6 %", "+0,8 %"))),
+            ("ELEGIDA: todo progresivo (paso en 6 meses, venta en mitades, recompra en tercios)", ("399.956 €", "13,3 %", "−20,5 %", "+27,6 %", "+0,8 %"))),
             {"ELEGIDA: todo progresivo (paso en 6 meses, venta en mitades, recompra en tercios)": "elegida"})
         + '<p><b>Con una cartera como la tuya</b> (10.000 € en enero de 1998: Tercio 48 % y el resto en ANTIFRÁGIL; más las mismas aportaciones: '
         '48.900 € en total; ningún movimiento de menos de 1.001 €)</p>'
         + _tabla(("Qué se hace con el dinero", "Valor final", "Rentab. anual", "Peor caída", "2007–09", "2023–26"), (
             ("S&amp;P 500 siempre, sin vender", ("385.184 €", "10,2 %", "−59,6 %", "−43,7 %", "+95,3 %")),
             ("Tercio + ANTIFRÁGIL siempre, sin reglas", ("177.008 €", "6,6 %", "−31,5 %", "−30,3 %", "+65,6 %")),
-            ("Reglas sin la simétrica", ("703.126 €", "12,9 %", "−20,8 %", "−2,6 %", "+95,1 %")),
-            ("ELEGIDA: con la simétrica (ECY por debajo de 1,5)", ("722.675 €", "13,0 %", "−20,5 %", "+15,8 %", "+69,9 %")),
-            ("Simétrica con ECY por debajo de 2", ("587.437 €", "12,1 %", "−20,6 %", "+16,1 %", "+54,6 %")),
-            ("Prudente (Global Allocation como letras): sin la simétrica", ("681.390 €", "12,8 %", "−20,8 %", "−2,7 %", "+95,0 %")),
-            ("Prudente (Global Allocation como letras): con la simétrica", ("671.686 €", "12,7 %", "−20,5 %", "+15,0 %", "+64,8 %"))),
+            ("Reglas sin la simétrica", ("703.297 €", "12,9 %", "−20,8 %", "−2,6 %", "+95,1 %")),
+            ("ELEGIDA: con la simétrica (ECY por debajo de 1,5)", ("734.336 €", "13,1 %", "−20,6 %", "+15,8 %", "+72,7 %")),
+            ("Simétrica con ECY por debajo de 2", ("590.197 €", "12,1 %", "−20,6 %", "+16,1 %", "+54,9 %")),
+            ("Prudente (Global Allocation como letras): sin la simétrica", ("681.541 €", "12,8 %", "−20,8 %", "−2,7 %", "+95,0 %")),
+            ("Prudente (Global Allocation como letras): con la simétrica", ("682.389 €", "12,8 %", "−20,6 %", "+15,0 %", "+67,5 %"))),
             {"ELEGIDA: con la simétrica (ECY por debajo de 1,5)": "elegida"})
         + '<p class="nota">La regla simétrica gana casi todo en un solo episodio: sacó el dinero del S&amp;P 500 en 2006–07, antes de la crisis '
-        '(+15,8 % frente a −2,6 % en 2007–09). A cambio, desde finales de 2023 está fuera del S&amp;P 500 (2023–26: +69,9 % frente a +95,1 %). '
-        'Con ANTIFRÁGIL la ventaja final es pequeña, y si Global Allocation rindiera como letras sería una pequeña desventaja: lo que aporta '
+        '(+15,8 % frente a −2,6 % en 2007–09). A cambio, desde finales de 2023 está fuera del S&amp;P 500 (2023–26: +72,7 % frente a +95,1 %). '
+        'Con ANTIFRÁGIL la ventaja final es pequeña, y si Global Allocation rindiera como letras quedaría casi igual: lo que aporta '
         'es la protección en una crisis, no más rentabilidad. Con el umbral en 2 sale bastante peor (demasiado tiempo fuera en 2013–2021).</p>'
         + '<p><b>Tercio: mantenerlo siempre o venderlo con el aviso</b> (10.000 € en 1998 en el equivalente de Tercio; lo vendido, 50 % DBMFE y 50 % '
         'letras, y en la recompra al S&amp;P 500, que sigue las mismas reglas)</p>'
@@ -2702,13 +2618,13 @@ def main():
         '</details>')
     # DUDAS DE HOY (petición de Pablo, 10-12-2026): dudas según la situación, con la respuesta de las reglas, y texto para Claude
     try:
-        dudas_html, dudas_pregs, _ = dudas.construir(HOY, ecy, fecha_ecy, sh, punt, aviso_v, sahm_v, sahm_s, dist40, spy_pr, EST_HOY, c_idx, CARPETA_DATOS)
+        dudas_html, dudas_pregs, _ = dudas.construir(HOY, ecy, fecha_ecy, sh, punt, aviso_v, sahm_v, sahm_s, dist40, spy_pr, EST_HOY, CARPETA_DATOS)
         dudas_html = "<style>" + dudas.CSS + "</style>" + dudas_html
     except Exception as ex:  # noqa
         dudas_html, dudas_pregs = "", []
         AVISOS.append(("Dudas de hoy", f"no se pudieron preparar: {str(ex)[:80]}"))
     H[0] = H[0].replace("<!--INSTRUCCIONES-->", instr_html + dudas_html)
-    BLOQUE_P = {"Veto/tope por valoración": 2, "Capitulación a corto": 2, "Aviso de venta (Sahm + tendencia rota)": 3}
+    BLOQUE_P = {"Valoración (ECY)": 2, "Capitulación a corto": 2, "Aviso de venta (Sahm + tendencia rota)": 3}
     col_pt = "rojo" if punt < 20 else "gris" if punt < 30 else "amarillo" if punt < 40 else "verde" if punt < 60 else "verdeint"
     H.append(f'<div class="panel-s"><div class="p-punt"><div class="p-punt-n {col_pt}">{punt}<span>/100</span></div>'
              f'<div><b>Puntuación de compra</b>{i("puntuacion")}<br><span class="nota">{e(TRAMO_PUNT(punt))}</span></div></div>'
@@ -2717,10 +2633,10 @@ def main():
                  f'<h3 class="p-bloque">{tit_b}</h3>' + (f'<p class="nota">{e(txt_b)}</p>' if txt_b else '')
                  + '<table class="p-tabla"><tr><th>Plazo</th><th>Señal</th><th>Puntos</th><th>Hoy</th><th>Si se cumple</th></tr>'
                  + "".join(f for f, n_, _, _ in filas_p if BLOQUE_P.get(n_, 1) == nb) + '</table>'
-                 for nb, tit_b, txt_b in ((1, "1 · Señal de compra: lo que puntúa", "Suman la puntuación de compra sobre 100."),
-                                          (2, "2 · Contexto", "No puntúan: el veto/tope marca cuánto indexar y si se hace DCA; la capitulación a corto, "
+                 for nb, tit_b, txt_b in ((1, "1 · Señal de compra: lo que puntúa", "Suman la puntuación de compra sobre 100. Con 40 o más: aportación extra (solo con bolsa barata), no vender con el aviso y recompra tras una venta."),
+                                          (2, "2 · Contexto", "No puntúan: la valoración decide cada mes dónde va el dinero; la capitulación a corto, "
                                                               "rebotes en la parte especulativa."),
-                                          (3, "3 · Señal de venta", "Solo consulta. Si coincide con una señal de compra, no se vende."))))
+                                          (3, "3 · Señal de venta", "Con el aviso, se venden S&P 500 y Tercio en dos mitades. Si coincide con una señal de compra, no se vende."))))
     if ref_foto:
         H.append('<p class="nota p-cambios"><b>Cambios desde el ' + fd(format(pd.Timestamp(ref_foto), "%d-%m-%Y")) + ':</b> '
                  + (e(" · ".join(cambios)) if cambios else "ninguno") + '</p>')
@@ -2728,7 +2644,7 @@ def main():
         H.append('<p class="nota p-cambios">Los cambios frente a la semana anterior aparecerán cuando haya una foto de hace al menos 6 días.</p>')
     H.append('<p class="nota">✔ se cumple · ✘ no se cumple · ● nivel (verde favorable, ámbar neutral, rojo desfavorable). Pulsa una señal para ver su tarjeta.</p></div>')
     H.append(f'<p class="nota" style="margin-top:4px">Pocos indicadores, cada uno con su comprobación histórica, en tres bloques: señal de compra (puntúa), contexto '
-             f'(cuánto y si se hace DCA) y señal de venta (solo consulta).{i("decision")}</p>')
+             f'(dónde va el dinero cada mes) y señal de venta (vender en dos mitades).{i("decision")}</p>')
     for k_, (tit_g, txt_g, nums, det_g) in enumerate(GRUPOS):
         H.append(f'<h2 class="{"primero" if k_ == 0 else ""}">{tit_g}</h2><p class="nota">{e(txt_g)}</p><div class="inds">'
                  + "".join(CARDS[n] for n in nums) + '</div>')
@@ -2970,15 +2886,15 @@ def main():
             R.append(f"- {nom} ({plazo}) = {v}: {a_}" + (" [" + "; ".join(f"{k}: {x}" for k, x in det) + "]" if det else ""))
     R.append(f"Puntuación de compra: {punt}/100 → {c_idx}. {TRAMO_PUNT(punt)}")
     R.append("INSTRUCCIONES (Pablo, 10-12-2026), todo progresivo: cada mes 100 €. ECY > 2,5: al S&P 500, y ANTIFRÁGIL (25 % Global Allocation, 25 % DBMFE, "
-             "12,5 % GEAR, 12,5 % AQR, 25 % letras) pasa al S&P 500 en 6 meses (1/6 al mes; pausa si el ECY baja de nuevo). ECY ≤ 2,5: a ANTIFRÁGIL; Tercio no se amplía "
+             "12,5 % GEAR, 12,5 % AQR, 25 % letras) pasa al S&P 500 en 6 meses (cada mes, empezando por el primero, 1/6 de lo que había ese primer mes; pausa si el ECY baja de nuevo). ECY ≤ 2,5: a ANTIFRÁGIL; Tercio no se amplía "
              "nunca. ECY < 1,5: además, el S&P 500 pasa a ANTIFRÁGIL en 6 meses. Extra de 100 € al S&P 500 con ECY > 2,5 y puntuación ≥ 40. "
              "Aviso de venta (Sahm ≥ 0,5 y S&P 500 bajo su media de 40 semanas, salvo puntuación ≥ 40): vender la mitad del S&P 500 y de Tercio "
              "(50 % DBMFE, 50 % letras) y la otra mitad si sigue el aviso 4 semanas después; ANTIFRÁGIL no se vende. "
-             "Recompra: compra S&P hasta 33 %, 66 % y 100 % (0, 4 y 8 semanas) desde la primera semana con puntuación ≥ 40 sin aviso. Ningún movimiento de menos de 1.001 €: se acumula al siguiente.")
+             "Recompra: compra S&P hasta 33 %, 66 % y 100 % (0, 4 y 8 semanas) desde la primera semana con puntuación ≥ 40 sin aviso. Ningún movimiento de menos de 1.001 €: ese mes queda sin efecto y se acumula al siguiente.")
     R.append("Qué toca este mes: " + " · ".join(f"{a_}: {b_}" for a_, b_ in EST_HOY))
     if dudas_pregs:
         R.append("Dudas de hoy (desplegable «DUDAS DE HOY»): " + " · ".join(dudas_pregs))
-    R.append(f"DCA mensual: {'sí' if dca_si else 'no'} (solo con ECY por encima de 2,5; ECY {fmt(ecy, 2, ' %')}) · aportación extra: "
+    R.append(f"Aportación del mes: {'al S&P 500' if dca_si else 'a ANTIFRÁGIL'} (ECY {fmt(ecy, 2, ' %')}) · aportación extra: "
              f"{'sí' if extra_si else 'no'} (ECY > 2,5 y puntuación de 40 o más)")
     if tend:
         R.append(f"Tendencia por motor (cierre de {mes_ref:%m-%Y}; media de 10 meses + momentum 12 meses): alcista "
@@ -2988,7 +2904,7 @@ def main():
                  + " · mixta " + (", ".join(x["t"] for x in medias_eur) or "ninguno"))
     if cap_c:
         R.append(f"Capitulación a corto: {cap_c['n']} de 8 indicios")
-    R.append(f"Aviso de venta (solo consulta; regla de Sahm ≥ 0,5 y S&P 500 bajo su media de 40 semanas): {'ACTIVO' if aviso_v else 'no'} · "
+    R.append(f"Aviso de venta (regla de Sahm ≥ 0,5 y S&P 500 bajo su media de 40 semanas): {'ACTIVO' if aviso_v else 'no'} · "
              f"{txt_sahm} · S&P 500 {_con_signo(dist40)} respecto a su media de 40 sem.")
     if vx_txt:
         R.append(f"Curva VIX={vx_txt}")

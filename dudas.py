@@ -103,7 +103,7 @@ def _racha_compra(h):
     return pd.Timestamp(dias[-k]), k == len(dias)
 
 
-def construir(hoy, ecy, fecha_ecy, sh, punt, aviso_v, sahm_v, sahm_s, dist40, spy_pr, est_hoy, c_idx, carpeta):
+def construir(hoy, ecy, fecha_ecy, sh, punt, aviso_v, sahm_v, sahm_s, dist40, spy_pr, est_hoy, carpeta):
     """Devuelve (html, preguntas, texto_para_claude)."""
     cod, situ = _situacion(ecy)
     ecy_t = _n(ecy) if ecy is not None else "sin dato"
@@ -133,10 +133,11 @@ def construir(hoy, ecy, fecha_ecy, sh, punt, aviso_v, sahm_v, sahm_s, dist40, sp
     # --- Valoración
     if cod == 0:
         D.append(("¿Cuánto paso este mes del S&P 500 a ANTIFRÁGIL?",
-                  "Una sexta parte de lo que tenías en el S&P 500 el mes en que empezaste el paso, y lo mismo cada mes hasta 6. "
-                  "Ejemplo: con 12.000 € al empezar, 2.000 € al mes durante 6 meses (no un sexto de lo que vaya quedando)."))
+                  "Se toma lo que había en el S&P 500 el mes en que empieza el paso y, ese mismo mes y los siguientes, se pasa 1/6 de esa "
+                  "cantidad hasta vaciarlo, mientras siga la bolsa muy cara. Ejemplo: con 12.000 € al empezar, 2.000 € al mes durante 6 meses "
+                  "(no un sexto de lo que vaya quedando). El último tramo pasa todo lo que quede."))
         D.append(("¿Y si esa sexta parte sale por menos de 1.001 €?",
-                  "Este mes no se hace: se junta con el tramo del mes siguiente y se pasan juntos cuando sumen 1.001 € o más. Ejemplo: con "
+                  "Ese mes queda sin efecto y el tramo se acumula: se pasa junto con el del mes siguiente cuando sumen 1.001 € o más. Ejemplo: con "
                   "4.800 € en el S&P 500, el sexto es 800 €; este mes nada y el mes siguiente 1.600 €. El mínimo cuenta para el total del tramo, "
                   "no para cada fondo de ANTIFRÁGIL."))
         D.append(("¿Cómo reparto lo que pasa a ANTIFRÁGIL?",
@@ -158,8 +159,9 @@ def construir(hoy, ecy, fecha_ecy, sh, punt, aviso_v, sahm_v, sahm_s, dist40, sp
                   "No: con la bolsa cara los dos pasos se pausan. Lo ya pasado no se deshace."))
     elif cod == 2:
         D.append(("¿Cuánto paso este mes de ANTIFRÁGIL al S&P 500?",
-                  "Una sexta parte de lo que había en ANTIFRÁGIL (todas sus partes, letras incluidas) el mes en que empezaste el paso, y lo mismo "
-                  "cada mes hasta 6. Tercio no se toca. Si el tramo sale por menos de 1.001 €, se junta con el del mes siguiente."))
+                  "Se toma lo que había en ANTIFRÁGIL (todas sus partes, letras incluidas) el mes en que empieza el paso y, ese mismo mes y los "
+                  "siguientes, se pasa 1/6 de esa cantidad hasta vaciarlo, mientras siga la bolsa barata. Tercio no se toca. Si un tramo sale por "
+                  "menos de 1.001 €, ese mes queda sin efecto y se acumula al siguiente."))
         D.append(("¿Toca aportación extra?",
                   ("Sí: bolsa barata y señal de compra (puntuación " + str(punt) + "): otros 100 € al S&P 500.") if punt >= 40 else
                   ("No: la puntuación es " + str(punt) + " y hace falta 40 o más. Solo los 100 € normales, al S&P 500.")))
@@ -219,10 +221,6 @@ def construir(hoy, ecy, fecha_ecy, sh, punt, aviso_v, sahm_v, sahm_s, dist40, sp
             D.append(("Hay señal de compra pero la bolsa está cara: ¿compro S&P 500?",
                       "Según las INSTRUCCIONES, no: con la bolsa cara o muy cara la señal de compra solo sirve para no vender con el aviso y para "
                       "recomprar después de una venta. La aportación extra solo se hace con bolsa barata."))
-    if punt >= 30 and cod in (0, 1):
-        D.append(("La línea «Hoy» del panel dice «" + c_idx + "»: ¿choca con las INSTRUCCIONES?",
-                  "Esa línea viene de la regla de indexación por puntuación del 07-12-2026; las INSTRUCCIONES (10-12-2026) no amplían el "
-                  "S&P 500 con la bolsa cara o muy cara. Está pendiente de aclarar: copia el texto de abajo y pregúntalo."))
 
     # --- Siempre
     D.append(("¿Y Tercio?", "No recibe aportaciones ni se amplía nunca. Solo se vende con el aviso de venta, junto con el S&P 500, y lo vendido "

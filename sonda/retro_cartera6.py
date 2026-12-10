@@ -40,7 +40,11 @@ if INDICE == "MSCI":
           "anual msci", round(100 * ((1 + x.iloc[:, 0]).prod() ** (12 / len(x)) - 1), 2), "anual french", round(100 * ((1 + x.iloc[:, 1]).prod() ** (12 / len(x)) - 1), 2))
 PESO = {"A": 18.5 / 27.1, "D": 8.6 / 27.1}
 INICIAL = {"T": 37.74, "A": 18.5, "D": 8.6, "L": 13.26}
-def sim(simetrica, capital=0.0, umbral_bajo=1.5, n=6, registro=None, ev=None, minimo=0.0, partes_venta=2, semanas_venta=4, peso=None, inicial=None, n_baja=None):
+def sim(simetrica, capital=0.0, umbral_bajo=1.5, n=6, registro=None, ev=None, minimo=0.0, partes_venta=2, semanas_venta=4, peso=None, inicial=None, n_baja=None, modo="fijo"):
+    # modo "fijo" (Pablo, 10-12-2026): se toma la cantidad del mes en que empieza el paso y, ese mismo mes y los siguientes, se pasa 1/n de
+    # esa cantidad hasta vaciarlo (el último tramo, todo lo que quede); un tramo de menos del mínimo deja el mes sin efecto y se acumula al
+    # siguiente. Si cambia la situación, el paso se pausa (sigue con la misma cantidad de partida). modo "resto": versión anterior (1/n, 1/(n−1)…
+    # de lo que queda; un tramo por debajo del mínimo no se acumula).
     PESO_ = peso or PESO; INI_ = inicial or INICIAL; nb = n_baja or n
     log = (lambda w, txt, x: ev.append((w, txt, x))) if ev is not None else (lambda *a: None)
     W = [None]
@@ -49,6 +53,18 @@ def sim(simetrica, capital=0.0, umbral_bajo=1.5, n=6, registro=None, ev=None, mi
     for k, p in INI_.items(): b[k] = capital * p / tot0
     fuera = False; vp = None; rp = []; serie = []; flujos = []; quedan_v = 0
     sube = {"rest": n}; baja = {"rest": nb}
+    PS = {"sube": {"base": None, "k": 0, "pend": 0.0}, "baja": {"base": None, "k": 0, "pend": 0.0}}
+    def reini(d): PS[d].update(base=None, k=0, pend=0.0)
+    def paso_fijo(d, total, ntr, mover):
+        st = PS[d]
+        if st["base"] is None: st["base"] = total
+        st["k"] += 1; st["pend"] += st["base"] / ntr
+        imp = total if st["k"] >= ntr else min(st["pend"], total)
+        if total <= 1e-9 or imp < max(minimo, 1e-9): return False
+        mover(imp / total)
+        if imp >= total - 1e-6: reini(d)
+        else: st["pend"] = 0.0
+        return True
     def vender(fr):
         nonlocal sp
         if (sp + b["T"]) * fr < minimo: return False
@@ -79,7 +95,7 @@ def sim(simetrica, capital=0.0, umbral_bajo=1.5, n=6, registro=None, ev=None, mi
         aviso = bool(f.at[w, "aviso_venta"]) and not verde
         nuevo = i == 0 or w.month != semw[i - 1].month
         if aviso and not fuera and (sp + b["T"]) > 0:
-            fuera = True; rp = []; vender(1 / partes_venta); quedan_v = partes_venta - 1; vp = (w + pd.Timedelta(weeks=semanas_venta)) if quedan_v else None
+            fuera = True; rp = []; reini("sube"); reini("baja"); vender(1 / partes_venta); quedan_v = partes_venta - 1; vp = (w + pd.Timedelta(weeks=semanas_venta)) if quedan_v else None
         elif vp is not None and w >= vp:
             if aviso:
                 vender(1 / quedan_v); quedan_v -= 1
@@ -97,17 +113,21 @@ def sim(simetrica, capital=0.0, umbral_bajo=1.5, n=6, registro=None, ev=None, mi
             if fuera:
                 b["D"] += a / 2; b["L"] += a / 2
             elif (i == 0 and capital == 0) or ecy > 2.5:
-                sp += a * (1 - COSTE); baja["rest"] = nb
+                sp += a * (1 - COSTE); baja["rest"] = nb; reini("baja")
                 if (b["A"] + b["D"] + b["L"]) > 1e-9 and not rp:
-                    if a_sp(1 / sube["rest"], f"anti-indexación → S&P (tramo, ECY {ecy:.2f})"): sube["rest"] = max(1, sube["rest"] - 1)
+                    if modo == "fijo":
+                        if paso_fijo("sube", b["A"] + b["D"] + b["L"], n, lambda fr: a_sp(fr, f"anti-indexación → S&P (tramo, ECY {ecy:.2f})")): reini("baja")
+                    elif a_sp(1 / sube["rest"], f"anti-indexación → S&P (tramo, ECY {ecy:.2f})"): sube["rest"] = max(1, sube["rest"] - 1)
                 else:
-                    sube["rest"] = n
+                    sube["rest"] = n; reini("sube")
             else:
                 for k, p in PESO_.items(): b[k] += a * p
                 if simetrica and ecy < umbral_bajo and sp > 1e-9 and not rp:
-                    if a_anti(1 / baja["rest"]): baja["rest"] = max(1, baja["rest"] - 1)
+                    if modo == "fijo":
+                        if paso_fijo("baja", sp, nb, a_anti): reini("sube")
+                    elif a_anti(1 / baja["rest"]): baja["rest"] = max(1, baja["rest"] - 1)
                 elif sp <= 1e-9:
-                    baja["rest"] = nb
+                    baja["rest"] = nb; reini("baja")
         serie.append(sp + sum(b.values()))
         if registro is not None: registro.append({"fecha": w, "SP": sp, **b})
     return pd.Series(serie, index=semw), flujos
