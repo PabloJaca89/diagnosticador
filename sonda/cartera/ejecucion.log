@@ -1,0 +1,200 @@
+     "vende 2008-07-18",
+     "recompra 2009-04-17",
+     "vende 2026-06-19",
+     "recompra 2026-09-18"
+    ]
+   }
+  }
+ }
+}
+{
+ "DCA + venta": {
+  "aportado": 35700,
+  "valor_final": 309200,
+  "ganancia": 273500,
+  "multiplica": 8.66,
+  "TIR_%": 12.24,
+  "caida_max_%": -30.7,
+  "letras_al_final": 0,
+  "meses_con_extra": 0,
+  "hasta": "2026-12-04"
+ },
+ "DCA + extra + venta": {
+  "aportado": 39300,
+  "valor_final": 334664,
+  "ganancia": 295364,
+  "multiplica": 8.52,
+  "TIR_%": 12.35,
+  "caida_max_%": -30.7,
+  "letras_al_final": 0,
+  "meses_con_extra": 36,
+  "hasta": "2026-12-04"
+ },
+ "ECY>3 + venta": {
+  "aportado": 35700,
+  "valor_final": 312800,
+  "ganancia": 277100,
+  "multiplica": 8.76,
+  "TIR_%": 12.3,
+  "caida_max_%": -30.7,
+  "letras_al_final": 5377,
+  "meses_con_extra": 0,
+  "hasta": "2026-12-04"
+ },
+ "ECY>3 + extra + venta": {
+  "aportado": 38500,
+  "valor_final": 332883,
+  "ganancia": 294383,
+  "multiplica": 8.65,
+  "TIR_%": 12.4,
+  "caida_max_%": -30.7,
+  "letras_al_final": 5377,
+  "meses_con_extra": 28,
+  "hasta": "2026-12-04"
+ },
+ "ECY>2,5 + venta": {
+  "aportado": 35700,
+  "valor_final": 315095,
+  "ganancia": 279395,
+  "multiplica": 8.83,
+  "TIR_%": 12.33,
+  "caida_max_%": -30.7,
+  "letras_al_final": 4265,
+  "meses_con_extra": 0,
+  "hasta": "2026-12-04"
+ },
+ "ECY>2,5 + extra + venta": {
+  "aportado": 39000,
+  "valor_final": 340210,
+  "ganancia": 301210,
+  "multiplica": 8.72,
+  "TIR_%": 12.44,
+  "caida_max_%": -30.8,
+  "letras_al_final": 4265,
+  "meses_con_extra": 33,
+  "hasta": "2026-12-04"
+ },
+ "ECY>1,5 + venta": {
+  "aportado": 35700,
+  "valor_final": 308534,
+  "ganancia": 272834,
+  "multiplica": 8.64,
+  "TIR_%": 12.23,
+  "caida_max_%": -30.7,
+  "letras_al_final": 603,
+  "meses_con_extra": 0,
+  "hasta": "2026-12-04"
+ },
+ "ECY>1,5 + extra + venta": {
+  "aportado": 39300,
+  "valor_final": 333998,
+  "ganancia": 294698,
+  "multiplica": 8.5,
+  "TIR_%": 12.33,
+  "caida_max_%": -30.7,
+  "letras_al_final": 603,
+  "meses_con_extra": 36,
+  "hasta": "2026-12-04"
+ },
+ "DCA sin venta (referencia)": {
+  "aportado": 35700,
+  "valor_final": 242032,
+  "ganancia": 206332,
+  "multiplica": 6.78,
+  "TIR_%": 10.98,
+  "caida_max_%": -41.5,
+  "letras_al_final": 0,
+  "meses_con_extra": 0,
+  "hasta": "2026-12-04"
+ },
+ "meses_con_puntuacion_40_por_año": {
+  "1998": 0,
+  "1999": 0,
+  "2000": 0,
+  "2001": 0,
+  "2002": 0,
+  "2003": 3,
+  "2004": 0,
+  "2005": 0,
+  "2006": 0,
+  "2007": 0,
+  "2008": 1,
+  "2009": 8,
+  "2010": 3,
+  "2011": 2,
+  "2012": 0,
+  "2013": 0,
+  "2014": 0,
+  "2015": 0,
+  "2016": 2,
+  "2017": 0,
+  "2018": 0,
+  "2019": 0,
+  "2020": 8,
+  "2021": 6,
+  "2022": 0,
+  "2023": 0,
+  "2024": 0,
+  "2025": 0,
+  "2026": 3
+ }
+}
+formula ops: ["2001-07-13: VENDE", "2002-12-13: recompra con 8208 € (puntuación 53, ECY 3.10)", "2008-05-09: VENDE", "2008-06-20: recompra con 17362 € (puntuación 48, ECY 3.43)", "2008-07-18: VENDE", "2009-04-17: recompra con 17895 € (puntuación 48, ECY 6.79)", "2010-05-21: VENDE", "2010-11-26: recompra con 27241 € (puntuación 49, ECY 4.57)", "2020-05-15: VENDE", "2020-05-22: recompra con 120174 € (puntuación 41, ECY 4.88)"]
+FRED DTB3: ok
+FRED IR3TIB01EZM156N: ok
+FRED GS10: ok
+FRED IRLTLT01DEM156N: ok
+FRED IRLTLT01JPM156N: ok
+FRED IRLTLT01GBM156N: ok
+FRED DEXJPUS: ok
+FRED DEXUSUK: ok
+FRED DEXSZUS: ok
+FRED DEXCAUS: ok
+FRED DEXUSAL: ok
+FRED WTISPLC: ok
+FRED PCOPPUSDM: ok
+FRED PWHEAMTUSDM: ok
+FRED PMAIZMTUSDM: ok
+FRED DFII10: ok
+FRED DEXUSEU: ok
+FRED EXGEUS: ok
+FRED CPIAUCSL: ok
+FRED GS30: ok
+FRED TB3MS: ok
+FRED IR3TIB01DEM156N: ok
+FRED IR3TIB01JPM156N: ok
+FRED IR3TIB01GBM156N: ok
+FRED PNGASUSUSDM: ok
+FRED PALUMUSDM: ok
+French Europe_6_Portfolios_ME_BE-ME_CSV.zip: ok
+French 6_Portfolios_2x3_CSV.zip: ok
+French Developed_5_Factors_CSV.zip: ok
+French Developed_Mom_Factor_CSV.zip: ok
+French F-F_Research_Data_5_Factors_2x3_CSV.zip: ok
+French F-F_Momentum_Factor_CSV.zip: ok
+French F-F_Research_Data_Factors_CSV.zip: ok
+French Europe_3_Factors_CSV.zip: ok
+French Japan_3_Factors_CSV.zip: ok
+French Asia_Pacific_ex_Japan_3_Factors_CSV.zip: ok
+French Emerging_5_Factors_CSV.zip: ok
+French Developed_ex_US_6_Portfolios_ME_BE-ME_CSV.zip: ok
+French Europe_5_Factors_CSV.zip: ok
+French Europe_Mom_Factor_CSV.zip: ok
+AQR Time-Series-Momentum-Factors-Monthly.xlsx: ok
+AQR Value-and-Momentum-Everywhere-Factors-Monthly.xlsx: ok
+AQR Century-of-Factor-Premia-Monthly.xlsx: ok
+AQR Quality-Minus-Junk-Factors-Monthly.xlsx: ok
+AQR Betting-Against-Beta-Equity-Factors-Monthly.xlsx: ok
+Tiingo LTPZ: ok
+Tiingo TIP: ok
+Tiingo DBMF: ok
+Tiingo QSPIX: ok
+Tiingo AQMIX: ok
+Tiingo QMNIX: ok
+Tiingo TLT: ok
+Tiingo GLD: ok
+Tiingo IEF: ok
+Tiingo VTV: ok
+Tiingo VGK: ok
+Tiingo EFV: ok
+Tiingo SPY: ok
