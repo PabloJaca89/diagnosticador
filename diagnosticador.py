@@ -2587,8 +2587,8 @@ def main():
                  f"S&P 500 {_d40_t} de su media). El S&P 500 que tengas (y Tercio) se mantiene.")),
                ("Recompra del S&P 500 (solo después de una venta por aviso de venta)",
                 f"SÍ, si vendiste el S&P 500 por un aviso de venta y aún no has recomprado: hay señal de compra (puntuación {punt}) sin aviso de venta. "
-                "Pasar al S&P 500 un tercio de lo que está fuera (letras, DBMFE, AQR, GEAR, Global Allocation); otro tercio a las 4 semanas y el resto "
-                "a las 8, si no salta el aviso de venta. Si no vendiste, no hay nada que recomprar y esto no te afecta." if (punt >= 40 and not vende_hoy) else
+                "Compra S&P hasta 33 % (un tercio de lo que está fuera: letras, DBMFE, AQR, GEAR, Global Allocation); a las 4 semanas, compra S&P "
+                "hasta 66 %; a las 8, compra S&P hasta 100 % (si no salta el aviso de venta). Si no vendiste, no hay nada que recomprar y esto no te afecta." if (punt >= 40 and not vende_hoy) else
                 f"no: no hay señal de compra (puntuación {punt}; hace falta 40 o más). Solo afectaría si hubieras vendido el S&P 500 por un aviso de "
                 "venta: lo vendido seguiría en DBMFE y letras hasta la señal de compra.")]
     est_html = ('<div class="p-estr"><b>Estrategia fijada (S&amp;P 500)</b>' + i("estrategia") +
@@ -2598,7 +2598,7 @@ def main():
                 '<li>Bolsa muy cara (ECY por debajo de 1,5): además, el S&amp;P 500 pasa a la anti-indexación poco a poco, en 6 meses.</li>'
                 '<li>Aviso de venta (con cualquier valoración): S&amp;P 500 y Tercio se venden en dos mitades (la segunda, si el aviso sigue 4 semanas '
                 'después); lo vendido, 50 % DBMFE y 50 % letras. AQR, GEAR, DBMFE y Global Allocation no se venden.</li>'
-                '<li>Recompra en tres tercios (0, 4 y 8 semanas) desde la primera semana con puntuación de 40 o más.</li></ol>'
+                '<li>Recompra tras una venta: compra S&amp;P hasta 33 %, hasta 66 % (4 semanas) y hasta 100 % (8 semanas), desde la primera semana con puntuación de 40 o más.</li></ol>'
                 '<p class="nota">Detalle y justificación: desplegable «INSTRUCCIONES» de la cabecera.</p>'
                 '<table class="p-tabla"><tr><th>Qué toca este mes</th><th></th></tr>' +
                 "".join(f'<tr><td>{e(a_)}</td><td><b>{e(b_)}</b></td></tr>' for a_, b_ in EST_HOY) + '</table></div>')
@@ -2645,8 +2645,11 @@ def main():
         '<li>AQR, GEAR, DBMFE y Global Allocation NO se venden.</li>'
         '<li>Mientras la cartera esté vendida, los 100 € de cada mes van 50 % a DBMFE y 50 % a letras, y la valoración no cuenta.</li></ol>'
         '<p><b>5 · RECOMPRA</b> (con la cartera vendida: primera semana con puntuación de 40 o más y sin aviso de venta)</p><ol>'
-        '<li>Un tercio de todo lo que no está en el S&amp;P 500 (letras, DBMFE, AQR, GEAR, Global Allocation) pasa al S&amp;P 500.</li>'
-        '<li>4 semanas después, otro tercio (la mitad de lo que quede); 8 semanas después, el resto. Si en esa semana hay aviso de venta, el tramo espera.</li>'
+        '<li><b>Compra S&amp;P hasta 33 %:</b> un tercio de todo lo que no está en el S&amp;P 500 (letras, DBMFE, AQR, GEAR, Global Allocation) pasa al S&amp;P 500.</li>'
+        '<li><b>Compra S&amp;P hasta 66 %:</b> 4 semanas después, otro tercio (la mitad de lo que quede fuera).</li>'
+        '<li><b>Compra S&amp;P hasta 100 %:</b> 8 semanas después, el resto. Si en la semana de un tramo hay aviso de venta, el tramo espera.</li>'
+        '<li>Los porcentajes son de lo que estaba fuera del S&amp;P 500 al empezar la recompra: tras una venta completa, equivalen a toda la cartera '
+        '(sin satélites).</li>'
         '<li>Terminada la recompra, se vuelve a seguir la valoración (puntos 1, 2 y 3).</li></ol>'
         '<p><b>Por qué</b> (1998 – nov. 2026, euros, mismas aportaciones en todas: 38.900 €; medido mes a mes y sin contar las aportaciones)</p>'
         + _tabla(("Qué se hace con el dinero", "Valor final", "Rentab. anual", "Peor caída", "2000–03", "2007–09"), (
