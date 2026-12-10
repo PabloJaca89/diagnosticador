@@ -2590,7 +2590,7 @@ def main():
                 "Pasar al S&P 500 un tercio de lo que está fuera (letras, DBMFE, AQR, GEAR, Global Allocation); otro tercio a las 4 semanas y el resto "
                 "a las 8, si no salta el aviso de venta. Si no vendiste, no hay nada que recomprar y esto no te afecta." if (punt >= 40 and not vende_hoy) else
                 f"no: no hay señal de compra (puntuación {punt}; hace falta 40 o más). Solo afectaría si hubieras vendido el S&P 500 por un aviso de "
-                "venta: lo vendido seguiría en DBMFE y letras hasta la señal de compra. Ahora no hay venta pendiente de recomprar.")]
+                "venta: lo vendido seguiría en DBMFE y letras hasta la señal de compra.")]
     est_html = ('<div class="p-estr"><b>Estrategia fijada (S&amp;P 500)</b>' + i("estrategia") +
                 '<ol><li>Bolsa barata (ECY por encima de 2,5): los 100 € al S&amp;P 500 (con señal de compra, otros 100 €) y la anti-indexación pasa '
                 'al S&amp;P 500 poco a poco, en 6 meses.</li>'
