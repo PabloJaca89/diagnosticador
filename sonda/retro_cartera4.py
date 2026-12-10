@@ -13,18 +13,19 @@ OUT = {"recorte": os.environ["RECORTE"], "a_reglas_sin_aportar_a_tercio": {
     "Progresivo (6 meses, venta en mitades, recompra en tercios)": medir(sim(n_paso=6, venta_mitades=True, recompra_tercios=True))}}
 # (b) Tercio como posición fija
 def tercio_fijo(regla):
-    t, sp, d, l = 10000.0, 0.0, 0.0, 0.0; fuera = False; vp = None; rp = []; serie = []
+    t, sp, d, l, a_ = 10000.0, 0.0, 0.0, 0.0, 0.0; fuera = False; vp = None; rp = []; serie = []
     for i, w in enumerate(semw):
         if i > 0:
-            t *= 1 + R["T"][w]; d *= 1 + R["D"][w]; l *= 1 + LET[w]; sp *= PXW[w] / PXW[semw[i - 1]]
+            t *= 1 + R["T"][w]; d *= 1 + R["D"][w]; l *= 1 + LET[w]; a_ *= 1 + R["A"][w]; sp *= PXW[w] / PXW[semw[i - 1]]
         if regla:
             verde = f.at[w, "compra"] >= 40; aviso = bool(f.at[w, "aviso_venta"]) and not verde
             def vende(fr):
-                nonlocal t, d, l, sp
-                x = (t + sp) * fr * (1 - COSTE); t -= t * fr; sp -= sp * fr; d += x / 2; l += x / 2
+                nonlocal t, d, l, sp, a_
+                # Pablo, 10-12-2026, noche: lo vendido 1/3 DBMFE, 1/3 Global Allocation, 1/3 market neutral (Global Allocation sin datos: su tercio, a medias)
+                x = (t + sp) * fr * (1 - COSTE); t -= t * fr; sp -= sp * fr; d += x / 2; a_ += x / 2
             def compra(fr):
-                nonlocal d, l, sp
-                x = (d + l) * fr; d -= d * fr; l -= l * fr; sp += x * (1 - COSTE)
+                nonlocal d, l, sp, a_
+                x = (d + l + a_) * fr; d -= d * fr; l -= l * fr; a_ -= a_ * fr; sp += x * (1 - COSTE)
             if aviso and not fuera and (t + sp) > 0:
                 fuera = True; rp = []; vende(0.5); vp = w + pd.Timedelta(weeks=4)
             elif vp is not None and w >= vp:
@@ -34,7 +35,7 @@ def tercio_fijo(regla):
                 fuera = False; vp = None; compra(1 / 3); rp = [(w + pd.Timedelta(weeks=4), 0.5), (w + pd.Timedelta(weeks=8), 1.0)]
             if rp and w >= rp[0][0] and not aviso:
                 compra(rp[0][1]); rp.pop(0)
-        serie.append(t + sp + d + l)
+        serie.append(t + sp + d + l + a_)
     s = mfin(pd.Series(serie, index=semw)).reindex(M); r = s.pct_change().fillna(0); ix = (1 + r).cumprod()
     return {"valor_final": round(float(s.iloc[-1])), "anual_%": round(100 * (float(ix.iloc[-1]) ** (12 / (len(ix) - 1)) - 1), 2),
             "peor_caida_%": round(100 * float((ix / ix.cummax() - 1).min()), 1),

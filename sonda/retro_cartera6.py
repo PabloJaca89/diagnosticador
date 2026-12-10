@@ -41,6 +41,7 @@ if INDICE == "MSCI":
 PESO = {"A": 18.5 / 27.1, "D": 8.6 / 27.1}
 INICIAL = {"T": 37.74, "A": 18.5, "D": 8.6, "L": 13.26}
 def sim(simetrica, capital=0.0, umbral_bajo=1.5, n=6, registro=None, ev=None, minimo=0.0, partes_venta=2, semanas_venta=4, peso=None, inicial=None, n_baja=None, modo="fijo", destino_venta="DL"):
+    # destino_venta dict {"A": …, "D": …, "L": …}: reparto propio (Pablo, 10-12-2026, noche: 1/3 DBMFE, 1/3 Global Allocation, 1/3 market neutral).
     # destino_venta "DL": lo vendido y las aportaciones mientras está vendido, 50 % DBMFE y 50 % letras; "anti": a ANTIFRÁGIL con sus pesos (Pablo, 10-12-2026)
     # modo "fijo" (Pablo, 10-12-2026): se toma la cantidad del mes en que empieza el paso y, ese mismo mes y los siguientes, se pasa 1/n de
     # esa cantidad hasta vaciarlo (el último tramo, todo lo que quede); un tramo de menos del mínimo deja el mes sin efecto y se acumula al
@@ -71,7 +72,9 @@ def sim(simetrica, capital=0.0, umbral_bajo=1.5, n=6, registro=None, ev=None, mi
         if (sp + b["T"]) * fr < minimo: return False
         log(W[0], "vende S&P y Tercio (" + ("½" if fr < 1 else "lo que queda") + ") → 50 % DBMFE, 50 % letras", (sp + b["T"]) * fr)
         x = (sp + b["T"]) * fr * (1 - COSTE); sp -= sp * fr; b["T"] -= b["T"] * fr
-        if destino_venta == "anti":
+        if isinstance(destino_venta, dict):
+            for k, p in destino_venta.items(): b[k] += x * p
+        elif destino_venta == "anti":
             for k, p in PESO_.items(): b[k] += x * p
         else:
             b["D"] += x / 2; b["L"] += x / 2
@@ -116,7 +119,9 @@ def sim(simetrica, capital=0.0, umbral_bajo=1.5, n=6, registro=None, ev=None, mi
             flujos.append((w, a))
             a -= capital if i == 0 else 0.0
             if fuera:
-                if destino_venta == "anti":
+                if isinstance(destino_venta, dict):
+                    for k, p in destino_venta.items(): b[k] += a * p
+                elif destino_venta == "anti":
                     for k, p in PESO_.items(): b[k] += a * p
                 else:
                     b["D"] += a / 2; b["L"] += a / 2

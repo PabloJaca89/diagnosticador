@@ -7,12 +7,13 @@ cut=src.index("OUT = {\"recorte\"")
 ns={}
 exec(compile(src[:cut],"r6","exec"),ns)
 sim,medir,f,M=ns["sim"],ns["medir"],ns["f"],ns["M"]
+DEST_PABLO = {"sin GA": {"A": 0.5, "D": 0.5}, "sinGA": {"A": 0.5, "D": 0.5}, "GA como letras": {"A": 1 / 3, "D": 1 / 3, "L": 1 / 3}, "GAletras": {"A": 1 / 3, "D": 1 / 3, "L": 1 / 3}}  # Pablo, 10-12-2026, noche: lo vendido 1/3 DBMFE, 1/3 GA, 1/3 market neutral
 import pandas as pd, numpy as np
 t_ini=37.74/78.1
 out={}
 for nv,pe in (("sinGA",{"A":1/3,"D":1/3,"L":1/3}),("GAletras",{"A":0.25,"D":0.25,"L":0.5})):
     ini={"T":t_ini,**{k:(1-t_ini)*p for k,p in pe.items()}}
-    ev=[];reg=[];s,fl=sim(True,10000,registro=reg,ev=ev,minimo=1001,peso=pe,inicial=ini)
+    ev=[];reg=[];s,fl=sim(True,10000,registro=reg,ev=ev,minimo=1001, destino_venta=DEST_PABLO[nv],peso=pe,inicial=ini)
     res,ix,v=medir(s,fl)
     B=pd.DataFrame(reg).set_index("fecha");tot=B.sum(axis=1)
     ap=f["aporte_formula"].cumsum()+10000
