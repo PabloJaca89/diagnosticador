@@ -1,0 +1,84 @@
+{
+ "recorte": "0.5",
+ "variantes": {
+  "1. De golpe (reglas actuales)": {
+   "valor_final": 394445,
+   "TIR_%": 13.25,
+   "peor_caida_%": -21.9,
+   "tramos_%": {
+    "2000-03 a 2003-03 (estallido puntocom)": 26.9,
+    "2007-10 a 2009-02 (crisis financiera)": -6.0,
+    "2020-02 a 2020-03 (covid)": -14.4,
+    "2022 (inflación y subida de tipos)": -13.4
+   }
+  },
+  "2. Paso a S&P en 3 meses": {
+   "valor_final": 391251,
+   "TIR_%": 13.21,
+   "peor_caida_%": -22.0,
+   "tramos_%": {
+    "2000-03 a 2003-03 (estallido puntocom)": 26.9,
+    "2007-10 a 2009-02 (crisis financiera)": -7.1,
+    "2020-02 a 2020-03 (covid)": -14.4,
+    "2022 (inflación y subida de tipos)": -13.4
+   }
+  },
+  "3. Paso a S&P en 6 meses": {
+   "valor_final": 390805,
+   "TIR_%": 13.2,
+   "peor_caida_%": -22.0,
+   "tramos_%": {
+    "2000-03 a 2003-03 (estallido puntocom)": 26.9,
+    "2007-10 a 2009-02 (crisis financiera)": -7.2,
+    "2020-02 a 2020-03 (covid)": -14.4,
+    "2022 (inflación y subida de tipos)": -13.4
+   }
+  },
+  "4. Venta en 2 mitades (4 semanas)": {
+   "valor_final": 411799,
+   "TIR_%": 13.47,
+   "peor_caida_%": -21.8,
+   "tramos_%": {
+    "2000-03 a 2003-03 (estallido puntocom)": 23.9,
+    "2007-10 a 2009-02 (crisis financiera)": -2.4,
+    "2020-02 a 2020-03 (covid)": -14.4,
+    "2022 (inflación y subida de tipos)": -13.4
+   }
+  },
+  "5. Recompra en 3 tercios (0, 4, 8 semanas)": {
+   "valor_final": 390497,
+   "TIR_%": 13.2,
+   "peor_caida_%": -22.0,
+   "tramos_%": {
+    "2000-03 a 2003-03 (estallido puntocom)": 35.6,
+    "2007-10 a 2009-02 (crisis financiera)": -2.1,
+    "2020-02 a 2020-03 (covid)": -14.4,
+    "2022 (inflación y subida de tipos)": -13.4
+   }
+  },
+  "6. Todo progresivo: paso en 6 meses + venta en mitades + recompra en tercios": {
+   "valor_final": 403429,
+   "TIR_%": 13.37,
+   "peor_caida_%": -22.1,
+   "tramos_%": {
+    "2000-03 a 2003-03 (estallido puntocom)": 32.3,
+    "2007-10 a 2009-02 (crisis financiera)": -3.7,
+    "2020-02 a 2020-03 (covid)": -14.4,
+    "2022 (inflación y subida de tipos)": -13.4
+   }
+  },
+  "7. Todo progresivo con paso en 3 meses": {
+   "valor_final": 404006,
+   "TIR_%": 13.37,
+   "peor_caida_%": -22.1,
+   "tramos_%": {
+    "2000-03 a 2003-03 (estallido puntocom)": 32.3,
+    "2007-10 a 2009-02 (crisis financiera)": -3.6,
+    "2020-02 a 2020-03 (covid)": -14.4,
+    "2022 (inflación y subida de tipos)": -13.4
+   }
+  }
+ },
+ "gear_real_vs_usado_2022_%": 7.6,
+ "aqr_real_vs_usado_2022_%": 23.1
+}
