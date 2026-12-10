@@ -2603,7 +2603,7 @@ def main():
                 '<table class="p-tabla"><tr><th>Qué toca este mes</th><th></th></tr>' +
                 "".join(f'<tr><td>{e(a_)}</td><td><b>{e(b_)}</b></td></tr>' for a_, b_ in EST_HOY) + '</table></div>')
     # INSTRUCCIONES (cabecera). Decididas por Pablo el 10-12-2026; comprobación en claude/diagnosticador-comprobacion-cartera.md
-    # (rama pruebas-amplitud, sonda/retro_cartera3.py y retro_cartera6.py)
+    # (rama pruebas-amplitud, sonda/retro_cartera3.py, retro_cartera6.py, retro_cartera7.py y retro_cartera8.py)
     def _tabla(cab, filas, marca=None):
         return ('<table><tr>' + "".join(f'<th>{c_}</th>' for c_ in cab) + '</tr>'
                 + "".join(f'<tr{" class=" + chr(34) + marca[a_] + chr(34) if marca and a_ in marca else ""}><td>{a_}</td>'
@@ -2651,28 +2651,30 @@ def main():
         '<li>Los porcentajes son de lo que estaba fuera del S&amp;P 500 al empezar la recompra: tras una venta completa, equivalen a toda la cartera '
         '(sin satélites).</li>'
         '<li>Terminada la recompra, se vuelve a seguir la valoración (puntos 1, 2 y 3).</li></ol>'
-        '<p><b>Por qué</b> (1998 – nov. 2026, euros, mismas aportaciones en todas: 38.900 €; medido mes a mes y sin contar las aportaciones)</p>'
+        '<p><b>Por qué</b> (1998 – nov. 2026, euros, mismas aportaciones en todas: 38.900 €; ningún movimiento de menos de 1.001 €; medido mes a mes '
+        'y sin contar las aportaciones. ANTIFRÁGIL con su composición actual: la parte de Global Allocation, sin datos mensuales, repartida entre las demás)</p>'
         + _tabla(("Qué se hace con el dinero", "Valor final", "Rentab. anual", "Peor caída", "2000–03", "2007–09"), (
-            ("S&amp;P 500 cada mes, sin vender nunca", ("265.637 €", "11,2 %", "−59,7 %", "−46,6 %", "−43,7 %")),
+            ("S&amp;P 500 cada mes, sin vender nunca", ("264.855 €", "11,1 %", "−59,5 %", "−46,4 %", "−43,7 %")),
             ("Fórmula sola (lo que espera y lo vendido, en letras)", ("337.209 €", "12,4 %", "−20,6 %", "−0,8 %", "−10,5 %")),
-            ("50 % fórmula + 50 % ANTIFRÁGIL, fijo", ("248.266 €", "10,8 %", "−29,2 %", "−4,0 %", "−27,0 %")),
-            ("Lo vendido, a ANTIFRÁGIL con Tercio (error)", ("267.803 €", "11,2 %", "−47,2 %", "−13,2 %", "−45,0 %")),
-            ("Mismas reglas, todo de golpe", ("403.676 €", "13,4 %", "−20,6 %", "+29,7 %", "−0,9 %")),
-            ("ELEGIDA: todo progresivo (paso en 6 meses, venta en mitades, recompra en tercios)", ("411.971 €", "13,5 %", "−20,6 %", "+37,2 %", "+0,5 %"))),
-            {"Lo vendido, a ANTIFRÁGIL con Tercio (error)": "error",
-             "ELEGIDA: todo progresivo (paso en 6 meses, venta en mitades, recompra en tercios)": "elegida"})
-        + '<p><b>Con una cartera como la tuya</b> (10.000 € en enero de 1998: Tercio 48 %, AQR 12 %, GEAR 12 %, DBMFE 11 %, letras 17 %; '
-        'más las mismas aportaciones: 48.900 € en total)</p>'
+            ("50 % fórmula + 50 % ANTIFRÁGIL, fijo", ("207.273 €", "9,9 %", "−15,8 %", "+21,8 %", "+1,9 %")),
+            ("Mismas reglas, todo de golpe", ("388.334 €", "13,1 %", "−20,6 %", "+30,1 %", "+3,0 %")),
+            ("ELEGIDA: todo progresivo (paso en 6 meses, venta en mitades, recompra en tercios)", ("399.786 €", "13,3 %", "−20,4 %", "+27,6 %", "+0,8 %"))),
+            {"ELEGIDA: todo progresivo (paso en 6 meses, venta en mitades, recompra en tercios)": "elegida"})
+        + '<p><b>Con una cartera como la tuya</b> (10.000 € en enero de 1998: Tercio 48 % y el resto en ANTIFRÁGIL; más las mismas aportaciones: '
+        '48.900 € en total; ningún movimiento de menos de 1.001 €)</p>'
         + _tabla(("Qué se hace con el dinero", "Valor final", "Rentab. anual", "Peor caída", "2007–09", "2023–26"), (
             ("S&amp;P 500 siempre, sin vender", ("385.184 €", "10,2 %", "−59,6 %", "−43,7 %", "+95,3 %")),
-            ("Tu cartera actual siempre, sin reglas", ("175.936 €", "6,6 %", "−32,5 %", "−31,3 %", "+68,4 %")),
-            ("Reglas sin la simétrica", ("707.837 €", "12,9 %", "−20,7 %", "−2,7 %", "+95,2 %")),
-            ("ELEGIDA: con la simétrica (ECY por debajo de 1,5)", ("784.289 €", "13,4 %", "−20,6 %", "+15,2 %", "+82,9 %")),
-            ("Simétrica con ECY por debajo de 2", ("650.383 €", "12,5 %", "−20,6 %", "+15,3 %", "+69,4 %"))),
+            ("Tercio + ANTIFRÁGIL siempre, sin reglas", ("177.008 €", "6,6 %", "−31,5 %", "−30,3 %", "+65,6 %")),
+            ("Reglas sin la simétrica", ("703.126 €", "12,9 %", "−20,8 %", "−2,6 %", "+95,1 %")),
+            ("ELEGIDA: con la simétrica (ECY por debajo de 1,5)", ("722.675 €", "13,0 %", "−20,5 %", "+15,8 %", "+69,9 %")),
+            ("Simétrica con ECY por debajo de 2", ("587.437 €", "12,1 %", "−20,6 %", "+16,1 %", "+54,6 %")),
+            ("Prudente (Global Allocation como letras): sin la simétrica", ("681.390 €", "12,8 %", "−20,8 %", "−2,7 %", "+95,0 %")),
+            ("Prudente (Global Allocation como letras): con la simétrica", ("671.686 €", "12,7 %", "−20,5 %", "+15,0 %", "+64,8 %"))),
             {"ELEGIDA: con la simétrica (ECY por debajo de 1,5)": "elegida"})
-        + '<p class="nota">La regla simétrica gana casi todo en un solo episodio: sacó el dinero del S&amp;P 500 en 2006–07, antes de la crisis. '
-        'Con el umbral en 2 sale peor que sin ella (demasiado tiempo fuera en 2013–2021) y con 1 casi nunca se activa: el resultado depende mucho '
-        'del umbral. Desde finales de 2023 la regla estaría fuera del S&amp;P 500 (le costó parte de 2024).</p>'
+        + '<p class="nota">La regla simétrica gana casi todo en un solo episodio: sacó el dinero del S&amp;P 500 en 2006–07, antes de la crisis '
+        '(+15,8 % frente a −2,6 % en 2007–09). A cambio, desde finales de 2023 está fuera del S&amp;P 500 (2023–26: +69,9 % frente a +95,1 %). '
+        'Con ANTIFRÁGIL la ventaja final es pequeña, y si Global Allocation rindiera como letras sería una pequeña desventaja: lo que aporta '
+        'es la protección en una crisis, no más rentabilidad. Con el umbral en 2 sale bastante peor (demasiado tiempo fuera en 2013–2021).</p>'
         + '<p><b>Tercio: mantenerlo siempre o venderlo con el aviso</b> (10.000 € en 1998 en el equivalente de Tercio; lo vendido, 50 % DBMFE y 50 % '
         'letras, y en la recompra al S&amp;P 500, que sigue las mismas reglas)</p>'
         + _tabla(("Tercio", "Valor final", "Rentab. anual", "Peor caída", "2000–03", "2007–09"), (
@@ -2693,7 +2695,7 @@ def main():
         '<p class="nota"><b>Cautelas.</b> Donde no hay datos reales se usan equivalentes: Tercio = índice de grandes compañías value de Europa y EE. UU. '
         '(el fondo nació en 2022 y puede comportarse muy distinto); GEAR real desde 2018 y AQR UCITS real desde 2021 (rentabilidades anuales repartidas '
         'por meses); antes, fondos de AQR en EE. UU. (QMNIX, QSPIX) y factores de AQR; DBMFE = factor de tendencia de AQR, AQMIX desde 2010, DBMF desde '
-        '2019. Global Allocation y satélites quedan fuera de la comprobación por falta de datos mensuales. La ventaja de DBMFE descansa en 2001–02 y 2008, '
+        '2019. Global Allocation no tiene datos mensuales (solo anuales: 2021 +32,4 %, 2022 +74,9 %, 2023 −1,1 %, 2024 −6,8 %): en la comprobación su 25 % se reparte entre las demás partes de ANTIFRÁGIL o, en la variante prudente, cuenta como letras. Los satélites quedan fuera. La ventaja de DBMFE descansa en 2001–02 y 2008, '
         'medidos con el equivalente; por eso solo la mitad de lo vendido. En 2022 no saltó el aviso de venta: ninguna regla protegió ese año. Reglas elegidas '
         'mirando esta historia: no es una garantía.</p>'
         '</details>')
