@@ -28,9 +28,9 @@
    "aportado": 38900
   },
   "ELEGIDA progresiva (solo aportaciones)": {
-   "valor_final": 399786,
-   "TIR_%": 13.27,
-   "peor_caida_%": -20.4,
+   "valor_final": 399956,
+   "TIR_%": 13.28,
+   "peor_caida_%": -20.5,
    "2000-03": 27.6,
    "2007-09": 0.8,
    "2023-26": 94.9,
@@ -55,7 +55,7 @@
    "aportado": 48900
   },
   "Reglas sin la simétrica": {
-   "valor_final": 703126,
+   "valor_final": 703297,
    "TIR_%": 12.89,
    "peor_caida_%": -20.8,
    "2000-03": 41.9,
@@ -64,21 +64,21 @@
    "aportado": 48900
   },
   "ELEGIDA simétrica 1,5": {
-   "valor_final": 722675,
-   "TIR_%": 13.01,
-   "peor_caida_%": -20.5,
+   "valor_final": 734336,
+   "TIR_%": 13.08,
+   "peor_caida_%": -20.6,
    "2000-03": 41.9,
    "2007-09": 15.8,
-   "2023-26": 69.9,
+   "2023-26": 72.7,
    "aportado": 48900
   },
   "Simétrica 2": {
-   "valor_final": 587437,
-   "TIR_%": 12.08,
+   "valor_final": 590197,
+   "TIR_%": 12.1,
    "peor_caida_%": -20.6,
    "2000-03": 41.9,
    "2007-09": 16.1,
-   "2023-26": 54.6,
+   "2023-26": 54.9,
    "aportado": 48900
   }
  },
@@ -111,9 +111,9 @@
    "aportado": 38900
   },
   "ELEGIDA progresiva (solo aportaciones)": {
-   "valor_final": 391228,
+   "valor_final": 391380,
    "TIR_%": 13.16,
-   "peor_caida_%": -20.4,
+   "peor_caida_%": -20.5,
    "2000-03": 22.4,
    "2007-09": 0.6,
    "2023-26": 94.8,
@@ -138,7 +138,7 @@
    "aportado": 48900
   },
   "Reglas sin la simétrica": {
-   "valor_final": 681390,
+   "valor_final": 681541,
    "TIR_%": 12.75,
    "peor_caida_%": -20.8,
    "2000-03": 37.0,
@@ -147,21 +147,21 @@
    "aportado": 48900
   },
   "ELEGIDA simétrica 1,5": {
-   "valor_final": 671686,
-   "TIR_%": 12.68,
-   "peor_caida_%": -20.5,
+   "valor_final": 682389,
+   "TIR_%": 12.75,
+   "peor_caida_%": -20.6,
    "2000-03": 37.0,
    "2007-09": 15.0,
-   "2023-26": 64.8,
+   "2023-26": 67.5,
    "aportado": 48900
   },
   "Simétrica 2": {
-   "valor_final": 534995,
-   "TIR_%": 11.66,
+   "valor_final": 537576,
+   "TIR_%": 11.68,
    "peor_caida_%": -20.6,
    "2000-03": 37.0,
-   "2007-09": 15.3,
-   "2023-26": 49.0,
+   "2007-09": 15.4,
+   "2023-26": 49.2,
    "aportado": 48900
   }
  }
