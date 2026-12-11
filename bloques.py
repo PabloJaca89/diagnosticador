@@ -233,7 +233,7 @@ def metas_fred(series):
 def meta_simple(clave, fuente, obs, frecuencia="D", pub=None, prox=None, valor_estado="", url="", publicacion=""):
     """Estado de un dato que no viene de FRED: actualizado si su antigüedad es la normal para su frecuencia."""
     obs = pd.Timestamp(obs)
-    tope = {"D": 5, "W": 12, "M": 105, "Q": 200}.get(frecuencia[0], 30)
+    tope = {"D": 5, "W": 10, "M": 105, "Q": 200}.get(frecuencia[0], 30)
     ref = HOY_NY if frecuencia.startswith("D") else HOY
     m = {"fuente": fuente, "id": clave, "obs": obs, "frecuencia": frecuencia, "pub": pub, "prox": prox,
          "valor_estado": valor_estado, "url": url, "publicacion": publicacion,
