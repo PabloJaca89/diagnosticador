@@ -644,8 +644,15 @@ def detector_fallos(precios):
     for n, m in ERRORES:
         filas.append((0, n, "NO SE HA PODIDO DESCARGAR hoy" + (" (se acabó el tiempo de la actualización)" if m == "sin tiempo" else ""),
                       "—", "—", _url_de(n), m))
+    precios_copia = {}
     for n, m in AVISOS:
-        filas.append((1, n, "Se usa la COPIA GUARDADA", "", "", _url_de(n), m))
+        if n.startswith("Precio ") and " " not in n[7:]:          # precios de Tiingo: una sola fila por motivo
+            precios_copia.setdefault(m.split(";")[0], []).append(n[7:])
+        else:
+            filas.append((1, n, "Se usa la COPIA GUARDADA", "", "", _url_de(n), m))
+    for motivo, ts in precios_copia.items():
+        filas.append((1, f"Precios de {len(ts)} fondos (Tiingo)", "Se usa la COPIA GUARDADA", "", "",
+                      "https://www.tiingo.com/", f"{motivo}: {', '.join(ts)}"))
     for k, m in bloques.META.items():
         fr_ = str(m.get("frecuencia") or "D")[:1]
         tope = TOPE_DIAS.get(fr_, 75)
