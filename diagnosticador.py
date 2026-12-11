@@ -351,6 +351,16 @@ INFO["cap_6"] = ("Sentimiento sin CAPE por debajo de 20", "<p>Termómetro de 0 (
 INFO["cap_7"] = ("Desplome del sentimiento en 20 sesiones", "<p>Cuánto ha bajado ese mismo sentimiento en las últimas 20 sesiones, medido en desviaciones típicas: se divide la caída "
     "entre lo que suele moverse el sentimiento en 20 sesiones (calculado con toda la historia). Se cumple con una caída de <b>1,5 desviaciones típicas o más</b>: el ánimo "
     "se ha hundido mucho más deprisa de lo normal, no solo está bajo.</p>" + _CAP_FUENTE, [])
+INFO["detector"] = ("Detector de fallos", """
+<p>Revisa en cada actualización todas las fuentes de la web y avisa de tres cosas:</p>
+<ul><li><b>No se ha podido descargar</b>: la fuente falló hoy (caída, cambio de formato, límite de peticiones…).</li>
+<li><b>Copia guardada</b>: la descarga falló y se usa el último dato guardado.</li>
+<li><b>Retraso anómalo</b>: el dato es más viejo de lo normal para su frecuencia. En las series de FRED se compara con el calendario oficial de
+publicación (si la fecha programada ya pasó y FRED no tiene el dato nuevo); en las demás, por antigüedad: diarias más de 5 días, semanales más
+de 10, mensuales más de 75, trimestrales más de 200; los flujos de la Fed (Z.1), 2 semanas después de la fecha esperada.</li></ul>
+<p>Además, la línea de arriba comprueba en tu navegador cuándo se generó la página: si han pasado más de 28 horas, la actualización automática
+no ha funcionado y sale un aviso rojo también en lo alto de la página.</p>
+<p>«Ver en la fuente» abre la página de donde sale el dato, para comprobar si allí ya está publicado y el fallo es de la conexión con esta web.</p>""", [])
 INFO["vx_curva"] = ("Curva de futuros del VIX", """
 <p><b>Qué es.</b> El precio de liquidación diario de cada vencimiento mensual de los futuros del VIX (Cboe, mercado CFE), de más cercano a más lejano. Es la curva oficial, gratuita, que publica el propio mercado cada tarde.</p>
 <ul><li><b>Contango</b> (lo normal en calma): cada vencimiento vale más que el anterior. El mercado espera que la volatilidad de ahora suba con el tiempo hacia su media.</li>
@@ -598,6 +608,101 @@ def pct(s, valor=None):
         return np.nan
     v = s.iloc[-1] if valor is None else valor
     return float((s <= v).mean() * 100)
+
+
+TOPE_DIAS = {"D": 5, "W": 10, "B": 21, "M": 75, "Q": 200, "S": 400, "A": 500}
+TXT_FREC = {"D": "diaria", "W": "semanal", "B": "quincenal", "M": "mensual", "Q": "trimestral", "S": "semestral", "A": "anual"}
+URL_FUENTE = [("Tiingo", "https://www.tiingo.com/"), ("Precio", "https://www.tiingo.com/"), ("Cboe", "https://www.cboe.com/us/indices/"),
+              ("Futuros", "https://www.cboe.com/us/futures/market_statistics/settlement/"), ("SqueezeMetrics", "https://squeezemetrics.com/monitor/dix"),
+              ("Shiller", "https://shillerdata.com/"), ("MOVE", "https://www.cnbc.com/quotes/.MOVE"), ("Fed Z.1", "https://www.federalreserve.gov/releases/z1/"),
+              ("MSCI", "https://www.msci.com/end-of-day-data-search"), ("FactSet", "https://insight.factset.com/topic/earnings"),
+              ("Eurostat", "https://ec.europa.eu/eurostat/web/main/data/database"), ("BCE", "https://data.ecb.europa.eu/"),
+              ("Tesoro", "https://fiscaldata.treasury.gov/"), ("Kalshi", "https://kalshi.com/markets/kxfeddecision"),
+              ("OFR", "https://www.financialresearch.gov/financial-stress-index/")]
+
+
+def _url_de(nombre):
+    """Página de la fuente para un fallo de descarga (por nombre de serie de FRED, metadatos o palabra clave)."""
+    for sid, desc in FRED_SERIES.items():
+        if nombre == desc or sid in nombre:
+            return "https://fred.stlouisfed.org/series/" + sid
+    n = nombre.lower()
+    for m in bloques.META.values():
+        for campo in ("publicacion", "fuente"):
+            v = str(m.get(campo) or "").lower()
+            if v and len(v) > 3 and (v in n or n in v) and m.get("url"):
+                return m["url"]
+    for clave, url in URL_FUENTE:
+        if clave.lower() in n:
+            return url
+    return ""
+
+
+def detector_fallos(precios):
+    """Lista clara de datos que no se han podido descargar o que llegan con un retraso anómalo, con enlace a su fuente."""
+    filas = []   # (gravedad, dato, qué pasa, último dato, lo normal, url)
+    for n, m in ERRORES:
+        filas.append((0, n, "NO SE HA PODIDO DESCARGAR hoy" + (" (se acabó el tiempo de la actualización)" if m == "sin tiempo" else ""),
+                      "—", "—", _url_de(n), m))
+    for n, m in AVISOS:
+        filas.append((1, n, "Se usa la COPIA GUARDADA", "", "", _url_de(n), m))
+    for k, m in bloques.META.items():
+        fr_ = str(m.get("frecuencia") or "D")[:1]
+        tope = TOPE_DIAS.get(fr_, 75)
+        ref = HOY_NY if fr_ == "D" else HOY
+        dias = (ref - pd.Timestamp(m["obs"])).days
+        sin_estado = m.get("estado") not in ("PENDIENTE", "ACTUALIZADO")
+        if m.get("estado") == "PENDIENTE" or (sin_estado and dias > tope):
+            normal = f"publicación {TXT_FREC.get(fr_, fr_)}"
+            if m.get("prox") is not None and k != "FED:Z1":
+                normal += f"; próxima prevista {pd.Timestamp(m['prox']):%d-%m-%Y}"
+            elif k == "FED:Z1":
+                normal += f"; nuevo trimestre esperado hacia el {pd.Timestamp(m['prox']):%d-%m-%Y}"
+            que = "RETRASO ANÓMALO: ya debería haber un dato más reciente"
+            if m.get("pub") is not None and fr_ != "D":
+                que += f" (el último se publicó el {pd.Timestamp(m['pub']):%d-%m-%Y})"
+            filas.append((2, f"{m.get('publicacion') or k} ({m.get('fuente', '')}, {m.get('id', k)})", que,
+                          f"{bloques.f_obs(m)} (hace {dias} días)", normal, m.get("url", ""), ""))
+    for t, s_ in sorted((precios or {}).items()):
+        if s_ is None or not len(s_):
+            continue
+        dias = (HOY - pd.Timestamp(s_.index[-1])).days
+        if dias > TOPE_DIAS["W"]:
+            filas.append((2, f"Precio de {t} (Tiingo)", "RETRASO ANÓMALO: el precio no se ha actualizado",
+                          f"{pd.Timestamp(s_.index[-1]):%d-%m-%Y} (hace {dias} días)", "cierre semanal; como mucho 10 días",
+                          f"https://www.tiingo.com/{t.lower()}/overview", ""))
+    filas.sort(key=lambda x: x[0])
+    n_rev = len(bloques.META) + len(precios or {})
+    gen_ms = int(pd.Timestamp(AHORA).tz_localize("UTC").timestamp() * 1000)
+    js = ('<p class="det-web" data-gen="' + str(gen_ms) + '"></p><script>(function(){var p=document.querySelector(".det-web");'
+          'var g=+p.getAttribute("data-gen"),h=(Date.now()-g)/36e5,f=new Date(g).toLocaleString("es-ES",{timeZone:"Europe/Madrid",'
+          'day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"});'
+          'if(h>28){p.className="det-web mal";p.innerHTML="<b>✘ LA WEB NO SE HA ACTUALIZADO</b> desde el "+f+" (hace "+Math.round(h)+'
+          '" horas; lo normal es cada día hacia las 22:47). Revisa la ejecución en <a href=\'https://github.com/PabloJaca89/diagnosticador/actions\''
+          ' target=\'_blank\' rel=\'noopener\'>GitHub Actions</a>.";'
+          'var b=document.createElement("div");b.className="det-aviso";b.innerHTML=p.innerHTML;document.body.insertBefore(b,document.body.firstChild);}'
+          'else{p.className="det-web bien";p.innerHTML="✔ Web actualizada el "+f+" (hora peninsular).";}})();</script>')
+    if not filas:
+        html_ = (f'<div class="detector ok"><h2>Detector de fallos{i("detector")}</h2>{js}<p><b>✔ Todo en orden:</b> {n_rev} fuentes y series '
+                 'comprobadas; ninguna ha fallado ni llega con retraso anómalo.</p></div>')
+        return html_, f"DETECTOR DE FALLOS: todo en orden ({n_rev} fuentes y series comprobadas)."
+    ETQ_G = {0: "fallo", 1: "copia", 2: "retraso"}
+    cuerpo = "".join(
+        f'<tr class="{ETQ_G[g]}"><td><b>{e(d)}</b></td><td>{e(q)}' + (f'<div class="nota">{e(det)}</div>' if det else "") + '</td>'
+        f'<td>{e(u) if u else "—"}</td><td>{e(nl) if nl else "—"}</td>'
+        f'<td>{f"<a href={chr(34)}{e(url)}{chr(34)} target={chr(34)}_blank{chr(34)} rel={chr(34)}noopener{chr(34)}>Ver en la fuente ↗</a>" if url else "—"}</td></tr>'
+        for g, d, q, u, nl, url, det in filas)
+    n_f = sum(1 for x in filas if x[0] == 0)
+    n_c = sum(1 for x in filas if x[0] == 1)
+    n_r = sum(1 for x in filas if x[0] == 2)
+    resumen = " · ".join(t_ for t_ in (f"{n_f} sin descargar" if n_f else "", f"{n_c} de la copia guardada" if n_c else "",
+                                         f"{n_r} con retraso anómalo" if n_r else "") if t_)
+    html_ = (f'<div class="detector mal"><h2>Detector de fallos{i("detector")}</h2>{js}<p><b>⚠ {len(filas)} aviso(s):</b> {e(resumen)} '
+             f'(de {n_rev} fuentes y series comprobadas). Pulsa «Ver en la fuente» para comprobar si allí ya está el dato nuevo.</p>'
+             '<table class="det-t"><tr><th>Dato</th><th>Qué pasa</th><th>Último dato</th><th>Lo normal</th><th>Fuente</th></tr>'
+             + cuerpo + '</table></div>')
+    txt = "DETECTOR DE FALLOS: " + resumen + ". " + "; ".join(f"{d}: {q}" + (f", último {u}" if u and u != "—" else "") for _, d, q, u, _, _, _ in filas)
+    return html_, txt
 
 
 def capitulacion_corto(spy_d, vix_d):
@@ -1824,6 +1929,9 @@ def main():
         registrar("GEX SqueezeMetrics", d_["gex"])
         return d_
     sq = seguro("Gamma de los creadores de mercado (SqueezeMetrics)", squeeze_gex)
+    if sq is not None and len(sq):
+        bloques.meta_simple("SQUEEZE", "SqueezeMetrics", sq.index[-1], "D", publicacion="Gamma (GEX) y DIX",
+                            url="https://squeezemetrics.com/monitor/dix")
     for t in [m for m, _ in MOTORES] + [REFERENCIA]:
         if W.get(t) is None:
             continue
@@ -2050,6 +2158,10 @@ def main():
                       "senal": bool(fq.iloc[-1] <= -u_hoy), "casos": casos,
                       "proxima": ult + pd.offsets.QuarterEnd(1) + pd.Timedelta(days=72)}
             registrar("Flujos a fondos y ETF de bolsa EE. UU. (Fed Z.1)", fq)
+            m_z1 = bloques.meta_simple("FED:Z1", "Fed (cuentas financieras Z.1)", ult, "Q", prox=flujos["proxima"],
+                                       publicacion="Flujos a fondos y ETF de bolsa (trimestral)",
+                                       url="https://www.federalreserve.gov/releases/z1/")
+            m_z1["estado"] = "PENDIENTE" if HOY > flujos["proxima"] + pd.Timedelta(days=14) else "ACTUALIZADO"
     except Exception as ex:
         print("Flujos Z.1:", ex)
     sal_fondos = bool(flujos and flujos["senal"])
@@ -2677,6 +2789,7 @@ def main():
         H.append(f'<h2 class="{"primero" if k_ == 0 else ""}">{tit_g}</h2><p class="nota">{e(txt_g)}</p><div class="inds">'
                  + "".join(CARDS[n] for n in nums) + '</div>')
         H.extend(det_g)
+    H.append("<!--DETECTOR-->")
     H.append('</section>')
     # ===== PESTAÑA «MACRO Y CRÉDITO»
     H.append('<section id="t4" class="pest">')
@@ -2904,6 +3017,10 @@ def main():
         H.append(f'<tr><td>{e(k)}</td><td>{fd(format(pd.Timestamp(FECHAS[k]), "%d-%m-%Y"))}</td></tr>')
     H.append('</table></details></section>')
 
+    # ===== DETECTOR DE FALLOS (petición de Pablo, 11-12-2026): parte inferior de la pestaña principal
+    det_html, det_txt = detector_fallos(precios)
+    H[H.index("<!--DETECTOR-->")] = det_html
+
     # ===== Resumen en texto (para lectura automática)
     R = [f"RESUMEN {HOY:%d-%m-%Y} · PUNTUACIÓN DE COMPRA E INDICADORES POR PLAZO (todos comprobados con la historia)"]
     IND_N = {x[0]: x for x in INDS}
@@ -2947,8 +3064,7 @@ def main():
         R.append(f"Gamma de los creadores de mercado (SqueezeMetrics, {sq.index[-1]:%d-%m-%Y}) = {fmt(sq['gex'].iloc[-1] / 1e9, 1)} mil M$ por 1 % "
                  f"({'positiva' if sq['gex'].iloc[-1] > 0 else 'negativa'}); DIX {fmt(100 * sq['dix'].iloc[-1], 1, ' %')}")
     R.append(f"Blackout estimado={'sí' if en_blackout else 'no'}")
-    if ERRORES:
-        R.append("Fallos: " + ", ".join(n for n, _ in ERRORES))
+    R.append(det_txt)
     TXT = ([f"DIAGNOSTICADOR DE MERCADOS · actualizado {AHORA + pd.Timedelta(hours=1):%d-%m-%Y %H:%M} (hora peninsular aprox.)",
             "Web: https://pablojaca89.github.io/diagnosticador/ · texto: https://pablojaca89.github.io/diagnosticador/resumen.txt"]
            + R + [""] + bloques.texto_resumen())
@@ -3035,7 +3151,7 @@ tr.p-rojo .p-ico{color:#c0392b}tr.p-ambar .p-ico{color:#c98a00}tr.p-verde .p-ico
 .p-tabla{display:table;width:100%;table-layout:auto}.p-tabla td,.p-tabla th{white-space:normal}
 @media(max-width:600px){.p-tabla th:first-child,.p-tabla td:first-child,.p-tabla th:last-child,.p-tabla td:last-child{display:none}
 .p-tabla td:nth-child(2){width:42%}}
-.checks{list-style:none;margin:6px 0 4px;padding:0;text-align:left;font-size:.85em}.checks li{display:flex;align-items:center;gap:6px;padding:3px 0;border-bottom:1px dotted var(--b)}.checks .cb{flex:0 0 16px;height:16px;border:1.5px solid #6b7a8c;border-radius:3px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;line-height:1;background:#fff}.checks li.on .cb{background:#2e7d32;border-color:#2e7d32;color:#fff}.checks li.on .cn{font-weight:600}.checks .cn{flex:1}.checks .cv{color:var(--s);white-space:nowrap;font-size:.95em}.medidor{text-align:center;margin:2px 0 6px}.medidor-svg{width:100%;max-width:220px;display:block;margin:0 auto}.medidor .nota{font-size:.78em}
+.checks{list-style:none;margin:6px 0 4px;padding:0;text-align:left;font-size:.85em}.checks li{display:flex;align-items:center;gap:6px;padding:3px 0;border-bottom:1px dotted var(--b)}.checks .cb{flex:0 0 16px;height:16px;border:1.5px solid #6b7a8c;border-radius:3px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;line-height:1;background:#fff}.checks li.on .cb{background:#2e7d32;border-color:#2e7d32;color:#fff}.checks li.on .cn{font-weight:600}.checks .cn{flex:1}.checks .cv{color:var(--s);white-space:nowrap;font-size:.95em}.detector{border:2px solid #2e7d32;border-radius:10px;padding:8px 12px;margin:18px 0 6px;background:rgba(255,255,255,.55)}.detector.mal{border-color:#c0392b;background:#fdf1ef}.detector h2{margin:2px 0 6px}.det-t td,.det-t th{vertical-align:top}.det-t tr.fallo td:first-child{border-left:4px solid #c0392b}.det-t tr.copia td:first-child{border-left:4px solid #e0a100}.det-t tr.retraso td:first-child{border-left:4px solid #e67e22}.det-web{margin:2px 0 6px}.det-web.mal{color:#c0392b}.det-web.bien{color:#2e7d32}.det-aviso{background:#c0392b;color:#fff;padding:8px 12px;text-align:center}.det-aviso a{color:#fff;text-decoration:underline}.medidor{text-align:center;margin:2px 0 6px}.medidor-svg{width:100%;max-width:220px;display:block;margin:0 auto}.medidor .nota{font-size:.78em}
 .ind details{margin-top:6px;font-size:.82em}.ind table{font-size:.95em}
 b.si{color:#1f7a45}b.no{color:#b03a2e}
 .tarjetas{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
