@@ -1,14 +1,14 @@
 {
- "actualizado": "2026-12-10 21:00 UTC",
+ "actualizado": "2026-12-11 11:11 UTC",
  "bloques": [
   {
    "id": "b-liquidez",
    "titulo": "Liquidez efectiva (TGA, reservas y repo inverso)",
    "etiqueta": "LIQUIDEZ: ACELERACIÓN · RESERVAS JUSTAS",
-   "linea": "Liquidez neta +5 mil M$ en 13 semanas; reservas / activos de los bancos 11,1 %",
+   "linea": "Liquidez neta +18 mil M$ en 13 semanas; reservas / activos de los bancos 11,4 %",
    "meta": "FRED:WALCL",
    "texto": [
-    "Liquidez efectiva [LIQUIDEZ: ACELERACIÓN · RESERVAS JUSTAS]: liquidez neta 5.774 mil M$ (+5 mil M$ en 13 semanas: balance +1, TGA −5, repo inverso +0); reservas 2.905 mil M$; reservas / activos de los bancos 11,1 % (septiembre de 2019, tensión en los repos: 8,0 %; mínimo desde 2010: 8,0 %); SOFR − IORB 1 p.b. (media de 20 sesiones 3,4; 16 de 20 por encima de 0); el repo inverso está casi a cero: ya no amortigua, así que las subidas de la TGA o la reducción del balance salen directamente de las reservas de los bancos. (dato 02-12-2026, publicado 03-12-2026; ACTUALIZADO; próximo 17-12-2026; TGA diaria: dato 09-12-2026; ACTUALIZADO)"
+    "Liquidez efectiva [LIQUIDEZ: ACELERACIÓN · RESERVAS JUSTAS]: liquidez neta 5.875 mil M$ (+18 mil M$ en 13 semanas: balance +2, TGA −16, repo inverso +0); reservas 2.992 mil M$; reservas / activos de los bancos 11,4 % (septiembre de 2019, tensión en los repos: 8,0 %; mínimo desde 2010: 8,0 %); SOFR − IORB 1 p.b. (media de 20 sesiones 3,4; 16 de 20 por encima de 0); el repo inverso está casi a cero: ya no amortigua, así que las subidas de la TGA o la reducción del balance salen directamente de las reservas de los bancos. (dato 09-12-2026, publicado 10-12-2026; ACTUALIZADO; próximo 17-12-2026; TGA diaria: dato 09-12-2026; ACTUALIZADO)"
    ]
   },
   {
@@ -18,7 +18,7 @@
    "linea": "Restricción de oferta en: Inmobiliario comercial (media de no residencial, construcción y multifamiliar)",
    "meta": "FRED:DRTSCILM",
    "texto": [
-    "Transmisión del crédito (H.8 + SLOOS) [RESTRICCIÓN EN INMOBILIARIO COMERCIAL]: Empresas (C&I): freno por demanda (endurecen +3,4 %, demanda −11,8 %, préstamos +11,5 % interanual); Inmobiliario comercial (media de no residencial, construcción y multifamiliar): restricción de oferta (endurecen +11,0 %, demanda −18,2 %, préstamos +3,7 % interanual); Hipotecas: freno por demanda (endurecen +0,0 %, demanda −32,1 %, préstamos +1,1 % interanual); Tarjetas: neutral (endurecen +4,0 %, demanda +10,2 %, préstamos +4,4 % interanual); Coches: freno por demanda (endurecen −2,1 %, demanda −12,5 %, préstamos +4,7 % interanual). Desde 1990, el endurecimiento para grandes empresas se relaciona sobre todo con el crecimiento de los préstamos a empresas 5 trimestres después (correlación -0,79, 142 trimestres). (encuesta: dato T4 2026, publicado 02-11-2026; ACTUALIZADO; préstamos: dato 25-11-2026, publicado 04-12-2026; ACTUALIZADO, PROVISIONAL; próximo 11-12-2026)"
+    "Transmisión del crédito (H.8 + SLOOS) [RESTRICCIÓN EN INMOBILIARIO COMERCIAL]: Empresas (C&I): freno por demanda (endurecen +3,4 %, demanda −11,8 %, préstamos +11,5 % interanual); Inmobiliario comercial (media de no residencial, construcción y multifamiliar): restricción de oferta (endurecen +11,0 %, demanda −18,2 %, préstamos +3,7 % interanual); Hipotecas: freno por demanda (endurecen +0,0 %, demanda −32,1 %, préstamos +1,1 % interanual); Tarjetas: neutral (endurecen +4,0 %, demanda +10,2 %, préstamos +4,4 % interanual); Coches: freno por demanda (endurecen −2,1 %, demanda −12,5 %, préstamos +4,7 % interanual). Desde 1990, el endurecimiento para grandes empresas se relaciona sobre todo con el crecimiento de los préstamos a empresas 5 trimestres después (correlación -0,79, 142 trimestres). (encuesta: dato T4 2026, publicado 02-11-2026; ACTUALIZADO; préstamos: dato 25-11-2026, publicado 04-12-2026; ACTUALIZADO, PROVISIONAL; próximo 18-12-2026)"
    ]
   },
   {
@@ -34,11 +34,11 @@
   {
    "id": "b-fed",
    "titulo": "Expectativas de tipos de la Fed",
-   "etiqueta": "SUBIDA DESCONTADA (69 %)",
-   "linea": "próxima reunión (27-01-2027): subida 25 p.b. 66 %; hasta 07-2027: +34 p.b.",
+   "etiqueta": "SUBIDA DESCONTADA (65 %)",
+   "linea": "próxima reunión (27-01-2027): subida 25 p.b. 63 %; hasta 07-2027: +32 p.b.",
    "meta": "KALSHI:FED",
    "texto": [
-    "Expectativas de la Fed [SUBIDA DESCONTADA (69 %)]: próxima reunión (27-01-2027): subida 25 p.b. 66 %; hasta 07-2027: +34 p.b.; reuniones con precio: 9."
+    "Expectativas de la Fed [SUBIDA DESCONTADA (65 %)]: próxima reunión (27-01-2027): subida 25 p.b. 63 %; hasta 07-2027: +32 p.b.; reuniones con precio: 9."
    ]
   },
   {
@@ -48,7 +48,7 @@
    "linea": "Préstamos +7,7 % interanual (+6,9 % anualizado 13 sem.); real +3,9 %",
    "meta": "FRED:TOTLL",
    "texto": [
-    "Crédito bancario H.8 [CRECIMIENTO ESTABLE]: Préstamos +7,7 % interanual (+6,9 % anualizado 13 sem.); real +3,9 %. Empresas +11,5 %; CRE +3,7 %; consumo +4,6 %; residencial +1,1 %. Depósitos +7,3 %. Préstamos/depósitos 71,8 %. M2 +5,9 %: el crédito crece más que el dinero (M2). (dato 25-11-2026, publicado 04-12-2026; ACTUALIZADO, PROVISIONAL; próximo 11-12-2026)"
+    "Crédito bancario H.8 [CRECIMIENTO ESTABLE]: Préstamos +7,7 % interanual (+6,9 % anualizado 13 sem.); real +3,9 %. Empresas +11,5 %; CRE +3,7 %; consumo +4,6 %; residencial +1,1 %. Depósitos +7,3 %. Préstamos/depósitos 71,8 %. M2 +5,9 %: el crédito crece más que el dinero (M2). (dato 25-11-2026, publicado 04-12-2026; ACTUALIZADO, PROVISIONAL; próximo 18-12-2026)"
    ]
   },
   {
@@ -125,10 +125,10 @@
    "id": "b-tesoro",
    "titulo": "Tesoro: prima por plazo y emisión",
    "etiqueta": "PRIMA NORMAL",
-   "linea": "prima por plazo 0,90 % (percentil 58; +0,02 p.p. en 13 semanas); emisión neta del Tesoro 2.217 mil M$ en 12 meses (6,7 % del PIB), 652 mil M$ en los últimos 3 meses",
+   "linea": "prima por plazo 0,90 % (percentil 58; +0,02 p.p. en 13 semanas); emisión neta del Tesoro 2.245 mil M$ en 12 meses (6,8 % del PIB), 650 mil M$ en los últimos 3 meses",
    "meta": "FRED:THREEFYTP10",
    "texto": [
-    "Tesoro y prima por plazo [PRIMA NORMAL]: prima por plazo 0,90 % (percentil 58; +0,02 p.p. en 13 semanas); emisión neta del Tesoro 2.217 mil M$ en 12 meses (6,7 % del PIB), 652 mil M$ en los últimos 3 meses. (prima: dato 04-12-2026, publicado 09-12-2026; ACTUALIZADO; deuda: dato 08-12-2026; ACTUALIZADO)"
+    "Tesoro y prima por plazo [PRIMA NORMAL]: prima por plazo 0,90 % (percentil 58; +0,02 p.p. en 13 semanas); emisión neta del Tesoro 2.245 mil M$ en 12 meses (6,8 % del PIB), 650 mil M$ en los últimos 3 meses. (prima: dato 04-12-2026, publicado 09-12-2026; ACTUALIZADO; deuda: dato 09-12-2026; ACTUALIZADO)"
    ]
   },
   {
@@ -148,17 +148,17 @@
    "linea": "prima de riesgo de Francia en su 10 % más alto desde 2010",
    "meta": "CNBC:BONOS",
    "texto": [
-    "Contexto europeo [TENSIÓN DE FRAGMENTACIÓN · ACTIVIDAD BAJO SU MEDIA]: Alerta: prima de riesgo de Francia en su 10 % más alto desde 2010. Sentimiento económico 95,8 (por debajo de su media histórica de 100; −2,2 en 3 meses; percentil 36); prima de riesgo de Italia 102 p.b. (+14 en 3 meses; percentil 13 desde 2010); prima de riesgo de España 55 p.b. (+8 en 3 meses; percentil 7 desde 2010); prima de riesgo de Francia 132 p.b. (+39 en 3 meses; percentil 98 desde 2010); Bund 3,15 % frente a Treasury 4,93 %; EUR/USD 1,0855 (−6,7 % en un año); tipo real europeo ≈ 1,13 % frente a 2,88 % en EE. UU.; inflación subyacente 2,4 % (general 3,7 %); bancos que endurecen el crédito a empresas 8,6 %; demanda de crédito de empresas -6,4 %. (bonos: dato 10-12-2026; ACTUALIZADO; IPCA: dato 11-2026, publicado 01-12-2026; ACTUALIZADO, PROVISIONAL)"
+    "Contexto europeo [TENSIÓN DE FRAGMENTACIÓN · ACTIVIDAD BAJO SU MEDIA]: Alerta: prima de riesgo de Francia en su 10 % más alto desde 2010. Sentimiento económico 95,8 (por debajo de su media histórica de 100; −2,2 en 3 meses; percentil 36); prima de riesgo de Italia 103 p.b. (+18 en 3 meses; percentil 14 desde 2010); prima de riesgo de España 55 p.b. (+9 en 3 meses; percentil 7 desde 2010); prima de riesgo de Francia 131 p.b. (+36 en 3 meses; percentil 98 desde 2010); Bund 3,13 % frente a Treasury 4,91 %; EUR/USD 1,0855 (−6,7 % en un año); tipo real europeo ≈ 1,11 % frente a 2,81 % en EE. UU.; inflación subyacente 2,4 % (general 3,7 %); bancos que endurecen el crédito a empresas 8,6 %; demanda de crédito de empresas -6,4 %. (bonos: dato 11-12-2026; ACTUALIZADO; IPCA: dato 11-2026, publicado 01-12-2026; ACTUALIZADO, PROVISIONAL)"
    ]
   },
   {
    "id": "b-cobertura",
    "titulo": "Treasury para un inversor en euros",
    "etiqueta": "TREASURY CUBIERTO MEJOR QUE EL BUND",
-   "linea": "Treasury cubierto 3,46 % frente a Bund 3,15 % (+0,32 p.p.); sin cubrir 4,93 %",
+   "linea": "Treasury cubierto 3,44 % frente a Bund 3,13 % (+0,31 p.p.); sin cubrir 4,91 %",
    "meta": "CNBC:BONOS",
    "texto": [
-    "Treasury para un inversor en euros [TREASURY CUBIERTO MEJOR QUE EL BUND]: Treasury cubierto 3,46 % frente a Bund 3,15 % (+0,32 p.p.); sin cubrir 4,93 %. Cubrir el dólar cuesta ≈ 1,47 p.p. al año. Sin cubrir, el Treasury rinde +1,78 p.p. más que el Bund: si el dólar cae más que eso al año frente al euro, el inversor en euros pierde la ventaja. Frente a la deuda periférica: España 3,70 % (−0,24 p.p. el Treasury cubierto); Italia 4,16 % (−0,70 p.p. el Treasury cubierto). (SOFR: dato 09-12-2026, publicado 10-12-2026; ACTUALIZADO; próximo 11-12-2026; €STR: dato 09-12-2026; ACTUALIZADO)"
+    "Treasury para un inversor en euros [TREASURY CUBIERTO MEJOR QUE EL BUND]: Treasury cubierto 3,44 % frente a Bund 3,13 % (+0,31 p.p.); sin cubrir 4,91 %. Cubrir el dólar cuesta ≈ 1,47 p.p. al año. Sin cubrir, el Treasury rinde +1,77 p.p. más que el Bund: si el dólar cae más que eso al año frente al euro, el inversor en euros pierde la ventaja. Frente a la deuda periférica: España 3,68 % (−0,25 p.p. el Treasury cubierto); Italia 4,16 % (−0,72 p.p. el Treasury cubierto). (SOFR: dato 09-12-2026, publicado 10-12-2026; ACTUALIZADO; próximo 14-12-2026; €STR: dato 10-12-2026; ACTUALIZADO)"
    ]
   }
  ],
@@ -166,7 +166,7 @@
   "CBOE:VIX": {
    "fuente": "Cboe",
    "id": "CBOE:VIX",
-   "obs": "2026-12-09",
+   "obs": "2026-12-10",
    "frecuencia": "D",
    "pub": null,
    "prox": null,
@@ -178,7 +178,7 @@
   "CBOE:VIX3M": {
    "fuente": "Cboe",
    "id": "CBOE:VIX3M",
-   "obs": "2026-12-09",
+   "obs": "2026-12-10",
    "frecuencia": "D",
    "pub": null,
    "prox": null,
@@ -190,7 +190,7 @@
   "CBOE:COR3M": {
    "fuente": "Cboe",
    "id": "CBOE:COR3M",
-   "obs": "2026-12-09",
+   "obs": "2026-12-10",
    "frecuencia": "D",
    "pub": null,
    "prox": null,
@@ -202,7 +202,7 @@
   "CBOE:DSPX": {
    "fuente": "Cboe",
    "id": "CBOE:DSPX",
-   "obs": "2026-12-09",
+   "obs": "2026-12-10",
    "frecuencia": "D",
    "pub": null,
    "prox": null,
@@ -214,7 +214,7 @@
   "CBOE:SKEW": {
    "fuente": "Cboe",
    "id": "CBOE:SKEW",
-   "obs": "2026-12-09",
+   "obs": "2026-12-10",
    "frecuencia": "D",
    "pub": null,
    "prox": null,
@@ -250,7 +250,7 @@
   "TIINGO": {
    "fuente": "Tiingo",
    "id": "TIINGO",
-   "obs": "2026-12-09",
+   "obs": "2026-12-10",
    "frecuencia": "W",
    "pub": null,
    "prox": null,
@@ -274,7 +274,7 @@
   "TESORO:DEUDA": {
    "fuente": "Tesoro de EE. UU.",
    "id": "TESORO:DEUDA",
-   "obs": "2026-12-08",
+   "obs": "2026-12-09",
    "frecuencia": "D",
    "pub": null,
    "prox": null,
@@ -311,7 +311,7 @@
   "CNBC:BONOS": {
    "fuente": "CNBC",
    "id": "CNBC:BONOS",
-   "obs": "2026-12-10",
+   "obs": "2026-12-11",
    "frecuencia": "D",
    "pub": null,
    "prox": null,
@@ -335,7 +335,7 @@
   "BCE:ESTR": {
    "fuente": "BCE",
    "id": "BCE:ESTR",
-   "obs": "2026-12-09",
+   "obs": "2026-12-10",
    "frecuencia": "D",
    "pub": null,
    "prox": null,
@@ -395,7 +395,7 @@
   "KALSHI:FED": {
    "fuente": "Kalshi",
    "id": "KALSHI:FED",
-   "obs": "2026-12-10",
+   "obs": "2026-12-11",
    "frecuencia": "D",
    "pub": null,
    "prox": null,
@@ -443,15 +443,15 @@
   "FRED:T10YIE": {
    "fuente": "FRED",
    "id": "T10YIE",
-   "obs": "2026-12-09",
+   "obs": "2026-12-10",
    "estado": "ACTUALIZADO",
    "valor_estado": "",
    "frecuencia": "D",
    "url": "https://fred.stlouisfed.org/series/T10YIE",
-   "actualizada": "2026-12-09",
+   "actualizada": "2026-12-10",
    "publicacion": "Interest Rate Spreads",
-   "prox": "2026-12-11",
-   "pub": "2026-12-09"
+   "prox": "2026-12-14",
+   "pub": "2026-12-10"
   },
   "FRED:CPIAUCSL": {
    "fuente": "FRED",
@@ -469,15 +469,15 @@
   "FRED:DFII10": {
    "fuente": "FRED",
    "id": "DFII10",
-   "obs": "2026-12-08",
+   "obs": "2026-12-09",
    "estado": "ACTUALIZADO",
    "valor_estado": "",
    "frecuencia": "D",
    "url": "https://fred.stlouisfed.org/series/DFII10",
-   "actualizada": "2026-12-09",
+   "actualizada": "2026-12-10",
    "publicacion": "H.15 Selected Interest Rates",
-   "prox": "2026-12-11",
-   "pub": "2026-12-09"
+   "prox": "2026-12-14",
+   "pub": "2026-12-10"
   },
   "FRED:SAHMREALTIME": {
    "fuente": "FRED",
@@ -495,15 +495,15 @@
   "FRED:BAA10Y": {
    "fuente": "FRED",
    "id": "BAA10Y",
-   "obs": "2026-12-08",
+   "obs": "2026-12-09",
    "estado": "ACTUALIZADO",
    "valor_estado": "",
    "frecuencia": "D",
    "url": "https://fred.stlouisfed.org/series/BAA10Y",
-   "actualizada": "2026-12-09",
+   "actualizada": "2026-12-10",
    "publicacion": "Interest Rate Spreads",
-   "prox": "2026-12-11",
-   "pub": "2026-12-09"
+   "prox": "2026-12-14",
+   "pub": "2026-12-10"
   },
   "FRED:BAMLH0A0HYM2": {
    "fuente": "FRED",
@@ -515,21 +515,21 @@
    "url": "https://fred.stlouisfed.org/series/BAMLH0A0HYM2",
    "actualizada": "2026-12-10",
    "publicacion": "ICE BofA Indices",
-   "prox": "2026-12-11",
+   "prox": "2026-12-14",
    "pub": "2026-12-10"
   },
   "FRED:T10Y3M": {
    "fuente": "FRED",
    "id": "T10Y3M",
-   "obs": "2026-12-09",
+   "obs": "2026-12-10",
    "estado": "ACTUALIZADO",
    "valor_estado": "",
    "frecuencia": "D",
    "url": "https://fred.stlouisfed.org/series/T10Y3M",
-   "actualizada": "2026-12-09",
+   "actualizada": "2026-12-10",
    "publicacion": "Interest Rate Spreads",
-   "prox": "2026-12-11",
-   "pub": "2026-12-09"
+   "prox": "2026-12-14",
+   "pub": "2026-12-10"
   },
   "FRED:NFCI": {
    "fuente": "FRED",
@@ -547,28 +547,28 @@
   "FRED:WALCL": {
    "fuente": "FRED",
    "id": "WALCL",
-   "obs": "2026-12-02",
+   "obs": "2026-12-09",
    "estado": "ACTUALIZADO",
    "valor_estado": "",
    "frecuencia": "W",
    "url": "https://fred.stlouisfed.org/series/WALCL",
-   "actualizada": "2026-12-03",
+   "actualizada": "2026-12-10",
    "publicacion": "H.4.1 Factors Affecting Reserve Balances",
    "prox": "2026-12-17",
-   "pub": "2026-12-03"
+   "pub": "2026-12-10"
   },
   "FRED:WTREGEN": {
    "fuente": "FRED",
    "id": "WTREGEN",
-   "obs": "2026-12-02",
+   "obs": "2026-12-09",
    "estado": "ACTUALIZADO",
    "valor_estado": "",
    "frecuencia": "W",
    "url": "https://fred.stlouisfed.org/series/WTREGEN",
-   "actualizada": "2026-12-03",
+   "actualizada": "2026-12-10",
    "publicacion": "H.4.1 Factors Affecting Reserve Balances",
    "prox": "2026-12-17",
-   "pub": "2026-12-03"
+   "pub": "2026-12-10"
   },
   "FRED:RRPONTSYD": {
    "fuente": "FRED",
@@ -580,7 +580,7 @@
    "url": "https://fred.stlouisfed.org/series/RRPONTSYD",
    "actualizada": "2026-12-10",
    "publicacion": "Temporary Open Market Operations",
-   "prox": "2026-12-11",
+   "prox": "2026-12-14",
    "pub": "2026-12-10"
   },
   "FRED:DTWEXBGS": {
@@ -619,7 +619,7 @@
    "url": "https://fred.stlouisfed.org/series/TOTLL",
    "actualizada": "2026-12-04",
    "publicacion": "H.8 Assets and Liabilities of Commercial Banks in the United States",
-   "prox": "2026-12-11",
+   "prox": "2026-12-18",
    "pub": "2026-12-04"
   },
   "FRED:TOTCI": {
@@ -632,7 +632,7 @@
    "url": "https://fred.stlouisfed.org/series/TOTCI",
    "actualizada": "2026-12-04",
    "publicacion": "H.8 Assets and Liabilities of Commercial Banks in the United States",
-   "prox": "2026-12-11",
+   "prox": "2026-12-18",
    "pub": "2026-12-04"
   },
   "FRED:CREACBW027SBOG": {
@@ -645,7 +645,7 @@
    "url": "https://fred.stlouisfed.org/series/CREACBW027SBOG",
    "actualizada": "2026-12-04",
    "publicacion": "H.8 Assets and Liabilities of Commercial Banks in the United States",
-   "prox": "2026-12-11",
+   "prox": "2026-12-18",
    "pub": "2026-12-04"
   },
   "FRED:CLSACBW027SBOG": {
@@ -658,7 +658,7 @@
    "url": "https://fred.stlouisfed.org/series/CLSACBW027SBOG",
    "actualizada": "2026-12-04",
    "publicacion": "H.8 Assets and Liabilities of Commercial Banks in the United States",
-   "prox": "2026-12-11",
+   "prox": "2026-12-18",
    "pub": "2026-12-04"
   },
   "FRED:CCLACBW027SBOG": {
@@ -671,7 +671,7 @@
    "url": "https://fred.stlouisfed.org/series/CCLACBW027SBOG",
    "actualizada": "2026-12-04",
    "publicacion": "H.8 Assets and Liabilities of Commercial Banks in the United States",
-   "prox": "2026-12-11",
+   "prox": "2026-12-18",
    "pub": "2026-12-04"
   },
   "FRED:RREACBW027SBOG": {
@@ -684,7 +684,7 @@
    "url": "https://fred.stlouisfed.org/series/RREACBW027SBOG",
    "actualizada": "2026-12-04",
    "publicacion": "H.8 Assets and Liabilities of Commercial Banks in the United States",
-   "prox": "2026-12-11",
+   "prox": "2026-12-18",
    "pub": "2026-12-04"
   },
   "FRED:DPSACBW027SBOG": {
@@ -697,7 +697,7 @@
    "url": "https://fred.stlouisfed.org/series/DPSACBW027SBOG",
    "actualizada": "2026-12-04",
    "publicacion": "H.8 Assets and Liabilities of Commercial Banks in the United States",
-   "prox": "2026-12-11",
+   "prox": "2026-12-18",
    "pub": "2026-12-04"
   },
   "FRED:DRTSCILM": {
@@ -1067,15 +1067,15 @@
   "FRED:DGS10": {
    "fuente": "FRED",
    "id": "DGS10",
-   "obs": "2026-12-08",
+   "obs": "2026-12-09",
    "estado": "ACTUALIZADO",
    "valor_estado": "",
    "frecuencia": "D",
    "url": "https://fred.stlouisfed.org/series/DGS10",
-   "actualizada": "2026-12-09",
+   "actualizada": "2026-12-10",
    "publicacion": "H.15 Selected Interest Rates",
-   "prox": "2026-12-11",
-   "pub": "2026-12-09"
+   "prox": "2026-12-14",
+   "pub": "2026-12-10"
   },
   "FRED:GDP": {
    "fuente": "FRED",
@@ -1100,7 +1100,7 @@
    "url": "https://fred.stlouisfed.org/series/SOFR",
    "actualizada": "2026-12-10",
    "publicacion": "Secured Overnight Financing Rate Data",
-   "prox": "2026-12-11",
+   "prox": "2026-12-14",
    "pub": "2026-12-10"
   },
   "FRED:CP": {
@@ -1119,28 +1119,28 @@
   "FRED:WRESBAL": {
    "fuente": "FRED",
    "id": "WRESBAL",
-   "obs": "2026-12-02",
+   "obs": "2026-12-09",
    "estado": "ACTUALIZADO",
    "valor_estado": "",
    "frecuencia": "W",
    "url": "https://fred.stlouisfed.org/series/WRESBAL",
-   "actualizada": "2026-12-03",
+   "actualizada": "2026-12-10",
    "publicacion": "H.4.1 Factors Affecting Reserve Balances",
    "prox": "2026-12-17",
-   "pub": "2026-12-03"
+   "pub": "2026-12-10"
   },
   "FRED:IORB": {
    "fuente": "FRED",
    "id": "IORB",
-   "obs": "2026-12-10",
+   "obs": "2026-12-11",
    "estado": "ACTUALIZADO",
    "valor_estado": "",
    "frecuencia": "D",
    "url": "https://fred.stlouisfed.org/series/IORB",
-   "actualizada": "2026-12-09",
+   "actualizada": "2026-12-10",
    "publicacion": "Interest Rate on Reserve Balances",
-   "prox": "2026-12-11",
-   "pub": "2026-12-09"
+   "prox": "2026-12-14",
+   "pub": "2026-12-10"
   },
   "FRED:TLAACBW027SBOG": {
    "fuente": "FRED",
@@ -1152,7 +1152,7 @@
    "url": "https://fred.stlouisfed.org/series/TLAACBW027SBOG",
    "actualizada": "2026-12-04",
    "publicacion": "H.8 Assets and Liabilities of Commercial Banks in the United States",
-   "prox": "2026-12-11",
+   "prox": "2026-12-18",
    "pub": "2026-12-04"
   },
   "FRED:DEMCC": {
@@ -1191,7 +1191,7 @@
    "url": "https://fred.stlouisfed.org/series/CARACBW027SBOG",
    "actualizada": "2026-12-04",
    "publicacion": "H.8 Assets and Liabilities of Commercial Banks in the United States",
-   "prox": "2026-12-11",
+   "prox": "2026-12-18",
    "pub": "2026-12-04"
   },
   "FRED:DRBLACBS": {
@@ -1235,15 +1235,15 @@
   }
  },
  "resumen": [
-  "DIAGNOSTICADOR DE MERCADOS · actualizado 10-12-2026 22:00 (hora peninsular aprox.)",
+  "DIAGNOSTICADOR DE MERCADOS · actualizado 11-12-2026 12:11 (hora peninsular aprox.)",
   "Web: https://pablojaca89.github.io/diagnosticador/ · texto: https://pablojaca89.github.io/diagnosticador/resumen.txt",
-  "RESUMEN 10-12-2026 · PUNTUACIÓN DE COMPRA E INDICADORES POR PLAZO (todos comprobados con la historia)",
+  "RESUMEN 11-12-2026 · PUNTUACIÓN DE COMPRA E INDICADORES POR PLAZO (todos comprobados con la historia)",
   "1 · SEÑAL DE COMPRA (Detalle de las señales que puntúan y tienen tarjeta propia: la liquidez (contexto favorable suma puntos) y el crédito (solo el estrés extremo suma). El resto de señales de compra se explican al desplegar su fila en el panel.)",
   "- Liquidez (6–12 meses) = NEUTRAL: Señales mixtas: no condiciona. [Liquidez neta de la Fed (balance − TGA − repo inverso): 5,775 billones $ · sube en 13 semanas; Condiciones financieras de Chicago (NFCI): -0,42 · se endurecen en 13 semanas; Reservas y mercado monetario: LIQUIDEZ: ACELERACIÓN · RESERVAS JUSTAS]",
   "- Crédito (6–12 meses) = SIN SEÑAL: Sin estrés extremo. Fuera de ese caso, el crédito no ha marcado diferencias claras: no cambia nada. [Diferencial Baa − Tesoro 10 años: ¿sube en 13 semanas?: no (1,56 → 1,56 puntos); Estructura del VIX (VIX/VIX3M): ¿invertida, por encima de 1?: no (0,96)]",
   "2 · CONTEXTO (Valoración: decide cada mes dónde va el dinero (S&P 500 o ANTIFRÁGIL; ver «INSTRUCCIONES»). Capitulación a corto: solo la parte especulativa, rebotes de 1 a 3 meses.)",
-  "- Valoración (10 años) = BOLSA EE. UU. MUY CARA · BONOS CON RENTABILIDAD REAL ALTA: Para 10 años: EE. UU. muy cara (ECY 0,96 %, dato de 12-2026, Shiller); bolsa de Europa un 22 % más barata que la de EE. UU. (por cada euro de beneficio esperado se paga 13,8 frente a 17,7; MSCI, 30-11-2026); bolsa de Emergentes un 54 % más barata que la de EE. UU. (por cada euro de beneficio esperado se paga 8,1 frente a 17,7; MSCI, 30-11-2026); bono de EE. UU. a 10 años con rentabilidad real 2,88 % (percentil 99 desde 2003; dato del 08-12-2026). [Cómo se calcula el ECY: 1/CAPE menos la rentabilidad real del bono de EE. UU. a 10 años. CAPE = precio del S&P 500 / media de los beneficios reales de los últimos 10 años (38,3 → 1/CAPE 2,61 %); rentabilidad real = rentabilidad del bono a 10 años menos la inflación media de los 10 años anteriores. Cifra publicada por Shiller (shillerdata.com), mensual; último mes: 12-2026. Tramos de la estrategia: muy cara por debajo de 1,5 · cara de 1,5 a 2,5 · barata por encima de 2,5; Cómo se calcula el PER esperado por regiones: PER con los beneficios previstos para los próximos 12 meses («P/E Fwd») de las fichas mensuales de MSCI (datos a 30-11-2026): cuántas veces el beneficio que se espera para el próximo año se paga al comprar la bolsa de cada zona. Se compara con la bolsa de EE. UU. (índice MSCI USA, grandes y medianas empresas, muy parecido al S&P 500): si en EE. UU. se paga 17,7 y en Europa 13,8, Europa está un 22 % más barata (13,8 / 17,7 − 1). Es el dato tal como lo publica MSCI; Cómo se calcula la rentabilidad real del bono: Rentabilidad del bono del Tesoro de EE. UU. a 10 años protegido contra la inflación (TIPS; FRED DFII10, diario; dato del 08-12-2026). Percentil = % de los días desde enero de 2003 con una rentabilidad real igual o inferior a la de hoy. «Alta» con percentil de 80 o más; Bolsa por regiones (MSCI): Según el PER esperado, bolsa de Europa un 22 % más barata y emergentes un 54 % más barata que la de EE. UU.; Treasury para un inversor en euros: TREASURY CUBIERTO MEJOR QUE EL BUND]",
-  "- Táctico (1–3 meses · parte especulativa) = SIN SEÑAL: Capitulación a corto: 0 de 8 indicios de pánico (hacen falta 6).",
+  "- Valoración (10 años) = BOLSA EE. UU. MUY CARA · BONOS CON RENTABILIDAD REAL ALTA: Para 10 años: EE. UU. muy cara (ECY 0,96 %, dato de 12-2026, Shiller); bolsa de Europa un 22 % más barata que la de EE. UU. (por cada euro de beneficio esperado se paga 13,8 frente a 17,7; MSCI, 30-11-2026); bolsa de Emergentes un 54 % más barata que la de EE. UU. (por cada euro de beneficio esperado se paga 8,1 frente a 17,7; MSCI, 30-11-2026); bono de EE. UU. a 10 años con rentabilidad real 2,81 % (percentil 99 desde 2003; dato del 09-12-2026). [Cómo se calcula el ECY: 1/CAPE menos la rentabilidad real del bono de EE. UU. a 10 años. CAPE = precio del S&P 500 / media de los beneficios reales de los últimos 10 años (38,3 → 1/CAPE 2,61 %); rentabilidad real = rentabilidad del bono a 10 años menos la inflación media de los 10 años anteriores. Cifra publicada por Shiller (shillerdata.com), mensual; último mes: 12-2026. Tramos de la estrategia: muy cara por debajo de 1,5 · cara de 1,5 a 2,5 · barata por encima de 2,5; Cómo se calcula el PER esperado por regiones: PER con los beneficios previstos para los próximos 12 meses («P/E Fwd») de las fichas mensuales de MSCI (datos a 30-11-2026): cuántas veces el beneficio que se espera para el próximo año se paga al comprar la bolsa de cada zona. Se compara con la bolsa de EE. UU. (índice MSCI USA, grandes y medianas empresas, muy parecido al S&P 500): si en EE. UU. se paga 17,7 y en Europa 13,8, Europa está un 22 % más barata (13,8 / 17,7 − 1). Es el dato tal como lo publica MSCI; Cómo se calcula la rentabilidad real del bono: Rentabilidad del bono del Tesoro de EE. UU. a 10 años protegido contra la inflación (TIPS; FRED DFII10, diario; dato del 09-12-2026). Percentil = % de los días desde enero de 2003 con una rentabilidad real igual o inferior a la de hoy. «Alta» con percentil de 80 o más; Bolsa por regiones (MSCI): Según el PER esperado, bolsa de Europa un 22 % más barata y emergentes un 54 % más barata que la de EE. UU.; Treasury para un inversor en euros: TREASURY CUBIERTO MEJOR QUE EL BUND]",
+  "- Táctico (1–3 meses · parte especulativa) = SIN SEÑAL: Capitulación a corto: 1 de 8 indicios de pánico (hacen falta 6).",
   "CONSULTA · TENDENCIA POR MOTOR (Resto de motores: cada mes, posición completa, la mitad o liquidez según su tendencia. No influye en la puntuación.)",
   "- Tendencia por motor (medio plazo · revisión mensual) = 6 ALCISTA · 7 MIXTA · 9 BAJISTA: Cada motor: tendencia alcista, posición completa; mixta, la mitad; bajista, a liquidez. Revisar una vez al mes, con el cierre de mes. En euros: 16 con tendencia alcista y 3 mixta de 22.",
   "Puntuación de compra: 0/100 → bolsa muy cara: los 100 € a ANTIFRÁGIL y el S&P 500 pasa a ANTIFRÁGIL (1/6 al mes). Entre 0 y 19, históricamente: S&P 500 +7 % a 12 meses, años negativos 29 %, caídas de más del 10 % en 12 meses 38 % (con 0 puntos exactos: −1 %, 57 % y 59 %).",
@@ -1252,20 +1252,20 @@
   "Dudas de hoy (desplegable «DUDAS DE HOY»): El primer viernes de este mes fue el 04-12-2026: si no lo hice, ¿lo hago ahora? · ¿Cuánto paso este mes del S&P 500 a ANTIFRÁGIL? · ¿Y si esa sexta parte sale por menos de 1.001 €? · ¿Cómo reparto lo que pasa a ANTIFRÁGIL? · La bolsa está muy cara desde 05-2026 (8 meses seguidos): ¿llego tarde para empezar el paso? · ¿Y si el mes que viene el ECY sube a 1,5 o más? · ¿Sigo aportando algo al S&P 500? · El S&P 500 está por debajo de su media de 40 semanas: ¿vendo? · ¿Es lo mismo pasar el S&P 500 a ANTIFRÁGIL que venderlo? · ¿Y Tercio? · ¿Las aportaciones de 100 € cuentan para el mínimo de 1.001 €?",
   "Aportación del mes: a ANTIFRÁGIL (ECY 0,96 %) · aportación extra: no (ECY > 2,5 y puntuación de 40 o más)",
   "Tendencia por motor (cierre de 11-2026; media de 10 meses + momentum 12 meses): alcista SPY, RSP, VTV, QUAL, XLE, UUP · mixta ACWI, VGK, WXUS, EEM, QQQ, IWM, DBC · bajista VUG, MTUM, TLT, IEF, TIP, HYG, GLD, URA, FXE · en euros: alcista ACWI, SPY, RSP, VGK, WXUS, QQQ, IWM, VTV, VUG, QUAL, IEF, TIP, HYG, DBC, XLE, UUP · mixta EEM, MTUM, TLT",
-  "Capitulación a corto: 0 de 8 indicios",
+  "Capitulación a corto: 1 de 8 indicios",
   "Aviso de venta (regla de Sahm ≥ 0,5 y S&P 500 bajo su media de 40 semanas): no · Sahm -0,03 (11-2026; salta con 0,5) · S&P 500 −0,9 % respecto a su media de 40 sem.",
-  "Curva VIX=PLANA (1.º/2.º 0,988; percentil 77 del último año; 4→7 2,7 %)",
-  "Curvas materias: BRENT=BACKWARDATION (-15,6 % a 12 meses); WTI=BACKWARDATION (-12,5 % a 12 meses); TTF=BACKWARDATION (-27,7 % a 12 meses); NG=CONTANGO (13,9 % a 12 meses); HG=CONTANGO (6,1 % a 12 meses)",
+  "Curva VIX=BACKWARDATION (miedo agudo) (1.º/2.º 1,059; percentil 98 del último año; 4→7 0,1 %)",
+  "Curvas materias: BRENT=BACKWARDATION (-10,4 % a 12 meses); WTI=BACKWARDATION (-7,0 % a 12 meses); TTF=BACKWARDATION (-26,0 % a 11 meses); NG=CONTANGO (12,7 % a 12 meses); HG=CONTANGO (5,4 % a 12 meses)",
   "MOVE=86,1 (10-12-2026)",
-  "Gamma de los creadores de mercado (SqueezeMetrics, 09-12-2026) = 1,2 mil M$ por 1 % (positiva); DIX 43,7 %",
-  "Blackout estimado=no",
+  "Gamma de los creadores de mercado (SqueezeMetrics, 10-12-2026) = -0,3 mil M$ por 1 % (negativa); DIX 45,7 %",
+  "Blackout estimado=sí",
   "",
   "PANORAMA POR BLOQUES (lecturas descriptivas; no cambian ninguna regla)",
-  "Liquidez efectiva [LIQUIDEZ: ACELERACIÓN · RESERVAS JUSTAS]: liquidez neta 5.774 mil M$ (+5 mil M$ en 13 semanas: balance +1, TGA −5, repo inverso +0); reservas 2.905 mil M$; reservas / activos de los bancos 11,1 % (septiembre de 2019, tensión en los repos: 8,0 %; mínimo desde 2010: 8,0 %); SOFR − IORB 1 p.b. (media de 20 sesiones 3,4; 16 de 20 por encima de 0); el repo inverso está casi a cero: ya no amortigua, así que las subidas de la TGA o la reducción del balance salen directamente de las reservas de los bancos. (dato 02-12-2026, publicado 03-12-2026; ACTUALIZADO; próximo 17-12-2026; TGA diaria: dato 09-12-2026; ACTUALIZADO)",
-  "Transmisión del crédito (H.8 + SLOOS) [RESTRICCIÓN EN INMOBILIARIO COMERCIAL]: Empresas (C&I): freno por demanda (endurecen +3,4 %, demanda −11,8 %, préstamos +11,5 % interanual); Inmobiliario comercial (media de no residencial, construcción y multifamiliar): restricción de oferta (endurecen +11,0 %, demanda −18,2 %, préstamos +3,7 % interanual); Hipotecas: freno por demanda (endurecen +0,0 %, demanda −32,1 %, préstamos +1,1 % interanual); Tarjetas: neutral (endurecen +4,0 %, demanda +10,2 %, préstamos +4,4 % interanual); Coches: freno por demanda (endurecen −2,1 %, demanda −12,5 %, préstamos +4,7 % interanual). Desde 1990, el endurecimiento para grandes empresas se relaciona sobre todo con el crecimiento de los préstamos a empresas 5 trimestres después (correlación -0,79, 142 trimestres). (encuesta: dato T4 2026, publicado 02-11-2026; ACTUALIZADO; préstamos: dato 25-11-2026, publicado 04-12-2026; ACTUALIZADO, PROVISIONAL; próximo 11-12-2026)",
+  "Liquidez efectiva [LIQUIDEZ: ACELERACIÓN · RESERVAS JUSTAS]: liquidez neta 5.875 mil M$ (+18 mil M$ en 13 semanas: balance +2, TGA −16, repo inverso +0); reservas 2.992 mil M$; reservas / activos de los bancos 11,4 % (septiembre de 2019, tensión en los repos: 8,0 %; mínimo desde 2010: 8,0 %); SOFR − IORB 1 p.b. (media de 20 sesiones 3,4; 16 de 20 por encima de 0); el repo inverso está casi a cero: ya no amortigua, así que las subidas de la TGA o la reducción del balance salen directamente de las reservas de los bancos. (dato 09-12-2026, publicado 10-12-2026; ACTUALIZADO; próximo 17-12-2026; TGA diaria: dato 09-12-2026; ACTUALIZADO)",
+  "Transmisión del crédito (H.8 + SLOOS) [RESTRICCIÓN EN INMOBILIARIO COMERCIAL]: Empresas (C&I): freno por demanda (endurecen +3,4 %, demanda −11,8 %, préstamos +11,5 % interanual); Inmobiliario comercial (media de no residencial, construcción y multifamiliar): restricción de oferta (endurecen +11,0 %, demanda −18,2 %, préstamos +3,7 % interanual); Hipotecas: freno por demanda (endurecen +0,0 %, demanda −32,1 %, préstamos +1,1 % interanual); Tarjetas: neutral (endurecen +4,0 %, demanda +10,2 %, préstamos +4,4 % interanual); Coches: freno por demanda (endurecen −2,1 %, demanda −12,5 %, préstamos +4,7 % interanual). Desde 1990, el endurecimiento para grandes empresas se relaciona sobre todo con el crecimiento de los préstamos a empresas 5 trimestres después (correlación -0,79, 142 trimestres). (encuesta: dato T4 2026, publicado 02-11-2026; ACTUALIZADO; préstamos: dato 25-11-2026, publicado 04-12-2026; ACTUALIZADO, PROVISIONAL; próximo 18-12-2026)",
   "Mapa de riesgo de crédito [DETERIORO LOCALIZADO]: Empeora en: Hipotecas. Tarjetas: contenido (morosidad 2,83 %, −0,15 p.p. en un año; entradas en morosidad grave 6,87 %, −0,18 p.p. en un año; crédito +4,4 %); Coches: nivel alto (morosidad 3,02 %, +0,03 p.p. en un año; crédito +4,7 %); Hipotecas: empeora (morosidad 1,81 %, +0,02 p.p. en un año; entradas en morosidad grave 1,60 %, +0,32 p.p. en un año; crédito +1,1 %); Inmobiliario comercial: contenido (morosidad 1,48 %, −0,09 p.p. en un año; crédito +3,7 %); Empresas (C&I): contenido (morosidad 1,27 %, −0,06 p.p. en un año; crédito +11,5 %); Préstamos de estudios: mejora (morosidad 7,72 %, −6,54 p.p. en un año). Servicio de la deuda de los hogares: 11,1 % de la renta disponible (hipotecaria 5,8 %, de consumo 5,3 %). Morosidad del crédito al consumo (bancos): 2,62 % (−0,10 p.p. en un año).",
-  "Expectativas de la Fed [SUBIDA DESCONTADA (69 %)]: próxima reunión (27-01-2027): subida 25 p.b. 66 %; hasta 07-2027: +34 p.b.; reuniones con precio: 9.",
-  "Crédito bancario H.8 [CRECIMIENTO ESTABLE]: Préstamos +7,7 % interanual (+6,9 % anualizado 13 sem.); real +3,9 %. Empresas +11,5 %; CRE +3,7 %; consumo +4,6 %; residencial +1,1 %. Depósitos +7,3 %. Préstamos/depósitos 71,8 %. M2 +5,9 %: el crédito crece más que el dinero (M2). (dato 25-11-2026, publicado 04-12-2026; ACTUALIZADO, PROVISIONAL; próximo 11-12-2026)",
+  "Expectativas de la Fed [SUBIDA DESCONTADA (65 %)]: próxima reunión (27-01-2027): subida 25 p.b. 63 %; hasta 07-2027: +32 p.b.; reuniones con precio: 9.",
+  "Crédito bancario H.8 [CRECIMIENTO ESTABLE]: Préstamos +7,7 % interanual (+6,9 % anualizado 13 sem.); real +3,9 %. Empresas +11,5 %; CRE +3,7 %; consumo +4,6 %; residencial +1,1 %. Depósitos +7,3 %. Préstamos/depósitos 71,8 %. M2 +5,9 %: el crédito crece más que el dinero (M2). (dato 25-11-2026, publicado 04-12-2026; ACTUALIZADO, PROVISIONAL; próximo 18-12-2026)",
   "Condiciones de crédito SLOOS [SIN CAMBIOS RELEVANTES]: Encuesta de octubre de 2026: neto que endurece: +1,7 % grandes, +5,1 % pequeñas; demanda de crédito de empresas débil (−11,7 %). Endurecimiento en CRE no residencial +8,8 %; hipotecas +0,0 %; tarjetas +4,0 %; coches −2,1 %. Picos de endurecimiento para grandes empresas en recesiones anteriores: 1990–91: 54 %, 2000–01: 60 %, 2008–09: 84 %, 2020: 71 %. (dato T4 2026, publicado 02-11-2026; ACTUALIZADO)",
   "Inmobiliario comercial y financiación no bancaria [SIN SEÑALES DE TENSIÓN]: Sin señales en morosidad CRE ni en las aproximaciones de deuda privada. Morosidad de préstamos CRE (bancos) 1,48 %; fallidos de préstamos CRE (bancos, anualizado) 0,12 %; bancos que endurecen para CRE no residencial 8,8 %; BDC (BIZD) frente a high yield (HYG) +4,6 % en 26 semanas; CLO BBB (JBBB) frente a CLO AAA (JAAA) +0,0 % en 26 semanas. (dato T3 2026, publicado 01-12-2026; ACTUALIZADO, PROVISIONAL)",
   "Beneficios empresariales [REVISIONES AL ALZA]: BPA de T4 2026 revisado +1,5 % desde el 30 de septiembre (media de 5 años −2,3 %): de 93,52 a 94,94 $; desde el 30 de septiembre: BPA a 12 meses +4,8 %, precio −3,2 %, los beneficios esperados suben más que la cotización (el PER se comprime); margen neto estimado 15,0 % (media de 5 años 12,6 %); 52 % de las empresas que dan previsiones las dan positivas (media de 5 años 40 %); PER a 12 meses 17,5 (medias de 5 y 10 años 19,7 y 19,1); crecimiento del BPA esperado T4 2026: +29,5 %; año 2026 +34,4 %, 2027 +16,5 %. (FactSet Earnings Insight del 04-12-2026)",
@@ -1273,10 +1273,10 @@
   "Estrés y volatilidad [ESTRÉS BAJO]: diferencial high yield 3,65 puntos (+94 p.b. en 13 semanas; mínimo de su historia disponible 2,59, máximo 4,61); estrés OFR -1,56 (por debajo de lo normal; percentil 45); aportaciones: crédito -0,79, valoración bursátil -0,36, activos refugio -0,30, financiación -0,15, volatilidad 0,04; MOVE 86,1; volatilidad real EUR/USD 4,9 % (percentil 10); volatilidad real USD/JPY 6,0 % (percentil 19); amplitud: 8 de 11 sectores sobre su media de 40 semanas (por debajo: Tecnología, Industria, Comunicaciones). (dato 08-12-2026; ACTUALIZADO)",
   "Inflación subyacente EE. UU. [REACELERA · POR ENCIMA DEL 2 %]: PCE subyacente 3,3 % interanual, 3,6 % anualizado a 3 meses; PCE servicios sin energía ni vivienda 3,7 % interanual, 4,2 % anualizado a 3 meses; IPC general 3,7 % interanual, 3,7 % anualizado a 3 meses; IPC servicios sin alquileres 3,5 % interanual, 4,0 % anualizado a 3 meses. (dato 10-2026, publicado 25-11-2026; ACTUALIZADO, PROVISIONAL; próximo 23-12-2026)",
   "Mercado laboral adelantado [SÓLIDO]: horas semanales 34,4 (+0,1 h en un año); empleo temporal +1,8 % interanual; regla de Sahm -0,03. (dato 11-2026, publicado 04-12-2026; ACTUALIZADO, PROVISIONAL)",
-  "Tesoro y prima por plazo [PRIMA NORMAL]: prima por plazo 0,90 % (percentil 58; +0,02 p.p. en 13 semanas); emisión neta del Tesoro 2.217 mil M$ en 12 meses (6,7 % del PIB), 652 mil M$ en los últimos 3 meses. (prima: dato 04-12-2026, publicado 09-12-2026; ACTUALIZADO; deuda: dato 08-12-2026; ACTUALIZADO)",
+  "Tesoro y prima por plazo [PRIMA NORMAL]: prima por plazo 0,90 % (percentil 58; +0,02 p.p. en 13 semanas); emisión neta del Tesoro 2.245 mil M$ en 12 meses (6,8 % del PIB), 650 mil M$ en los últimos 3 meses. (prima: dato 04-12-2026, publicado 09-12-2026; ACTUALIZADO; deuda: dato 09-12-2026; ACTUALIZADO)",
   "Subastas del Tesoro [DEMANDA NORMAL]: 2 años: cobertura 2,65 (media 2,79), extranjeros y fondos 52 %, creadores de mercado 10 % → normal; 10 años: cobertura 2,46 (media 2,44), extranjeros y fondos 61 %, creadores de mercado 10 % → normal; 30 años: cobertura 2,36 (media 2,43), extranjeros y fondos 68 %, creadores de mercado 11 % → normal. (dato 11-2026; ACTUALIZADO)",
-  "Contexto europeo [TENSIÓN DE FRAGMENTACIÓN · ACTIVIDAD BAJO SU MEDIA]: Alerta: prima de riesgo de Francia en su 10 % más alto desde 2010. Sentimiento económico 95,8 (por debajo de su media histórica de 100; −2,2 en 3 meses; percentil 36); prima de riesgo de Italia 102 p.b. (+14 en 3 meses; percentil 13 desde 2010); prima de riesgo de España 55 p.b. (+8 en 3 meses; percentil 7 desde 2010); prima de riesgo de Francia 132 p.b. (+39 en 3 meses; percentil 98 desde 2010); Bund 3,15 % frente a Treasury 4,93 %; EUR/USD 1,0855 (−6,7 % en un año); tipo real europeo ≈ 1,13 % frente a 2,88 % en EE. UU.; inflación subyacente 2,4 % (general 3,7 %); bancos que endurecen el crédito a empresas 8,6 %; demanda de crédito de empresas -6,4 %. (bonos: dato 10-12-2026; ACTUALIZADO; IPCA: dato 11-2026, publicado 01-12-2026; ACTUALIZADO, PROVISIONAL)",
-  "Treasury para un inversor en euros [TREASURY CUBIERTO MEJOR QUE EL BUND]: Treasury cubierto 3,46 % frente a Bund 3,15 % (+0,32 p.p.); sin cubrir 4,93 %. Cubrir el dólar cuesta ≈ 1,47 p.p. al año. Sin cubrir, el Treasury rinde +1,78 p.p. más que el Bund: si el dólar cae más que eso al año frente al euro, el inversor en euros pierde la ventaja. Frente a la deuda periférica: España 3,70 % (−0,24 p.p. el Treasury cubierto); Italia 4,16 % (−0,70 p.p. el Treasury cubierto). (SOFR: dato 09-12-2026, publicado 10-12-2026; ACTUALIZADO; próximo 11-12-2026; €STR: dato 09-12-2026; ACTUALIZADO)",
+  "Contexto europeo [TENSIÓN DE FRAGMENTACIÓN · ACTIVIDAD BAJO SU MEDIA]: Alerta: prima de riesgo de Francia en su 10 % más alto desde 2010. Sentimiento económico 95,8 (por debajo de su media histórica de 100; −2,2 en 3 meses; percentil 36); prima de riesgo de Italia 103 p.b. (+18 en 3 meses; percentil 14 desde 2010); prima de riesgo de España 55 p.b. (+9 en 3 meses; percentil 7 desde 2010); prima de riesgo de Francia 131 p.b. (+36 en 3 meses; percentil 98 desde 2010); Bund 3,13 % frente a Treasury 4,91 %; EUR/USD 1,0855 (−6,7 % en un año); tipo real europeo ≈ 1,11 % frente a 2,81 % en EE. UU.; inflación subyacente 2,4 % (general 3,7 %); bancos que endurecen el crédito a empresas 8,6 %; demanda de crédito de empresas -6,4 %. (bonos: dato 11-12-2026; ACTUALIZADO; IPCA: dato 11-2026, publicado 01-12-2026; ACTUALIZADO, PROVISIONAL)",
+  "Treasury para un inversor en euros [TREASURY CUBIERTO MEJOR QUE EL BUND]: Treasury cubierto 3,44 % frente a Bund 3,13 % (+0,31 p.p.); sin cubrir 4,91 %. Cubrir el dólar cuesta ≈ 1,47 p.p. al año. Sin cubrir, el Treasury rinde +1,77 p.p. más que el Bund: si el dólar cae más que eso al año frente al euro, el inversor en euros pierde la ventaja. Frente a la deuda periférica: España 3,68 % (−0,25 p.p. el Treasury cubierto); Italia 4,16 % (−0,72 p.p. el Treasury cubierto). (SOFR: dato 09-12-2026, publicado 10-12-2026; ACTUALIZADO; próximo 14-12-2026; €STR: dato 10-12-2026; ACTUALIZADO)",
   "ESTADO DE LOS DATOS: 84 series; pendientes: ninguna; provisionales: EUROSTAT:HICP, FRED:M2SL, FRED:TOTLL, FRED:TOTCI, FRED:CREACBW027SBOG, FRED:CLSACBW027SBOG, FRED:CCLACBW027SBOG, FRED:RREACBW027SBOG, FRED:DPSACBW027SBOG, FRED:DRCCLACBS, FRED:DRSFRMACBS, FRED:DRCLACBS, FRED:TDSP, FRED:MDSP, FRED:CDSP, FRED:DRCRELEXFACBS, FRED:CORCREXFACBS, FRED:PCEPILFE, FRED:IA001260M, FRED:TEMPHELPS, FRED:CP, FRED:TLAACBW027SBOG, FRED:CARACBW027SBOG, FRED:DRBLACBS, FRED:CORBLACBS, FRED:CORCCACBS; revisadas: FRED:GDP."
  ]
 }
