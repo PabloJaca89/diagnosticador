@@ -332,6 +332,25 @@ SqueezeMetrics desde 2011. Solo consulta: no se ha comprobado como señal.</p>""
 # CURVAS DE FUTUROS (contango / backwardation)
 # ----------------------------------------------------------------------------
 CME_LIQ = "https://www.cmegroup.com/markets/"
+_CAP_FUENTE = "<p class='nota'>Datos: cierres diarios del S&amp;P 500 (fondo SPY, precio sin ajustar, Tiingo) y del VIX (Cboe). Es uno de los 8 indicios de la capitulación a corto: la señal salta cuando se cumplen 6 o más el mismo día.</p>"
+INFO["cap_0"] = ("VIX de 30 o más", "<p>El VIX mide cuánto esperan que se mueva el S&amp;P 500 en los próximos 30 días, según los precios de las opciones. "
+    "En calma suele estar entre 12 y 20; <b>30 o más</b> indica miedo fuerte. Se cumple si el último cierre del VIX es de 30 o más.</p>" + _CAP_FUENTE, [])
+INFO["cap_1"] = ("VIX disparado frente a su media", "<p>Compara el VIX de hoy con su media de las últimas 50 sesiones (unos 2,5 meses). Se cumple si "
+    "el VIX es al menos <b>1,5 veces</b> esa media: no basta con que el miedo sea alto, tiene que haber subido de golpe. Ejemplo: media 16 y VIX hoy 24 → 1,5 veces.</p>" + _CAP_FUENTE, [])
+INFO["cap_2"] = ("RSI diario por debajo de 30", "<p>El RSI (índice de fuerza relativa, 14 sesiones, método de Wilder) compara lo que el S&amp;P 500 ha subido en los días "
+    "de subida con lo que ha bajado en los de bajada. Va de 0 a 100: por debajo de <b>30</b> se considera sobreventa (ha caído mucho y muy seguido). Se cumple con el RSI del último cierre diario por debajo de 30.</p>" + _CAP_FUENTE, [])
+INFO["cap_3"] = ("RSI semanal por debajo de 30", "<p>El mismo RSI de 14 periodos, pero con cierres de viernes: 14 semanas. Llegar a menos de <b>30</b> en semanal es mucho más raro que en "
+    "diario: exige semanas seguidas de caídas. Se cumple con el RSI de la última semana cerrada (o en curso) por debajo de 30.</p>" + _CAP_FUENTE, [])
+INFO["cap_4"] = ("Caída del 10 % o más en 20 sesiones", "<p>Cuánto ha cambiado el precio del S&amp;P 500 respecto al cierre de hace 20 sesiones (un mes de bolsa). "
+    "Se cumple si ha caído un <b>10 % o más</b>: una caída rápida, típica de los momentos de pánico.</p>" + _CAP_FUENTE, [])
+INFO["cap_5"] = ("Precio muy por debajo de su media de 50 sesiones", "<p>Distancia del último cierre del S&amp;P 500 a su precio medio de las últimas 50 sesiones. "
+    "Se cumple si está un <b>8 % o más por debajo</b>: el precio se ha alejado mucho de su tendencia reciente, como una goma muy estirada.</p>" + _CAP_FUENTE, [])
+INFO["cap_6"] = ("Sentimiento sin CAPE por debajo de 20", "<p>Termómetro de 0 (pánico) a 100 (euforia) con datos diarios. Es la media de dos percentiles calculados con toda la historia "
+    "disponible hasta ese día: (1) lo bajo que está el VIX (VIX bajo = calma, puntúa alto) y (2) lo lejos que está el S&amp;P 500 por encima de su media de 1.000 sesiones "
+    "(unos 4 años). No usa el CAPE porque es mensual. Se cumple por debajo de <b>20</b>: miedo alto y precio hundido respecto a su tendencia larga a la vez.</p>" + _CAP_FUENTE, [])
+INFO["cap_7"] = ("Desplome del sentimiento en 20 sesiones", "<p>Cuánto ha bajado ese mismo sentimiento en las últimas 20 sesiones, medido en desviaciones típicas: se divide la caída "
+    "entre lo que suele moverse el sentimiento en 20 sesiones (calculado con toda la historia). Se cumple con una caída de <b>1,5 desviaciones típicas o más</b>: el ánimo "
+    "se ha hundido mucho más deprisa de lo normal, no solo está bajo.</p>" + _CAP_FUENTE, [])
 INFO["vx_curva"] = ("Curva de futuros del VIX", """
 <p><b>Qué es.</b> El precio de liquidación diario de cada vencimiento mensual de los futuros del VIX (Cboe, mercado CFE), de más cercano a más lejano. Es la curva oficial, gratuita, que publica el propio mercado cada tarde.</p>
 <ul><li><b>Contango</b> (lo normal en calma): cada vencimiento vale más que el anterior. El mercado espera que la volatilidad de ahora suba con el tiempo hacia su media.</li>
@@ -2222,6 +2241,13 @@ def main():
                          f'próximo dato hacia {flujos["proxima"]:%d-%m-%Y}</div>')
         if num in MED:
             med_html = f'<div class="medidor">{MED[num][0]}<div class="nota">{e(MED[num][1])}</div></div>'
+        if num == "6" and cap_c:
+            med_html += ('<ul class="checks">' + "".join(
+                f'<li class="{"on" if ok else ""}"><span class="cb">{"✔" if ok else ""}</span>'
+                f'<span class="cn">{e(nombre)}{i("cap_" + str(k_))}</span><span class="cv">{valor}</span></li>'
+                for k_, (nombre, valor, ok) in enumerate(cap_c["crit"]))
+                + f'</ul><div class="nota">S&amp;P 500 (fondo SPY) y VIX, cierre del {fd(format(cap_c["fecha"], "%d-%m-%Y"))}. '
+                f'Activados: {cap_c["n"]} de 8; la señal salta con 6 o más el mismo día.</div>')
         c_ = [f'<div class="ind {"alerta" if alerta else ""}" id="ind-{num}"><div class="t"><b>{e(nom)}</b> <span class="nota">· {e(plazo)}</span>{i(clave_i)}</div>'
               f'{v_html}{med_html}<div class="s">{e(a)}</div><div class="ev"><b>Comprobado:</b> {e(ev)}</div>']
         if det:
@@ -2282,14 +2308,6 @@ def main():
         H.append('<div id="b100"><div class="b100-graf"></div><div class="b100-rank"></div></div>')
 
     _i1 = len(H)
-    # Detalle: capitulación a corto (indicios)
-    if cap_c:
-        H.append(f'<details class="detalle"><summary>Táctico · indicios de capitulación a corto ({cap_c["n"]} de 8)</summary><table class="indicios">'
-                 '<tr><th></th><th>Indicio</th><th>Ahora</th></tr>')
-        for nombre, valor, ok in cap_c["crit"]:
-            H.append(f'<tr><td class="{"si" if ok else ""}">{"✔" if ok else "—"}</td><td>{e(nombre)}</td><td>{valor}</td></tr>')
-        H.append(f'</table><p class="nota">S&amp;P 500 y VIX, cierre del {fd(format(cap_c["fecha"], "%d-%m-%Y"))}. Se activa con 6 o más.</p></details>')
-
     _i2 = len(H)
     D_TEND, D_CAP = H[_i0:_i1], H[_i1:_i2]
     del H[_i0:]
@@ -2507,7 +2525,8 @@ def main():
                 "hasta 66 %; a las 8, compra S&P hasta 100 % (si no salta el aviso de venta). Si no vendiste, no hay nada que recomprar y esto no te afecta." if (punt >= 40 and not vende_hoy) else
                 f"no: no hay señal de compra (puntuación {punt}; hace falta 40 o más). Solo afectaría si hubieras vendido el S&P 500 por un aviso de "
                 "venta: lo vendido seguiría en DBMFE, Global Allocation y market neutral hasta la señal de compra.")]
-    est_html = ('<div class="p-estr"><b>Estrategia fijada (S&amp;P 500)</b>' + i("estrategia") +
+    est_html = ('<details class="p-estr"><summary><b>ESTRATEGIA</b> <span class="nota">· reglas fijadas y qué toca este mes (pulsa para desplegar)</span>'
+                + i("estrategia") + '</summary>'
                 '<ol><li>Bolsa barata (ECY por encima de 2,5): los 100 € al S&amp;P 500 (con señal de compra, otros 100 €) y ANTIFRÁGIL pasa '
                 'al S&amp;P 500 poco a poco, en 6 meses.</li>'
                 '<li>Bolsa cara (ECY 1,5–2,5): los 100 € de cada mes, a ANTIFRÁGIL; el S&amp;P 500 se mantiene. Tercio no se amplía nunca.</li>'
@@ -2517,7 +2536,7 @@ def main():
                 '<li>Recompra tras una venta: compra S&amp;P hasta 33 %, hasta 66 % (4 semanas) y hasta 100 % (8 semanas), desde la primera semana con puntuación de 40 o más.</li></ol>'
                 '<p class="nota">Detalle y justificación: desplegable «INSTRUCCIONES» de la cabecera.</p>'
                 '<table class="p-tabla"><tr><th>Qué toca este mes</th><th></th></tr>' +
-                "".join(f'<tr><td>{e(a_)}</td><td><b>{e(b_)}</b></td></tr>' for a_, b_ in EST_HOY) + '</table></div>')
+                "".join(f'<tr><td>{e(a_)}</td><td><b>{e(b_)}</b></td></tr>' for a_, b_ in EST_HOY) + '</table></details>')
     # INSTRUCCIONES (cabecera). Decididas por Pablo el 10-12-2026; comprobación en claude/diagnosticador-comprobacion-cartera.md
     # (rama pruebas-amplitud, sonda/retro_cartera3.py, retro_cartera6.py, retro_cartera7.py y retro_cartera8.py)
     def _tabla(cab, filas, marca=None):
@@ -3005,7 +3024,7 @@ b.medias{color:#b7791f}
 .panel-s{background:var(--panel);border:1px solid var(--b);border-radius:12px;padding:10px 12px;margin:6px 0 12px}
 .p-concl{font-size:1.05em;margin:0 0 8px}
 .p-tabla{width:100%;font-size:.88em;border-collapse:collapse}.p-tabla td,.p-tabla th{padding:5px 6px;border-bottom:1px solid var(--b);text-align:left;vertical-align:top}
-.p-bloque{margin:12px 0 2px;font-size:1em}.p-estr{border:1px solid #9bb7d4;border-radius:8px;padding:8px 10px;margin:8px 0;background:rgba(255,255,255,.45)}.p-estr ol{margin:4px 0 6px 18px;padding:0}.p-tabla a{color:inherit;text-decoration:none;border-bottom:1px dotted currentColor}
+.p-bloque{margin:12px 0 2px;font-size:1em}.p-estr{border:1px solid #9bb7d4;border-radius:8px;padding:8px 10px;margin:8px 0;background:rgba(255,255,255,.45)}.p-estr>summary{cursor:pointer;padding:2px 0}.p-estr[open]>summary{margin-bottom:4px}.p-estr ol{margin:4px 0 6px 18px;padding:0}.p-tabla a{color:inherit;text-decoration:none;border-bottom:1px dotted currentColor}
 .p-ico{font-weight:700;display:inline-block;width:1.1em}
 tr.p-no .p-ico{color:#8a94a1}tr.p-si .p-ico{color:#2e7d32}tr.p-compra td{background:#d9f2df;font-weight:700}tr.p-compra .p-ico{color:#1b5e20}
 tr.p-rojo .p-ico{color:#c0392b}tr.p-ambar .p-ico{color:#c98a00}tr.p-verde .p-ico{color:#2e7d32}tr.p-gris .p-ico{color:#8a94a1}
@@ -3016,7 +3035,7 @@ tr.p-rojo .p-ico{color:#c0392b}tr.p-ambar .p-ico{color:#c98a00}tr.p-verde .p-ico
 .p-tabla{display:table;width:100%;table-layout:auto}.p-tabla td,.p-tabla th{white-space:normal}
 @media(max-width:600px){.p-tabla th:first-child,.p-tabla td:first-child,.p-tabla th:last-child,.p-tabla td:last-child{display:none}
 .p-tabla td:nth-child(2){width:42%}}
-.medidor{text-align:center;margin:2px 0 6px}.medidor-svg{width:100%;max-width:220px;display:block;margin:0 auto}.medidor .nota{font-size:.78em}
+.checks{list-style:none;margin:6px 0 4px;padding:0;text-align:left;font-size:.85em}.checks li{display:flex;align-items:center;gap:6px;padding:3px 0;border-bottom:1px dotted var(--b)}.checks .cb{flex:0 0 16px;height:16px;border:1.5px solid #6b7a8c;border-radius:3px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;line-height:1;background:#fff}.checks li.on .cb{background:#2e7d32;border-color:#2e7d32;color:#fff}.checks li.on .cn{font-weight:600}.checks .cn{flex:1}.checks .cv{color:var(--s);white-space:nowrap;font-size:.95em}.medidor{text-align:center;margin:2px 0 6px}.medidor-svg{width:100%;max-width:220px;display:block;margin:0 auto}.medidor .nota{font-size:.78em}
 .ind details{margin-top:6px;font-size:.82em}.ind table{font-size:.95em}
 b.si{color:#1f7a45}b.no{color:#b03a2e}
 .tarjetas{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
