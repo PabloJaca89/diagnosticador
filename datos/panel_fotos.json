@@ -248,5 +248,55 @@
 "no",
 "✘ Sahm -0,03 (11-2026; salta con 0,5) · S&P 500 −0,9 % respecto a su media de 40 sem."
 ]
+},
+"2026-12-12": {
+"Salidas de fondos (Fed)": [
+"no",
+"✘ +49 mil M$ (09-2026; salta con −26)"
+],
+"Capitulación a largo": [
+"no",
+"✘ sentimiento 53 (salta por debajo de 20)"
+],
+"Precio cerca de su media de 200 semanas": [
+"no",
+"✘ S&P 500 a 21,1 % de ella (cuenta si ha estado a menos de un 5 % en las últimas 13 semanas)"
+],
+"Crédito girando a la baja desde un pico": [
+"no",
+"✘ diferencial Baa tras un pico (cuenta si se ha dado en las últimas 13 semanas)"
+],
+"VIX vuelve a contango": [
+"no",
+"✘ VIX/VIX3M 0,96 (cuenta si se ha dado en las últimas 13 semanas)"
+],
+"RSI semanal en sobreventa": [
+"no",
+"✘ RSI 41 (cuenta si ha estado por debajo de 30 en las últimas 13 semanas)"
+],
+"Confirmación (S&P 500 sobre su media de 40 sem.)": [
+"no",
+"✘ −4,1 %"
+],
+"Valoración (ECY)": [
+"rojo",
+"● ECY 0,96 %: bolsa muy cara: a ANTIFRÁGIL y S&P 500 → ANTIFRÁGIL"
+],
+"Liquidez": [
+"ambar",
+"● neutral"
+],
+"Estrés de crédito extremo": [
+"no",
+"✘ Baa sube en 13 sem. · VIX/VIX3M 0,96"
+],
+"Capitulación a corto": [
+"no",
+"✘ 1 de 8 indicios (salta con 6)"
+],
+"Aviso de venta (Sahm + tendencia rota)": [
+"no",
+"✘ Sahm -0,03 (11-2026; salta con 0,5) · S&P 500 −4,1 % respecto a su media de 40 sem."
+]
 }
 }
