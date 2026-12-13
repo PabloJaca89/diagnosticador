@@ -1,5 +1,7 @@
-2 años [('2026-10-28', 3.05, nan, False), ('2026-11-23', 2.65, 4.7, False), ('2026-11-24', 2.87, nan, True)]
-10 años [('2026-11-10', 2.46, 5.02, False), ('2026-11-19', 2.43, 2.903, True), ('2026-12-08', 2.64, 4.977, True)]
+CAMPOS 9-Year 8-Month {'type': 'TIPS', 'securityType': 'Note', 'inflationIndexSecurity': None, 'floatingRate': 'No', 'competitiveAuctionCloseDate': '2026-11-19T00:00:00', 'highYield': '2.903'}
+CAMPOS 1-Year 11-Month {'type': 'FRN', 'securityType': 'Note', 'inflationIndexSecurity': None, 'floatingRate': 'Yes', 'competitiveAuctionCloseDate': '2026-11-24T00:00:00', 'highYield': ''}
+2 años [('2026-09-22', 2.63, 4.787, False), ('2026-10-26', 2.59, 4.708, False), ('2026-11-23', 2.65, 4.7, False)]
+10 años [('2026-10-07', 2.77, 5.3, True), ('2026-11-10', 2.46, 5.02, False), ('2026-12-08', 2.64, 4.977, True)]
 30 años [('2026-10-08', 2.54, 5.618, True), ('2026-11-12', 2.36, 5.441, False), ('2026-12-10', 2.57, 5.3, True)]
 ERRORES [] AVISOS []
 BRENT 2026-12-11 CNBC · liquidación oficial -13.7
