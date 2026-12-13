@@ -1,0 +1,410 @@
+{
+ "sinGA | Real | 2.5": {
+  "final": 842109,
+  "aportado": 48900,
+  "TIR": 13.69,
+  "dd": -20.6,
+  "peores": [
+   [
+    2022,
+    -13.4
+   ],
+   [
+    2018,
+    -0.6
+   ]
+  ],
+  "mov": 37
+ },
+ "sinGA | Real | 2.25": {
+  "final": 819247,
+  "aportado": 48900,
+  "TIR": 13.57,
+  "dd": -20.5,
+  "peores": [
+   [
+    2022,
+    -13.4
+   ],
+   [
+    2018,
+    -0.6
+   ]
+  ],
+  "mov": 38
+ },
+ "sinGA | Real | 2.0": {
+  "final": 815228,
+  "aportado": 48900,
+  "TIR": 13.55,
+  "dd": -20.5,
+  "peores": [
+   [
+    2022,
+    -13.4
+   ],
+   [
+    2018,
+    -0.6
+   ]
+  ],
+  "mov": 39
+ },
+ "sinGA | Real, ANTIFRAGIL 25% peor | 2.5": {
+  "final": 749547,
+  "aportado": 48900,
+  "TIR": 13.17,
+  "dd": -20.6,
+  "peores": [
+   [
+    2022,
+    -13.4
+   ],
+   [
+    2018,
+    -0.6
+   ]
+  ],
+  "mov": 37
+ },
+ "sinGA | Real, ANTIFRAGIL 25% peor | 2.25": {
+  "final": 730777,
+  "aportado": 48900,
+  "TIR": 13.06,
+  "dd": -20.5,
+  "peores": [
+   [
+    2022,
+    -13.4
+   ],
+   [
+    2018,
+    -0.6
+   ]
+  ],
+  "mov": 38
+ },
+ "sinGA | Real, ANTIFRAGIL 25% peor | 2.0": {
+  "final": 728303,
+  "aportado": 48900,
+  "TIR": 13.04,
+  "dd": -20.5,
+  "peores": [
+   [
+    2022,
+    -13.4
+   ],
+   [
+    2018,
+    -0.6
+   ]
+  ],
+  "mov": 39
+ },
+ "sinGA | A crisis suaves, 25% peor | 2.5": {
+  "final": 516091,
+  "aportado": 48300,
+  "TIR": 11.55,
+  "dd": -21.3,
+  "peores": [
+   [
+    2022,
+    -13.2
+   ],
+   [
+    2002,
+    -11.6
+   ]
+  ],
+  "mov": 21
+ },
+ "sinGA | A crisis suaves, 25% peor | 2.25": {
+  "final": 472822,
+  "aportado": 48300,
+  "TIR": 11.15,
+  "dd": -32.1,
+  "peores": [
+   [
+    2022,
+    -13.2
+   ],
+   [
+    2002,
+    -11.6
+   ]
+  ],
+  "mov": 25
+ },
+ "sinGA | A crisis suaves, 25% peor | 2.0": {
+  "final": 459398,
+  "aportado": 48400,
+  "TIR": 11.02,
+  "dd": -34.1,
+  "peores": [
+   [
+    2022,
+    -13.2
+   ],
+   [
+    2002,
+    -11.6
+   ]
+  ],
+  "mov": 33
+ },
+ "sinGA | B crisis suaves, 25% peor | 2.5": {
+  "final": 194694,
+  "aportado": 45700,
+  "TIR": 7.23,
+  "dd": -24.0,
+  "peores": [
+   [
+    2018,
+    -11.5
+   ],
+   [
+    2002,
+    -11.2
+   ]
+  ],
+  "mov": 41
+ },
+ "sinGA | B crisis suaves, 25% peor | 2.25": {
+  "final": 209331,
+  "aportado": 46200,
+  "TIR": 7.54,
+  "dd": -23.3,
+  "peores": [
+   [
+    2018,
+    -11.5
+   ],
+   [
+    2002,
+    -11.2
+   ]
+  ],
+  "mov": 43
+ },
+ "sinGA | B crisis suaves, 25% peor | 2.0": {
+  "final": 220824,
+  "aportado": 46500,
+  "TIR": 7.78,
+  "dd": -23.3,
+  "peores": [
+   [
+    2018,
+    -11.5
+   ],
+   [
+    2002,
+    -11.2
+   ]
+  ],
+  "mov": 44
+ },
+ "GAletras | Real | 2.5": {
+  "final": 715732,
+  "aportado": 48900,
+  "TIR": 12.97,
+  "dd": -20.6,
+  "peores": [
+   [
+    2022,
+    -13.4
+   ],
+   [
+    2018,
+    -0.6
+   ]
+  ],
+  "mov": 37
+ },
+ "GAletras | Real | 2.25": {
+  "final": 697646,
+  "aportado": 48900,
+  "TIR": 12.85,
+  "dd": -20.5,
+  "peores": [
+   [
+    2022,
+    -13.4
+   ],
+   [
+    2018,
+    -0.6
+   ]
+  ],
+  "mov": 38
+ },
+ "GAletras | Real | 2.0": {
+  "final": 695659,
+  "aportado": 48900,
+  "TIR": 12.84,
+  "dd": -20.5,
+  "peores": [
+   [
+    2022,
+    -13.4
+   ],
+   [
+    2018,
+    -0.6
+   ]
+  ],
+  "mov": 39
+ },
+ "GAletras | Real, ANTIFRAGIL 25% peor | 2.5": {
+  "final": 654263,
+  "aportado": 48900,
+  "TIR": 12.56,
+  "dd": -20.6,
+  "peores": [
+   [
+    2022,
+    -13.4
+   ],
+   [
+    2018,
+    -0.6
+   ]
+  ],
+  "mov": 37
+ },
+ "GAletras | Real, ANTIFRAGIL 25% peor | 2.25": {
+  "final": 638929,
+  "aportado": 48900,
+  "TIR": 12.46,
+  "dd": -20.5,
+  "peores": [
+   [
+    2022,
+    -13.4
+   ],
+   [
+    2018,
+    -0.6
+   ]
+  ],
+  "mov": 38
+ },
+ "GAletras | Real, ANTIFRAGIL 25% peor | 2.0": {
+  "final": 637946,
+  "aportado": 48900,
+  "TIR": 12.45,
+  "dd": -20.5,
+  "peores": [
+   [
+    2022,
+    -13.4
+   ],
+   [
+    2018,
+    -0.6
+   ]
+  ],
+  "mov": 39
+ },
+ "GAletras | A crisis suaves, 25% peor | 2.5": {
+  "final": 434095,
+  "aportado": 48300,
+  "TIR": 10.77,
+  "dd": -23.2,
+  "peores": [
+   [
+    2022,
+    -13.2
+   ],
+   [
+    2002,
+    -10.8
+   ]
+  ],
+  "mov": 21
+ },
+ "GAletras | A crisis suaves, 25% peor | 2.25": {
+  "final": 402472,
+  "aportado": 48300,
+  "TIR": 10.43,
+  "dd": -33.2,
+  "peores": [
+   [
+    2022,
+    -13.2
+   ],
+   [
+    2002,
+    -10.8
+   ]
+  ],
+  "mov": 25
+ },
+ "GAletras | A crisis suaves, 25% peor | 2.0": {
+  "final": 394762,
+  "aportado": 48400,
+  "TIR": 10.33,
+  "dd": -34.9,
+  "peores": [
+   [
+    2022,
+    -13.2
+   ],
+   [
+    2002,
+    -10.8
+   ]
+  ],
+  "mov": 33
+ },
+ "GAletras | B crisis suaves, 25% peor | 2.5": {
+  "final": 176631,
+  "aportado": 45700,
+  "TIR": 6.78,
+  "dd": -19.2,
+  "peores": [
+   [
+    2002,
+    -10.5
+   ],
+   [
+    2018,
+    -9.1
+   ]
+  ],
+  "mov": 41
+ },
+ "GAletras | B crisis suaves, 25% peor | 2.25": {
+  "final": 190176,
+  "aportado": 46200,
+  "TIR": 7.1,
+  "dd": -18.5,
+  "peores": [
+   [
+    2002,
+    -10.5
+   ],
+   [
+    2018,
+    -9.0
+   ]
+  ],
+  "mov": 43
+ },
+ "GAletras | B crisis suaves, 25% peor | 2.0": {
+  "final": 200299,
+  "aportado": 46500,
+  "TIR": 7.33,
+  "dd": -18.4,
+  "peores": [
+   [
+    2002,
+    -10.5
+   ],
+   [
+    2018,
+    -9.0
+   ]
+  ],
+  "mov": 44
+ }
+}
