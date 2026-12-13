@@ -807,6 +807,12 @@ def _fecha_subasta(x):
     return pd.to_datetime(x.get("auctionDate") or x.get("competitiveAuctionCloseDate") or x.get("issueDate"), errors="coerce")
 
 
+def _no_nominal(x):
+    """TIPS (protegidos contra la inflación) y FRN (tipo variable) comparten plazo con los bonos normales: se excluyen."""
+    return (str(x.get("inflationIndexSecurity", "")).lower() == "yes" or str(x.get("floatingRate", "")).lower() == "yes"
+            or "TIPS" in str(x.get("securityType", "")) + str(x.get("type", "")) or "FRN" in str(x.get("type", "")))
+
+
 def subastas_tesoro():
     filas = []
     for tipo in sorted({t for t, _, _ in SUBASTAS_PLAZOS}):
@@ -814,7 +820,7 @@ def subastas_tesoro():
         for x in d:
             orig = x.get("originalSecurityTerm") or x.get("securityTerm")
             nom = next((n for t, pl, n in SUBASTAS_PLAZOS if t == tipo and pl == orig), None)
-            if nom is None:
+            if nom is None or _no_nominal(x):
                 continue
             ind, dir_, pd_ = (_num(x.get(k)) for k in ("indirectBiddersCompetitiveParAwarded", "directBiddersCompetitiveParAwarded",
                                                        "primaryDealersCompetitiveParAwarded"))
@@ -834,6 +840,8 @@ def subastas_tesoro():
         for x in rec:
             orig = x.get("originalSecurityTerm") or x.get("securityTerm")
             nom = next((n for t, pl, n in SUBASTAS_PLAZOS if t == x.get("securityType") and pl == orig), None)
+            if _no_nominal(x):
+                continue
             f = _fecha_subasta(x)
             if nom and pd.notna(f) and _num(x.get("bidToCoverRatio")) and not ((df["plazo"] == nom) & (df["fecha"] == f)).any():
                 faltan.append(f"{nom} del {f:%d-%m-%Y}")
