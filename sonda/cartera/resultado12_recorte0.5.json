@@ -1,0 +1,90 @@
+{
+ "sinGA | 1. Tal cual": {
+  "final": 842109,
+  "aportado": 48900,
+  "aportado_euros_hoy": 75960,
+  "sin_inflacion": 470501,
+  "por_inflacion": 371607,
+  "pct_inflacion": 44.1,
+  "final_euros_1998": 422979,
+  "TIR": 13.69,
+  "check": 0.9999
+ },
+ "sinGA | 2. Sin aportaciones": {
+  "final": 402506,
+  "aportado": 10000,
+  "aportado_euros_hoy": 19909,
+  "sin_inflacion": 202173,
+  "por_inflacion": 200333,
+  "pct_inflacion": 49.8,
+  "final_euros_1998": 202173,
+  "TIR": 13.63,
+  "check": 1.0
+ },
+ "sinGA | 3. S&P solo ECY>2,5": {
+  "final": 494121,
+  "aportado": 26000,
+  "aportado_euros_hoy": 41129,
+  "sin_inflacion": 268057,
+  "por_inflacion": 226064,
+  "pct_inflacion": 45.8,
+  "final_euros_1998": 248190,
+  "TIR": 13.68,
+  "check": 1.0
+ },
+ "sinGA | 4. Solo ANTIFRAGIL": {
+  "final": 690812,
+  "aportado": 28700,
+  "aportado_euros_hoy": 48406,
+  "sin_inflacion": 370028,
+  "por_inflacion": 320783,
+  "pct_inflacion": 46.4,
+  "final_euros_1998": 346985,
+  "TIR": 13.66,
+  "check": 0.9999
+ },
+ "GAletras | 1. Tal cual": {
+  "final": 715732,
+  "aportado": 48900,
+  "aportado_euros_hoy": 75960,
+  "sin_inflacion": 403592,
+  "por_inflacion": 312140,
+  "pct_inflacion": 43.6,
+  "final_euros_1998": 359502,
+  "TIR": 12.97,
+  "check": 0.9999
+ },
+ "GAletras | 2. Sin aportaciones": {
+  "final": 331161,
+  "aportado": 10000,
+  "aportado_euros_hoy": 19909,
+  "sin_inflacion": 166338,
+  "por_inflacion": 164824,
+  "pct_inflacion": 49.8,
+  "final_euros_1998": 166338,
+  "TIR": 12.87,
+  "check": 1.0
+ },
+ "GAletras | 3. S&P solo ECY>2,5": {
+  "final": 417226,
+  "aportado": 26000,
+  "aportado_euros_hoy": 41129,
+  "sin_inflacion": 228297,
+  "por_inflacion": 188928,
+  "pct_inflacion": 45.3,
+  "final_euros_1998": 209567,
+  "TIR": 12.96,
+  "check": 1.0
+ },
+ "GAletras | 4. Solo ANTIFRAGIL": {
+  "final": 578739,
+  "aportado": 28700,
+  "aportado_euros_hoy": 48406,
+  "sin_inflacion": 311721,
+  "por_inflacion": 267018,
+  "pct_inflacion": 46.1,
+  "final_euros_1998": 290693,
+  "TIR": 12.91,
+  "check": 0.9998
+ }
+}
