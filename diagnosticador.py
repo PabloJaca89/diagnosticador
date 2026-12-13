@@ -955,6 +955,10 @@ def shiller():
     k_cape = buscar(lambda t: "CAPE" in t and "TR" not in t and "YIELD" not in t and "EXCESS" not in t, (5, 80))
     if k_cape is None:
         raise RuntimeError("formato no reconocido (CAPE)")
+    k_cape_tr = buscar(lambda t: ("TR CAPE" in t or "TR P/E10" in t or ("TOTAL RETURN" in t and "EARNINGS RATIO" in t))
+                       and "YIELD" not in t and "EXCESS" not in t, (5, 100))
+    if k_cape_tr == k_cape:
+        k_cape_tr = None
     k_ecy = buscar(lambda t: "YIELD" in t and ("CAPE" in t or "EXCESS" in t), (-0.2, 0.3))
     k_gs10 = buscar(lambda t: "GS10" in t, (0, 20))
     k_cpi = buscar(lambda t: "CPI" in t, (50, 1000))
@@ -966,6 +970,7 @@ def shiller():
     idx = pd.to_datetime(pd.DataFrame({"year": anio, "month": mes, "day": 1}))
     out = pd.DataFrame({"P": col(1).values, "CPI": col(k_cpi).values,
                         "GS10": col(k_gs10).values, "CAPE": col(k_cape).values}, index=idx.values)
+    out["CAPE_TR"] = col(k_cape_tr).values if k_cape_tr is not None else np.nan   # CAPE total return (Pablo, 13-12-2026)
     e_col = col(3).values                      # E: beneficios por acción de los últimos 12 meses
     pe = pd.Series(col(1).values / e_col).replace([np.inf, -np.inf], np.nan).dropna()
     if len(pe) and 3 < pe.iloc[-1] < 150:
@@ -2023,6 +2028,7 @@ def main():
             ecy = float(ss["ECY"].iloc[-1])
             cape = float(ss["CAPE"].iloc[-1])
             fecha_ecy = ss.index[-1]
+    _cape_p = dudas.texto_cape(sh)          # «(CAPE …, percentil … · CAPE total return …, percentil …)» junto a cada ECY (Pablo, 13-12-2026)
     comun = puerta_comun(baa_w, ratio_vix_w)
     conds = []
     if W.get("SPY") is not None and len(W["SPY"]) >= 60:          # entrada: solo el S&P 500 (el único comprobado)
@@ -2298,7 +2304,7 @@ def main():
 
     # --- 5. Valoración (rentabilidad esperada a 10 años)
     f_ecy = f"{fecha_ecy:%m-%Y}" if fecha_ecy is not None else "sin fecha"
-    partes5 = [f"EE. UU. {val_txt.lower()} (ECY {fmt(ecy, 2, ' %')}, dato de {f_ecy}, Shiller)"]
+    partes5 = [f"EE. UU. {val_txt.lower()} (ECY {fmt(ecy, 2, ' %')}{_cape_p}, dato de {f_ecy}, Shiller)"]
     msci = DB.get("msci") or {}
     u_ = msci.get("ultimo", {}) if isinstance(msci, dict) else {}
     usa_ = u_.get("EE. UU.")
@@ -2361,7 +2367,7 @@ def main():
     if ecy is not None:
         MED["5"] = (svg_medidor(ecy, 0, 7, [(1.5, ROJO), (2.5, AMBAR), (7, VERDE)], marcas=[1.5, 2.5],
                                 izq="muy cara", der="barata"),
-                    f"ECY {fmt(ecy, 2, ' %')} · por debajo de 1,5, muy cara: a ANTIFRÁGIL y el S&P 500 pasa a ANTIFRÁGIL · de 1,5 a 2,5, cara: "
+                    f"ECY {fmt(ecy, 2, ' %')}{_cape_p} · por debajo de 1,5, muy cara: a ANTIFRÁGIL y el S&P 500 pasa a ANTIFRÁGIL · de 1,5 a 2,5, cara: "
                     "a ANTIFRÁGIL · por encima de 2,5, barata: al S&P 500 y ANTIFRÁGIL pasa al S&P 500")
     if cap_c:
         MED["6"] = (svg_medidor(cap_c["n"], 0, 8, [(6, ROJO), (8, VERDE)], marcas=[6], fmt_marca=lambda x: "6", izq="quieto", der="comprar"),
@@ -2548,7 +2554,7 @@ def main():
     col_v = {"MUY CARA": "rojo", "CARA": "ambar", "RAZONABLE": "verde", "BARATA": "verde"}.get(val_txt, "gris")
     dca_si = bool(ecy is not None and ecy > 2.5)
     situ_v = ("sin dato" if ecy is None else "bolsa barata" if ecy > 2.5 else "bolsa cara" if ecy >= 1.5 else "bolsa muy cara")
-    filas_p.append(fila_p("Largo", "Valoración (ECY)", col_v, f"ECY {fmt(ecy, 2, ' %')}: {situ_v}" + (
+    filas_p.append(fila_p("Largo", "Valoración (ECY)", col_v, f"ECY {fmt(ecy, 2, ' %')}{_cape_p}: {situ_v}" + (
                               ": al S&P 500 y ANTIFRÁGIL → S&P 500" if dca_si else ": a ANTIFRÁGIL y S&P 500 → ANTIFRÁGIL"
                               if (ecy is not None and ecy < 1.5) else ": a ANTIFRÁGIL; el S&P 500 se mantiene" if ecy is not None else ""),
                           "Decide dónde va el dinero cada mes", "ind-5", False,
@@ -2626,7 +2632,7 @@ def main():
     # Estrategia fijada por Pablo (10-12-2026): paso progresivo entre ANTIFRÁGIL y el S&P 500. Qué toca este mes,
     # en orden lógico: de bolsa barata (con señal de compra) a bolsa muy cara, y después aviso de venta y recompra
     vende_hoy = bool(aviso_v and punt < 40)
-    _ecy_t = fmt(ecy, 2) if ecy is not None else "sin dato"
+    _ecy_t = (fmt(ecy, 2) + _cape_p) if ecy is not None else "sin dato"
     _sahm_t = fmt(sahm_v, 2) if sahm_v is not None else "sin dato"
     _d40_t = (f"{abs(dist40):.1f}".replace(".", ",") + " % " + ("por encima" if dist40 >= 0 else "por debajo")) if dist40 is not None else "sin dato"
     EST_HOY = [("Aportación del mes (100 €)",
@@ -2684,7 +2690,7 @@ def main():
                           + "".join(f'<td>{x_}</td>' for x_ in r_) + '</tr>' for a_, r_ in filas) + '</table>')
     instr_html = (
         '<details class="instr"><summary>INSTRUCCIONES</summary>'
-        '<div class="hoy"><b>ESTE MES</b> (ECY ' + e(fmt(ecy, 2, " %")) + f' · puntuación de compra {punt} · aviso de venta '
+        '<div class="hoy"><b>ESTE MES</b> (ECY ' + e(fmt(ecy, 2, " %") + _cape_p) + f' · puntuación de compra {punt} · aviso de venta '
         + ("activo" if aviso_v else "no") + '):<ul>'
         + "".join(f'<li>{e(a_)}: <b>{e(b_)}</b></li>' for a_, b_ in EST_HOY) + '</ul></div>'
         '<p><b>Qué es cada cosa.</b> <b>ECY</b>: rentabilidad del S&amp;P 500 frente al bono a 10 años con el CAPE de Shiller (cuanto más bajo, '
@@ -3076,7 +3082,7 @@ def main():
     R.append("Qué toca este mes: " + " · ".join(f"{a_}: {b_}" for a_, b_ in EST_HOY))
     if dudas_pregs:
         R.append("Dudas de hoy (desplegable «DUDAS DE HOY»): " + " · ".join(dudas_pregs))
-    R.append(f"Aportación del mes: {'al S&P 500' if dca_si else 'a ANTIFRÁGIL'} (ECY {fmt(ecy, 2, ' %')}) · aportación extra: "
+    R.append(f"Aportación del mes: {'al S&P 500' if dca_si else 'a ANTIFRÁGIL'} (ECY {fmt(ecy, 2, ' %')}{_cape_p}) · aportación extra: "
              f"{'sí' if extra_si else 'no'} (ECY > 2,5 y puntuación de 40 o más)")
     if tend:
         R.append(f"Tendencia por motor (cierre de {mes_ref:%m-%Y}; media de 10 meses + momentum 12 meses): alcista "
