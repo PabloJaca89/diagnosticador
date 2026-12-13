@@ -38,6 +38,29 @@ def _reparto(total):
     return ", ".join(f"{n} {_eur(total * p)}" for n, p in PESOS)
 
 
+def texto_cape(sh):
+    """« (CAPE 38,3, percentil 98 desde 1881 · CAPE total return 41,0, percentil 97 desde 1881)» del mismo mes que el ECY.
+    Percentil = % de los meses de toda la historia de Shiller con un valor igual o inferior al de ese mes. Petición de Pablo (13-12-2026)."""
+    if sh is None or "ECY" not in sh or not sh["ECY"].notna().any():
+        return ""
+    mes = sh["ECY"].dropna().index[-1]
+    partes = []
+    for col, nombre in (("CAPE", "CAPE"), ("CAPE_TR", "CAPE total return")):
+        if col not in sh:
+            partes.append(f"{nombre} sin dato")
+            continue
+        s = sh[col].dropna()
+        s = s[s.index <= mes]
+        if s.empty:
+            partes.append(f"{nombre} sin dato")
+            continue
+        v = float(s.iloc[-1])
+        p = float((s <= v).mean() * 100)
+        partes.append(f"{nombre} {_n(v, 1)}, percentil {_n(p, 0)} desde {s.index[0]:%Y}"
+                      + (f" (dato de {s.index[-1]:%m-%Y})" if s.index[-1] != mes else ""))
+    return " (" + " · ".join(partes) + ")"
+
+
 def _situacion(x):
     if x is None:
         return None, "sin dato"
@@ -106,7 +129,7 @@ def _racha_compra(h):
 def construir(hoy, ecy, fecha_ecy, sh, punt, aviso_v, sahm_v, sahm_s, dist40, spy_pr, est_hoy, carpeta):
     """Devuelve (html, preguntas, texto_para_claude)."""
     cod, situ = _situacion(ecy)
-    ecy_t = _n(ecy) if ecy is not None else "sin dato"
+    ecy_t = (_n(ecy) + texto_cape(sh)) if ecy is not None else "sin dato"
     sahm_t = _n(sahm_v) if sahm_v is not None else "sin dato"
     sahm_mes = f"{sahm_s.dropna().index[-1]:%m-%Y}" if sahm_s is not None and len(sahm_s.dropna()) else "sin fecha"
     d40_t = (_n(abs(dist40), 1) + " % " + ("por encima" if dist40 >= 0 else "por debajo")) if dist40 is not None else "sin dato"
@@ -170,7 +193,7 @@ def construir(hoy, ecy, fecha_ecy, sh, punt, aviso_v, sahm_v, sahm_s, dist40, sp
     if ecy is not None:
         for umbral in (1.5, 2.5):
             if abs(ecy - umbral) <= 0.2:
-                D.append((f"El ECY ({ecy_t}) está cerca de {_n(umbral, 1)}: ¿me adelanto?",
+                D.append((f"El ECY, {ecy_t}, está cerca de {_n(umbral, 1)}: ¿me adelanto?",
                           "No. Se decide con el dato del primer viernes de cada mes (próximo: " + _f(prox) + ")."))
     if fecha_ecy is not None and (pd.Timestamp(fecha_ecy).year, pd.Timestamp(fecha_ecy).month) != (hoy.year, hoy.month):
         D.append(("¿El ECY está al día?",
