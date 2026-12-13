@@ -1059,17 +1059,34 @@ def copia_precios_guardar(copia):
                                                                   date_format="%Y-%m-%d")
 
 
-def leer_hist(nombre):
+def _sin_repetidos(df, clave, nombre):
+    """Quita filas repetidas: por fecha o, si el histórico tiene varias filas por fecha (una por reunión, región…), por fecha + clave.
+    Corregido 13-12-2026: antes se quitaba por fecha siempre, y en los históricos con varias filas por fecha (Kalshi, MSCI) se perdía
+    todo menos la última fila de cada día. Si un histórico sin clave trae fechas repetidas con datos distintos, se avisa en el detector
+    en vez de perderlos en silencio."""
+    if clave and clave in df.columns:
+        aux = df.reset_index()
+        aux = aux.drop_duplicates([aux.columns[0], clave], keep="last")
+        return aux.set_index(aux.columns[0]).sort_index()
+    rep_ = df.index.duplicated(keep=False)
+    if rep_.any():
+        dist = df[rep_].reset_index().drop_duplicates()
+        if dist.iloc[:, 0].duplicated().any():
+            ERRORES.append((f"Histórico propio {nombre}", "fechas repetidas con datos distintos: se conserva la última de cada fecha"))
+    return df[~df.index.duplicated(keep="last")].sort_index()
+
+
+def leer_hist(nombre, clave=None):
     ruta = os.path.join(CARPETA_DATOS, nombre)
     if os.path.exists(ruta):
         df = pd.read_csv(ruta, parse_dates=["fecha"]).set_index("fecha").sort_index()
-        return df[~df.index.duplicated(keep="last")]
+        return _sin_repetidos(df, clave, nombre)
     return pd.DataFrame()
 
 
-def guardar_hist(nombre, df):
+def guardar_hist(nombre, df, clave=None):
     os.makedirs(CARPETA_DATOS, exist_ok=True)
-    df = df[~df.index.duplicated(keep="last")].sort_index()
+    df = _sin_repetidos(df, clave, nombre)
     df.index.name = "fecha"
     df.to_csv(os.path.join(CARPETA_DATOS, nombre))
 
@@ -1242,8 +1259,22 @@ def _num(x):
     return float(v) if pd.notna(v) and v > 0 else None
 
 
+def _dia_habil(d):
+    """CNBC fecha a veces el último precio en sábado o domingo (hora UTC): se lleva al viernes anterior."""
+    if pd.isna(d):
+        return d
+    d = d.normalize()
+    while d.weekday() >= 5:
+        d -= pd.Timedelta(days=1)
+    return d
+
+
 def cnbc_curvas(raices, n=13):
-    """Liquidación oficial del día de los vencimientos 1 a n de cada raíz (CNBC): {raíz: {"fecha", "fuente", "pts"}}."""
+    """Curva de los vencimientos 1 a n de cada raíz (CNBC): {raíz: {"fecha", "fuente", "pts"}}.
+    Corregido 13-12-2026: antes se mezclaban, contrato a contrato, liquidaciones y últimos precios, y se fechaba con la hora de CNBC
+    (sábado 12-12 para el cierre del viernes 11-12). Ahora la curva se hace con un solo tipo de precio y una sola fecha: la liquidación
+    oficial de la última sesión si ya la tienen todos los contratos de esa sesión; si falta en alguno, los últimos precios de esa
+    sesión en todos, avisando de que no es la liquidación."""
     simb = "|".join(f"@{r}.{k}" for r in raices for k in range(1, n + 1))
     r = get(CNBC_Q, params={"symbols": simb, "requestMethod": "itv", "noform": "1", "partnerId": "2", "fund": "1",
                             "exthrs": "1", "output": "json", "events": "1"}, intentos=2, timeout=(10, 30))
@@ -1255,24 +1286,26 @@ def cnbc_curvas(raices, n=13):
         if not m or not mes or str(q.get("code", "1")) != "0" or mes.group(1).lower() not in MES_EN:
             continue
         cm = pd.Timestamp(2000 + int(mes.group(2)), MES_EN[mes.group(1).lower()], 1)
-        dia_liq = pd.to_datetime(q.get("settleDate"), errors="coerce")
-        dia_ult = pd.to_datetime(str(q.get("last_time", ""))[:10], errors="coerce")
-        p_liq, p_ult = _num(q.get("settlePrice")), _num(q.get("last"))
-        if p_liq and pd.notna(dia_liq) and (pd.isna(dia_ult) or dia_liq >= dia_ult):
-            precio, dia, tipo = p_liq, dia_liq, "liquidación"
-        elif p_ult and pd.notna(dia_ult):
-            precio, dia, tipo = p_ult, dia_ult, "último precio"
-        else:
-            continue
-        out.setdefault(m.group(1), []).append((cm, precio, dia.normalize(), tipo))
+        dia_liq = _dia_habil(pd.to_datetime(q.get("settleDate"), errors="coerce"))
+        dia_ult = _dia_habil(pd.to_datetime(str(q.get("last_time", ""))[:10], errors="coerce"))
+        out.setdefault(m.group(1), []).append({"cm": cm, "orden": int(m.group(2)), "liq": _num(q.get("settlePrice")), "dia_liq": dia_liq,
+                                               "ult": _num(q.get("last")), "dia_ult": dia_ult})
     res = {}
-    for raiz, pts in out.items():
-        f_max = max(d for _, _, d, _ in pts)
-        vivos = sorted({cm: p for cm, p, d, _ in pts if d == f_max}.items())
-        tipos = {t for _, _, d, t in pts if d == f_max}
-        if len(vivos) >= 3:
-            res[raiz] = {"fecha": f_max, "pts": vivos,
-                         "fuente": "CNBC · " + ("liquidación oficial" if tipos == {"liquidación"} else "último precio")}
+    for raiz, cs in out.items():
+        cs = sorted(cs, key=lambda c: c["orden"])
+        sesion = max([c["dia_ult"] for c in cs if pd.notna(c["dia_ult"])] + [c["dia_liq"] for c in cs if pd.notna(c["dia_liq"])], default=pd.NaT)
+        if pd.isna(sesion):
+            continue
+        activos = [c for c in cs if c["dia_ult"] == sesion or c["dia_liq"] == sesion]
+        liq = [c for c in activos if c["liq"] and c["dia_liq"] == sesion]
+        if len(liq) >= 3 and len(liq) == len(activos) and liq[0]["orden"] == cs[0]["orden"]:
+            pts, fuente = sorted({c["cm"]: c["liq"] for c in liq}.items()), "CNBC · liquidación oficial"
+        else:
+            ult = [c for c in cs if c["ult"] and c["dia_ult"] == sesion]
+            if len(ult) < 3 or ult[0]["orden"] != cs[0]["orden"]:
+                continue
+            pts, fuente = sorted({c["cm"]: c["ult"] for c in ult}.items()), "CNBC · último precio (liquidación aún no publicada)"
+        res[raiz] = {"fecha": sesion, "pts": pts, "fuente": fuente}
     return res
 
 

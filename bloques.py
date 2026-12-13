@@ -704,13 +704,13 @@ def kalshi_fed():
     df = pd.DataFrame(filas).sort_values("fecha")
     df["acumulado"] = df["esperado"].cumsum()
     # histórico propio: cambio esperado acumulado hasta cada reunión, por día de consulta
-    h = leer_hist("kalshi_fed.csv")
+    h = leer_hist("kalshi_fed.csv", clave="evento")
     nuevo = pd.DataFrame({"evento": df["evento"].values, "acumulado": df["acumulado"].round(1).values,
                           "esperado": df["esperado"].round(1).values}, index=[HOY] * len(df))
     if len(h):
         h = h[h.index != HOY]
     h = pd.concat([h, nuevo]) if len(h) else nuevo
-    guardar_hist("kalshi_fed.csv", h)
+    guardar_hist("kalshi_fed.csv", h, clave="evento")
     meta_simple("KALSHI:FED", "Kalshi", HOY_NY, "D", publicacion="Mercados de la decisión de la Fed (KXFEDDECISION)",
                 url="https://kalshi.com/markets/kxfeddecision")
     return {"tabla": df, "hist": h}
@@ -738,13 +738,13 @@ def msci_valoracion():
             AVISOS.append((f"Valoración MSCI {reg}", str(ex)[:80]))
     if not filas:
         raise RuntimeError("no se pudo leer ninguna ficha")
-    h = leer_hist("msci_valoracion.csv")
+    h = leer_hist("msci_valoracion.csv", clave="region")
     nuevo = pd.DataFrame([{"region": r, **{k: v for k, v in d.items() if k != "fecha"}} for r, d in filas.items()],
                          index=[d["fecha"] for d in filas.values()])
     if len(h):
         h = h[~(h.index.isin(nuevo.index) & h["region"].isin(nuevo["region"]))]
     h = pd.concat([h, nuevo]).sort_index() if len(h) else nuevo
-    guardar_hist("msci_valoracion.csv", h)
+    guardar_hist("msci_valoracion.csv", h, clave="region")
     meta_simple("MSCI:VAL", "MSCI", max(d["fecha"] for d in filas.values()), "M", publicacion="Fichas mensuales de los índices MSCI",
                 url="https://www.msci.com/indexes")
     return {"ultimo": filas, "hist": h}
@@ -795,26 +795,60 @@ def eurostat_esi():
 
 
 # --- Subastas del Tesoro (TreasuryDirect): cobertura y reparto por tipo de comprador
+# Corregido 13-12-2026: antes solo se buscaban las emisiones nuevas («10-Year», «30-Year») y se perdían las reaperturas
+# («9-Year 11-Month», «29-Year 11-Month»…), que son la mayoría de las subastas de 10 y 30 años. Ahora se descargan todas las notas
+# y bonos y se agrupan por su plazo ORIGINAL (originalSecurityTerm). Además se comprueba con la lista oficial de las subastas de los
+# últimos 45 días que no falte ninguna: si falta alguna, sale en el detector de fallos.
 SUBASTAS_PLAZOS = [("Note", "2-Year", "2 años"), ("Note", "10-Year", "10 años"), ("Bond", "30-Year", "30 años")]
+TD = "https://www.treasurydirect.gov/TA_WS/securities/"
+
+
+def _fecha_subasta(x):
+    return pd.to_datetime(x.get("auctionDate") or x.get("competitiveAuctionCloseDate") or x.get("issueDate"), errors="coerce")
+
+
+def _no_nominal(x):
+    """TIPS (protegidos contra la inflación) y FRN (tipo variable) comparten plazo con los bonos normales: se excluyen."""
+    return (str(x.get("inflationIndexSecurity", "")).lower() == "yes" or str(x.get("floatingRate", "")).lower() == "yes"
+            or "TIPS" in str(x.get("securityType", "")) + str(x.get("type", "")) or "FRN" in str(x.get("type", "")))
 
 
 def subastas_tesoro():
     filas = []
-    for tipo, plazo, nom in SUBASTAS_PLAZOS:
-        d = get("https://www.treasurydirect.gov/TA_WS/securities/search",
-                params={"securityType": tipo, "securityTerm": plazo, "format": "json"}, timeout=(10, 60)).json()
+    for tipo in sorted({t for t, _, _ in SUBASTAS_PLAZOS}):
+        d = get(TD + "search", params={"securityType": tipo, "format": "json"}, timeout=(10, 90)).json()
         for x in d:
-            f = pd.to_datetime(x.get("auctionDate") or x.get("competitiveAuctionCloseDate") or x.get("issueDate"), errors="coerce")
+            orig = x.get("originalSecurityTerm") or x.get("securityTerm")
+            nom = next((n for t, pl, n in SUBASTAS_PLAZOS if t == tipo and pl == orig), None)
+            if nom is None or _no_nominal(x):
+                continue
             ind, dir_, pd_ = (_num(x.get(k)) for k in ("indirectBiddersCompetitiveParAwarded", "directBiddersCompetitiveParAwarded",
                                                        "primaryDealersCompetitiveParAwarded"))
             tot = sum(v for v in (ind, dir_, pd_) if v)
-            filas.append({"plazo": nom, "fecha": f, "cobertura": _num(x.get("bidToCoverRatio")), "rent": _num(x.get("highYield")),
+            filas.append({"plazo": nom, "fecha": _fecha_subasta(x), "cobertura": _num(x.get("bidToCoverRatio")), "rent": _num(x.get("highYield")),
+                          "reapertura": str(x.get("reopening", "")).lower() == "yes",
                           "ind": 100 * ind / tot if tot and ind is not None else None,
                           "pd": 100 * pd_ / tot if tot and pd_ is not None else None})
     df = pd.DataFrame(filas).dropna(subset=["fecha", "cobertura"])
     df = df[df["cobertura"] > 0].drop_duplicates(["plazo", "fecha"]).sort_values("fecha")
     if not len(df):
         raise RuntimeError("sin subastas")
+    # Comprobación: ninguna subasta oficial de los últimos 45 días puede faltar
+    try:
+        rec = get(TD + "auctioned", params={"format": "json", "days": 45}, timeout=(10, 60)).json()
+        faltan = []
+        for x in rec:
+            orig = x.get("originalSecurityTerm") or x.get("securityTerm")
+            nom = next((n for t, pl, n in SUBASTAS_PLAZOS if t == x.get("securityType") and pl == orig), None)
+            if _no_nominal(x):
+                continue
+            f = _fecha_subasta(x)
+            if nom and pd.notna(f) and _num(x.get("bidToCoverRatio")) and not ((df["plazo"] == nom) & (df["fecha"] == f)).any():
+                faltan.append(f"{nom} del {f:%d-%m-%Y}")
+        if faltan:
+            ERRORES.append(("Subastas del Tesoro (TreasuryDirect)", "faltan subastas ya celebradas: " + ", ".join(faltan)))
+    except Exception as ex:  # noqa
+        AVISOS.append(("Subastas del Tesoro: comprobación de subastas recientes", str(ex)[:80]))
     meta_simple("TESORO:SUBASTAS", "Tesoro de EE. UU.", df["fecha"].max(), "M", publicacion="Resultados de las subastas (TreasuryDirect)",
                 url="https://www.treasurydirect.gov/auctions/auction-query/")
     return df
@@ -1661,7 +1695,7 @@ def b_subastas(df):
         dp = (u["pd"] - m_p) if pd.notna(u["pd"]) and pd.notna(m_p) else 0
         lect = ("DÉBIL" if dc <= -0.10 and dp >= 3 else "FUERTE" if dc >= 0.10 and dp <= -3 else "NORMAL")
         (debil if lect == "DÉBIL" else fuerte if lect == "FUERTE" else []).append(nom)
-        filas.append(f'<tr><td><b>{e(nom)}</b></td><td>{fd(format(u["fecha"], "%d-%m-%Y"))}</td><td>{fmt(u["rent"], 3, " %")}</td>'
+        filas.append(f'<tr><td><b>{e(nom)}</b></td><td>{fd(format(u["fecha"], "%d-%m-%Y"))}{"<br><span class=nota>reapertura</span>" if u.get("reapertura") else ""}</td><td>{fmt(u["rent"], 3, " %")}</td>'
                      f'<td><b>{fmt(u["cobertura"], 2)}</b><br><span class="nota">media 12 anteriores {fmt(m_c, 2)}</span></td>'
                      f'<td>{fmt(u["ind"], 1, " %")}<br><span class="nota">media {fmt(m_i, 1, " %")}</span></td>'
                      f'<td>{fmt(u["pd"], 1, " %")}<br><span class="nota">media {fmt(m_p, 1, " %")}</span></td><td><b>{lect}</b></td></tr>')
