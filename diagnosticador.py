@@ -20,6 +20,7 @@ import requests
 
 import bloques
 import dudas
+import recompras
 
 
 # ----------------------------------------------------------------------------
@@ -281,10 +282,17 @@ SqueezeMetrics desde 2011. Solo consulta: no se ha comprobado como señal.</p>""
     # ---------------- CALENDARIO ----------------
     "blackout": ("Blackout de recompras (estimado)", """
 <p><b>Qué es.</b> Periodo en el que la mayoría de empresas deja de recomprar acciones propias por iniciativa propia: desde unas 5 semanas antes de publicar resultados hasta unas 48 horas después. Según Goldman Sachs, las recompras son la mayor fuente de demanda de acciones en EE. UU.</p>
-<p><b>Cuidado.</b> No hay dato oficial ni obligación legal: es una práctica de las empresas. Aquí se estima como una franja por trimestre.</p>""",
+<p><b>Cómo se calcula (empresa por empresa).</b> Para cada empresa del S&amp;P 500 se toma su fecha de resultados: en las próximas 3 semanas, la del calendario de resultados de Nasdaq (anunciada por la empresa o, si aún no, estimada por Zacks); más adelante, la del mismo trimestre del año anterior + 364 días (mismo día de la semana). Se considera en blackout desde 35 días antes hasta 2 días después. El porcentaje es la parte del S&amp;P 500, por capitalización, que está en blackout ese día. «Mayoría en blackout» = más del 50 %.</p>
+<p><b>Comprobación.</b> Con este método, el 01-12-2026 estaba en blackout el 7 % del S&amp;P 500; Citadel Securities estimó que el 93 % estaba fuera. Para el cuarto trimestre de 2026, HB Research esperaba que más de la mitad estuviera en blackout desde finales de diciembre hasta mediados de febrero; Goldman Sachs calculó que a comienzos de febrero de 2026 un 59 % de las empresas ya podía recomprar.</p>
+<p><b>Cuidado.</b> No hay dato oficial ni obligación legal: es una práctica de cada empresa, y algunas recompran también en blackout con planes programados de antemano. Las fechas lejanas son estimaciones.</p>""",
         [("Goldman Sachs (Kostin), vía Business Insider", "https://www.businessinsider.in/goldman-were-blaming-the-stock-market-sell-off-on-a-pullback-in-buybacks/articleshow/44889114.cms"),
          ("Goldman Sachs: las 48 horas posteriores, vía MarketWatch", "https://macdailynews.com/2015/03/24/goldman-sachs-buy-apple-during-buyback-blackout-period/"),
-         ("Goldman Sachs: peso de las recompras, vía Bloomberg", "https://www.bloombergquint.com/markets/goldman-considers-a-world-without-buybacks-it-looks-ominous")]),
+         ("Goldman Sachs: peso de las recompras, vía Bloomberg", "https://www.bloombergquint.com/markets/goldman-considers-a-world-without-buybacks-it-looks-ominous"),
+         ("Calendario de resultados de Nasdaq (fechas y capitalización)", "https://www.nasdaq.com/market-activity/earnings"),
+         ("Lista de empresas del S&P 500 (datasets/s-and-p-500-companies)", "https://github.com/datasets/s-and-p-500-companies"),
+         ("Citadel Securities (Rubner): 93 % fuera del blackout el 01-12-2026", "https://thedarksideoftheboom.substack.com/p/citadels-scott-rubner-december-technicals"),
+         ("HB Research: ventana de recompras del cuarto trimestre de 2026", "https://hbresearch.substack.com/p/buyback-monitor-corporate-buying"),
+         ("Goldman Sachs: ventana de recompras a comienzos de febrero de 2026", "https://www.itiger.com/news/1199628050")]),
     "ciclo": ("Ciclo presidencial", """
 <p>Rentabilidad media del S&amp;P 500 según el año del mandato presidencial de EE. UU. (datos de Shiller desde 1871).</p>
 <p><b>Cuidado.</b> Es un patrón popular sin respaldo académico sólido para el año del mandato; la literatura académica más citada (Santa-Clara y Valkanov, 2003) estudia el partido del presidente, no el año del ciclo. Pocas observaciones: unas 38 por cada año del ciclo.</p>""",
@@ -306,7 +314,7 @@ SqueezeMetrics desde 2011. Solo consulta: no se ha comprobado como señal.</p>""
 <li><b>VIX:</b> miércoles, 30 días antes del vencimiento mensual del mes siguiente.</li></ul>""", []),
     "Cierres": ("Cierres de trimestre y de año", """
 <p>Las gestoras y los fondos de pensiones rebalancean sus carteras y "maquillan" posiciones antes de publicar resultados. Puede haber flujos grandes los últimos días, sobre todo tras trimestres con mucha diferencia entre bolsa y bonos.</p>""", []),
-    "Recompras": ("Recompras", """<p>Inicio y fin estimados del blackout de recompras de cada trimestre. Ver la tarjeta "Blackout de recompras".</p>""", []),
+    "Recompras": ("Recompras", """<p>Días en que más de la mitad del S&amp;P 500 (por capitalización) entra en blackout de recompras o sale de él, estimados empresa por empresa. Ver la tarjeta "Blackout de recompras".</p>""", []),
     "Índices": ("Reconstitución de índices Russell", """
 <p>FTSE Russell recompone sus índices de EE. UU. (Russell 1000, 2000…). Desde 2026 lo hace dos veces al año, en junio y diciembre. Genera un volumen enorme al cierre del día efectivo, sobre todo en small caps. El día de referencia fija qué empresas entran y salen.</p>""",
         [("FTSE Russell: reconstitución de diciembre de 2026", "https://www.lseg.com/en/media-centre/press-releases/ftse-russell/2026/ftse-russell-begins-december-2026-semi-annual-russell-us-indexes-reconstitution")]),
@@ -617,7 +625,8 @@ URL_FUENTE = [("Tiingo", "https://www.tiingo.com/"), ("Precio", "https://www.tii
               ("Shiller", "https://shillerdata.com/"), ("MOVE", "https://www.cnbc.com/quotes/.MOVE"), ("Fed Z.1", "https://www.federalreserve.gov/releases/z1/"),
               ("MSCI", "https://www.msci.com/end-of-day-data-search"), ("FactSet", "https://insight.factset.com/topic/earnings"),
               ("Eurostat", "https://ec.europa.eu/eurostat/web/main/data/database"), ("BCE", "https://data.ecb.europa.eu/"),
-              ("Tesoro", "https://fiscaldata.treasury.gov/"), ("Kalshi", "https://kalshi.com/markets/kxfeddecision"),
+              ("Tesoro", "https://fiscaldata.treasury.gov/"), ("Nasdaq", "https://www.nasdaq.com/market-activity/earnings"),
+              ("S&P 500", "https://github.com/datasets/s-and-p-500-companies"), ("Kalshi", "https://kalshi.com/markets/kxfeddecision"),
               ("OFR", "https://www.financialresearch.gov/financial-stress-index/")]
 
 
@@ -1573,6 +1582,25 @@ def ultimo_habil(anio, mes):
     return d
 
 
+def texto_blackout(bk, corto=False):
+    """Texto claro del blackout de recompras: parte del S&P 500 en blackout hoy y periodo con mayoría en blackout."""
+    hoy_ = min(bk["curva"])
+    sube = [d for d, x in bk["cruces"] if x == "sube"]
+    baja = [d for d, x in bk["cruces"] if x == "baja"]
+    if bk["hoy_pct"] >= 50:
+        periodo = f"mayoría en blackout hasta el {baja[0]:%d-%m-%Y}" if baja else "mayoría en blackout los próximos 120 días"
+    elif sube:
+        fin_ = [d for d in baja if d > sube[0]]
+        periodo = f"mayoría en blackout del {sube[0]:%d-%m-%Y} al {fin_[0]:%d-%m-%Y}" if fin_ else f"mayoría en blackout desde el {sube[0]:%d-%m-%Y}"
+    else:
+        periodo = "sin mayoría en blackout los próximos 120 días"
+    if corto:
+        return f"del S&P 500 hoy (por capitalización) · {periodo}"
+    return (f"Hoy ({hoy_:%d-%m-%Y}) está en blackout el {fmt(bk['hoy_pct'], 0, ' %')} del S&P 500 por capitalización; {periodo}. "
+            f"Cálculo con {bk['empresas']} de {bk['en_lista']} empresas: fecha de resultados de cada una (próximas 3 semanas, calendario de Nasdaq; "
+            "después, la del mismo trimestre del año anterior), en blackout desde 35 días antes hasta 2 días después.")
+
+
 def calendario(dias=120):
     hoy = HOY.date()
     fin = hoy + dt.timedelta(days=dias)
@@ -1592,13 +1620,6 @@ def calendario(dias=120):
                 ev.append((fm, "Cierre de año (cierre de libros)", "Cierres"))
             elif mes in (3, 6, 9):
                 ev.append((fm, "Cierre de trimestre (cierre de libros, rebalanceo de fondos de pensiones)", "Cierres"))
-            # Blackout estimado de recompras
-            if mes in (3, 6, 9, 12):
-                fin_t = dt.date(anio + (mes // 12), mes % 12 + 1, 1) - dt.timedelta(days=1)
-                ini_b = fin_t - dt.timedelta(days=20)
-                fin_b = fin_t + dt.timedelta(days=24)
-                ev.append((ini_b, "Empieza el blackout de recompras (estimado)", "Recompras"))
-                ev.append((fin_b, "Termina el blackout de recompras (estimado)", "Recompras"))
         ev.append((ultimo_viernes(anio, 6), "Reconstitución Russell (junio), efectiva al cierre", "Índices"))
         ev.append((segundo_viernes(anio, 12), "Reconstitución Russell (diciembre), efectiva al cierre", "Índices"))
         ev.append((ultimo_habil(anio, 4), "Russell: día de referencia (junio)", "Índices"))
@@ -1611,15 +1632,14 @@ def calendario(dias=120):
         ev.append((dt.date.fromisoformat(b), f"Reunión de la Fed (FOMC): decisión; empieza el {a[8:]}-{a[5:7]}", "Fed"))
     for f in IPC_EEUU:
         ev.append((dt.date.fromisoformat(f), "IPC EE. UU.", "Datos"))
+    # Blackout de recompras estimado empresa por empresa (recompras.py, petición de Pablo, 13-12-2026)
+    bk = seguro("Blackout de recompras (Nasdaq)", recompras.calcular, hoy, AVISOS)
+    if bk:
+        for d, sentido in bk["cruces"]:
+            ev.append((d, "Más de la mitad del S&P 500 entra en blackout de recompras (estimado por empresa)" if sentido == "sube"
+                       else "Menos de la mitad del S&P 500 sigue en blackout: vuelven las recompras (estimado por empresa)", "Recompras"))
     ev = sorted({(d, t, c) for d, t, c in ev if hoy <= d <= fin})
-    # ¿Estamos en blackout estimado?
-    en_blackout = False
-    for anio in (hoy.year - 1, hoy.year):
-        for mes in (3, 6, 9, 12):
-            fin_t = dt.date(anio + (mes // 12), mes % 12 + 1, 1) - dt.timedelta(days=1)
-            if fin_t - dt.timedelta(days=20) <= hoy <= fin_t + dt.timedelta(days=24):
-                en_blackout = True
-    return ev, en_blackout
+    return ev, bk
 
 
 def estacionalidad(sh, spy_diario):
@@ -2112,7 +2132,7 @@ def main():
         n_baja = nf.iloc[-1] < nf.iloc[-14]
         votos["C · Liquidez"] = 1 if (l_sube and n_baja) else -1 if (not l_sube and not n_baja) else 0
     # --- Calendario y estacionalidad
-    eventos, en_blackout = calendario()
+    eventos, bk = calendario()
     est = estacionalidad(sh, precios.get("SPY"))
 
     # ------------------------------------------------------------------------
@@ -2976,11 +2996,21 @@ def main():
 
     # ===== PESTAÑA 3: CALENDARIO
     H.append('<section id="t3" class="pest">')
-    H.append(f'<div class="tarjetas"><div class="tarjeta {"alerta" if en_blackout else ""}"><div class="t">Blackout de recompras (estimado){i("blackout")}</div>'
-             f'<div class="v">{"SÍ" if en_blackout else "NO"}</div><div class="s">estimación, no dato oficial</div></div>')
+    if bk:
+        H.append(f'<div class="tarjetas"><div class="tarjeta {"alerta" if bk["hoy_pct"] >= 50 else ""}"><div class="t">Blackout de recompras (estimado){i("blackout")}</div>'
+                 f'<div class="v">{fmt(bk["hoy_pct"], 0, " %")}</div><div class="s">{e(texto_blackout(bk, corto=True))}</div></div>')
+    else:
+        H.append(f'<div class="tarjetas"><div class="tarjeta"><div class="t">Blackout de recompras (estimado){i("blackout")}</div>'
+                 f'<div class="v">sin datos</div><div class="s">no se pudieron obtener las fechas de resultados (ver detector de fallos)</div></div>')
     if "anio_actual" in est:
         H.append(f'<div class="tarjeta"><div class="t">Ciclo presidencial{i("ciclo")}</div><div class="v" style="font-size:1.1em">{e(est["anio_actual"])}</div></div>')
     H.append('</div>')
+    if bk:
+        vier = [d for d in sorted(bk["curva"]) if d.weekday() == 4][:10]
+        H.append(f'<h2>Blackout de recompras: parte del S&amp;P 500 en blackout{i("blackout")}</h2><table><tr><th>Viernes</th>'
+                 + "".join(f'<th>{fd(format(d, "%d-%m"))}</th>' for d in vier) + '</tr><tr><td>% del S&amp;P 500</td>'
+                 + "".join(f'<td class="{"extremo" if bk["curva"][d] >= 50 else ""}">{fmt(bk["curva"][d], 0, " %")}</td>' for d in vier) + '</tr></table>'
+                 f'<p class="nota">{con_fechas(texto_blackout(bk))}</p>')
     H.append('<h2>Próximos 120 días</h2><table><tr><th>Fecha</th><th>Evento</th><th>Tipo</th></tr>')
     dias_sem = ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"]
     for d, t, c in eventos:
@@ -3070,7 +3100,7 @@ def main():
     if sq is not None and len(sq):
         R.append(f"Gamma de los creadores de mercado (SqueezeMetrics, {sq.index[-1]:%d-%m-%Y}) = {fmt(sq['gex'].iloc[-1] / 1e9, 1)} mil M$ por 1 % "
                  f"({'positiva' if sq['gex'].iloc[-1] > 0 else 'negativa'}); DIX {fmt(100 * sq['dix'].iloc[-1], 1, ' %')}")
-    R.append(f"Blackout estimado={'sí' if en_blackout else 'no'}")
+    R.append("Blackout de recompras (estimado empresa por empresa): " + (texto_blackout(bk) if bk else "sin datos (no se pudieron obtener las fechas de resultados)"))
     R.append(det_txt)
     TXT = ([f"DIAGNOSTICADOR DE MERCADOS · actualizado {AHORA + pd.Timedelta(hours=1):%d-%m-%Y %H:%M} (hora peninsular aprox.)",
             "Web: https://pablojaca89.github.io/diagnosticador/ · texto: https://pablojaca89.github.io/diagnosticador/resumen.txt"]
