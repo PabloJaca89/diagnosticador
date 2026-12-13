@@ -1,6 +1,23 @@
-paralelo 4 hilos: 10 días en 27.3 s; por petición [9.1, 8.1, 9.1, 10.1, 8.1, 9.1, 9.1, 10.0, 8.1, 9.1] filas [32, 44, 13, 11, 43, 75, 114, 74, 48, 36]
-paralelo 8 hilos: 10 días en 17.3 s; por petición [9.2, 10.2, 8.2, 9.1, 10.2, 10.1, 8.2, 8.2, 8.1, 9.1] filas [32, 44, 13, 11, 43, 75, 114, 74, 48, 36]
-04-02-2027: filas 312 lastYearRptDt más frecuentes [('2/05/', 151), ('1/29/', 116), ('N/A', 42), ('2/10/', 1), ('2/18/', 1), ('2/24/', 1)]
-   S&P: [('AAPL', '1/29/2026', 'Dec/2026'), ('AMZN', '2/05/2026', 'Dec/2026'), ('V', '1/29/2026', 'Dec/2026'), ('MA', '1/29/2026', 'Dec/2026'), ('TMO', '1/29/2026', 'Dec/2026'), ('CAT', '1/29/2026', 'Dec/2026'), ('LIN', '2/05/2026', 'Dec/2026'), ('KLAC', '1/29/2026', 'Dec/2026'), ('COP', '2/05/2026', 'Dec/2026'), ('LMT', '1/29/2026', 'Dec/2026'), ('MO', '1/29/2026', 'Dec/2026'), ('FTNT', '2/05/2026', 'Dec/2026'), ('BMY', '2/05/2026', 'Dec/2026'), ('PH', '1/29/2026', 'Dec/2026'), ('SYK', '1/29/2026', 'Dec/2026'), ('WDC', '1/29/2026', 'Dec/2026'), ('SNDK', '1/29/2026', 'Dec/2026'), ('ICE', '2/05/2026', 'Dec/2026'), ('MRSH', '1/29/2026', 'Dec/2026'), ('CMCSA', '1/29/2026', 'Dec/2026'), ('RCL', '1/29/2026', 'Dec/2026'), ('TT', '1/29/2026', 'Dec/2026'), ('BX', '1/29/2026', 'Dec/2026'), ('SHW', '1/29/2026', 'Dec/2026'), ('KKR', '2/05/2026', 'Dec/2026'), ('NSC', '1/29/2026', 'Dec/2026'), ('HON', '1/29/2026', 'Dec/2026'), ('AJG', '1/29/2026', 'Dec/2026'), ('CI', '2/05/2026', 'Dec/2026'), ('MPWR', '2/05/2026', 'Dec/2026'), ('NDAQ', '1/29/2026', 'Dec/2026'), ('CAH', '2/05/2026', 'Dec/2026'), ('DLR', '2/05/2026', 'Dec/2026'), ('CMI', '2/05/2026', 'Dec/2026'), ('BE', '2/05/2026', 'Dec/2026'), ('VMRK', '2/05/2026', 'Dec/2026'), ('XEL', '2/05/2026', 'Dec/2026'), ('LHX', '1/29/2026', 'Dec/2026'), ('VTR', '2/05/2026', 'Dec/2026'), ('ARES', '2/05/2026', 'Dec/2026')]
-historico: 270 días en 313 s; fallidos [] | empresas S&P 502 de 503 | fechas por empresa {1: 2, 2: 2, 3: 2, 4: 473, 5: 23}
-sin ninguna fecha: ['BRKB']
+TD 10-Year 224 últimas: [('', '3.22', '2.140', 'No'), ('', '3.23', '3.665', 'No'), ('', '5.31', '3.449', 'No')]
+TD 9-Year 11-Month 97 últimas: [('', '3.43', '2.065', 'Yes'), ('', '3.45', '3.735', 'Yes'), ('', '3.53', '2.020', 'Yes')]
+TD 9-Year 10-Month 106 últimas: [('', '3.30', '3.388', 'Yes'), ('', '3.61', '1.459', 'Yes'), ('', '3.72', '3.900', 'Yes')]
+TD 30-Year 141 últimas: [('', '2.75', '2.473', 'No'), ('', '2.77', '2.820', 'No'), ('', '2.77', '3.954', 'No')]
+TD 29-Year 11-Month 72 últimas: [('', '2.92', '4.238', 'Yes'), ('', '3.02', '4.569', 'Yes'), ('', '3.05', '2.925', 'Yes')]
+TD 29-Year 10-Month 70 últimas: [('', '2.83', '4.531', 'Yes'), ('', '2.89', '4.080', 'Yes'), ('', '2.94', '3.120', 'Yes')]
+TD 2-Year 615 últimas: [('', '4.09', '', 'No'), ('', '4.64', '', 'No'), ('', '5.67', '', 'No')]
+TD recientes: [('', '29-Year 11-Month', 'Yes', '2.57'), ('', '9-Year 11-Month', 'Yes', '2.64'), ('', '3-Year', 'No', '2.74'), ('', '7-Year', 'No', '2.43'), ('', '5-Year', 'No', '2.37'), ('', '1-Year 11-Month', 'Yes', '2.87'), ('', '2-Year', 'No', '2.65')]
+OFR últimas filas: [{'Date': '2026-12-07', 'OFR FSI': -1.458, 'Credit': -0.783}, {'Date': '2026-12-08', 'OFR FSI': -1.558, 'Credit': -0.786}, {'Date': '2026-12-09', 'OFR FSI': -1.728, 'Credit': -0.777}]
+CNBC @LCO.1 ICE Brent Crude (Feb'27) last 84.77 2026-12-12 settle 84.77 2026-12-11 vol 0
+CNBC @LCO.2 ICE Brent Crude (Mar'27) last 83.04 2026-12-12 settle 83.04 2026-12-11 vol 0
+CNBC @LCO.3 ICE Brent Crude (Apr'27) last 81.58 2026-12-12 settle 81.58 2026-12-11 vol 0
+CNBC @LCO.4 ICE Brent Crude Oil (May'27) last 80.39 2026-12-12 settle 80.39 2026-12-11 vol 0
+CNBC @LCO.5 ICE Brent Crude Oil (Jun'27) last 79.36 2026-12-12 settle 79.36 2026-12-11 vol 0
+CNBC @LCO.6 ICE Brent Crude Oil (Jul'27) last 78.39 2026-12-12 settle 78.39 2026-12-11 vol 0
+CNBC @LCO.7 ICE Brent Crude Oil (Aug'27) last 77.47 2026-12-12 settle 77.47 2026-12-11 vol 0
+CNBC @LCO.8 ICE Brent Crude Oil (Sep'27) last 76.59 2026-12-12 settle 76.59 2026-12-11 vol 0
+CNBC @LCO.9 ICE Brent Crude Oil (Oct'27) last 75.76 2026-12-12 settle 75.76 2026-12-11 vol 0
+CNBC @LCO.10 ICE Brent Crude Oil (Nov'27) last 75.01 2026-12-12 settle 75.01 2026-12-11 vol 0
+CNBC @LCO.11 Brent Crude Oil (Dec'27) last 74.33 2026-12-12 settle 74.33 2026-12-11 vol 0
+CNBC @LCO.12 Brent Crude Oil (Jan'28) last 73.71 2026-12-12 settle 73.71 2026-12-11 vol 0
+CNBC @LCO.13 Brent Crude Oil (Feb'28) last 73.16 2026-12-12 settle 73.16 2026-12-11 vol 0
+FRED key presente: False
