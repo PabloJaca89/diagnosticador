@@ -9,7 +9,17 @@ import os
 
 import pandas as pd
 
-PESOS = (("Global Allocation", 1 / 3), ("DBMFE", 1 / 3), ("GEAR", 1 / 6), ("AQR", 1 / 6))   # ANTIFRÁGIL (Pablo, 10-12-2026, noche)
+PESOS = (("Global Allocation", 1 / 4), ("DBMFE", 1 / 4), ("market neutral (GEAR + AQR, a medias)", 1 / 4), ("ETF de oro", 1 / 4))   # ANTIFRÁGIL (Pablo, 14-12-2026)
+# Regla de reparto dentro de ANTIFRÁGIL (Pablo, 14-12-2026). Comprobada en sonda/retro_cartera20.py (rama pruebas-amplitud).
+REPARTO = ("Regla de reparto de ANTIFRÁGIL (4 bloques del 25 %: Global Allocation, DBMFE, market neutral —GEAR y AQR a medias— y ETF de oro; "
+           "peso de un bloque = su valor entre el total de ANTIFRÁGIL): "
+           "1) los 100 € del mes, enteros al bloque que menos pese; "
+           "2) lo que entra de golpe (tramo del S&P 500 o lo vendido con el aviso), primero a los bloques que pesan menos del 25 %, empezando por "
+           "el que menos pese, hasta dejarlos en el 25 %; si sobra, 25 % a cada bloque; "
+           "3) lo que sale (paso al S&P 500 o recompra), primero de lo que sobra en los bloques que pesan más del 25 %, empezando por el que más "
+           "pese; si hace falta más, de cada bloque en proporción a lo que tenga; "
+           "4) nunca se vende un bloque solo para cuadrar los pesos. El mínimo de 1.001 € cuenta para el total del movimiento, no para cada bloque.")
+REPARTO_CORTO = "con la regla de reparto (primero al bloque que menos pese)"
 
 
 def _e(t):
@@ -164,7 +174,7 @@ def construir(hoy, ecy, fecha_ecy, sh, punt, aviso_v, sahm_v, sahm_s, dist40, sp
                   "4.800 € en el S&P 500, el sexto es 800 €; este mes nada y el mes siguiente 1.600 €. El mínimo cuenta para el total del tramo, "
                   "no para cada fondo de ANTIFRÁGIL."))
         D.append(("¿Cómo reparto lo que pasa a ANTIFRÁGIL?",
-                  "Según sus pesos. Ejemplo con 2.000 €: " + _reparto(2000) + "."))
+                  "Primero a los bloques que pesan menos del 25 %, empezando por el que menos pese, hasta dejarlos en el 25 %; si sobra, 25 % a cada bloque. Ejemplo: ANTIFRÁGIL con 10.000 € (oro 3.100, Global Allocation 1.800, DBMFE 2.500, market neutral 2.600) y entran 2.000 €: el nuevo total es 12.000 € y el 25 % son 3.000 €; Global Allocation recibe 1.200 €, DBMFE 500 € y market neutral los 300 € restantes. El oro no recibe nada."))
         if racha and racha[1] > 1:
             D.append((f"La bolsa está muy cara desde {racha[0]:%m-%Y} ({racha[1]} meses seguidos" + (" o más" if racha[2] else "")
                       + "): ¿llego tarde para empezar el paso?",
@@ -173,11 +183,11 @@ def construir(hoy, ecy, fecha_ecy, sh, punt, aviso_v, sahm_v, sahm_s, dist40, sp
         D.append(("¿Y si el mes que viene el ECY sube a 1,5 o más?",
                   "El paso se pausa: lo ya pasado no se deshace, y se sigue cuando vuelva a bajar de 1,5. Con el ECY entre 1,5 y 2,5 el S&P 500 "
                   "que quede se mantiene."))
-        D.append(("¿Sigo aportando algo al S&P 500?", "No: los 100 € de cada mes van a ANTIFRÁGIL, según sus pesos. Tercio tampoco recibe nada."))
+        D.append(("¿Sigo aportando algo al S&P 500?", "No: los 100 € de cada mes van a ANTIFRÁGIL, enteros al bloque que menos pese. Tercio tampoco recibe nada."))
     elif cod == 1:
         D.append(("¿Vendo algo del S&P 500?",
                   f"No. Con la bolsa cara (ECY {ecy_t}, entre 1,5 y 2,5) el S&P 500 se mantiene; solo se vende con el aviso de venta."))
-        D.append(("¿Dónde van los 100 € del mes?", "A ANTIFRÁGIL, según sus pesos. Ejemplo: " + _reparto(100) + ". Tercio no recibe nada."))
+        D.append(("¿Dónde van los 100 € del mes?", "A ANTIFRÁGIL, enteros al bloque que menos pese (Global Allocation, DBMFE, market neutral o ETF de oro). Tercio no recibe nada."))
         D.append(("Estaba pasando dinero entre el S&P 500 y ANTIFRÁGIL: ¿sigo?",
                   "No: con la bolsa cara los dos pasos se pausan. Lo ya pasado no se deshace."))
     elif cod == 2:
@@ -218,7 +228,7 @@ def construir(hoy, ecy, fecha_ecy, sh, punt, aviso_v, sahm_v, sahm_s, dist40, sp
     else:
         desde = (f" El aviso está activo desde la semana del {_f(r_av[0])} ({r_av[1]} semana" + ("s" if r_av[1] != 1 else "") + ").") if r_av else ""
         D.append(("¿Vendo ya?",
-                  "Sí, si aún no has vendido la primera mitad: la mitad del S&P 500 y la mitad de Tercio, y lo vendido a ANTIFRÁGIL, según sus pesos."
+                  "Sí, si aún no has vendido la primera mitad: la mitad del S&P 500 y la mitad de Tercio, y lo vendido a ANTIFRÁGIL, " + REPARTO_CORTO + "."
                   " El mínimo de 1.001 € cuenta para el total vendido." + desde))
         D.append(("¿Cuándo vendo la otra mitad?",
                   "4 semanas después de vender la primera, si el aviso sigue activo ese día. Si ya no está activo, la segunda mitad no se vende."
@@ -226,7 +236,7 @@ def construir(hoy, ecy, fecha_ecy, sh, punt, aviso_v, sahm_v, sahm_s, dist40, sp
                      f"{_f(r_av[0] + pd.Timedelta(weeks=4))}." if r_av else "")))
         D.append(("¿Vendo también ANTIFRÁGIL?", "No: ANTIFRÁGIL no se vende nunca con el aviso."))
         D.append(("¿Qué hago con los 100 € de cada mes mientras el S&P 500 y Tercio están vendidos?",
-                  "A ANTIFRÁGIL, según sus pesos, como lo vendido. Mientras estén vendidos la valoración no cuenta: ni aportación al S&P 500 ni pasos entre el "
+                  "A ANTIFRÁGIL, enteros al bloque que menos pese. Mientras estén vendidos la valoración no cuenta: ni aportación al S&P 500 ni pasos entre el "
                   "S&P 500 y ANTIFRÁGIL."))
 
     # --- Compra
@@ -248,10 +258,14 @@ def construir(hoy, ecy, fecha_ecy, sh, punt, aviso_v, sahm_v, sahm_s, dist40, sp
     # --- Siempre
     D.append(("¿Es lo mismo pasar el S&P 500 a ANTIFRÁGIL que venderlo?",
               "No. El paso a ANTIFRÁGIL es solo por valoración (ECY por debajo de 1,5): de 1/6 en 1/6, un tramo al mes, solo el S&P 500, y va a "
-              "ANTIFRÁGIL según sus pesos. La venta es solo por la señal de venta (regla de Sahm de 0,5 o más y S&P 500 bajo su media de 40 semanas, a "
-              "la vez): se vende todo el S&P 500 y Tercio en 2 movimientos de 1/2, separados 4 semanas, y va a ANTIFRÁGIL, según sus pesos."))
+              "ANTIFRÁGIL " + REPARTO_CORTO + ". La venta es solo por la señal de venta (regla de Sahm de 0,5 o más y S&P 500 bajo su media de 40 semanas, a "
+              "la vez): se vende todo el S&P 500 y Tercio en 2 movimientos de 1/2, separados 4 semanas, y va a ANTIFRÁGIL, " + REPARTO_CORTO + "."))
     D.append(("¿Y Tercio?", "No recibe aportaciones ni se amplía nunca. Solo se vende con el aviso de venta, junto con el S&P 500, y lo vendido "
                            "no vuelve a Tercio."))
+    D.append(("¿Cómo reparto el dinero dentro de ANTIFRÁGIL?", REPARTO))
+    D.append(("¿Vendo oro (o el bloque que más haya subido) para volver al 25 %?",
+              "No. Nunca se vende un bloque solo para cuadrar los pesos: se corrige con lo que entra (va primero al bloque que menos pesa) y "
+              "con lo que sale (sale primero del que más pesa)."))
     D.append(("¿Las aportaciones de 100 € cuentan para el mínimo de 1.001 €?", "No: el mínimo es solo para los movimientos entre fondos."))
 
     # --- Texto para Claude
