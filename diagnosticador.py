@@ -1917,6 +1917,7 @@ def main():
     primero = [REFERENCIA, "SPY", "URTH", "IEMG", "RSP", "QQQ", "VGK", "ACWI"]
     orden = primero + [t for t in [m for m, _ in MOTORES] + OTROS_TIINGO if t not in primero]
     copia = copia_precios_leer()
+    TIINGO_MOTIVO = []   # primer motivo del fallo de Tiingo, para explicarlo igual en todos los precios
     disponibles = TIINGO_LIMITE_HORA - tiingo_usadas_ultima_hora() - 1   # 1 de margen
     for t in orden:
         s = None
@@ -1933,10 +1934,14 @@ def main():
                 s = seguro(f"Precio {t}", tiingo, t, frec)                         # sin copia: toda la historia
             if s is None and t in copia:                                           # respaldo: Yahoo Finance
                 fallo_t = next((m for n_, m in ERRORES if n_ == f"Precio {t}"), "")
+                if "no responde hoy" in fallo_t and TIINGO_MOTIVO:
+                    fallo_t = TIINGO_MOTIVO[0]
+                elif fallo_t and not TIINGO_MOTIVO:
+                    TIINGO_MOTIVO.append(fallo_t)
                 s = seguro(f"Precio {t} (Yahoo, respaldo)", yahoo_reciente, t, frec, copia[t])
                 if s is not None:
                     ERRORES[:] = [(n_, m) for n_, m in ERRORES if n_ != f"Precio {t}"]
-                    AVISOS.append((f"Precio {t}", f"Tiingo falla ({fallo_t[:60]}); precio de Yahoo Finance enlazado con la copia guardada, "
+                    AVISOS.append((f"Precio {t}", f"Tiingo sin servicio ({fallo_t[:70]}); precio de Yahoo Finance enlazado con la copia guardada, "
                                                   f"último dato del {s.index[-1]:%d-%m-%Y}"))
             if s is not None:
                 copia[t] = (s, BRUTO.get(t, s))
