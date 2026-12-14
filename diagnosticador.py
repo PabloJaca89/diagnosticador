@@ -663,7 +663,9 @@ def detector_fallos(precios):
         else:
             filas.append((1, n, "Se usa la COPIA GUARDADA", "", "", _url_de(n), m))
     for motivo, ts in precios_copia.items():
-        filas.append((1, f"Precios de {len(ts)} fondos (Tiingo)", "Se usa la COPIA GUARDADA", "", "",
+        respaldo = motivo.startswith("Tiingo sin servicio")
+        filas.append((1, f"Precios de {len(ts)} fondos ({'Yahoo Finance en lugar de Tiingo' if respaldo else 'Tiingo'})",
+                      "Se usa el RESPALDO (Yahoo Finance, al día)" if respaldo else "Se usa la COPIA GUARDADA", "", "",
                       "https://www.tiingo.com/", f"{motivo}: {', '.join(ts)}"))
     for k, m in bloques.META.items():
         fr_ = str(m.get("frecuencia") or "D")[:1]
