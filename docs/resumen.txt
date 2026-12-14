@@ -1,4 +1,4 @@
-DIAGNOSTICADOR DE MERCADOS · actualizado 14-12-2026 22:41 (hora peninsular aprox.)
+DIAGNOSTICADOR DE MERCADOS · actualizado 14-12-2026 22:47 (hora peninsular aprox.)
 Web: https://pablojaca89.github.io/diagnosticador/ · texto: https://pablojaca89.github.io/diagnosticador/resumen.txt
 RESUMEN 14-12-2026 · PUNTUACIÓN DE COMPRA E INDICADORES POR PLAZO (todos comprobados con la historia)
 1 · SEÑAL DE COMPRA (Detalle de las señales que puntúan y tienen tarjeta propia: la liquidez (contexto favorable suma puntos) y el crédito (solo el estrés extremo suma). El resto de señales de compra se explican al desplegar su fila en el panel.)
@@ -22,7 +22,7 @@ Curvas materias: BRENT=BACKWARDATION (-13,3 % a 12 meses); WTI=BACKWARDATION (-1
 MOVE=92,4 (14-12-2026)
 Gamma de los creadores de mercado (SqueezeMetrics, 11-12-2026) = 1,1 mil M$ por 1 % (positiva); DIX 43,7 %
 Blackout de recompras (estimado empresa por empresa): Hoy (14-12-2026) está en blackout el 6 % del S&P 500 por capitalización; mayoría en blackout del 30-12-2026 al 05-02-2027. Cálculo con 502 de 503 empresas: fecha de resultados de cada una (próximas 3 semanas, calendario de Nasdaq; después, la del mismo trimestre del año anterior), en blackout desde 35 días antes hasta 2 días después.
-DETECTOR DE FALLOS: 1 sin descargar · 3 de la copia guardada. Precios de la semana en curso (Tiingo IEX): NO SE HA PODIDO DESCARGAR hoy; Valoración MSCI EE. UU.: Se usa la COPIA GUARDADA; Precios de 5 fondos (Tiingo): Se usa la COPIA GUARDADA; Precios de 37 fondos (Tiingo): Se usa la COPIA GUARDADA
+DETECTOR DE FALLOS: 3 de la copia guardada. Valoración MSCI EE. UU.: Se usa la COPIA GUARDADA; Precios de la semana en curso: Se usa la COPIA GUARDADA; Precios de 42 fondos (Tiingo): Se usa la COPIA GUARDADA
 
 PANORAMA POR BLOQUES (lecturas descriptivas; no cambian ninguna regla)
 Liquidez efectiva [LIQUIDEZ: ACELERACIÓN · RESERVAS JUSTAS]: liquidez neta 5.875 mil M$ (+18 mil M$ en 13 semanas: balance +2, TGA −16, repo inverso +0); reservas 2.992 mil M$; reservas / activos de los bancos 11,4 % (septiembre de 2019, tensión en los repos: 8,0 %; mínimo desde 2010: 8,0 %); SOFR − IORB -2 p.b. (media de 20 sesiones 3,3; 16 de 20 por encima de 0); el repo inverso está casi a cero: ya no amortigua, así que las subidas de la TGA o la reducción del balance salen directamente de las reservas de los bancos. (dato 09-12-2026, publicado 10-12-2026; ACTUALIZADO; próximo 17-12-2026; TGA diaria: dato 11-12-2026; ACTUALIZADO)
