@@ -564,8 +564,10 @@ def get(url, params=None, intentos=2, espera=2, timeout=(10, 30), cabeceras=None
                 return r
             if r.status_code == 404:
                 raise NoEncontrado("HTTP 404")
-            if r.status_code == 429:          # límite de peticiones: no insistir
+            if r.status_code == 429:          # límite: no insistir
                 SERVIDOR_CAIDO.add(host)
+                if "bandwidth" in r.text.lower():
+                    raise RuntimeError("HTTP 429: agotados los datos del mes del plan gratuito (1 GB al mes)")
                 raise RuntimeError("HTTP 429 (límite de peticiones)")
             ultimo = f"HTTP {r.status_code}"
             if 400 <= r.status_code < 500:
@@ -864,13 +866,13 @@ def msci_semanal(ticker):
     return s.rename(ticker)
 
 
-def tiingo(ticker, frecuencia="weekly"):
+def tiingo(ticker, frecuencia="weekly", desde="1990-01-01"):
     clave = os.environ.get("TIINGO_API_KEY", "").strip()
     if not clave:
         raise RuntimeError("falta la clave de Tiingo")
     TIINGO_USO.append(pd.Timestamp.now(tz="UTC").tz_convert(None))
     r = get(f"https://api.tiingo.com/tiingo/daily/{ticker}/prices",
-            params={"startDate": "1990-01-01", "resampleFreq": frecuencia, "token": clave}, intentos=1)
+            params={"startDate": desde, "resampleFreq": frecuencia, "token": clave}, intentos=1)
     d = r.json()
     if not isinstance(d, list) or not d:
         raise RuntimeError(str(d)[:120])
@@ -882,16 +884,67 @@ def tiingo(ticker, frecuencia="weekly"):
     return s.rename(ticker)
 
 
+def _enlazar(viejo, nuevo_adj, nuevo_close):
+    """Une la copia guardada (ajustado, sin ajustar) con lo descargado ahora. Si desde entonces hubo dividendos o
+    desdoblamientos, el precio ajustado antiguo se reescala para que encaje con el nuevo."""
+    v_adj, v_cl = viejo
+    nuevo_adj = nuevo_adj.dropna()
+    comunes = v_adj.index.intersection(nuevo_adj.index)
+    if not len(comunes):
+        raise RuntimeError("lo descargado no enlaza con la copia guardada")
+    d0 = comunes[0]
+    factor = float(nuevo_adj[d0]) / float(v_adj[d0])
+    if not (0.5 < factor < 2):
+        raise RuntimeError(f"enlace dudoso con la copia guardada (factor {factor:.3f})")
+    adj = pd.concat([v_adj[v_adj.index < d0] * factor, nuevo_adj[nuevo_adj.index >= d0]])
+    cl_n = nuevo_close.reindex(nuevo_adj.index)
+    cl = pd.concat([v_cl[v_cl.index < d0], cl_n[cl_n.index >= d0]])
+    return adj.sort_index(), cl.sort_index()
+
+
+def tiingo_reciente(ticker, frecuencia, viejo):
+    """Solo las últimas semanas (unos pocos KB) enlazadas con la copia guardada, en vez de toda la historia desde 1990."""
+    desde = viejo[0].index[-1] - pd.Timedelta(weeks=6)
+    desde = desde - pd.Timedelta(days=desde.weekday())          # lunes: la primera semana llega completa
+    adj_n = tiingo(ticker, frecuencia, desde=f"{desde:%Y-%m-%d}")
+    adj, cl = _enlazar(viejo, adj_n, BRUTO.get(ticker, adj_n))
+    BRUTO[ticker] = cl.rename(ticker)
+    return adj.rename(ticker)
+
+
+def yahoo_reciente(ticker, frecuencia, viejo):
+    """Respaldo cuando Tiingo falla: cierres de Yahoo Finance de los últimos 6 meses enlazados con la copia guardada."""
+    r = get(f"https://query1.finance.yahoo.com/v8/finance/chart/{ticker}", params={"range": "6mo", "interval": "1d"},
+            intentos=2, cabeceras={"User-Agent": "Mozilla/5.0"})
+    res = r.json()["chart"]["result"][0]
+    idx = pd.to_datetime(res["timestamp"], unit="s", utc=True).tz_convert("America/New_York").tz_localize(None).normalize()
+    q = res["indicators"]
+    cl = pd.Series(q["quote"][0]["close"], index=idx, dtype=float)
+    adj = pd.Series((q.get("adjclose") or [{}])[0].get("adjclose") or q["quote"][0]["close"], index=idx, dtype=float)
+    df = pd.DataFrame({"adj": adj, "cl": cl}).dropna()
+    df = df[~df.index.duplicated(keep="last")]
+    if frecuencia == "weekly":                                   # como Tiingo: cierre de la semana con fecha del viernes
+        df = df.resample("W-FRI").last().dropna()
+        df = df[df.index <= HOY_NY]                              # sin la semana en curso (la pone el precio del día)
+    if df.empty:
+        raise RuntimeError("Yahoo sin datos")
+    adj_e, cl_e = _enlazar(viejo, df["adj"], df["cl"])
+    BRUTO[ticker] = cl_e.rename(ticker)
+    return adj_e.rename(ticker)
+
+
 def iex_ultimos():
     """Último precio de cada valor (Tiingo IEX, una sola petición para todos). ticker -> (fecha en Nueva York, precio)."""
     clave = os.environ.get("TIINGO_API_KEY", "").strip()
     if not clave:
         raise RuntimeError("falta la clave de Tiingo")
     TIINGO_USO.append(pd.Timestamp.now(tz="UTC").tz_convert(None))
-    d = get("https://api.tiingo.com/iex", params={"token": clave}, intentos=1, timeout=(10, 60)).json()
+    queremos = {t.upper() for t, _ in MOTORES} | {REFERENCIA}
+    # Solo los valores que hacen falta (antes se pedían todos los de la bolsa y se agotaban los datos del mes)
+    d = get("https://api.tiingo.com/iex", params={"tickers": ",".join(sorted(queremos)).lower(), "token": clave},
+            intentos=1, timeout=(10, 60)).json()
     if not isinstance(d, list) or not d:
         raise RuntimeError(str(d)[:120])
-    queremos = {t.upper() for t, _ in MOTORES} | {REFERENCIA}
     out = {}
     for x in d:
         t = str(x.get("ticker", "")).upper()
@@ -1873,7 +1926,18 @@ def main():
                 copia[t] = (s, BRUTO.get(t, s))
         elif disponibles >= 2:          # siempre queda 1 para los precios de la semana en curso
             disponibles -= 1
-            s = seguro(f"Precio {t}", tiingo, t, "daily" if t in DIARIOS_TIINGO else "weekly")
+            frec = "daily" if t in DIARIOS_TIINGO else "weekly"
+            if t in copia and (HOY - copia[t][0].index[-1]).days < 120:
+                s = seguro(f"Precio {t}", tiingo_reciente, t, frec, copia[t])     # solo lo reciente (ahorra datos del mes)
+            else:
+                s = seguro(f"Precio {t}", tiingo, t, frec)                         # sin copia: toda la historia
+            if s is None and t in copia:                                           # respaldo: Yahoo Finance
+                fallo_t = next((m for n_, m in ERRORES if n_ == f"Precio {t}"), "")
+                s = seguro(f"Precio {t} (Yahoo, respaldo)", yahoo_reciente, t, frec, copia[t])
+                if s is not None:
+                    ERRORES[:] = [(n_, m) for n_, m in ERRORES if n_ != f"Precio {t}"]
+                    AVISOS.append((f"Precio {t}", f"Tiingo falla ({fallo_t[:60]}); precio de Yahoo Finance enlazado con la copia guardada, "
+                                                  f"último dato del {s.index[-1]:%d-%m-%Y}"))
             if s is not None:
                 copia[t] = (s, BRUTO.get(t, s))
             time.sleep(0.5)
