@@ -870,7 +870,8 @@ def tiingo(ticker, frecuencia="weekly", desde="1990-01-01"):
     clave = os.environ.get("TIINGO_API_KEY", "").strip()
     if not clave:
         raise RuntimeError("falta la clave de Tiingo")
-    TIINGO_USO.append(pd.Timestamp.now(tz="UTC").tz_convert(None))
+    if "api.tiingo.com" not in SERVIDOR_CAIDO:
+        TIINGO_USO.append(pd.Timestamp.now(tz="UTC").tz_convert(None))
     r = get(f"https://api.tiingo.com/tiingo/daily/{ticker}/prices",
             params={"startDate": desde, "resampleFreq": frecuencia, "token": clave}, intentos=1)
     d = r.json()
@@ -1932,20 +1933,23 @@ def main():
                 s = seguro(f"Precio {t}", tiingo_reciente, t, frec, copia[t])     # solo lo reciente (ahorra datos del mes)
             else:
                 s = seguro(f"Precio {t}", tiingo, t, frec)                         # sin copia: toda la historia
-            if s is None and t in copia:                                           # respaldo: Yahoo Finance
-                fallo_t = next((m for n_, m in ERRORES if n_ == f"Precio {t}"), "")
-                if "no responde hoy" in fallo_t and TIINGO_MOTIVO:
-                    fallo_t = TIINGO_MOTIVO[0]
-                elif fallo_t and not TIINGO_MOTIVO:
-                    TIINGO_MOTIVO.append(fallo_t)
-                s = seguro(f"Precio {t} (Yahoo, respaldo)", yahoo_reciente, t, frec, copia[t])
-                if s is not None:
-                    ERRORES[:] = [(n_, m) for n_, m in ERRORES if n_ != f"Precio {t}"]
-                    AVISOS.append((f"Precio {t}", f"Tiingo sin servicio ({fallo_t[:70]}); precio de Yahoo Finance enlazado con la copia guardada, "
-                                                  f"último dato del {s.index[-1]:%d-%m-%Y}"))
             if s is not None:
                 copia[t] = (s, BRUTO.get(t, s))
             time.sleep(0.5)
+        if s is None and t in copia and t not in MSCI_MOTORES:                     # respaldo: Yahoo Finance
+            frec = "daily" if t in DIARIOS_TIINGO else "weekly"
+            fallo_t = next((m for n_, m in ERRORES if n_ == f"Precio {t}"), "")
+            if "no responde hoy" in fallo_t and TIINGO_MOTIVO:
+                fallo_t = TIINGO_MOTIVO[0]
+            elif fallo_t and not TIINGO_MOTIVO:
+                TIINGO_MOTIVO.append(fallo_t)
+            fallo_t = fallo_t or "límite horario de Tiingo"
+            s = seguro(f"Precio {t} (Yahoo, respaldo)", yahoo_reciente, t, frec, copia[t])
+            if s is not None:
+                ERRORES[:] = [(n_, m) for n_, m in ERRORES if n_ != f"Precio {t}"]
+                AVISOS.append((f"Precio {t}", f"Tiingo sin servicio ({fallo_t[:70]}); precio de Yahoo Finance enlazado con la copia guardada, "
+                                              f"último dato del {s.index[-1]:%d-%m-%Y}"))
+                copia[t] = (s, BRUTO.get(t, s))
         if s is None and t in copia:
             s, bruto = copia[t]
             BRUTO[t] = bruto
