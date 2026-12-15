@@ -1,79 +1,34 @@
 
-https://www.multpl.com/shiller-pe
-  ERROR ConnectionError(MaxRetryError('HTTPSConnectionPool(host=\'www.multpl.com\', port=443): Max retries exceeded with url: /shiller-pe (Caused by NewConnectionError( (0s)
+===== worldperatio =====
+scripts con datos: ['data = [[Date.UTC(1871, 0, 1),11.1000', "series: [\n      {\n         id: 'pe-base-serie',\n         name: 'P/E S&P 500',\n         data: detailPE_data,\n         animation: false,\n         color: '#005b99'\n      }\n    ", 'series: [\n      {\n          name: \'Price/SMA200 Margin\',\n          data: trend_chart_200_data_200["SPY"']
+https://worldperatio.com/sp-500-shiller-cape-ratio/ 404 24110  Pagina non trovata - World PE Ratio {"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://worldperatio.com/#website","url":"https://worldperatio.com/","name":"World PE Ratio","description":"Global P/E Ratios by Country","publisher":{"@id":"https://worldperatio.com/#organizati
+https://worldperatio.com/index/sp-500/cape/ 404 24110  Pagina non trovata - World PE Ratio {"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://worldperatio.com/#website","url":"https://worldperatio.com/","name":"World PE Ratio","description":"Global P/E Ratios by Country","publisher":{"@id":"https://worldperatio.com/#organizati
 
-http://www.multpl.com/shiller-pe/table/by-month
-  ERROR ConnectionError(MaxRetryError('HTTPConnectionPool(host=\'www.multpl.com\', port=80): Max retries exceeded with url: /shiller-pe/table/by-month (Caused by NewCon (0s)
+===== Yale =====
+Yale ultimas fechas [2023.07, 2023.08, 2023.09]
 
-https://multpl.com/shiller-pe/table/by-month
-  ERROR ConnectionError(MaxRetryError('HTTPSConnectionPool(host=\'multpl.com\', port=443): Max retries exceeded with url: /shiller-pe/table/by-month (Caused by NewConne (0s)
+===== CNBC indices =====
+.VIX 9342 19900102 20261214 24.6100
+.VIX3M 4802 20071113 20261214 25.0600
+.VXV 0   
+.COR3M 5255 20060103 20261214 20.6700
+.DSPX 3139 20140619 20261214 38.0800
+.SKEW 0   
+.VIX9D 3237 20121226 20261214 25.2700
+Cboe VIX3M ['12/14/2026', np.float64(24.22), np.float64(25.5), np.float64(23.31), np.float64(25.06)]
+Cboe SKEW ['12/14/2026', np.float64(143.61)]
+Cboe COR3M ['12/14/2026', np.float64(19.18), np.float64(21.72), np.float64(18.33), np.float64(20.67)]
+Cboe DSPX ['12/14/2026', np.float64(38.08)]
 
-https://www.gurufocus.com/shiller-PE.php
-  status 403 bytes 5330 (0s) tipo text/html; charset=UTF-8
-   []
+===== Yahoo =====
+%5EVIX 200 444 1990-02-01 2026-12-15 [21.959999084472656, 23.25, 24.459999084472656]
+%5EVIX3M 200 246 2006-08-01 2026-12-15 [22.6299991607666, 24.219999313354492, 25.110000610351562]
+%5ESKEW 200 444 1990-02-01 2026-12-14 [148.4600067138672, 140.9199981689453, 143.61000061035156]
 
-https://www.gurufocus.com/economic_indicators/56/sp-500-shiller-pe-ratio
-  status 403 bytes 5464 (0s) tipo text/html; charset=UTF-8
-   []
+===== BLS IPC =====
+REQUEST_SUCCEEDED []
+CUSR0000SA0 [('2026', 'M11', '337.196'), ('2026', 'M10', '337.476'), ('2026', 'M09', '336.298')]
+CUUR0000SA0 [('2026', 'M11', '336.040'), ('2026', 'M10', '337.511'), ('2026', 'M09', '336.940')]
 
-https://www.longtermtrends.net/data-cape-ratio/
-  status 404 bytes 105576 (1s) tipo text/html; charset=utf-8
-   []
-
-https://www.longtermtrends.net/sp500-cape-ratio/
-  status 404 bytes 105577 (1s) tipo text/html; charset=utf-8
-   []
-
-https://worldperatio.com/index/sp-500/
-  status 200 bytes 859052 (1s) tipo text/html; charset=UTF-8
-   []
-
-https://www.currentmarketvaluation.com/models/s&p500-cape-ratio.php
-  status 404 bytes 16 (0s) tipo text/html; charset=UTF-8
-   []
-
-http://www.econ.yale.edu/~shiller/data/ie_data.xls
-  status 200 bytes 1610888 (2s) tipo application/vnd.ms-excel
-   ['04.00']
-
-https://img1.wsimg.com/blobby/go/e5e77e0b-59d1-44d9-ab25-4763ac982e53/downloads/ie_data.xls
-  status 200 bytes 1605630 (0s) tipo application/vnd.ms-excel
-   []
-
-https://ycharts.com/indicators/cyclically_adjusted_pe_ratio
-  status 202 bytes 2034 (0s) tipo text/html; charset=UTF-8
-   []
-
-https://www.barclays.com/
-  status 200 bytes 276621 (0s) tipo text/html; charset=UTF-8
-   []
-
-https://data.nasdaq.com/api/v3/datasets/MULTPL/SHILLER_PE_RATIO_MONTH.csv?rows=3
-  status 403 bytes 884 (0s) tipo text/html
-   []
-
-shillerdata enlaces: ['//img1.wsimg.com/blobby/go/e5e77e0b-59d1-44d9-ab25-4763ac982e53/downloads/542667ff-7ccf-4063-9b81-710da366c3a7/Fig3-1%20(1).xls?ver=1796408277969', '//img1.wsimg.com/blobby/go/e5e77e0b-59d1-44d9-ab25-4763ac982e53/downloads/0d0587e6-7cac-4f90-aca1-314aab25f4ae/ie_data.xls?ver=1796408277969']
-
-https://fred.stlouisfed.org/graph/fredgraph.csv?id=BAA10Y&cosd=2026-10-01
-  ERROR ReadTimeout(ReadTimeoutError("HTTPSConnectionPool(host='fred.stlouisfed.org', port=443): Read timed out. (read timeout=60)")) (60s)
-
-https://fred.stlouisfed.org/graph/fredgraph.csv?id=BAA10Y
-  ERROR ReadTimeout(ReadTimeoutError("HTTPSConnectionPool(host='fred.stlouisfed.org', port=443): Read timed out. (read timeout=150)")) (150s)
-
-https://fred.stlouisfed.org/series/BAA10Y
-  ERROR ReadTimeout(ReadTimeoutError("HTTPSConnectionPool(host='fred.stlouisfed.org', port=443): Read timed out. (read timeout=60)")) (60s)
-
-https://alfred.stlouisfed.org/graph/alfredgraph.csv?id=BAA10Y
-  ERROR ReadTimeout(ReadTimeoutError("HTTPSConnectionPool(host='alfred.stlouisfed.org', port=443): Read timed out. (read timeout=60)")) (60s)
-
-https://www.federalreserve.gov/releases/h15/
-  status 200 bytes 108736 (0s) tipo text/html
-   []
-
-https://www.moodys.com/web/en/us/insights/data-stories.html
-  status 200 bytes 59594 (0s) tipo text/html;charset=utf-8
-   ['moodys.com/web/en/us/insights/data-visualizations.html"/>\n\n  \n', 'moodys.com/web/en/us/insights/data-visualizations.html"/>\n\n\n  \n  ', 'moodys.com/web/en/us/insights/data-visualizations.html"/>\n\n\n\n\n\n  ', "moodys.com';\n    ", "moodys.com';\n    ", 'Moody&#39;s logo"/>\n        ']
-
-https://query2.finance.yahoo.com/v8/finance/chart/%5EVIX?range=1mo&interval=1d
-  status 200 bytes 3517 (0s) tipo application/json;charset=utf-8
-   {"chart":{"result":[{"meta":{"currency":"USD","symbol":"^VIX","exchangeName":"CXI","isCMEFuture":false,"fullExchangeName":"Cboe Indices","instrumentType":"INDEX","firstTradeDate":631267200,"regularMarketTime":1797364321,"hasPrePostMarketData":false,"gmtoffset":-21600,"timezone":"CST","exchangeTimezo
+===== Treasury =====
+200 Date,"1 Mo","1.5 Month","2 Mo","3 Mo","4 Mo","6 Mo","1 Yr","2 Yr","3 Yr","5 Yr","7 Yr","10 Yr","20 Yr","30 Yr" | 12/14/2026,4.29,4.34,4.39,4.39,4.50,4.58,4.69,4.72,4.70,4.70,4.76,4.86,5.28,5.24 | 12/11/2026,4.29,4.32,4.38,4.37,4.47,4.55,4.69,4.74,4.72,4.73,4.80,4.88,5.30,5.26 | 12/10/2026,4.29,4.32,4.38,4
