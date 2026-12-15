@@ -7,6 +7,15 @@ on:
     - cron: "47 20 * * *"
     - cron: "47 21 * * *"
   workflow_dispatch:
+    inputs:
+      prueba_sin:
+        description: "SOLO PRUEBAS (no publica): descargas a anular, separadas por comas (p. ej. shiller,sahm)"
+        required: false
+        default: ""
+      prueba_sin_copia:
+        description: "SOLO PRUEBAS: 1 = sin usar las copias guardadas"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -33,6 +42,15 @@ jobs:
       - uses: actions/checkout@v4
         if: steps.hora.outputs.seguir == 'si'
 
+      # Copias guardadas de cada descarga (salvoconducto si una fuente falla). Viven en la caché de GitHub, no en el repositorio.
+      - name: Recuperar copias guardadas
+        if: steps.hora.outputs.seguir == 'si'
+        uses: actions/cache/restore@v4
+        with:
+          path: copias
+          key: copias-${{ github.run_id }}
+          restore-keys: copias-
+
       - uses: actions/setup-python@v5
         if: steps.hora.outputs.seguir == 'si'
         with:
@@ -47,10 +65,19 @@ jobs:
         env:
           TIINGO_API_KEY: ${{ secrets.TIINGO_API_KEY }}
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+          PRUEBA_SIN: ${{ github.event.inputs.prueba_sin }}
+          PRUEBA_SIN_COPIA: ${{ github.event.inputs.prueba_sin_copia }}
         run: python diagnosticador.py
 
+      - name: Guardar copias
+        if: steps.hora.outputs.seguir == 'si' && github.event.inputs.prueba_sin == ''
+        uses: actions/cache/save@v4
+        with:
+          path: copias
+          key: copias-${{ github.run_id }}
+
       - name: Guardar resultados
-        if: steps.hora.outputs.seguir == 'si'
+        if: steps.hora.outputs.seguir == 'si' && github.event.inputs.prueba_sin == ''
         run: |
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
@@ -58,3 +85,14 @@ jobs:
           if [ -d datos ]; then git add datos; fi
           git commit -m "Actualización $(date -u +%Y-%m-%d)" || echo "Sin cambios"
           git push
+
+      # Prueba: no publica; deja la web generada para revisarla
+      - name: Resultado de la prueba
+        if: steps.hora.outputs.seguir == 'si' && github.event.inputs.prueba_sin != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: prueba
+          path: |
+            docs/index.html
+            docs/resumen.txt
+            prueba_problemas.txt

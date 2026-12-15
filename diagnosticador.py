@@ -585,20 +585,89 @@ def get(url, params=None, intentos=2, espera=2, timeout=(10, 30), cabeceras=None
     raise RuntimeError(ultimo)
 
 
+# --- Salvoconducto común de todas las descargas: si una fuente falla, se usa la última copia buena guardada
+# (carpeta copias/, que el flujo de GitHub conserva entre ejecuciones con su caché; no va a la web ni al repositorio).
+# La copia se dice siempre: detector de fallos («Se usa la COPIA GUARDADA», con su fecha), estado del dato y «SIN CONFIRMAR» en su bloque.
+import pickle
+CARPETA_COPIAS = "copias"
+COPIAS = {}          # nombre de la descarga -> fecha de la copia usada hoy
+COPIA_IDS = set()    # primer argumento de las descargas sustituidas por su copia (p. ej. la serie de FRED)
+SIN_COPIA = ("Precio ", "Precios de la semana", "Calendario y versiones", "Blackout")   # tienen su propio respaldo o no devuelven datos
+# Modo prueba (solo a mano, nunca en la ejecución diaria): PRUEBA_SIN="shiller,sahm" anula esas descargas; PRUEBA_SIN_COPIA=1 sin copias
+PRUEBA_SIN = [x.strip().lower() for x in os.environ.get("PRUEBA_SIN", "").split(",") if x.strip()]
+PRUEBA_SIN_COPIA = os.environ.get("PRUEBA_SIN_COPIA", "") == "1"
+
+
+def _ruta_copia(nombre):
+    return os.path.join(CARPETA_COPIAS, re.sub(r"[^A-Za-z0-9]+", "_", nombre).strip("_")[:120] + ".pkl")
+
+
+def _metas_cambiadas(antes):
+    out = {}
+    for k_, v_ in bloques.META.items():
+        try:
+            igual = antes.get(k_) == v_
+        except Exception:  # noqa  (comparación imposible: se toma como cambiada)
+            igual = False
+        if not igual:
+            out[k_] = dict(v_)
+    return out
+
+
+def _estado_por_antiguedad(m):
+    try:
+        obs, fr_ = pd.Timestamp(m["obs"]), str(m.get("frecuencia") or "D")
+    except Exception:  # noqa
+        return m.get("estado")
+    tope = {"D": 5, "W": 10, "B": 21, "M": 105, "Q": 200, "S": 400, "A": 500}.get(fr_[:1], 30)
+    ref = HOY_NY if fr_.startswith("D") else HOY
+    return "AL DÍA" if (ref - obs).days <= tope else "PENDIENTE"
+
+
 def seguro(nombre, fn, *a, **k):
-    if time.time() > LIMITE_DESCARGAS:
-        ERRORES.append((nombre, "sin tiempo"))
-        print(f"[{time.time() - INICIO:5.0f}s] {nombre}: SALTADO (sin tiempo)", flush=True)
-        return None
+    con_copia = not nombre.startswith(SIN_COPIA)
+    antes = {k_: dict(v_) for k_, v_ in bloques.META.items()} if con_copia else {}
     t0 = time.time()
     try:
+        if time.time() > LIMITE_DESCARGAS:
+            raise RuntimeError("sin tiempo")
+        if PRUEBA_SIN and any(p_ in nombre.lower() for p_ in PRUEBA_SIN):
+            raise RuntimeError("PRUEBA: descarga anulada a propósito")
         r = fn(*a, **k)
         print(f"[{time.time() - INICIO:5.0f}s] {nombre}: ok ({time.time() - t0:.0f}s)", flush=True)
+        if con_copia and r is not None and not PRUEBA_SIN:
+            try:
+                os.makedirs(CARPETA_COPIAS, exist_ok=True)
+                with open(_ruta_copia(nombre), "wb") as f_c:
+                    pickle.dump({"fecha": AHORA_MADRID, "r": r, "metas": _metas_cambiadas(antes)}, f_c)
+            except Exception as ex_c:  # noqa
+                print(f"   (copia de {nombre} no guardada: {str(ex_c)[:80]})", flush=True)
         return r
     except Exception as e:  # noqa
-        ERRORES.append((nombre, str(e)[:180]))
-        print(f"[{time.time() - INICIO:5.0f}s] {nombre}: FALLO ({time.time() - t0:.0f}s) {str(e)[:120]}", flush=True)
-        return None
+        err = str(e)[:180]
+        print(f"[{time.time() - INICIO:5.0f}s] {nombre}: FALLO ({time.time() - t0:.0f}s) {err[:120]}", flush=True)
+        c = None
+        if con_copia and not PRUEBA_SIN_COPIA:
+            try:
+                with open(_ruta_copia(nombre), "rb") as f_c:
+                    c = pickle.load(f_c)
+            except Exception:  # noqa  (sin copia)
+                c = None
+        if c is None or c.get("r") is None:
+            ERRORES.append((nombre, err))
+            return None
+        fecha = pd.Timestamp(c["fecha"])
+        COPIAS[nombre] = fecha
+        if a and isinstance(a[0], str):
+            COPIA_IDS.add(a[0])
+        for k_, m_ in (c.get("metas") or {}).items():
+            m_ = dict(m_)
+            m_["valor_estado"] = "COPIA GUARDADA"
+            m_["estado"] = _estado_por_antiguedad(m_)
+            bloques.META[k_] = m_
+        AVISOS.append((nombre, f"no se pudo descargar hoy ({err[:90]}); se usa la copia guardada el {fecha:%d-%m-%Y}", "copia"))
+        print(f"   -> se usa la copia guardada el {fecha:%d-%m-%Y}", flush=True)
+        return c["r"]
 
 
 def semanal(s):
@@ -3406,11 +3475,7 @@ def main():
     R.append("Qué toca este mes: " + " · ".join(f"{a_}: {b_}" for a_, b_ in EST_HOY))
     if dudas_pregs:
         R.append("Dudas de hoy (desplegable «DUDAS DE HOY»): " + " · ".join(dudas_pregs))
-    if ecy is None:
-        R.append("Aportación del mes y aportación extra: NO SE PUEDE DECIDIR HOY (falta el ECY de Shiller)")
-    else:
-        R.append(f"Aportación del mes: {'al S&P 500' if dca_si else 'a ANTIFRÁGIL'} (ECY {fmt(ecy, 2, ' %')}{_cape_p}) · aportación extra: "
-                 f"{'sí' if extra_si else 'no'} (ECY > 2,5 y puntuación de 40 o más)")
+    # (la aportación del mes y la extra ya van en «Qué toca este mes», con el mismo estado que la web: una sola fuente)
     if tend:
         R.append(f"Tendencia por motor (último cierre semanal de {mes_ref:%m-%Y}: {f_mes_real:%d-%m-%Y}; media de 10 meses + momentum 12 meses): alcista "
                  + (", ".join(x["t"] for x in en_t) or "ninguno") + " · mixta " + (", ".join(x["t"] for x in medias) or "ninguno")
@@ -3454,11 +3519,60 @@ def main():
     H.append('<script id="b100-datos" type="application/json">'
              + json.dumps(b100, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/") + '</script>')
     H.append(PIE)
+    pagina = "".join(H)
+    # Comprobación final automática de los textos publicados: si queda algún hueco (None, nan, «sin fecha»...) se avisa
+    # arriba de la web y del resumen, para no dar por buena una frase rota
+    probl = comprobar_textos(pagina, "\n".join(TXT))
+    if probl:
+        aviso_t = "COMPROBACIÓN AUTOMÁTICA: hay textos con huecos o datos sin rellenar; no los des por buenos: " + " · ".join(probl)
+        print(aviso_t)
+        pagina = pagina.replace('<div class="hoy">', f'<div class="hoy" style="border:2px solid #c0392b"><b>{e(aviso_t)}</b><br>', 1)
+        with open(os.path.join(CARPETA_WEB, "resumen.txt"), "w", encoding="utf-8") as f_t:
+            f_t.write(aviso_t + "\n" + "\n".join(TXT) + "\n")
     with open(os.path.join(CARPETA_WEB, "index.html"), "w", encoding="utf-8") as f:
-        f.write("".join(H))
+        f.write(pagina)
+    if PRUEBA_SIN:
+        with open("prueba_problemas.txt", "w", encoding="utf-8") as f_p:
+            f_p.write("\n".join(probl))
     print("\n".join(R))
     for n, m in ERRORES:
         print("FALLO", n, m)
+
+
+_HUECOS = [(r"\bNone\b", "«None»"), (r"\bnan\b|\bNaN\b", "«nan»"), (r"\binf\b", "«inf»"), (r"dato de sin fecha", "«dato de sin fecha»"),
+           (r"\{[a-z_][a-z0-9_]*\}", "variable sin sustituir"), (r"ECY —,", "«ECY —»")]
+
+
+def comprobar_textos(pagina, resumen):
+    """Busca huecos en lo que se publica: texto visible de la web, explicaciones ⓘ y resumen."""
+    vis = re.sub(r"(?is)<(script|style)\b.*?</\1>", " ", pagina)
+    vis = html.unescape(re.sub(r"<[^>]+>", " ", vis))
+    m_i = re.search(r'<script id="info-datos" type="application/json">(.*?)</script>', pagina, re.S)
+    info = ""
+    if m_i:
+        try:
+            info = html.unescape(re.sub(r"<[^>]+>", " ", " ".join(str(v) for v in _hojas(json.loads(m_i.group(1))))))
+        except Exception:  # noqa
+            info = ""
+    out = []
+    for donde, txt_ in (("web", vis), ("explicaciones", info), ("resumen", resumen)):
+        for pat, nom in _HUECOS:
+            m_ = re.search(pat, txt_)
+            if m_:
+                trozo = re.sub(r"\s+", " ", txt_[max(0, m_.start() - 50):m_.end() + 30])
+                out.append(f"{nom} en {donde}: «…{trozo}…»")
+    return out
+
+
+def _hojas(x):
+    if isinstance(x, dict):
+        for v in x.values():
+            yield from _hojas(v)
+    elif isinstance(x, (list, tuple)):
+        for v in x:
+            yield from _hojas(v)
+    elif isinstance(x, str):
+        yield x
 
 
 CABECERA = """<!DOCTYPE html>
