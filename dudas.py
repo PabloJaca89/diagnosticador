@@ -9,9 +9,12 @@ import os
 
 import pandas as pd
 
+# Composición de ANTIFRÁGIL (Pablo, 14-12-2026; descripción, 15-12-2026). Única fuente del texto: la usan la web, INSTRUCCIONES, DUDAS y el resumen.
+COMPOSICION = ("4 bloques del 25 %: Global Allocation R FI (fondo de inversión macro, contrarian), DBMFE (CTA: sigue tendencias), "
+               "market neutral (Jupiter Merian GEAR EUR y AQR Style Premia UCITS EUR acc, 12,5 % cada uno) y ETF de oro en euros")
 PESOS = (("Global Allocation", 1 / 4), ("DBMFE", 1 / 4), ("market neutral (GEAR + AQR, a medias)", 1 / 4), ("ETF de oro", 1 / 4))   # ANTIFRÁGIL (Pablo, 14-12-2026)
 # Regla de reparto dentro de ANTIFRÁGIL (Pablo, 14-12-2026). Comprobada en sonda/retro_cartera20.py (rama pruebas-amplitud).
-REPARTO = ("Regla de reparto de ANTIFRÁGIL (4 bloques del 25 %: Global Allocation, DBMFE, market neutral —GEAR y AQR a medias— y ETF de oro; "
+REPARTO = ("Regla de reparto de ANTIFRÁGIL (" + COMPOSICION + "; "
            "peso de un bloque = su valor entre el total de ANTIFRÁGIL): "
            "1) los 100 € del mes, enteros al bloque que menos pese; "
            "2) lo que entra de golpe (tramo del S&P 500 o lo vendido con el aviso), primero a los bloques que pesan menos del 25 %, empezando por "
