@@ -25,7 +25,7 @@ def iniciar(ctx):
     """Recibe las utilidades del programa principal (get, fmt, e, fd, pct, INFO, HOY...)."""
     for k in ("get", "seguro", "fmt", "e", "fd", "pct", "i", "INFO", "registrar", "ERRORES", "AVISOS", "leer_hist", "FOMC", "FOMC_SIN_DECISION",
               "guardar_hist", "HOY", "HOY_NY", "AHORA", "CARPETA_DATOS", "CARPETA_WEB", "_con_signo", "semanal",
-              "mensual", "_num", "CNBC_Q", "NoEncontrado", "con_fechas", "COPIA_IDS"):
+              "mensual", "_num", "CNBC_Q", "NoEncontrado", "con_fechas", "COPIA_IDS", "COPIAS"):
         globals()[k] = ctx[k]
     ctx["INFO"].update(INFO_BLOQUES)
     f0, c0 = ctx["fmt"], ctx["_con_signo"]
@@ -263,7 +263,7 @@ def metas_fred(series):
         pass
 
 
-def meta_simple(clave, fuente, obs, frecuencia="D", pub=None, prox=None, valor_estado="", url="", publicacion=""):
+def meta_simple(clave, fuente, obs, frecuencia="D", pub=None, prox=None, valor_estado="", url="", publicacion="", origen=()):
     """Estado de un dato que no viene de FRED: actualizado si su antigüedad es la normal para su frecuencia."""
     obs = pd.Timestamp(obs)
     tope = {"D": 5, "W": 10, "M": 105, "Q": 200}.get(frecuencia[0], 30)
@@ -271,6 +271,8 @@ def meta_simple(clave, fuente, obs, frecuencia="D", pub=None, prox=None, valor_e
     m = {"fuente": fuente, "id": clave, "obs": obs, "frecuencia": frecuencia, "pub": pub, "prox": prox,
          "valor_estado": valor_estado, "url": url, "publicacion": publicacion,
          "estado": "AL DÍA" if (ref - obs).days <= tope else "PENDIENTE"}
+    if any(o_ in COPIAS for o_ in origen):          # el dato viene hoy de su copia guardada (la descarga falló)
+        m["valor_estado"] = "COPIA GUARDADA"
     META[clave] = m
     return m
 
