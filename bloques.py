@@ -15,6 +15,7 @@ import re
 import json
 import math
 import time
+import datetime as dt
 
 import numpy as np
 import pandas as pd
@@ -218,12 +219,13 @@ def metas_fred(series):
                 m["valor_estado"] = "REVISADO" if rev_ult else ("PROVISIONAL" if rev_prev else "")
             else:
                 m["pub"] = act
-            tope = {"D": 7, "W": 14, "B": 21, "M": 75, "Q": 200, "S": 400, "A": 500}.get(m["frecuencia"][:1], 75)
+            tope = {"D": 7, "W": 14, "B": 21, "M": 105, "Q": 200, "S": 400, "A": 500}.get(m["frecuencia"][:1], 105)
             if prog is not None:
                 pendiente = prog > act + pd.Timedelta(days=1) and (HOY - prog).days >= 1
             else:                                   # sin calendario: antigüedad normal según su frecuencia
                 pendiente = (HOY - pd.Timestamp(s.index[-1])).days > tope
-            m["estado"] = "PENDIENTE" if pendiente else "ACTUALIZADO"
+            # ACTUALIZADO solo si se ha comprobado con el calendario de publicaciones; sin calendario, AL DÍA (por antigüedad)
+            m["estado"] = "PENDIENTE" if pendiente else ("ACTUALIZADO" if prog is not None else "AL DÍA")
         except Exception as ex:  # noqa
             m["error"] = str(ex)[:100]
         META["FRED:" + sid] = m
@@ -273,8 +275,12 @@ def chips(m):
     return "".join(o)
 
 
+USADAS = []    # claves de estado usadas por las filas del bloque en construcción (para la comprobación de coherencia)
+
+
 def celdas_meta(clave):
     """Celdas: fecha del dato · publicado · próxima publicación · estado."""
+    USADAS.append(clave)
     m = META.get(clave)
     if not m:
         return '<td>—</td><td>—</td><td>—</td><td></td>'
@@ -286,7 +292,7 @@ def txt_meta(clave):
     m = META.get(clave)
     if not m:
         return ""
-    t = f"dato {f_obs(m)}"
+    t = f"dato principal ({m.get('publicacion') or m.get('nombre') or m.get('id', clave)}) {f_obs(m)}"
     if m.get("pub") is not None or m.get("pub_txt"):
         t += f", publicado {f_pub(m)}"
     t += f"; {m.get('estado', '')}"
@@ -701,7 +707,12 @@ KALSHI_PB = {"C26": -50, "C25": -25, "H0": 0, "H25": 25, "H26": 50}
 def kalshi_fed():
     evs = get(KALSHI + "events", params={"series_ticker": "KXFEDDECISION", "status": "open", "limit": 30}, timeout=(10, 30)).json()
     filas = []
-    for ev in sorted(evs.get("events", []), key=lambda x: x.get("event_ticker", ""))[:12]:
+    def _fecha_ev(x):            # «KXFEDDECISION-27JAN» → enero de 2027 (orden por fecha, no por texto)
+        try:
+            return dt.datetime.strptime(x.get("event_ticker", "").rsplit("-", 1)[-1].title(), "%y%b")
+        except Exception:  # noqa
+            return dt.datetime(2100, 1, 1)
+    for ev in sorted(evs.get("events", []), key=_fecha_ev)[:12]:
         ms = get(KALSHI + "markets", params={"event_ticker": ev["event_ticker"]}, timeout=(10, 30)).json().get("markets", [])
         pr = {}
         for m in ms:
@@ -1027,6 +1038,21 @@ def factset():
 # BLOQUES
 # ----------------------------------------------------------------------------
 def _bloque(id_, titulo, etiqueta, linea, html_, meta, txt=None, info=None, color="#1b2a3a"):
+    # Comprobación automática: si algún dato del bloque viene de una copia guardada o va con retraso (PENDIENTE),
+    # la etiqueta no se da por confirmada y se dice cuál
+    dudosos = []
+    for c in dict.fromkeys([meta] + USADAS):
+        m = META.get(c) or {}
+        if m.get("valor_estado") == "COPIA GUARDADA":
+            dudosos.append(f"{m.get('publicacion') or c}: copia guardada")
+        elif m.get("estado") == "PENDIENTE":
+            dudosos.append(f"{m.get('publicacion') or c}: dato pendiente de actualizar")
+    USADAS.clear()
+    if dudosos:
+        etiqueta = f"{etiqueta} · SIN CONFIRMAR"
+        linea = f"{linea} [sin confirmar: {'; '.join(dudosos)}]"
+        txt = [t_.replace(f"[{etiqueta.rsplit(' · SIN CONFIRMAR', 1)[0]}]", f"[{etiqueta}]", 1) for t_ in (txt or [])] + \
+              [f"  (Etiqueta sin confirmar: {'; '.join(dudosos)})"]
     b = {"id": id_, "titulo": titulo, "etiqueta": etiqueta, "linea": linea, "html": html_, "meta": meta,
          "txt": txt or [], "info": info, "color": color}
     BLOQUES.append(b)
@@ -1121,8 +1147,16 @@ def b_sloos(nv):
         return o
     g, p = ultimo(nv["DRTSCILM"]), ultimo(nv.get("DRTSCIS"))
     med = (g + p) / 2 if p is not None else g
-    et = ("ENDURECIMIENTO FUERTE" if med >= 20 else "ENDURECIENDO" if med > 5 else "SIN CAMBIOS RELEVANTES" if med >= -5
+    # Nivel (neto que endurece) y, aparte, cambios fuertes frente a la encuesta anterior (la etiqueta no puede ocultarlos)
+    et = ("ENDURECIMIENTO FUERTE" if med >= 20 else "ENDURECIMIENTO MODERADO" if med > 5 else "ENDURECIMIENTO NETO CERCA DE 0" if med >= -5
           else "RELAJANDO")
+    fuertes = []
+    for sid, nom in crit + dem:
+        s_ = nv.get(sid)
+        if s_ is not None and len(s_) >= 2 and abs(float(s_.iloc[-1]) - float(s_.iloc[-2])) >= 15:
+            fuertes.append(f"{'demanda' if (sid, nom) in dem else 'criterios'} {nom.lower()} {sg(float(s_.iloc[-1]) - float(s_.iloc[-2]), 1, ' p.p.')}")
+    if fuertes:
+        et += " · CAMBIOS FUERTES FRENTE A LA ENCUESTA ANTERIOR"
     d_g = ultimo(nv.get("DRSDCILM"))
     dem_txt = ("demanda de crédito de empresas débil" if d_g is not None and d_g < -10 else
                "demanda de crédito de empresas fuerte" if d_g is not None and d_g > 10 else "demanda de crédito de empresas estable")
@@ -1134,7 +1168,8 @@ def b_sloos(nv):
             picos.append(f"{a0}{'–' + str(a1)[2:] if a1 != a0 else ''}: {fmt(float(tramo.max()), 0)} %")
     m = META.get("FRED:DRTSCILM", {})
     enc = f"encuesta de {['enero', 'abril', 'julio', 'octubre'][(pd.Timestamp(m.get('obs', s_g.index[-1])).month - 1) // 3]} de {pd.Timestamp(s_g.index[-1]).year}"
-    linea = (f"Neto que endurece: {sg(g)} grandes, {sg(p)} pequeñas; {dem_txt} ({sg(d_g)})")
+    linea = (f"Neto que endurece: {sg(g)} grandes, {sg(p)} pequeñas; {dem_txt} ({sg(d_g)})"
+             + (f"; frente a la encuesta anterior (15 p.p. o más): {', '.join(fuertes)}" if fuertes else ""))
     partes = []
     for sid, nom in (("SUBLPDRCSN", "CRE no residencial"), ("SUBLPDHMSENQ", "hipotecas"), ("DRTSCLCC", "tarjetas"),
                      ("STDSAUTO", "coches")):
@@ -1192,13 +1227,14 @@ def b_cre_nobancaria(nv, precios):
                         f'<td>{sg(r52)} <span class="nota">52 sem.</span></td>'
                         f'<td>{sg(caida)} <span class="nota">{a} desde su máximo de 52 sem.</span></td>'
                         f'<td>{fd(format(serie.index[-1], "%d-%m-%Y"))}</td><td>—</td><td>semanal</td><td></td></tr>')
-        partes.append(f"{nom} {sg(r26)} en 26 semanas")
+        partes.append(f"{nom} {sg(r26)} en 26 semanas" + (f" y {sg(r52)} en 52" if r52 is not None else ""))
         if r26 < umbral or (caida is not None and caida < -15):
             alertas.append(f"{a} se queda atrás")
     if not filas and not filas_px:
         return None
-    et = "TENSIÓN" if len(alertas) >= 2 else "VIGILAR" if alertas else "SIN SEÑALES DE TENSIÓN"
-    linea = ("; ".join(alertas) if alertas else "sin señales en morosidad CRE ni en las aproximaciones de deuda privada")
+    et = "2 ALERTAS: TENSIÓN" if len(alertas) >= 2 else "1 ALERTA: VIGILAR" if alertas else "SIN ALERTAS SEGÚN SU CRITERIO"
+    linea = ("; ".join(alertas) if alertas else
+             "sin alertas según su criterio (morosidad CRE en un año; deuda privada a 26 semanas)")
     cuerpo = "; ".join(partes)
     texto = linea[0].upper() + linea[1:] + ". " + cuerpo[:1].upper() + cuerpo[1:] + "."
     h = (f'<p>{e(texto)}</p>' + CAB_TABLA + "".join(filas)
@@ -1377,10 +1413,11 @@ def b_estres(ofr, move, eur, cb, precios, fr=None):
         comp = [(c, ultimo(ofr[c])) for c in ("Credit", "Equity valuation", "Safe assets", "Funding", "Volatility") if c in ofr]
         nombres = {"Credit": "crédito", "Equity valuation": "valoración bursátil", "Safe assets": "activos refugio",
                    "Funding": "financiación", "Volatility": "volatilidad"}
-        partes.append(f"estrés OFR {fmt(v, 2)} ({'por encima' if v > 0 else 'por debajo'} de lo normal; percentil {fmt(pct(f), 0)})")
-        partes.append("aportaciones: " + ", ".join(f"{nombres[c]} {fmt(x, 2)}" for c, x in comp if x is not None))
+        partes.append(f"estrés OFR {fmt(v, 2)} ({'por encima' if v > 0 else 'por debajo'} de 0, su media histórica; percentil {fmt(pct(f), 0)} "
+                      f"de su historia)")
+        partes.append("aportaciones al índice OFR: " + ", ".join(f"{nombres[c]} {fmt(x, 2)}" for c, x in comp if x is not None))
         if v > 0:
-            alertas.append("estrés OFR por encima de lo normal")
+            alertas.append("estrés OFR por encima de su media (0)")
         if a13 is not None and v - a13 >= 0.75:
             sube.append(f"OFR {sg(v - a13, 2, '')} en 13 semanas")
     if move is not None and len(move) > 100:
@@ -1416,9 +1453,9 @@ def b_estres(ofr, move, eur, cb, precios, fr=None):
             alertas.append("subidas poco generalizadas")
     if not filas:
         return None
-    et = "ESTRÉS ELEVADO" if len(alertas) >= 2 else "ALGUNA TENSIÓN" if alertas else "ESTRÉS BAJO"
-    if sube:                                # el nivel puede ser bajo y estar subiendo deprisa: se dice
-        et += " PERO SUBIENDO"
+    et = ("2 O MÁS ALERTAS DE ESTRÉS" if len(alertas) >= 2 else "1 ALERTA DE ESTRÉS" if alertas else "SIN ALERTAS DE ESTRÉS")
+    if sube:                                # sin alertas de nivel, pero subiendo deprisa: se dice
+        et += ", PERO SUBIENDO"
     linea = "; ".join(partes[:1] + partes[2:4]) + (f" · subiendo: {', '.join(sube)}" if sube else "")
     texto = "; ".join(partes) + "."
     graf = ""
@@ -1535,7 +1572,8 @@ def b_tesoro(nv, deuda):
             [("Prima por plazo", PALETA[1], tp)], ref=0, unidad=" %")
     if deuda is not None:
         s12 = deuda.resample("ME").last().diff(12).dropna()
-        graf += '<p class="nota">Emisión neta en 12 meses (mil millones de $), desde 2002.</p>' + svg_multi(
+        graf += ('<p class="nota">Emisión neta en 12 meses (mil millones de $), desde 2002, con el último dato de cada mes (por eso el '
+                 'último punto puede diferir de la cifra diaria del texto).</p>') + svg_multi(
             [("Emisión neta 12 meses", PALETA[0], s12)], ref=0)
     h = f'<p>{e(texto[0].upper() + texto[1:])}</p>' + CAB_TABLA + "".join(filas) + '</table>' + graf
     txt = [f"Tesoro y prima por plazo [{et}]: {texto} (prima: {txt_meta('FRED:THREEFYTP10')}; deuda: {txt_meta('TESORO:DEUDA')})"]
@@ -1654,6 +1692,8 @@ def b_fed(k):
         filas.append(f'<tr><td>{fd(format(f, "%d-%m-%Y")) if pd.notna(f) else "—"}{aviso_f}</td>'
                      + "".join(f'<td>{fmt(100 * r[c], 0, " %")}</td>' for c in NOM_PB)
                      + f'<td><b>{sg(r["esperado"], 0, " p.b.")}</b></td><td>{sg(r["acumulado"], 0, " p.b.")}</td></tr>')
+    f_k = [pd.Timestamp(x) for x in df["fecha"] if pd.notna(x)]
+    sin_k = [o for o in oficiales if f_k and min(f_k) <= o <= max(f_k) and not any(abs((x - o).days) <= 2 for x in f_k)]
     r0 = df.iloc[0]
     prob = {c: r0[c] for c in NOM_PB}
     top = max(prob, key=prob.get)
@@ -1687,8 +1727,11 @@ def b_fed(k):
           + '<th>Cambio esperado</th><th>Acumulado</th></tr>' + "".join(filas) + '</table>'
           + '<p class="nota">Probabilidades de los contratos de Kalshi (mercado regulado por la CFTC), punto medio entre compra y venta '
             '(último precio si la horquilla es amplia), normalizadas a 100 %. «Más de 25 p.b.» se cuenta como 50. '
-            f'Consulta: {fd(format(HOY, "%d-%m-%Y"))}.</p>' + graf)
-    txt = [f"Expectativas de la Fed [{et}]: {texto}"]
+            f'Consulta: {fd(format(HOY, "%d-%m-%Y"))}.</p>'
+          + (f'<p class="nota">Decisiones del calendario oficial de la Fed sin contrato en Kalshi: {", ".join(format(o, "%d-%m-%Y") for o in sin_k)}.</p>'
+             if sin_k else '') + graf)
+    txt = [f"Expectativas de la Fed [{et}]: {texto}"
+           + (f" (sin contrato en Kalshi para la decisión oficial del {', '.join(format(o, '%d-%m-%Y') for o in sin_k)})" if sin_k else "")]
     return _bloque("b-fed", "Expectativas de tipos de la Fed", et, linea, h_, "KALSHI:FED", txt, info="fed_exp")
 
 
@@ -1833,12 +1876,14 @@ INFO_BLOQUES = {
     "panorama": ("Panorama por bloques", """
 <p>Una línea por bloque con su lectura y la fecha del dato principal. Pulsa un bloque para ver su tabla y sus gráficas.</p>
 <p>Las etiquetas son <b>descriptivas</b> y siguen criterios fijados de antemano (explicados en cada ⓘ): dicen qué está pasando, no qué hacer.
-No cambian ninguna regla: solo la liquidez y el crédito alimentan la puntuación de compra, con sus propias reglas.</p>""", []),
+No cambian ninguna regla: solo la liquidez y el crédito alimentan la puntuación de compra, con sus propias reglas.</p>
+<p><b>«SIN CONFIRMAR».</b> Si algún dato del bloque viene hoy de una copia guardada o va con retraso (pendiente de actualizar), la etiqueta
+lleva «SIN CONFIRMAR» y se dice qué dato es: puede no describir la situación de hoy.</p>""", []),
     "estado_datos": ("Estado de cada dato", """
 <ul><li><b>Fecha del dato:</b> periodo al que se refiere (semana, mes o trimestre).</li>
 <li><b>Publicado:</b> día en que la fuente lo publicó por primera vez.</li>
 <li><b>ACTUALIZADO:</b> es el último dato que la fuente ha publicado según su calendario (que el IPC sea de octubre a primeros de diciembre es normal). Solo en las fuentes con calendario (FRED).</li>
-<li><b>AL DÍA:</b> fuentes sin calendario: su antigüedad es la normal para su frecuencia (diarias hasta 5 días, semanales 10, mensuales 105, trimestrales 200). No se puede comprobar si ya hay uno más nuevo.</li>
+<li><b>AL DÍA:</b> fuentes sin calendario: su antigüedad es la normal para su frecuencia (diarias hasta 5 días, o 7 en FRED; semanales 10, o 14 en FRED; mensuales 105; trimestrales 200). No se puede comprobar si ya hay uno más nuevo.</li>
 <li><b>PENDIENTE:</b> debería haber un dato más nuevo (por calendario o, sin calendario, por antigüedad) y aún no está.</li>
 <li><b>COPIA GUARDADA / RESPALDO:</b> hoy no se pudo descargar todo de la fuente habitual: parte del dato es el último guardado o viene de la fuente de respaldo (detalle en el detector de fallos).</li>
 <li><b>PROVISIONAL:</b> primera estimación de una serie que la fuente suele revisar.</li>
@@ -1871,8 +1916,9 @@ falta de demanda); subiendo: el crédito crece más que los depósitos.</p>""" +
 menos % que ve menos). Por encima de 0, endurecimiento; por debajo, relajación.</p>
 <p><b>Por qué importa.</b> El endurecimiento del crédito anticipa la caída de los préstamos y de la actividad, y los impagos llegan después
 (Lown y Morgan, 2006; Bassett, Chosak, Driscoll y Zakrajšek, 2014).</p>
-<p><b>Etiqueta (criterio).</b> Media de grandes y pequeñas empresas: 20 % o más, endurecimiento fuerte; más de 5 %, endureciendo;
-entre −5 % y 5 %, sin cambios relevantes; por debajo, relajando.</p>""" + _NI,
+<p><b>Etiqueta (criterio).</b> Nivel (media de grandes y pequeñas empresas): 20 % o más, endurecimiento fuerte; más de 5 %,
+endurecimiento moderado; entre −5 % y 5 %, endurecimiento neto cerca de 0; por debajo, relajando. Aparte, «cambios fuertes» si alguna serie de
+criterios o de demanda se mueve 15 p.p. o más frente a la encuesta anterior (se dice cuál).</p>""" + _NI,
         [("Reserva Federal: SLOOS", "https://www.federalreserve.gov/data/sloos.htm"),
          ("Lown y Morgan (2006), Journal of Money, Credit and Banking", "https://doi.org/10.1353/mcb.2006.0086"),
          ("Bassett et al. (2014), Journal of Monetary Economics", "https://doi.org/10.1016/j.jmoneco.2013.12.005")]),
@@ -1960,7 +2006,7 @@ trimestral) y su peso sobre el PIB, una medida amplia de márgenes que no depend
 <p>Índice de estrés financiero de la OFR (Tesoro de EE. UU.), volatilidad de los tipos (MOVE), volatilidad de las divisas y amplitud de las
 subidas por sectores.</p>
 <p><b>Etiqueta (criterio).</b> Alertas: OFR por encima de 0, MOVE por encima de 98, volatilidad de divisas en su 10 % más alto, menos de la
-mitad de los sectores sobre su media de 40 semanas. Una alerta: alguna tensión; dos o más: estrés elevado. Además, <b>pero subiendo</b> si el diferencial high yield sube 100 p.b. o más en 13 semanas o el OFR sube 0,75 o más en 13 semanas.</p>""" + _NI,
+mitad de los sectores sobre su media de 40 semanas. La etiqueta dice cuántas alertas hay (no mide el VIX, que se ve aparte). Además, <b>pero subiendo</b> si el diferencial high yield sube 100 p.b. o más en 13 semanas o el OFR sube 0,75 o más en 13 semanas.</p>""" + _NI,
         [("OFR: Financial Stress Index", "https://www.financialresearch.gov/financial-stress-index/")]),
     "ofr": ("Índice de estrés financiero de la OFR", """
 <p>Índice diario de la Oficina de Investigación Financiera del Tesoro de EE. UU., construido con 33 variables de mercado (diferenciales de
@@ -2200,6 +2246,7 @@ def calcular(D, fr, precios, sh, move):
              ("Europa", b_europa, (D.get("bonos"), D.get("eur"), D.get("hicp"), fr, D.get("esi"))),
              ("Treasury en euros", b_cobertura, (D.get("bonos"), D.get("eur"), nv))]
     for nom, fn, args in pasos:
+        USADAS.clear()
         try:
             fn(*args)
         except Exception as ex:  # noqa  un bloque que falla no tumba la web
@@ -2274,7 +2321,7 @@ def b_liquidez(fr, nv, tga_d):
         dif = ((nv["SOFR"] - nv["IORB"].reindex(nv["SOFR"].index, method="ffill")) * 100).dropna()
         dif = dif[dif.index >= "2021-07-29"]
         m20, n_pos = float(dif.iloc[-20:].mean()), int((dif.iloc[-20:] > 0).sum())
-        tension = m20 > 0 or n_pos >= 5
+        tension = m20 > 0 and n_pos >= 10       # tenso solo si la media es positiva Y la mayoría de las sesiones están por encima
         filas.append(fila("SOFR − tipo de las reservas (IORB)", fmt(ultimo(dif), 0, " p.b."),
                           f'media de 20 sesiones {fmt(m20, 1, " p.b.")}<br>{n_pos} de 20 sesiones por encima de 0', p_txt(dif), "FRED:SOFR",
                           info="sofr_iorb"))
@@ -2324,7 +2371,7 @@ def _media_ult(nv, sids):
 
 def b_transmision(nv):
     """Cruce SLOOS (oferta y demanda) con el crecimiento real de los préstamos (H.8) por tipo de crédito."""
-    filas, partes, restr, freno = [], [], [], []
+    filas, partes, restr, freno, endu = [], [], [], [], []
     for nom, s_of, s_de, s_h8 in TRAMOS_CREDITO:
         of, de = _media_ult(nv, s_of), _media_ult(nv, s_de)
         if s_h8 not in nv or of is None:
@@ -2332,11 +2379,14 @@ def b_transmision(nv):
         s = nv[s_h8]
         y, a13 = ultimo(interanual(s, 52)), ultimo(anualizado(s, 13, 52))
         tend = a13 - y
-        if of >= 10:
+        if of >= 10 and tend < 0:          # los bancos endurecen y el crédito se frena: restricción de oferta
             lect = "RESTRICCIÓN DE OFERTA"
             restr.append(nom)
+        elif of >= 10:                     # endurecen, pero el crédito acelera: no se puede llamar restricción
+            lect = "ENDURECEN, PERO EL CRÉDITO ACELERA"
+            endu.append(nom)
         elif de is not None and de <= -10 and tend < 0:
-            lect = "FRENO POR DEMANDA"
+            lect = "SE DESACELERA CON MENOS DEMANDA"
             freno.append(nom)
         elif of <= 0 and (de is None or de >= 0):
             lect = "TRANSMISIÓN FLUIDA"
@@ -2366,10 +2416,16 @@ def b_transmision(nv):
         if mejor:
             adel = (f"Desde 1990, el endurecimiento para grandes empresas se relaciona sobre todo con el crecimiento de los préstamos a empresas "
                     f"{mejor[0]} trimestres después (correlación {fmt(mejor[1], 2)}, {mejor[2]} trimestres).")
-    et = ("RESTRICCIÓN DEL CRÉDITO" if len(restr) >= 2 else f"RESTRICCIÓN EN {restr[0].split(' (')[0].upper()}" if restr else
-          "CRÉDITO FRENADO POR LA DEMANDA" if len(freno) >= 2 else "TRANSMISIÓN SIN RESTRICCIONES")
-    linea = (f"Restricción de oferta en: {', '.join(restr)}" if restr else
-             f"Freno por demanda en: {', '.join(freno)}" if freno else "Ningún tipo de crédito con restricción de oferta")
+    def _n(x):
+        return x.split(" (")[0]
+    et = ("RESTRICCIÓN DE OFERTA EN " + ", ".join(_n(x) for x in restr).upper() if restr else
+          "SE DESACELERA CON MENOS DEMANDA EN " + ", ".join(_n(x) for x in freno).upper() if freno else
+          "SIN RESTRICCIÓN DE OFERTA")
+    linea = "; ".join(t_ for t_ in (
+        f"restricción de oferta en: {', '.join(restr)}" if restr else "",
+        f"se desacelera con menos demanda en: {', '.join(freno)}" if freno else "",
+        f"los bancos endurecen pero el crédito acelera en: {', '.join(endu)}" if endu else "") if t_) or "Ningún tipo de crédito con restricción de oferta"
+    linea = linea[0].upper() + linea[1:]
     texto = "; ".join(partes) + "." + (" " + adel if adel else "")
     graf = ""
     if "DRTSCILM" in nv and "TOTCI" in nv:
@@ -2381,9 +2437,10 @@ def b_transmision(nv):
     h = (f'<p>{e(texto)}</p><table class="bloque-t"><tr><th>Tipo de crédito</th><th>Bancos que endurecen (neto, SLOOS)</th>'
          '<th>Demanda (neto, SLOOS)</th><th>Préstamos, interanual (H.8)</th><th>Préstamos, anualizado 13 sem.</th><th>Lectura</th>'
          '<th>Fecha (encuesta · préstamos)</th></tr>' + "".join(filas) + '</table>'
-         + '<p class="nota">Criterio (descriptivo): restricción de oferta si el neto que endurece es del 10 % o más; freno por demanda si la '
-           'demanda neta es −10 % o menos y el crédito se frena (13 semanas por debajo del interanual); transmisión fluida si no se endurece '
-           'y la demanda no cae; demanda débil si cae pero el crédito no se frena; si no, neutral. Con varias series SLOOS se usa su media.</p>' + graf)
+         + '<p class="nota">Criterio (descriptivo): restricción de oferta si el neto que endurece es del 10 % o más y el crédito se frena (13 semanas '
+           'por debajo del interanual); si endurecen un 10 % o más pero el crédito acelera, se dice tal cual; se desacelera con menos demanda si la '
+           'demanda neta es −10 % o menos y el crédito se frena; transmisión fluida si no se endurece y la demanda no cae; demanda débil si cae pero '
+           'el crédito no se frena; si no, neutral. Con varias series SLOOS se usa su media.</p>' + graf)
     txt = [f"Transmisión del crédito (H.8 + SLOOS) [{et}]: {texto} (encuesta: {txt_meta('FRED:DRTSCILM')}; préstamos: {txt_meta('FRED:TOTCI')})"]
     return _bloque("b-transmision", "Transmisión del crédito (H.8 + SLOOS)", et, linea, h, "FRED:DRTSCILM", txt, info="transmision")
 
@@ -2484,10 +2541,9 @@ INFO_BLOQUES.update({
 La TGA y el repo inverso son dinero aparcado en la Fed que no circula: cuando suben, retiran liquidez del sistema; cuando bajan, la devuelven.</p>
 <p><b>Datos.</b> Balance y TGA: miércoles de cada semana (H.4.1, publicado el jueves). Repo inverso: diario (Fed de Nueva York). TGA diaria: Daily
 Treasury Statement del Tesoro (más reciente; con ella se estima la liquidez neta de hoy).</p>
-<p><b>Etiqueta (criterio).</b> Liquidez neta <b>alta</b> si está en su mitad superior desde 2003 (percentil 50 o más) y <b>baja</b> si no;
+<p><b>Etiqueta (criterio).</b> Liquidez neta <b>por encima</b> o <b>por debajo de su mediana desde 2003</b> (percentil 50);
 <b>subiendo</b> o <b>bajando</b> solo si ha cambiado más de 100.000 millones de $ en 13 semanas; si no, <b>estable</b>. «Reservas justas»: reservas sobre activos de los
-bancos a menos de 1 punto del nivel de septiembre de 2019. «Dinero a un día tenso»: SOFR por encima del IORB (media de 20 sesiones positiva o 5 sesiones
-de 20), aunque el nivel de reservas no esté cerca del de 2019.</p>
+bancos a menos de 1 punto del nivel de septiembre de 2019. «Dinero a un día tenso»: SOFR por encima del IORB (media de 20 sesiones positiva y al menos 10 de 20 sesiones por encima), aunque el nivel de reservas no esté cerca del de 2019.</p>
 <p><b>Cuidado.</b> La relación entre esta liquidez y la bolsa es una heurística popular desde 2020 con poca evidencia académica.</p>""" + _NI,
         [("Reserva Federal: H.4.1", "https://www.federalreserve.gov/releases/h41/"),
          ("Fed de Nueva York: repo inverso", "https://www.newyorkfed.org/markets/desk-operations/reverse-repo"),

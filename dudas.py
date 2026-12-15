@@ -136,7 +136,7 @@ def _racha_compra(h):
     return pd.Timestamp(dias[-k]), k == len(dias)
 
 
-def construir(hoy, ecy, fecha_ecy, sh, punt, aviso_v, sahm_v, sahm_s, dist40, spy_pr, est_hoy, carpeta):
+def construir(hoy, ecy, fecha_ecy, sh, punt, aviso_v, sahm_v, sahm_s, dist40, spy_pr, est_hoy, carpeta, faltan=None):
     """Devuelve (html, preguntas, texto_para_claude)."""
     cod, situ = _situacion(ecy)
     ecy_t = (_n(ecy) + texto_cape(sh)) if ecy is not None else "sin dato"
@@ -161,7 +161,9 @@ def construir(hoy, ecy, fecha_ecy, sh, punt, aviso_v, sahm_v, sahm_s, dist40, sp
     elif pv < hoy:
         D.append((f"El primer viernes de este mes fue el {_f(pv)}: si no lo hice, ¿lo hago ahora?",
                   "Las reglas dicen el primer viernes; la comprobación histórica lo hace la primera semana del mes. Si se te pasó, lo más "
-                  "parecido a lo comprobado es hacerlo cuanto antes, con lo que dice «ESTE MES». Lo siguiente toca el " + _f(prox) + "."))
+                  "parecido a lo comprobado es hacerlo cuanto antes, con lo que dice «ESTE MES». Lo siguiente toca el " + _f(prox)
+                  + (" (día festivo con los mercados cerrados: la orden se ejecutará el primer día hábil siguiente)"
+                     if (prox.month, prox.day) in ((1, 1), (12, 25)) else "") + "."))
 
     # --- Valoración
     if cod == 0:
@@ -256,6 +258,10 @@ def construir(hoy, ecy, fecha_ecy, sh, punt, aviso_v, sahm_v, sahm_s, dist40, sp
                       "recomprar después de una venta. La aportación extra solo se hace con bolsa barata."))
 
     # --- Siempre
+    if faltan:      # con datos que faltan, las dudas que dependen de ellos no se responden (no se responde con un supuesto)
+        D = [("¿Puedo hacer hoy lo que dice «ESTE MES»?",
+              "Solo lo que no dependa de los datos que faltan hoy: " + "; ".join(faltan) + ". Lo que dependa de ellos no se puede decidir "
+              "hoy: espera a que vuelvan (ver el detector de fallos).")]
     D.append(("¿Es lo mismo pasar el S&P 500 a ANTIFRÁGIL que venderlo?",
               "No. El paso a ANTIFRÁGIL es solo por valoración (ECY por debajo de 1,5): de 1/6 en 1/6, un tramo al mes, solo el S&P 500, y va a "
               "ANTIFRÁGIL " + REPARTO_CORTO + ". La venta es solo por la señal de venta (regla de Sahm de 0,5 o más y S&P 500 bajo su media de 40 semanas, a "
@@ -272,8 +278,8 @@ def construir(hoy, ecy, fecha_ecy, sh, punt, aviso_v, sahm_v, sahm_s, dist40, sp
     ctx = [f"Hola Claude. Tengo dudas sobre mi estrategia de cartera (proyecto NOTION / diagnosticador). Datos de la web a {_f(hoy)}:",
            f"- Situación: {situ} (ECY {ecy_t}" + (f", dato de {pd.Timestamp(fecha_ecy):%m-%Y}" if fecha_ecy is not None else "") + ")"
            + (f"; en esta situación desde {racha[0]:%m-%Y} ({racha[1]} meses seguidos" + (" o más" if racha[2] else "") + ")" if racha else "") + ".",
-           f"- Puntuación de compra: {punt}/100.",
-           f"- Aviso de venta: {'SÍ' if aviso_v else 'no'} (Sahm {sahm_t}, dato de {sahm_mes}; S&P 500 {d40_t} de su media de 40 semanas)"
+           f"- Puntuación de compra: {punt}/100" + (f" (faltan datos: {'; '.join(faltan)})" if faltan else "") + ".",
+           f"- Aviso de venta: {'SÍ' if aviso_v else 'NO SE PUEDE COMPROBAR' if aviso_v is None else 'no'} (Sahm {sahm_t}, dato de {sahm_mes}; S&P 500 {d40_t} de su media de 40 semanas)"
            + (f"; activo desde la semana del {_f(r_av[0])}" if r_av else "") + ".",
            f"- Próxima revisión mensual (primer viernes): {_f(prox)}.",
            "- Qué toca este mes según la web:"] + [f"  · {a}: {b}" for a, b in est_hoy]
