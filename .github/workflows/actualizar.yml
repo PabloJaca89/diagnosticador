@@ -16,6 +16,10 @@ on:
         description: "SOLO PRUEBAS: 1 = sin usar las copias guardadas"
         required: false
         default: ""
+      prueba_copia_dias:
+        description: "SOLO PRUEBAS: hacer como si las copias fueran N días más antiguas"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -67,6 +71,7 @@ jobs:
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
           PRUEBA_SIN: ${{ github.event.inputs.prueba_sin }}
           PRUEBA_SIN_COPIA: ${{ github.event.inputs.prueba_sin_copia }}
+          PRUEBA_COPIA_DIAS: ${{ github.event.inputs.prueba_copia_dias }}
         run: python diagnosticador.py
 
       - name: Guardar copias
