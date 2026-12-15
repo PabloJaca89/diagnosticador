@@ -987,22 +987,13 @@ def cnbc_diario(simbolo, desde="19900101"):
     return s
 
 
+CNBC_DESDE_CBOE = {"VIX3M": "2009-09-18"}   # CNBC tiene VIX3M desde 11-2007; el archivo de Cboe empieza el 18-09-2009: misma historia que Cboe
+
+
 def cboe_por_cnbc(nombre):
-    return cnbc_diario("." + nombre).rename(nombre)
-
-
-def cboe_por_yahoo(nombre):
-    """Cierres diarios de Yahoo Finance del índice de Cboe (^SKEW...)."""
-    r = get(f"https://query2.finance.yahoo.com/v8/finance/chart/%5E{nombre}",
-            params={"period1": "631152000", "period2": str(int(time.time())), "interval": "1d"}, intentos=2, cabeceras={"User-Agent": "Mozilla/5.0"})
-    res = r.json()["chart"]["result"][0]
-    idx = pd.to_datetime(res["timestamp"], unit="s", utc=True).tz_convert("America/New_York").tz_localize(None).normalize()
-    s = pd.Series(res["indicators"]["quote"][0]["close"], index=idx, dtype=float).dropna()
-    s = s[~s.index.duplicated(keep="last")].sort_index()
-    s = s[s.index <= HOY_NY]
-    if len(s) < 250 or (s.index[1:] - s.index[:-1]).days.max() > 10:     # con huecos de más de 10 días no es la serie diaria
-        raise RuntimeError("Yahoo sin serie diaria completa")
-    return s.rename(nombre)
+    """Comprobado el 15-12-2026 contra los archivos de Cboe: VIX, COR3M y DSPX iguales en todos los días comunes; VIX3M igual salvo 1 día de 4.336."""
+    s = cnbc_diario("." + nombre).rename(nombre)
+    return s[s.index >= pd.Timestamp(CNBC_DESDE_CBOE[nombre])] if nombre in CNBC_DESDE_CBOE else s
 
 
 def bls_serie(sid, desde):
@@ -1075,7 +1066,6 @@ SEGUNDAS.update({
     "Cboe VIX3M": (cboe_por_cnbc, "CNBC (mismas cifras de Cboe)", None),
     "Cboe COR3M": (cboe_por_cnbc, "CNBC (mismas cifras de Cboe)", None),
     "Cboe DSPX": (cboe_por_cnbc, "CNBC (mismas cifras de Cboe)", None),
-    "Cboe SKEW": (cboe_por_yahoo, "Yahoo Finance (mismas cifras de Cboe)", None),
     "SAHMREALTIME": (sahm_bls, "calculada con la tasa de paro del BLS (LNS14000000)",
                      "calculada con el paro ya revisado del BLS, no el de tiempo real: puede diferir hasta 0,13 de la cifra oficial (máxima diferencia medida en 2018–2026)"),
     "CPIAUCSL": (ipc_bls, "BLS (CUSR0000SA0, la misma serie que publica FRED)", None),
