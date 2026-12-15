@@ -680,7 +680,7 @@ def seguro(nombre, fn, *a, **k):
         if c is None or c.get("r") is None:
             ERRORES.append((nombre, err))
             return None
-        fecha = pd.Timestamp(c["fecha"])
+        fecha = pd.Timestamp(c["fecha"]) - pd.Timedelta(days=int(os.environ.get("PRUEBA_COPIA_DIAS") or 0))   # solo pruebas: copia más antigua
         vigente = _copia_vigente(fn, a, fecha)
         if vigente is None:                 # la copia podría estar desfasada: no se usa, el dato queda como falta
             ERRORES.append((nombre, f"{err[:120]} (la copia guardada del {fecha:%d-%m-%Y} no se usa: no se puede demostrar que siga vigente)"))
