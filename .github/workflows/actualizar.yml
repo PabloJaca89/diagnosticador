@@ -86,6 +86,13 @@ jobs:
           git commit -m "Actualización $(date -u +%Y-%m-%d)" || echo "Sin cambios"
           git push
 
+      - name: Mostrar el resultado de la prueba
+        if: steps.hora.outputs.seguir == 'si' && github.event.inputs.prueba_sin != ''
+        run: |
+          echo "=== PROBLEMAS DE LA COMPROBACIÓN ==="; cat prueba_problemas.txt || true
+          echo "=== RESUMEN ==="; cat docs/resumen.txt
+          python -c "import re,html;t=open('docs/index.html').read();v=re.sub(r'(?is)<(script|style)\b.*?</\1>',' ',t);v=re.sub(r'\s+',' ',html.unescape(re.sub(r'<[^>]+>',' ',v)));print('=== WEB (texto visible) ===');print(v)"
+
       # Prueba: no publica; deja la web generada para revisarla
       - name: Resultado de la prueba
         if: steps.hora.outputs.seguir == 'si' && github.event.inputs.prueba_sin != ''
