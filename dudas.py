@@ -215,8 +215,8 @@ def construir(hoy, ecy, fecha_ecy, sh, punt, aviso_v, sahm_v, sahm_s, dist40, sp
     if not aviso_v:
         if dist40 is not None and dist40 < 0:
             D.append(("El S&P 500 está por debajo de su media de 40 semanas: ¿vendo?",
-                      f"No. El aviso de venta necesita las dos cosas a la vez: eso y la regla de Sahm en 0,5 o más (ahora {sahm_t}, dato de "
-                      f"{sahm_mes}). Con una sola no se vende."))
+                      f"No. El aviso de venta necesita las dos cosas a la vez: eso y la regla de Sahm en 0,5 o más (ahora {sahm_t}"
+                      + (f", dato de {sahm_mes}" if sahm_mes != "sin fecha" else "") + "). Con una sola no se vende."))
         if sahm_v is not None and sahm_v >= 0.5:
             D.append(("La regla de Sahm ya pasa de 0,5: ¿vendo?",
                       f"No mientras el S&P 500 siga por encima de su media de 40 semanas (ahora {d40_t}). Hacen falta las dos cosas a la vez."))
@@ -279,7 +279,7 @@ def construir(hoy, ecy, fecha_ecy, sh, punt, aviso_v, sahm_v, sahm_s, dist40, sp
            f"- Situación: {situ} (ECY {ecy_t}" + (f", dato de {pd.Timestamp(fecha_ecy):%m-%Y}" if fecha_ecy is not None else "") + ")"
            + (f"; en esta situación desde {racha[0]:%m-%Y} ({racha[1]} meses seguidos" + (" o más" if racha[2] else "") + ")" if racha else "") + ".",
            f"- Puntuación de compra: {punt}/100" + (f" (faltan datos: {'; '.join(faltan)})" if faltan else "") + ".",
-           f"- Aviso de venta: {'SÍ' if aviso_v else 'NO SE PUEDE COMPROBAR' if aviso_v is None else 'no'} (Sahm {sahm_t}, dato de {sahm_mes}; S&P 500 {d40_t} de su media de 40 semanas)"
+           f"- Aviso de venta: {'SÍ' if aviso_v else 'NO SE PUEDE COMPROBAR' if aviso_v is None else 'no'} (Sahm {sahm_t}" + (f", dato de {sahm_mes}" if sahm_mes != "sin fecha" else "") + f"; S&P 500 {d40_t} de su media de 40 semanas)"
            + (f"; activo desde la semana del {_f(r_av[0])}" if r_av else "") + ".",
            f"- Próxima revisión mensual (primer viernes): {_f(prox)}.",
            "- Qué toca este mes según la web:"] + [f"  · {a}: {b}" for a, b in est_hoy]
