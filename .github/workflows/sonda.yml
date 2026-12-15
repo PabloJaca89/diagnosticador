@@ -1,0 +1,22 @@
+name: Sonda segundas fuentes
+on:
+  push:
+    branches: [sonda-segundas]
+    paths: [sonda/**, .github/workflows/sonda.yml]
+permissions:
+  contents: write
+jobs:
+  sonda:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install pandas numpy requests xlrd openpyxl
+      - env: {FRED_API_KEY: "${{ secrets.FRED_API_KEY }}"}
+        run: python sonda/sonda.py || true
+      - run: |
+          git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
+          mkdir -p sonda_out; cp sonda_resultado.txt sonda_out/ || echo "sin resultado" > sonda_out/sonda_resultado.txt
+          git add sonda_out; git commit -m "Resultado sonda" || true; git push
