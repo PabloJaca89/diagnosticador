@@ -90,7 +90,6 @@ FRED_NUEVAS = {
     "TEMPHELPS": "Empleo temporal (ETT)",
     # Tipos, Tesoro y beneficios
     "THREEFYTP10": "Prima por plazo 10 años (Kim-Wright)",
-    "DGS10": "Bono del Tesoro 10 años",
     "GDP": "PIB nominal EE. UU.",
     "SOFR": "SOFR (tipo a un día en dólares)",
     "CP": "Beneficios empresariales (BEA)",
