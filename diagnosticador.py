@@ -1581,6 +1581,11 @@ def nombre_fase(f):
 
 
 # Etiqueta literal de la liquidez neta: nivel frente a su mediana histórica (percentil ≥ 50) y cambio en 13 semanas
+def sg_mm(x):
+    """Miles de millones de $ con signo."""
+    return ("+" if x >= 0 else "−") + fmt(abs(x), 0) + " mil M$"
+
+
 FASE_LIQ_TXT = {"ACELERACIÓN": "ALTA Y SUBIENDO", "MADUREZ": "ALTA, SUBIENDO CADA VEZ MENOS", "GIRO": "ALTA Y BAJANDO",
                 "ARRANQUE": "BAJA Y SUBIENDO", "REZAGADO": "BAJA Y BAJANDO", "SUELO": "BAJA, BAJANDO CADA VEZ MENOS"}
 
@@ -2341,7 +2346,7 @@ def main():
         SECT_D[t] = b[b.index <= HOY]
     bloques.SECTORES_DIARIO = SECT_D
     _liq = mac.get("Liquidez neta de la Fed (billones $)")
-    bloques.FASE_LIQ = FASE_LIQ_TXT.get(_liq["fase"]) if _liq else None
+    bloques.FASE_LIQ = ("ALTA" if _liq["nivel"] >= 50 else "BAJA") if _liq else None   # nivel frente a su mediana; el cambio lo pone el bloque
     bloques.calcular(DB, fr, W, sh, move)
     H = []
     H.append(CABECERA.replace("{{FECHA}}", f"{AHORA_MADRID:%d-%m-%Y %H:%M}")
@@ -2463,7 +2468,8 @@ def main():
     ind3_det = []
     if liq_w is not None:
         ind3_det.append(("Liquidez neta de la Fed (balance − TGA − repo inverso)", f"{fmt(liq_w.iloc[-1], 3)} billones $ · "
-                         f"{'sube' if liq_w.iloc[-1] > liq_w.iloc[-14] else 'baja'} en 13 semanas"))
+                         f"{'sube' if liq_w.iloc[-1] > liq_w.iloc[-14] else 'baja'} en 13 semanas "
+                         f"({sg_mm((liq_w.iloc[-1] - liq_w.iloc[-14]) * 1000)}, {fmt((liq_w.iloc[-1] / liq_w.iloc[-14] - 1) * 100, 1, ' %')})"))
     if "NFCI" in fr:
         nf_ = semanal(fr["NFCI"])
         ind3_det.append(("Condiciones financieras de Chicago (NFCI)", f"{fmt(nf_.iloc[-1], 2)} · "

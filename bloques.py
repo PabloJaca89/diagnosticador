@@ -2261,8 +2261,9 @@ def b_liquidez(fr, nv, tga_d):
                           info="sofr_iorb"))
         partes.append(f"SOFR − IORB {fmt(ultimo(dif), 0)} p.b. (media de 20 sesiones {fmt(m20, 1)}; {n_pos} de 20 por encima de 0)")
     dl = d13["liq"]
-    et = (f"LIQUIDEZ: {FASE_LIQ}" if FASE_LIQ else       # nivel frente a su mediana y cambio en 13 semanas (como en Variables)
-          "LIQUIDEZ AL ALZA" if dl > 100 else "LIQUIDEZ A LA BAJA" if dl < -100 else "LIQUIDEZ ESTABLE")
+    # Cambio en 13 semanas: solo «subiendo» o «bajando» si pasa de 100.000 millones de $; si no, estable (no se exagera un cambio pequeño)
+    cambio_txt = "SUBIENDO" if dl > 100 else "BAJANDO" if dl < -100 else "ESTABLE"
+    et = f"LIQUIDEZ: {FASE_LIQ} Y {cambio_txt}" if FASE_LIQ else f"LIQUIDEZ {cambio_txt}"
     if justas or tension:
         et += " · RESERVAS JUSTAS"
     colchon = ultimo(rrp) < 50
@@ -2462,8 +2463,7 @@ La TGA y el repo inverso son dinero aparcado en la Fed que no circula: cuando su
 <p><b>Datos.</b> Balance y TGA: miércoles de cada semana (H.4.1, publicado el jueves). Repo inverso: diario (Fed de Nueva York). TGA diaria: Daily
 Treasury Statement del Tesoro (más reciente; con ella se estima la liquidez neta de hoy).</p>
 <p><b>Etiqueta (criterio).</b> Liquidez neta <b>alta</b> si está en su mitad superior desde 2003 (percentil 50 o más) y <b>baja</b> si no;
-<b>subiendo</b> o <b>bajando</b> según su cambio en 13 semanas («cada vez menos» si ese cambio se ha reducido 3 semanas seguidas estando en su 20 %
-más alto o más bajo). Si falta, al alza / a la baja: más de 100.000 millones de $ de cambio en 13 semanas. «Reservas justas»: reservas sobre activos de los
+<b>subiendo</b> o <b>bajando</b> solo si ha cambiado más de 100.000 millones de $ en 13 semanas; si no, <b>estable</b>. «Reservas justas»: reservas sobre activos de los
 bancos a menos de 1 punto del nivel de septiembre de 2019, o SOFR por encima del IORB (media de 20 sesiones positiva o 5 sesiones de 20).</p>
 <p><b>Cuidado.</b> La relación entre esta liquidez y la bolsa es una heurística popular desde 2020 con poca evidencia académica.</p>""" + _NI,
         [("Reserva Federal: H.4.1", "https://www.federalreserve.gov/releases/h41/"),
