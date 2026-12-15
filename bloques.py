@@ -1661,7 +1661,7 @@ def b_empleo(nv, fr):
         malas += 1 if ultimo(y) < -3 else 0
     if "SAHMREALTIME" in fr:
         v = ultimo(fr["SAHMREALTIME"])
-        partes.append(f"regla de Sahm {fmt(v, 2)}")
+        partes.append(f"regla de Sahm {fmt(v, 2)}" + (" (calculada con el paro del BLS, no la de FRED: puede diferir hasta 0,13)" if "SAHMREALTIME" in SEGUNDA_IDS else ""))
         malas += 1 if v >= 0.5 else 0
     if not filas:
         return None

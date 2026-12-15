@@ -1066,7 +1066,7 @@ SEGUNDAS.update({
     "Cboe VIX3M": (cboe_por_cnbc, "CNBC (mismas cifras de Cboe)", None),
     "Cboe COR3M": (cboe_por_cnbc, "CNBC (mismas cifras de Cboe)", None),
     "Cboe DSPX": (cboe_por_cnbc, "CNBC (mismas cifras de Cboe)", None),
-    "SAHMREALTIME": (sahm_bls, "calculada con la tasa de paro del BLS (LNS14000000)",
+    "SAHMREALTIME": (sahm_bls, "calculada con la tasa de paro del BLS (LNS14000000), no la de FRED",
                      "calculada con el paro ya revisado del BLS, no el de tiempo real: puede diferir hasta 0,13 de la cifra oficial (máxima diferencia medida en 2018–2026)"),
     "CPIAUCSL": (ipc_bls, "BLS (CUSR0000SA0, la misma serie que publica FRED)", None),
     "BOGZ1FA653064100Q": (z1_fed, "Fed (archivo de las cuentas financieras Z.1)", None),
@@ -3099,13 +3099,13 @@ def main():
         aviso_v = None
     else:
         aviso_v = True
-    falta_av = ", ".join(x for x, f_ in (("la regla de Sahm" + (f": la segunda fuente da {fmt(float(sahm_s.iloc[-1]), 2)}, a menos de "
+    falta_av = ", ".join(x for x, f_ in (("la regla de Sahm" + (f": la de FRED no se pudo descargar y la calculada con el paro del BLS da {fmt(float(sahm_s.iloc[-1]), 2)}, a menos de "
                                                                   f"{fmt(SAHM_MARGEN, 2)} de 0,5" if sahm_dudosa else ""), sahm_v is None),
                                          ("el precio del S&P 500", dist40 is None)) if f_)
     txt_sahm = (f"Sahm {fmt(sahm_v, 2)} ({sahm_s.index[-1]:%m-%Y}; salta con 0,5)" if sahm_v is not None else
-                f"Sahm {fmt(float(sahm_s.iloc[-1]), 2)} de la segunda fuente: no se puede comprobar" if sahm_dudosa else "Sahm sin dato")
+                f"Sahm {fmt(float(sahm_s.iloc[-1]), 2)} calculada con el paro del BLS (no es la de FRED): a menos de {fmt(SAHM_MARGEN, 2)} de 0,5, no se puede comprobar" if sahm_dudosa else "Sahm sin dato")
     if sahm_seg and sahm_v is not None:
-        txt_sahm += f" [segunda fuente: {sahm_seg[0]}; {sahm_seg[1]}]"
+        txt_sahm += f" [NO es la de FRED (hoy no se pudo descargar): {sahm_seg[0]}; {sahm_seg[1]}]"
     det_venta = ('<p>Salta cuando se cumplen <b>las dos</b> a la vez: la <b>regla de Sahm</b> en tiempo real llega a 0,5 (la media de 3 meses del paro '
                  'de EE. UU. sube medio punto sobre su mínimo de los 12 meses anteriores: suele marcar el inicio de una recesión) y el '
                  '<b>S&amp;P 500 cierra la semana por debajo de su media de 40 semanas</b>.</p>'
@@ -3243,7 +3243,7 @@ def main():
     if aviso_v is not None and _cop_sahm is not None:
         _anotar("Venta del S&P 500", f"OJO: regla de Sahm de la copia guardada el {_cop_sahm:%d-%m-%Y} (hoy no se pudo descargar).")
     if aviso_v is not None and sahm_seg:
-        _anotar("Venta del S&P 500", f"OJO: regla de Sahm de la segunda fuente ({sahm_seg[0]}; {sahm_seg[1]}).")
+        _anotar("Venta del S&P 500", f"OJO: la regla de Sahm NO es la de FRED (hoy no se pudo descargar): {sahm_seg[0]}; {sahm_seg[1]}.")
     TXT_COPIAS = ("Hoy no se pudieron descargar y se usa su copia guardada, comprobado que sigue siendo el dato vigente: "
                   + "; ".join(f"{n_} (copia del {f_:%d-%m-%Y})" for n_, f_ in COPIAS.items()) + ".") if COPIAS else ""
     if SEGUNDAS_USADAS:
