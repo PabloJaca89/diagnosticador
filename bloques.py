@@ -2263,9 +2263,29 @@ def descargar(fr):
     return D
 
 
+class _Rastreo(dict):
+    """Series de FRED que, al leerlas un bloque, quedan apuntadas en USADAS: así la comprobación «SIN CONFIRMAR» ve también
+    los datos que solo entran en la etiqueta o el texto (no solo los que tienen fila en la tabla)."""
+    def __getitem__(self, k):
+        USADAS.append("FRED:" + str(k))
+        return dict.__getitem__(self, k)
+
+    def get(self, k, d=None):
+        if dict.__contains__(self, k):
+            USADAS.append("FRED:" + str(k))
+        return dict.get(self, k, d)
+
+
 def calcular(D, fr, precios, sh, move):
     BLOQUES.clear()
-    nv = D.get("nv") or {}
+    nv = _Rastreo(D.get("nv") or {})
+    fr = _Rastreo(fr or {})
+    # datos de otras fuentes que entra en cada bloque (su estado cuenta para «SIN CONFIRMAR» aunque no tengan fila propia)
+    OTRAS = {"Liquidez efectiva": ["TESORO:TGA"], "Mapa de riesgo de crédito": ["NYFED:HHDC"], "Expectativas de la Fed": ["KALSHI:FED"],
+             "Beneficios": ["FACTSET", "SHILLER"], "Valoración por regiones": ["MSCI:VAL"],
+             "Estrés y volatilidad": ["OFR:FSI", "CNBC:MOVE", "BCE:EXR"], "Tesoro": ["TESORO:DEUDA"], "Subastas del Tesoro": ["TESORO:SUBASTAS"],
+             "Europa": ["CNBC:BONOS", "BCE:EXR", "BCE:ESTR", "EUROSTAT:HICP", "EUROSTAT:ESI"],
+             "Treasury en euros": ["CNBC:BONOS", "BCE:EXR", "BCE:ESTR"]}
     pasos = [("Liquidez efectiva", b_liquidez, (fr, nv, D.get("tga"))), ("Transmisión del crédito", b_transmision, (nv,)),
              ("Mapa de riesgo de crédito", b_riesgo, (nv, D.get("hhdc"))), ("Expectativas de la Fed", b_fed, (D.get("kalshi"),)),
              ("Crédito bancario", b_credito, (nv, fr)), ("SLOOS", b_sloos, (nv,)),
@@ -2277,6 +2297,7 @@ def calcular(D, fr, precios, sh, move):
              ("Treasury en euros", b_cobertura, (D.get("bonos"), D.get("eur"), nv))]
     for nom, fn, args in pasos:
         USADAS.clear()
+        USADAS.extend(OTRAS.get(nom, []))
         try:
             fn(*args)
         except Exception as ex:  # noqa  un bloque que falla no tumba la web
