@@ -2420,6 +2420,8 @@ def main():
     bloques.SECTORES_DIARIO = SECT_D
     _liq = mac.get("Liquidez neta de la Fed (billones $)")
     bloques.FASE_LIQ = (("POR ENCIMA" if _liq["nivel"] >= 50 else "POR DEBAJO") + " DE SU MEDIANA DESDE 2003") if _liq else None   # nivel frente a su mediana; el cambio lo pone el bloque
+    bloques.FASE_LIQ_PRUEBA = (f"{fmt(float(_liq['valor']), 3)} billones $, percentil {fmt(float(_liq['nivel']), 0)} desde "
+                               f"{pd.Timestamp(fr['WALCL'].index[0]):%m-%Y}") if _liq and "WALCL" in fr else None
     bloques.calcular(DB, fr, W, sh, move)
     H = []
     H.append(CABECERA.replace("{{FECHA}}", f"{AHORA_MADRID:%d-%m-%Y %H:%M}")
@@ -2648,6 +2650,10 @@ def main():
             ("4", "Crédito", "6–12 meses", "ind_cred", ind4_v, ind4_a, ind4_ev, ind4_det, False),
             ("5", "Valoración", "10 años", "ind_val", ind5_v, ind5_a, ind5_ev, ind5_det, False),
             ("6", "Táctico", "1–3 meses · parte especulativa", "ind_tact", ind6_v, ind6_a, ind6_ev, None, sc)]
+    # Ninguna etiqueta de las tarjetas sin cifra al lado (detalle o explicación con números): si no, sale en el aviso de la comprobación final
+    for _k, _tit, _p, _inf, _v, _a, _ev, _det, _al in INDS:
+        if _v != "sin dato" and not _det and not re.search(r"\d", f"{_v} {_a}"):
+            bloques.SIN_PRUEBA.append(f"{_tit}: «{_v}»")
     VERDE, AMBAR, ROJO, GRIS = "#2e7d32", "#e0a100", "#c0392b", "#b9bec6"
     # Color de la etiqueta de cada indicador (verde favorable · ámbar a medias / esperar · rojo desfavorable · gris sin señal)
     col3 = {"FAVORABLE": "verde", "NEUTRAL": "ambar", "DESFAVORABLE": "rojo"}.get(ind3_v, "gris")
@@ -3538,7 +3544,7 @@ def main():
     pagina = "".join(H)
     # Comprobación final automática de los textos publicados: si queda algún hueco (None, nan, «sin fecha»...) se avisa
     # arriba de la web y del resumen, para no dar por buena una frase rota
-    probl = comprobar_textos(pagina, "\n".join(TXT))
+    probl = comprobar_textos(pagina, "\n".join(TXT)) + [f"etiqueta sin cifra que la respalde: {x_}" for x_ in bloques.SIN_PRUEBA]
     if probl:
         aviso_t = "COMPROBACIÓN AUTOMÁTICA: hay textos con huecos o datos sin rellenar; no los des por buenos: " + " · ".join(probl)
         print(aviso_t)
