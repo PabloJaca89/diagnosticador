@@ -1,34 +1,15 @@
-
-===== worldperatio =====
-scripts con datos: ['data = [[Date.UTC(1871, 0, 1),11.1000', "series: [\n      {\n         id: 'pe-base-serie',\n         name: 'P/E S&P 500',\n         data: detailPE_data,\n         animation: false,\n         color: '#005b99'\n      }\n    ", 'series: [\n      {\n          name: \'Price/SMA200 Margin\',\n          data: trend_chart_200_data_200["SPY"']
-https://worldperatio.com/sp-500-shiller-cape-ratio/ 404 24110  Pagina non trovata - World PE Ratio {"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://worldperatio.com/#website","url":"https://worldperatio.com/","name":"World PE Ratio","description":"Global P/E Ratios by Country","publisher":{"@id":"https://worldperatio.com/#organizati
-https://worldperatio.com/index/sp-500/cape/ 404 24110  Pagina non trovata - World PE Ratio {"@context":"https://schema.org","@graph":[{"@type":"WebSite","@id":"https://worldperatio.com/#website","url":"https://worldperatio.com/","name":"World PE Ratio","description":"Global P/E Ratios by Country","publisher":{"@id":"https://worldperatio.com/#organizati
-
-===== Yale =====
-Yale ultimas fechas [2023.07, 2023.08, 2023.09]
-
-===== CNBC indices =====
-.VIX 9342 19900102 20261214 24.6100
-.VIX3M 4802 20071113 20261214 25.0600
-.VXV 0   
-.COR3M 5255 20060103 20261214 20.6700
-.DSPX 3139 20140619 20261214 38.0800
-.SKEW 0   
-.VIX9D 3237 20121226 20261214 25.2700
-Cboe VIX3M ['12/14/2026', np.float64(24.22), np.float64(25.5), np.float64(23.31), np.float64(25.06)]
-Cboe SKEW ['12/14/2026', np.float64(143.61)]
-Cboe COR3M ['12/14/2026', np.float64(19.18), np.float64(21.72), np.float64(18.33), np.float64(20.67)]
-Cboe DSPX ['12/14/2026', np.float64(38.08)]
-
-===== Yahoo =====
-%5EVIX 200 444 1990-02-01 2026-12-15 [21.959999084472656, 23.25, 24.459999084472656]
-%5EVIX3M 200 246 2006-08-01 2026-12-15 [22.6299991607666, 24.219999313354492, 25.110000610351562]
-%5ESKEW 200 444 1990-02-01 2026-12-14 [148.4600067138672, 140.9199981689453, 143.61000061035156]
-
-===== BLS IPC =====
-REQUEST_SUCCEEDED []
-CUSR0000SA0 [('2026', 'M11', '337.196'), ('2026', 'M10', '337.476'), ('2026', 'M09', '336.298')]
-CUUR0000SA0 [('2026', 'M11', '336.040'), ('2026', 'M10', '337.511'), ('2026', 'M09', '336.940')]
-
-===== Treasury =====
-200 Date,"1 Mo","1.5 Month","2 Mo","3 Mo","4 Mo","6 Mo","1 Yr","2 Yr","3 Yr","5 Yr","7 Yr","10 Yr","20 Yr","30 Yr" | 12/14/2026,4.29,4.34,4.39,4.39,4.50,4.58,4.69,4.72,4.70,4.70,4.76,4.86,5.28,5.24 | 12/11/2026,4.29,4.32,4.38,4.37,4.47,4.55,4.69,4.74,4.72,4.73,4.80,4.88,5.30,5.26 | 12/10/2026,4.29,4.32,4.38,4
+VAR 'detailPE_data' n 0 prim [] ult []
+VAR 'detailPE_data_avg[12]' n 0 prim [] ult []
+VAR 'detailPE_data_stdev[12]' n 0 prim [] ult []
+VAR 'detailPE_data_avg[60]' n 0 prim [] ult []
+VAR 'detailPE_data_stdev[60]' n 0 prim [] ult []
+VAR 'detailPE_data_avg[120]' n 0 prim [] ult []
+VAR 'detailPE_data_stdev[120]' n 0 prim [] ult []
+VAR 'detailPE_data_avg[240]' n 0 prim [] ult []
+VAR 'detailPE_data_stdev[240]' n 0 prim [] ult []
+VAR 'trend_chart_200_data_200["SPY"]' n 0 prim [] ult []
+VAR 'trend_chart_200_data_50["SPY"]' n 0 prim [] ult []
+10 year :: rice-to-Earnings (P/E) ratio and the subsequent returns over the following years. The horizontal axis shows the P/E ratio observed at a given point in time, while the vertical axis displays the annualized return over the subsequent period (e.g., 10 years). P/E RATIO vs Forward Return Scatter plot and stats Based on the last 30 years, when available 
+detailPE_data :: 'range2-serie').remove(); } if (!normalized || (range == 0)) { obj.addSeries({ id: 'pe-base-serie', name: 'P/E ratio', color: '#005b99', animation: false, data: detailPE_data, }); } if (range > 0) { if (normalized) { obj.addSeries({ id: 'pe-normalized-serie', name: 'P/E normalized vs (&mu; , &sigma;)', color: '#005b99', 
+detailPE_data ::  > 0) { if (normalized) { obj.addSeries({ id: 'pe-normalized-serie', name: 'P/E normalized vs (&mu; , &sigma;)', color: '#005b99', animation: false, data: detailPE_data_pe_normalized[range], }); obj.yAxis[0].update({ labels: { formatter: function () { if (this.value == 0) { return '&mu;'; 
+detailPE_data :: obj.addSeries({ id: 'avg-serie', name: 'Rolling '+(range/12)+'Y • Average', color: 'black', animation: false, lineWidth: 2, marker: false, data: detailPE_data_avg[range], }); obj.addSeries({ id: 'range-serie', name: '1 Std Dev range', type: 'arearange', lineWidth: 0, color: 'gray', 
