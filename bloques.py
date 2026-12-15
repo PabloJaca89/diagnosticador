@@ -151,7 +151,9 @@ TXT_ESTADO = {
     "ACTUALIZADO": "es el último dato publicado según el calendario de la fuente",
     "AL DÍA": "su antigüedad es la normal para su frecuencia; esta fuente no publica un calendario con el que comprobar si ya hay uno más nuevo",
     "PENDIENTE": "debería haber un dato más nuevo (según el calendario de la fuente o, si no lo publica, por la antigüedad normal) y aún no está",
-    "COPIA GUARDADA": "hoy no se pudo descargar todo: parte del dato es el último que se guardó (ver el detector de fallos)",
+    "COPIA GUARDADA": "hoy no se pudo descargar: se usa la copia guardada porque se ha comprobado que sigue siendo el dato vigente "
+                      "(sin publicaciones nuevas desde la copia, o del mismo cierre o mes que lo descargado hoy). Si no se puede comprobar, "
+                      "la copia no se usa y el dato queda como falta (ver el detector de fallos)",
     "RESPALDO": "la fuente habitual no dio servicio hoy y el dato viene de la fuente de respaldo (ver el detector de fallos)",
     "PROVISIONAL": "primera estimación: la fuente suele revisarlo en publicaciones posteriores",
     "REVISADO": "la fuente ha cambiado este valor desde su primera publicación",
@@ -789,12 +791,26 @@ MSCI_FICHAS = {"EE. UU.": "https://www.msci.com/documents/10199/67a768a1-71d0-4b
                "Emergentes": "https://www.msci.com/documents/10199/255599/msci-emerging-markets-index-usd-net.pdf"}
 
 
+def _pdf_entero(url, intentos=3):
+    """Descarga un PDF y comprueba que ha llegado entero (marca final %%EOF y tamaño anunciado); si llega cortado, lo repite."""
+    ult = ""
+    for k_ in range(intentos):
+        r = get(url, timeout=(10, 90))
+        b_ = r.content
+        largo = r.headers.get("Content-Length")
+        if b"%%EOF" in b_[-2048:] and (not largo or not largo.isdigit() or int(largo) == len(b_)):
+            return b_
+        ult = f"PDF cortado ({len(b_)} bytes" + (f" de {largo}" if largo else "") + ")"
+        time.sleep(3 * (k_ + 1))
+    raise RuntimeError(ult)
+
+
 def msci_valoracion():
     from pypdf import PdfReader
     filas, fallidas = {}, {}
     for reg, url in MSCI_FICHAS.items():
         try:
-            t = "\n".join(pg.extract_text() or "" for pg in PdfReader(io.BytesIO(get(url, timeout=(10, 60)).content)).pages)
+            t = "\n".join(pg.extract_text() or "" for pg in PdfReader(io.BytesIO(_pdf_entero(url))).pages)
             m = re.search(r"FUNDAMENTALS\s*\(([A-Z]{3} \d{1,2}, \d{4})\)\s*Div Yld \(%\) P/E P/E Fwd P/BV\s*([\d.]+) ([\d.]+) ([\d.]+) ([\d.]+)", t)
             if not m:
                 fallidas[reg] = "formato de la ficha no reconocido"
@@ -811,17 +827,20 @@ def msci_valoracion():
             h = h[~(h.index.isin(nuevo.index) & h["region"].isin(nuevo["region"]))]
         h = pd.concat([h, nuevo]).sort_index() if len(h) else nuevo
         guardar_hist("msci_valoracion.csv", h, clave="region")
-    # Fichas que no se han podido leer hoy: último dato guardado de esa región, dicho como tal (o fuera si no hay)
+    # Fichas que no se han podido leer hoy: su copia guardada SOLO si es del mismo mes que las fichas leídas hoy (el dato vigente);
+    # si no, la región queda fuera (nunca un dato desfasado)
+    mes_hoy = max((d["fecha"] for d in filas.values()), default=None)
     for reg, motivo in fallidas.items():
         hr = h[h["region"] == reg].sort_index() if len(h) else h
-        if len(hr):
+        if len(hr) and mes_hoy is not None and hr.index[-1].to_period("M") == pd.Timestamp(mes_hoy).to_period("M"):
             x = hr.iloc[-1]
             filas[reg] = {"fecha": hr.index[-1], "div": float(x["div"]), "per": float(x["per"]), "per_fwd": float(x["per_fwd"]),
                           "pvc": float(x["pvc"]), "copia": True}
-            AVISOS.append((f"Valoración MSCI {reg}", f"ficha no leída hoy ({motivo}); se usa la copia guardada, dato de {hr.index[-1]:%m-%Y}", "copia"))
+            AVISOS.append((f"Valoración MSCI {reg}", f"ficha no leída hoy ({motivo}); se usa la copia guardada, dato de {hr.index[-1]:%m-%Y}, "
+                                                     f"el mismo mes que las fichas leídas hoy", "copia"))
         else:
-            AVISOS.append((f"Valoración MSCI {reg}", f"ficha no leída hoy ({motivo}) y sin copia guardada: {reg} queda fuera",
-                           "SIN DATO (fuera de la comparación)"))
+            AVISOS.append((f"Valoración MSCI {reg}", f"ficha no leída hoy ({motivo}) y sin copia del mismo mes que las leídas hoy: "
+                                                     f"{reg} queda fuera", "SIN DATO (fuera de la comparación)"))
     if not filas:
         raise RuntimeError("no se pudo leer ninguna ficha ni hay copia guardada")
     leidas = [d["fecha"] for d in filas.values() if not d.get("copia")]
@@ -1975,7 +1994,8 @@ lleva «SIN CONFIRMAR» y se dice qué dato es: puede no describir la situación
 <li><b>ACTUALIZADO:</b> es el último dato que la fuente ha publicado según su calendario (que el IPC sea de octubre a primeros de diciembre es normal). Solo en las fuentes con calendario (FRED).</li>
 <li><b>AL DÍA:</b> fuentes sin calendario: su antigüedad es la normal para su frecuencia (diarias hasta 5 días, o 7 en FRED; semanales 10, o 14 en FRED; mensuales 105; trimestrales 200). No se puede comprobar si ya hay uno más nuevo.</li>
 <li><b>PENDIENTE:</b> debería haber un dato más nuevo (por calendario o, sin calendario, por antigüedad) y aún no está.</li>
-<li><b>COPIA GUARDADA / RESPALDO:</b> hoy no se pudo descargar todo de la fuente habitual: parte del dato es el último guardado o viene de la fuente de respaldo (detalle en el detector de fallos).</li>
+<li><b>COPIA GUARDADA:</b> hoy no se pudo descargar de la fuente, pero la copia guardada sigue siendo el dato vigente (comprobado: sin publicaciones nuevas desde la copia, o del mismo cierre o mes que lo descargado hoy). Nunca se usa una copia desfasada: si no se puede comprobar, el dato queda como falta.</li>
+<li><b>RESPALDO:</b> el dato viene de otra fuente (Yahoo Finance en lugar de Tiingo), con su fecha real.</li>
 <li><b>PROVISIONAL:</b> primera estimación de una serie que la fuente suele revisar.</li>
 <li><b>REVISADO:</b> la fuente ha cambiado el valor desde su primera publicación.</li></ul>
 <p>Para las series de la Reserva Federal de San Luis (FRED) se usan su calendario de publicaciones y su archivo de versiones (ALFRED).

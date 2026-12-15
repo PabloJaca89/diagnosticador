@@ -624,6 +624,30 @@ def _estado_por_antiguedad(m):
     return "AL DÍA" if (ref - obs).days <= tope else "PENDIENTE"
 
 
+def _copia_vigente(fn, a, fecha):
+    """Una copia guardada solo vale si se puede DEMOSTRAR que sigue siendo el dato vigente (nunca un dato desfasado):
+    - guardada hoy, o
+    - serie de FRED cuyo calendario de publicaciones no tiene ninguna publicación desde el día de la copia (incluido) hasta hoy.
+    Devuelve el motivo si vale; None si no se puede demostrar."""
+    f0 = pd.Timestamp(fecha).normalize()
+    if f0 == pd.Timestamp(AHORA_MADRID).normalize():
+        return "guardada hoy"
+    if a and isinstance(a[0], str) and getattr(fn, "__name__", "") in ("fred", "serie_fred"):
+        try:
+            cal = json.load(open(os.path.join(CARPETA_DATOS, "fred_publicaciones.json"), encoding="utf-8"))
+            rid = (cal.get(a[0]) or [None])[0]
+            c = (cal.get("_calendarios") or {}).get(str(rid)) or {}
+            fechas = [pd.Timestamp(x) for x in c.get("fechas", [])]
+        except Exception:  # noqa
+            return None
+        if rid is None or not fechas or not any(f_ > HOY for f_ in fechas):
+            return None                     # sin calendario fiable: no se puede demostrar
+        if any(f0 <= f_ <= HOY for f_ in fechas):
+            return None                     # ha habido (o pudo haber) publicación nueva desde la copia
+        return f"sin publicaciones nuevas en FRED desde el {f0:%d-%m-%Y} (calendario de la publicación)"
+    return None
+
+
 def seguro(nombre, fn, *a, **k):
     con_copia = not nombre.startswith(SIN_COPIA)
     antes = {k_: dict(v_) for k_, v_ in bloques.META.items()} if con_copia else {}
@@ -657,6 +681,11 @@ def seguro(nombre, fn, *a, **k):
             ERRORES.append((nombre, err))
             return None
         fecha = pd.Timestamp(c["fecha"])
+        vigente = _copia_vigente(fn, a, fecha)
+        if vigente is None:                 # la copia podría estar desfasada: no se usa, el dato queda como falta
+            ERRORES.append((nombre, f"{err[:120]} (la copia guardada del {fecha:%d-%m-%Y} no se usa: no se puede demostrar que siga vigente)"))
+            print(f"   -> copia del {fecha:%d-%m-%Y} descartada: no se puede demostrar que siga vigente", flush=True)
+            return None
         COPIAS[nombre] = fecha
         if a and isinstance(a[0], str):
             COPIA_IDS.add(a[0])
@@ -665,7 +694,8 @@ def seguro(nombre, fn, *a, **k):
             m_["valor_estado"] = "COPIA GUARDADA"
             m_["estado"] = _estado_por_antiguedad(m_)
             bloques.META[k_] = m_
-        AVISOS.append((nombre, f"no se pudo descargar hoy ({err[:90]}); se usa la copia guardada el {fecha:%d-%m-%Y}", "copia"))
+        AVISOS.append((nombre, f"no se pudo descargar hoy ({err[:90]}); se usa la copia guardada el {fecha:%d-%m-%Y}, que sigue siendo el "
+                               f"dato vigente: {vigente}", "copia"))
         print(f"   -> se usa la copia guardada el {fecha:%d-%m-%Y}", flush=True)
         return c["r"]
 
@@ -1294,7 +1324,10 @@ def actualizar_putcall():
             break
         try:
             fila = putcall_dia(d)
-        except Exception:  # noqa  servidor caído: dejarlo para mañana
+        except Exception as ex:  # noqa  servidor caído
+            # Si faltan días posteriores al último guardado, el dato de hoy estaría desfasado: no se devuelve el viejo como si fuera el de hoy
+            if not nuevas and len(hist) and d > hist.index.max():
+                raise RuntimeError(f"Cboe no responde ({str(ex)[:60]}); último dato guardado del {hist.index.max():%d-%m-%Y}, desfasado")
             break
         if fila:
             nuevas[d] = fila
@@ -1361,9 +1394,11 @@ def actualizar_vx():
             curva = vx_dia(d)
         except NoEncontrado:
             curva = None
-        except Exception:  # noqa  servidor caído o formato nuevo: dejarlo para mañana
-            if not filas and not len(hist):
-                raise
+        except Exception as ex:  # noqa  servidor caído o formato nuevo
+            # Si no hay datos posteriores al último guardado, la curva de hoy estaría desfasada: no se devuelve la vieja
+            if not filas and (not len(hist) or d > pd.to_datetime(hist["fecha"]).max()):
+                raise RuntimeError(f"Cboe no responde ({str(ex)[:60]})" + (f"; último dato guardado del "
+                                   f"{pd.to_datetime(hist['fecha']).max():%d-%m-%Y}, desfasado" if len(hist) else ""))
             break
         if curva:
             filas += [(d, v, p) for v, p in curva]
@@ -2041,6 +2076,7 @@ def main():
     TIINGO_MOTIVO = []   # primer motivo del fallo de Tiingo, para explicarlo igual en todos los precios
     disponibles = TIINGO_LIMITE_HORA - tiingo_usadas_ultima_hora() - 1   # 1 de margen
     FUENTE_P = {}        # ticker -> de dónde ha salido hoy su precio (para no atribuirlo a otra fuente)
+    PEND_COPIA = []      # precios que solo tienen copia guardada: se usan solo si no se han quedado atrás
     for t in orden:
         s = None
         if t in MSCI_MOTORES:
@@ -2075,7 +2111,26 @@ def main():
                 copia[t] = (s, BRUTO.get(t, s))
                 FUENTE_P[t] = "Yahoo Finance"
         if s is None and t in copia:
-            s, bruto = copia[t]
+            PEND_COPIA.append(t)            # se decide al final: solo si la copia no se ha quedado atrás (ver abajo)
+            continue
+        if s is not None:
+            precios[t] = s
+            registrar(f"Precio {t}", s[s.index <= HOY])
+    # Copias de precios: solo si llegan hasta el último cierre que tienen los precios descargados hoy de la misma frecuencia
+    # (si no, el dato estaría desfasado y no se usa: ese precio queda como falta)
+    for t in PEND_COPIA:
+        s, bruto = copia[t]
+        frec_t = "daily" if t in DIARIOS_TIINGO else "weekly"
+        frescos = [precios[x].index[-1] for x in precios if FUENTE_P.get(x) not in (None, "copia guardada")
+                   and ("daily" if x in DIARIOS_TIINGO else "weekly") == frec_t and len(precios[x])]
+        ref_f = max(frescos) if frescos else None
+        if ref_f is None or s.index[-1] < ref_f:
+            AVISOS.append((f"Precio {t}", (f"no se pudo descargar hoy y su copia guardada se queda en el {s.index[-1]:%d-%m-%Y} "
+                                           f"(los descargados hoy llegan al {ref_f:%d-%m-%Y})" if ref_f is not None else
+                                           f"no se pudo descargar hoy y no hay precios de hoy con los que comprobar su copia guardada "
+                                           f"(último dato del {s.index[-1]:%d-%m-%Y})") + ": no se usa", "SIN DATO"))
+            continue
+        if True:
             BRUTO[t] = bruto
             if t in MSCI_MOTORES:
                 motivo = "MSCI: " + (next((m for n_, m in ERRORES if n_ == f"Precio {t} (MSCI)"), "") or "descarga fallida")[:70]
@@ -2083,9 +2138,9 @@ def main():
                 f_ti = next((m for n_, m in ERRORES if n_ == f"Precio {t}"), "") or ("límite horario de Tiingo" if disponibles < 2 else "descarga fallida")
                 f_ya = next((m for n_, m in ERRORES if n_ == f"Precio {t} (Yahoo, respaldo)"), "")
                 motivo = f"Tiingo: {f_ti[:60]}" + (f"; Yahoo Finance: {f_ya[:60]}" if f_ya else "")
-            AVISOS.append((f"Precio {t}", f"{motivo}; copia guardada con último dato del {s.index[-1]:%d-%m-%Y}", "copia"))
+            AVISOS.append((f"Precio {t}", f"{motivo}; copia guardada con último dato del {s.index[-1]:%d-%m-%Y}, el mismo que los "
+                                          f"descargados hoy", "copia"))
             FUENTE_P[t] = "copia guardada"
-        if s is not None:
             precios[t] = s
             registrar(f"Precio {t}", s[s.index <= HOY])
     copia_precios_guardar({t: v for t, v in copia.items() if t in orden})
@@ -3040,7 +3095,7 @@ def main():
             _anotar(n_, f"OJO: ECY de la copia guardada el {_cop_ecy:%d-%m-%Y} (hoy no se pudo descargar); compruébalo en la fuente antes de mover dinero.")
     if aviso_v is not None and _cop_sahm is not None:
         _anotar("Venta del S&P 500", f"OJO: regla de Sahm de la copia guardada el {_cop_sahm:%d-%m-%Y} (hoy no se pudo descargar).")
-    TXT_COPIAS = ("Hoy no se pudieron descargar y se usa su copia guardada: "
+    TXT_COPIAS = ("Hoy no se pudieron descargar y se usa su copia guardada, comprobado que sigue siendo el dato vigente: "
                   + "; ".join(f"{n_} (copia del {f_:%d-%m-%Y})" for n_, f_ in COPIAS.items()) + ".") if COPIAS else ""
     est_html = ('<details class="p-estr"><summary><b>ESTRATEGIA</b> <span class="nota">· reglas fijadas y qué toca este mes (pulsa para desplegar)</span>'
                 + i("estrategia") + '</summary>'
