@@ -963,7 +963,7 @@ def iex_ultimos():
     if not clave:
         raise RuntimeError("falta la clave de Tiingo")
     TIINGO_USO.append(pd.Timestamp.now(tz="UTC").tz_convert(None))
-    queremos = {t.upper() for t, _ in MOTORES} | {REFERENCIA}
+    queremos = {t.upper() for t, _ in MOTORES if t not in MSCI_MOTORES} | {REFERENCIA}   # los de MSCI son niveles de índice, no precios de fondo
     # Solo los valores que hacen falta (antes se pedían todos los de la bolsa y se agotaban los datos del mes)
     d = get("https://api.tiingo.com/iex", params={"tickers": ",".join(sorted(queremos)).lower(), "token": clave},
             intentos=1, timeout=(10, 60)).json()
@@ -985,7 +985,7 @@ def iex_ultimos():
 def yahoo_ultimos():
     """Respaldo de los precios de la semana en curso cuando Tiingo IEX no da servicio: último cierre diario de Yahoo Finance
     (el ya leído con el respaldo de precios o, si falta, pidiendo solo los últimos 5 días). ticker -> (fecha en Nueva York, precio)."""
-    queremos = {t.upper() for t, _ in MOTORES} | {REFERENCIA}
+    queremos = {t.upper() for t, _ in MOTORES if t not in MSCI_MOTORES} | {REFERENCIA}   # los de MSCI son niveles de índice, no precios de fondo
     out = {t: v for t, v in YAHOO_ULT.items() if t in queremos}
     for t in sorted(queremos - set(out)):
         try:
