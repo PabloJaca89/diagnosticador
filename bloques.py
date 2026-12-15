@@ -25,7 +25,7 @@ def iniciar(ctx):
     """Recibe las utilidades del programa principal (get, fmt, e, fd, pct, INFO, HOY...)."""
     for k in ("get", "seguro", "fmt", "e", "fd", "pct", "i", "INFO", "registrar", "ERRORES", "AVISOS", "leer_hist", "FOMC", "FOMC_SIN_DECISION",
               "guardar_hist", "HOY", "HOY_NY", "AHORA", "CARPETA_DATOS", "CARPETA_WEB", "_con_signo", "semanal",
-              "mensual", "_num", "CNBC_Q", "NoEncontrado", "con_fechas"):
+              "mensual", "_num", "CNBC_Q", "NoEncontrado", "con_fechas", "COPIA_IDS"):
         globals()[k] = ctx[k]
     ctx["INFO"].update(INFO_BLOQUES)
     f0, c0 = ctx["fmt"], ctx["_con_signo"]
@@ -161,12 +161,16 @@ TXT_ESTADO = {
 
 
 def metas_fred(series):
-    """Fecha de publicación, próxima publicación y estado de cada serie de FRED (dict sid -> serie)."""
+    """Fecha de publicación, próxima publicación y estado de cada serie de FRED (dict sid -> serie).
+    Para no repetir consultas: el calendario de cada publicación se guarda 7 días (o hasta que pase su próxima fecha) y
+    el archivo de versiones de cada serie solo se vuelve a pedir si FRED la ha actualizado o cambia su último dato."""
     ruta = os.path.join(CARPETA_DATOS, "fred_publicaciones.json")
     try:
         cache = json.load(open(ruta, encoding="utf-8"))
     except Exception:  # noqa
         cache = {}
+    c_rel = cache.setdefault("_calendarios", {})     # release_id -> {"pedido": fecha, "fechas": [...]}
+    c_ver = cache.setdefault("_versiones", {})       # sid -> {"act", "f0", "frec", "pub", "valor_estado"}
     fechas_rel = {}
     desde = (HOY - pd.Timedelta(days=420)).strftime("%Y-%m-%d")
     for sid, s in series.items():
@@ -174,6 +178,15 @@ def metas_fred(series):
             continue
         m = {"fuente": "FRED", "id": sid, "obs": s.index[-1], "estado": "SIN METADATOS", "valor_estado": "",
              "frecuencia": "D", "url": FRED_DOC + sid}
+        if sid in COPIA_IDS:                       # hoy la serie viene de su copia guardada: no se da por actualizada
+            v0 = c_ver.get(sid) or {}
+            m["frecuencia"] = v0.get("frec") or "D"
+            m["publicacion"] = (cache.get(sid) or [None, ""])[1]
+            m["valor_estado"] = "COPIA GUARDADA"
+            tope = {"D": 7, "W": 14, "B": 21, "M": 105, "Q": 200, "S": 400, "A": 500}.get(m["frecuencia"][:1], 105)
+            m["estado"] = "PENDIENTE" if (HOY - pd.Timestamp(s.index[-1])).days > tope else "AL DÍA"
+            META["FRED:" + sid] = m
+            continue
         try:
             info = (_fred("series", series_id=sid).get("seriess") or [{}])[0]
             m["frecuencia"] = str(info.get("frequency_short") or "D")
@@ -188,37 +201,52 @@ def metas_fred(series):
             rid, rnom = cache[sid]
             m["publicacion"] = rnom
             if rid is not None and rid not in fechas_rel:
-                d = _fred("release/dates", release_id=rid, include_release_dates_with_no_data="true", realtime_start=desde,
-                          realtime_end="9999-12-31", sort_order="asc", limit=1000)
-                fechas_rel[rid] = sorted(pd.Timestamp(x["date"]) for x in d.get("release_dates", []))
+                cr = c_rel.get(str(rid)) or {}
+                fl = [pd.Timestamp(x) for x in cr.get("fechas", [])]
+                vigente = (cr.get("pedido") and (HOY - pd.Timestamp(cr["pedido"])).days < 7
+                           and any(f > HOY for f in fl) and not any(pd.Timestamp(cr["pedido"]) < f <= HOY for f in fl))
+                if not vigente:
+                    d = _fred("release/dates", release_id=rid, include_release_dates_with_no_data="true", realtime_start=desde,
+                              realtime_end="9999-12-31", sort_order="asc", limit=1000)
+                    fl = sorted(pd.Timestamp(x["date"]) for x in d.get("release_dates", []))
+                    c_rel[str(rid)] = {"pedido": f"{HOY:%Y-%m-%d}", "fechas": [f"{f:%Y-%m-%d}" for f in fl]}
+                fechas_rel[rid] = fl
             fr = fechas_rel.get(rid, [])
             pas = [f for f in fr if f <= HOY]
             fut = [f for f in fr if f > HOY]
             m["prox"] = fut[0] if fut else None
             prog = pas[-1] if pas else None
-            o = []
-            if not m["frecuencia"].startswith("D"):
-                try:
-                    o = _fred("series/observations", series_id=sid, output_type=4, realtime_start="1776-07-04",
-                              realtime_end="9999-12-31", sort_order="desc", limit=6).get("observations", [])
-                except Exception:  # noqa  serie sin archivo de versiones (p. ej. NFCI): sin fecha de primera publicación
-                    o = []
-            if o:
-                ini = {}
-                for x in o:
-                    v = pd.to_numeric(x.get("value"), errors="coerce")
-                    ini[pd.Timestamp(x["date"])] = (None if pd.isna(v) else float(v), pd.Timestamp(x["realtime_start"]))
-                f0 = s.index[-1]
-                m["pub"] = ini.get(f0, (None, None))[1]
-
-                def revisado(f):
-                    v0 = ini.get(f, (None, None))[0]
-                    return v0 is not None and f in s.index and abs(float(s.loc[f]) - v0) > 1e-6 * max(1.0, abs(v0))
-                rev_ult = revisado(f0)
-                rev_prev = any(revisado(f) for f in ini if f < f0)
-                m["valor_estado"] = "REVISADO" if rev_ult else ("PROVISIONAL" if rev_prev else "")
+            f0 = s.index[-1]
+            v0 = c_ver.get(sid) or {}
+            if not m["frecuencia"].startswith("D") and v0.get("act") == f"{act:%Y-%m-%d}" and v0.get("f0") == f"{f0:%Y-%m-%d}":
+                m["pub"] = pd.Timestamp(v0["pub"]) if v0.get("pub") else None      # sin cambios desde la última consulta
+                m["valor_estado"] = v0.get("valor_estado", "")
             else:
-                m["pub"] = act
+                o = []
+                if not m["frecuencia"].startswith("D"):
+                    try:
+                        o = _fred("series/observations", series_id=sid, output_type=4, realtime_start="1776-07-04",
+                                  realtime_end="9999-12-31", sort_order="desc", limit=6).get("observations", [])
+                    except Exception:  # noqa  serie sin archivo de versiones (p. ej. NFCI): sin fecha de primera publicación
+                        o = []
+                if o:
+                    ini = {}
+                    for x in o:
+                        v = pd.to_numeric(x.get("value"), errors="coerce")
+                        ini[pd.Timestamp(x["date"])] = (None if pd.isna(v) else float(v), pd.Timestamp(x["realtime_start"]))
+                    m["pub"] = ini.get(f0, (None, None))[1]
+
+                    def revisado(f):
+                        v0_ = ini.get(f, (None, None))[0]
+                        return v0_ is not None and f in s.index and abs(float(s.loc[f]) - v0_) > 1e-6 * max(1.0, abs(v0_))
+                    rev_ult = revisado(f0)
+                    rev_prev = any(revisado(f) for f in ini if f < f0)
+                    m["valor_estado"] = "REVISADO" if rev_ult else ("PROVISIONAL" if rev_prev else "")
+                else:
+                    m["pub"] = act
+            c_ver[sid] = {"act": f"{act:%Y-%m-%d}", "f0": f"{f0:%Y-%m-%d}", "frec": m["frecuencia"],
+                          "pub": f"{m['pub']:%Y-%m-%d}" if m.get("pub") is not None and pd.notna(m.get("pub")) else None,
+                          "valor_estado": m["valor_estado"]}
             tope = {"D": 7, "W": 14, "B": 21, "M": 105, "Q": 200, "S": 400, "A": 500}.get(m["frecuencia"][:1], 105)
             if prog is not None:
                 pendiente = prog > act + pd.Timedelta(days=1) and (HOY - prog).days >= 1
