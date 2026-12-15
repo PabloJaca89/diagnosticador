@@ -49,17 +49,31 @@ jobs:
         id: hora
         run: |
           H=$(TZ=Europe/Madrid date +%-H); HOY=$(TZ=Europe/Madrid date +%Y-%m-%d)
-          ULT=$(cat docs/programada.txt 2>/dev/null || echo "ninguna")
-          echo "Hora en Madrid: $(TZ=Europe/Madrid date +%H:%M) · evento: ${{ github.event_name }} · última actualización programada: $ULT"
+          # docs/programada.txt: «AAAA-MM-DD hecha» o «AAAA-MM-DD intento N». Como mucho 2 intentos al día (un fallo se reintenta una vez),
+          # para no gastar consultas de Tiingo, Yahoo, FRED... en reintentos.
+          FD=ninguna; EST=; N=0; [ -f docs/programada.txt ] && read FD EST N < docs/programada.txt
+          echo "Hora en Madrid: $(TZ=Europe/Madrid date +%H:%M) · evento: ${{ github.event_name }} · última programada: $FD $EST $N"
           if [ "${{ github.event_name }}" = "schedule" ] || [ "${{ github.event.inputs.programada }}" = "1" ]; then
-            if [ "$H" -ge 6 ] && [ "$ULT" != "$HOY" ]; then
-              echo "seguir=si" >> "$GITHUB_OUTPUT"; echo "programada=si" >> "$GITHUB_OUTPUT"
+            if [ "$FD" = "$HOY" ] && { [ "$EST" = "hecha" ] || [ "${N:-0}" -ge 2 ]; }; then
+              echo "seguir=no" >> "$GITHUB_OUTPUT"; echo "No toca: la de hoy ya está hecha (o ya van 2 intentos)."
+            elif [ "$H" -lt 6 ]; then
+              echo "seguir=no" >> "$GITHUB_OUTPUT"; echo "No toca: antes de las 06:00 de Madrid."
             else
-              echo "seguir=no" >> "$GITHUB_OUTPUT"; echo "No toca: antes de las 06:00 o la de hoy ya está hecha."
+              [ "$FD" = "$HOY" ] && N=$(( ${N:-0} + 1 )) || N=1
+              echo "seguir=si" >> "$GITHUB_OUTPUT"; echo "programada=si" >> "$GITHUB_OUTPUT"; echo "intento=$N" >> "$GITHUB_OUTPUT"
             fi
           else
             echo "seguir=si" >> "$GITHUB_OUTPUT"
           fi
+
+      # Se apunta el intento ANTES de descargar nada: si la ejecución falla, el siguiente intento lo sabe (máximo 2 al día).
+      - name: Apuntar el intento
+        if: steps.hora.outputs.programada == 'si'
+        run: |
+          git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
+          echo "$(TZ=Europe/Madrid date +%Y-%m-%d) intento ${{ steps.hora.outputs.intento }}" > docs/programada.txt
+          git add docs/programada.txt; git commit -m "Intento de actualización ${{ steps.hora.outputs.intento }}"
+          git pull --rebase origin main && git push
 
       # Copias guardadas de cada descarga (salvoconducto si una fuente falla). Viven en la caché de GitHub, no en el repositorio.
       - name: Recuperar copias guardadas
@@ -102,7 +116,7 @@ jobs:
         run: |
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          if [ "${{ steps.hora.outputs.programada }}" = "si" ]; then TZ=Europe/Madrid date +%Y-%m-%d > docs/programada.txt; fi
+          if [ "${{ steps.hora.outputs.programada }}" = "si" ]; then echo "$(TZ=Europe/Madrid date +%Y-%m-%d) hecha" > docs/programada.txt; fi
           git add docs
           if [ -d datos ]; then git add datos; fi
           git commit -m "Actualización $(TZ=Europe/Madrid date +%Y-%m-%d)" || echo "Sin cambios"
