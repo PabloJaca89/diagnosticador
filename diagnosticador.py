@@ -2419,9 +2419,11 @@ def main():
         SECT_D[t] = b[b.index <= HOY]
     bloques.SECTORES_DIARIO = SECT_D
     _liq = mac.get("Liquidez neta de la Fed (billones $)")
-    bloques.FASE_LIQ = (("POR ENCIMA" if _liq["nivel"] >= 50 else "POR DEBAJO") + " DE SU MEDIANA DESDE 2003") if _liq else None   # nivel frente a su mediana; el cambio lo pone el bloque
-    bloques.FASE_LIQ_PRUEBA = (f"{fmt(float(_liq['valor']), 3)} billones $, percentil {fmt(float(_liq['nivel']), 0)} desde "
-                               f"{pd.Timestamp(fr['WALCL'].index[0]):%m-%Y}") if _liq and "WALCL" in fr else None
+    # nivel frente a su mediana (el periodo, el de la serie de verdad, no escrito a mano); el cambio lo pone el bloque
+    _ini_liq = pd.Timestamp(liq_w.dropna().index[0]) if liq_w is not None and len(liq_w.dropna()) else None
+    bloques.FASE_LIQ = (("POR ENCIMA" if _liq["nivel"] >= 50 else "POR DEBAJO") + f" DE SU MEDIANA DESDE {_ini_liq.year}") if _liq and _ini_liq is not None else None
+    bloques.FASE_LIQ_PRUEBA = (f"{fmt(float(_liq['valor']), 3)} billones $, percentil {fmt(float(_liq['nivel']), 0)} de la serie semanal "
+                               f"desde el {_ini_liq:%d-%m-%Y}") if bloques.FASE_LIQ else None
     bloques.calcular(DB, fr, W, sh, move)
     H = []
     H.append(CABECERA.replace("{{FECHA}}", f"{AHORA_MADRID:%d-%m-%Y %H:%M}")
