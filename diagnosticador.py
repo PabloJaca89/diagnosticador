@@ -400,7 +400,7 @@ _REF = HOY - pd.Timedelta(days=1)
 ULTIMO_VIERNES = _REF - pd.Timedelta(days=(_REF.weekday() - 4) % 7)
 _NY = pd.Timestamp.now(tz="America/New_York")
 HOY_NY = _NY.tz_localize(None).normalize()
-# Sesión de hoy en EE. UU. ya cerrada (la web se actualiza a las 22:30 de España, después del cierre)
+# Sesión de hoy en EE. UU. ya cerrada (la actualización diaria es a partir de las 06:17 de España: 00:17 en Nueva York, sesión anterior cerrada)
 SESION_CERRADA = _NY.weekday() < 5 and (_NY.hour, _NY.minute) >= (16, 20)
 
 MOTORES = [
@@ -831,7 +831,7 @@ def detector_fallos(precios):
           'var g=+p.getAttribute("data-gen"),h=(Date.now()-g)/36e5,f=new Date(g).toLocaleString("es-ES",{timeZone:"Europe/Madrid",'
           'day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"});'
           'if(h>28){p.className="det-web mal";p.innerHTML="<b>✘ LA WEB NO SE HA ACTUALIZADO</b> desde el "+f+" (hace "+Math.round(h)+'
-          '" horas; lo normal es cada día hacia las 22:47). Revisa la ejecución en <a href=\'https://github.com/PabloJaca89/diagnosticador/actions\''
+          '" horas; lo normal es cada día a partir de las 06:17). Revisa la ejecución en <a href=\'https://github.com/PabloJaca89/diagnosticador/actions\''
           ' target=\'_blank\' rel=\'noopener\'>GitHub Actions</a>.";'
           'var b=document.createElement("div");b.className="det-aviso";b.innerHTML=p.innerHTML;document.body.insertBefore(b,document.body.firstChild);}'
           'else{p.className="det-web bien";p.innerHTML="✔ Web actualizada el "+f+" (hora peninsular).";}})();</script>')

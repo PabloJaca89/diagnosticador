@@ -2,12 +2,17 @@ name: Actualizar diagnosticador
 
 on:
   schedule:
-    # 22:47 hora peninsular todos los días: 21:47 UTC en invierno y 20:47 UTC en verano (fuera de la hora en punto y la media, cuando GitHub va más cargado).
-    # Se programan las dos y solo sigue adelante la que cae a las 22 h de Madrid.
-    - cron: "47 20 * * *"
-    - cron: "47 21 * * *"
+    # Actualización diaria a partir de las 06:17 hora peninsular (00:17 en Nueva York: sesión anterior cerrada y sus datos publicados).
+    # GitHub retrasa mucho las ejecuciones programadas (de 4 a 18 horas en noviembre-diciembre de 2026) y a veces las pierde, así que
+    # se programa un intento cada hora de 04:17 a 16:17 UTC: el primero que llega a partir de las 06:00 de Madrid actualiza la web
+    # y los demás de ese día se paran en el primer paso (docs/programada.txt guarda el día de la última actualización programada).
+    - cron: "17 4-16 * * *"
   workflow_dispatch:
     inputs:
+      programada:
+        description: "1 = cuenta como la actualización diaria (para un disparador externo a las 06:17): no se repite si ya se hizo hoy"
+        required: false
+        default: ""
       prueba_sin:
         description: "SOLO PRUEBAS (no publica): descargas a anular, separadas por comas (p. ej. shiller,sahm)"
         required: false
@@ -28,27 +33,33 @@ on:
 permissions:
   contents: write
 
+# Una ejecución cada vez: si llegan varias juntas, la siguiente espera y, al empezar, ve que la de hoy ya está hecha.
+concurrency:
+  group: actualizar
+  cancel-in-progress: false
+
 jobs:
   actualizar:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - name: Comprobar la hora de Madrid
+      - uses: actions/checkout@v4
+
+      - name: Comprobar si toca actualizar
         id: hora
         run: |
-          Z=$(TZ=Europe/Madrid date +%z)
-          P="${{ github.event.schedule }}"
-          echo "Hora en Madrid: $(TZ=Europe/Madrid date +%H:%M) (UTC$Z) · programación: $P"
-          if [ "${{ github.event_name }}" != "schedule" ] \
-             || { [ "$Z" = "+0100" ] && [ "$P" = "47 21 * * *" ]; } \
-             || { [ "$Z" = "+0200" ] && [ "$P" = "47 20 * * *" ]; }; then
-            echo "seguir=si" >> "$GITHUB_OUTPUT"
+          H=$(TZ=Europe/Madrid date +%-H); HOY=$(TZ=Europe/Madrid date +%Y-%m-%d)
+          ULT=$(cat docs/programada.txt 2>/dev/null || echo "ninguna")
+          echo "Hora en Madrid: $(TZ=Europe/Madrid date +%H:%M) · evento: ${{ github.event_name }} · última actualización programada: $ULT"
+          if [ "${{ github.event_name }}" = "schedule" ] || [ "${{ github.event.inputs.programada }}" = "1" ]; then
+            if [ "$H" -ge 6 ] && [ "$ULT" != "$HOY" ]; then
+              echo "seguir=si" >> "$GITHUB_OUTPUT"; echo "programada=si" >> "$GITHUB_OUTPUT"
+            else
+              echo "seguir=no" >> "$GITHUB_OUTPUT"; echo "No toca: antes de las 06:00 o la de hoy ya está hecha."
+            fi
           else
-            echo "seguir=no" >> "$GITHUB_OUTPUT"
+            echo "seguir=si" >> "$GITHUB_OUTPUT"
           fi
-
-      - uses: actions/checkout@v4
-        if: steps.hora.outputs.seguir == 'si'
 
       # Copias guardadas de cada descarga (salvoconducto si una fuente falla). Viven en la caché de GitHub, no en el repositorio.
       - name: Recuperar copias guardadas
@@ -91,9 +102,11 @@ jobs:
         run: |
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
+          if [ "${{ steps.hora.outputs.programada }}" = "si" ]; then TZ=Europe/Madrid date +%Y-%m-%d > docs/programada.txt; fi
           git add docs
           if [ -d datos ]; then git add datos; fi
-          git commit -m "Actualización $(date -u +%Y-%m-%d)" || echo "Sin cambios"
+          git commit -m "Actualización $(TZ=Europe/Madrid date +%Y-%m-%d)" || echo "Sin cambios"
+          git pull --rebase -X theirs origin main
           git push
 
       - name: Mostrar el resultado de la prueba
