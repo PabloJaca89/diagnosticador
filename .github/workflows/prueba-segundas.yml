@@ -2,7 +2,7 @@ name: Prueba segundas fuentes (no publica)
 on:
   push:
     branches: [prueba-segundas]
-    paths: [diagnosticador.py, bloques.py, .github/workflows/prueba-segundas.yml]
+    paths: [diagnosticador.py, bloques.py, dudas.py, .github/workflows/prueba-segundas.yml]
 permissions:
   contents: write
 jobs:
