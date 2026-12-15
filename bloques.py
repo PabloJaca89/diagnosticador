@@ -305,6 +305,13 @@ def chips(m):
 
 
 USADAS = []    # claves de estado usadas por las filas del bloque en construcción (para la comprobación de coherencia)
+PRUEBAS = []   # (parte de la etiqueta, cifra de hoy, regla) del bloque en construcción: ninguna etiqueta sin su cifra
+SIN_PRUEBA = []  # partes de etiquetas publicadas sin cifra que las respalde (salen en rojo y en el aviso de la comprobación final)
+
+
+def prueba(parte, cifra, regla):
+    """Apunta la cifra de hoy y la regla que justifican una parte de la etiqueta del bloque (se publican al lado)."""
+    PRUEBAS.append((parte, cifra, regla))
 
 
 def celdas_meta(clave):
@@ -1069,6 +1076,22 @@ def factset():
 def _bloque(id_, titulo, etiqueta, linea, html_, meta, txt=None, info=None, color="#1b2a3a"):
     # Comprobación automática: si algún dato del bloque viene de una copia guardada o va con retraso (PENDIENTE),
     # la etiqueta no se da por confirmada y se dice cuál
+    # Cada parte de la etiqueta (separadas por « · ») tiene que tener su cifra y su regla; si no, se marca y se avisa
+    etiqueta0 = etiqueta
+    por_que = list(dict.fromkeys(PRUEBAS))
+    PRUEBAS.clear()
+    sin = [p_ for p_ in (x.strip() for x in etiqueta.split(" · "))
+           if p_ and p_ != "SIN DATO" and not any(q[0] and q[0] in p_ for q in por_que)]
+    if sin:
+        SIN_PRUEBA.extend(f"{titulo}: «{p_}»" for p_ in sin)
+        etiqueta = f"{etiqueta} · SIN COMPROBAR"
+    pq_txt = "; ".join(f"{q[0]}: {q[1]} (regla: {q[2]})" for q in por_que)
+    if pq_txt:
+        html_ = f'<p class="nota"><b>Por qué esta etiqueta:</b> {e(pq_txt)}</p>' + html_
+    if sin:
+        html_ = f'<p class="nota" style="color:#c0392b"><b>Sin comprobar:</b> {e(", ".join(sin))} no tiene cifra que la respalde.</p>' + html_
+    txt = list(txt or []) + ([f"  (Por qué esta etiqueta: {pq_txt})"] if pq_txt else []) + \
+        ([f"  (SIN COMPROBAR: {', '.join(sin)} no tiene cifra que la respalde)"] if sin else [])
     dudosos = []
     for c in dict.fromkeys([meta] + USADAS):
         m = META.get(c) or {}
@@ -1080,8 +1103,9 @@ def _bloque(id_, titulo, etiqueta, linea, html_, meta, txt=None, info=None, colo
     if dudosos:
         etiqueta = f"{etiqueta} · SIN CONFIRMAR"
         linea = f"{linea} [sin confirmar: {'; '.join(dudosos)}]"
-        txt = [t_.replace(f"[{etiqueta.rsplit(' · SIN CONFIRMAR', 1)[0]}]", f"[{etiqueta}]", 1) for t_ in (txt or [])] + \
-              [f"  (Etiqueta sin confirmar: {'; '.join(dudosos)})"]
+        txt = list(txt or []) + [f"  (Etiqueta sin confirmar: {'; '.join(dudosos)})"]
+    if etiqueta != etiqueta0:                      # la línea del resumen lleva la etiqueta final (con SIN COMPROBAR / SIN CONFIRMAR)
+        txt = [t_.replace(f"[{etiqueta0}]", f"[{etiqueta}]", 1) for t_ in (txt or [])]
     b = {"id": id_, "titulo": titulo, "etiqueta": etiqueta, "linea": linea, "html": html_, "meta": meta,
          "txt": txt or [], "info": info, "color": color}
     BLOQUES.append(b)
@@ -1126,6 +1150,9 @@ def b_credito(nv, fr):
         et = "ACELERANDO"
     else:
         et = "CRECIMIENTO ESTABLE"
+    prueba(et, f"préstamos {sg(y_t)} interanual y {sg(a_t)} anualizado en 13 semanas",
+           "contracción si los dos son negativos; reciente si solo el de 13 semanas; frenando o acelerando si el de 13 semanas "
+           "se aleja más de 1,5 p. del interanual; si no, estable")
     real = y_t - cpi if cpi is not None else None
     comp = ""
     if m2 is not None:
@@ -1184,8 +1211,11 @@ def b_sloos(nv):
         s_ = nv.get(sid)
         if s_ is not None and len(s_) >= 2 and abs(float(s_.iloc[-1]) - float(s_.iloc[-2])) >= 15:
             fuertes.append(f"{'demanda' if (sid, nom) in dem else 'criterios'} {nom.lower()} {sg(float(s_.iloc[-1]) - float(s_.iloc[-2]), 1, ' p.p.')}")
+    prueba(et, f"neto que endurece {sg(med)} (media de grandes {sg(g)} y pequeñas {sg(p)})",
+           "fuerte con 20 o más; moderado con más de 5; cerca de 0 entre −5 y 5; relajando por debajo de −5")
     if fuertes:
         et += " · CAMBIOS FUERTES FRENTE A LA ENCUESTA ANTERIOR"
+        prueba("CAMBIOS FUERTES", ", ".join(fuertes), "15 p.p. o más frente a la encuesta anterior")
     d_g = ultimo(nv.get("DRSDCILM"))
     dem_txt = ("demanda de crédito de empresas débil" if d_g is not None and d_g < -10 else
                "demanda de crédito de empresas fuerte" if d_g is not None and d_g > 10 else "demanda de crédito de empresas estable")
@@ -1262,6 +1292,9 @@ def b_cre_nobancaria(nv, precios):
     if not filas and not filas_px:
         return None
     et = "2 ALERTAS: TENSIÓN" if len(alertas) >= 2 else "1 ALERTA: VIGILAR" if alertas else "SIN ALERTAS SEGÚN SU CRITERIO"
+    prueba(et.split(":")[0] if alertas else et, "; ".join(partes) if partes else "sin datos",
+           "alertas: morosidad CRE +0,2 p.p. o más en un año; BIZD 5 % peor que HYG en 26 semanas o −15 % desde su máximo de 52; "
+           "JBBB 2 % peor que JAAA en 26 semanas")
     linea = ("; ".join(alertas) if alertas else
              "sin alertas según su criterio (morosidad CRE en un año; deuda privada a 26 semanas)")
     cuerpo = "; ".join(partes)
@@ -1347,6 +1380,9 @@ def b_beneficios(fs, nv, sh, fr):
                          f'<td>{"expansión del PER" if pe > ee + 2 else "compresión del PER" if ee > pe + 2 else "en línea"}</td>'
                          f'<td>{fd(format(x.index[-1], "%m-%Y"))}</td><td>—</td><td>mensual</td><td></td></tr>')
     et = et_rev
+    if g("rev_pct") is not None:
+        prueba(et, f"BPA del trimestre revisado {sg(g('rev_pct'))} (media de 5 años {sg(g('rev_media5'))})",
+               "al alza si la revisión es positiva; mejor que la media si es negativa pero mejor que la de 5 años; si no, a la baja")
     linea = (partes[0] if partes else "sin datos")
     texto = "; ".join(partes) + "."
     graf = ""
@@ -1382,6 +1418,7 @@ def amplitud_sectores(precios):
     return serie, estado
 
 
+FASE_LIQ_PRUEBA = None  # cifra que respalda FASE_LIQ (la pone el programa principal)
 FASE_LIQ = None         # etiqueta literal de la liquidez neta: nivel y cambio en 13 semanas (la pone el programa principal)
 SECTORES_DIARIO = {}   # ticker -> cierres diarios sin ajustar (lo rellena el programa principal)
 SUELO_50 = 2           # suelo posible: 2 o menos de los 11 sectores sobre su media de 50 sesiones (≈ 17 %, techo histórico BTIG)
@@ -1483,8 +1520,12 @@ def b_estres(ofr, move, eur, cb, precios, fr=None):
     if not filas:
         return None
     et = ("2 O MÁS ALERTAS DE ESTRÉS" if len(alertas) >= 2 else "1 ALERTA DE ESTRÉS" if alertas else "SIN ALERTAS DE ESTRÉS")
+    prueba(et.split(",")[0], ("alertas: " + ", ".join(alertas)) if alertas else "ninguna alerta",
+           "alertas: OFR por encima de 0, MOVE por encima de 98, volatilidad de divisas en su 10 % más alto, menos de la mitad de los sectores "
+           "sobre su media de 40 semanas")
     if sube:                                # sin alertas de nivel, pero subiendo deprisa: se dice
         et += ", PERO SUBIENDO"
+        prueba("PERO SUBIENDO", ", ".join(sube), "high yield +100 p.b. o más, u OFR +0,75 o más, en 13 semanas")
     linea = "; ".join(partes[:1] + partes[2:4]) + (f" · subiendo: {', '.join(sube)}" if sube else "")
     texto = "; ".join(partes) + "."
     graf = ""
@@ -1519,6 +1560,9 @@ def b_inflacion(nv, fr):
     y, a3, a6, serie = res["PCEPILFE"]
     et = "REACELERA" if a3 > y + 0.3 else "SE MODERA" if a3 < y - 0.3 else "ESTABLE"
     et += " · POR ENCIMA DEL 2 %" if y > 2.5 else " · CERCA DEL 2 %" if y >= 1.5 else " · POR DEBAJO DEL 2 %"
+    prueba(et.split(" · ")[0], f"PCE subyacente {fmt(a3, 1, ' %')} anualizado a 3 meses frente a {fmt(y, 1, ' %')} interanual",
+           "reacelera o se modera si el de 3 meses se aleja más de 0,3 p. del interanual; si no, estable")
+    prueba(et.split(" · ")[1], f"PCE subyacente {fmt(y, 1, ' %')} interanual", "por encima de 2,5 %; cerca entre 1,5 y 2,5 %; por debajo de 1,5 %")
     linea = partes[0] + (f"; supercore {fmt(res['IA001260M'][0], 1, ' %')}" if "IA001260M" in res else "")
     texto = "; ".join(partes) + "."
     graf = svg_multi([("PCE subyacente", PALETA[0], serie), ("Supercore", PALETA[1], res.get("IA001260M", (0, 0, 0, None))[3])],
@@ -1554,6 +1598,9 @@ def b_empleo(nv, fr):
     if not filas:
         return None
     et = "SE DEBILITA" if malas >= 2 else "PRIMERAS GRIETAS" if malas == 1 else "SIN SEÑALES DE DEBILIDAD"
+    prueba(et, "; ".join(partes) + f" ({malas} señal{'es' if malas != 1 else ''} de debilidad)",
+           "señales: horas −0,3 h o más en un año; empleo temporal −3 % o más interanual; regla de Sahm 0,5 o más. "
+           "Ninguna: sin señales; una: primeras grietas; dos o más: se debilita")
     texto = "; ".join(partes) + "."
     graf = svg_multi([("Empleo temporal, interanual", PALETA[3], interanual(nv["TEMPHELPS"], 12) if "TEMPHELPS" in nv else None)],
                      ref=0, unidad=" %", desde="2000-01-01")
@@ -1591,9 +1638,12 @@ def b_tesoro(nv, deuda):
     if not filas:
         return None
     v = ultimo(tp) if tp is not None else None
-    et = ("PRIMA ALTA Y SUBIENDO" if v is not None and pct(tp) > 80 and v - hace(tp, 91) > 0 else
+    et = ("PRIMA ALTA Y SUBIENDO" if v is not None and pct(tp) > 80 and v - hace(tp, 91) > 0.25 else
           "PRIMA ALTA" if v is not None and pct(tp) > 80 else "PRIMA SUBIENDO" if v is not None and v - hace(tp, 91) > 0.25 else
           "PRIMA NORMAL" if v is not None else "SIN DATO")
+    if v is not None:
+        prueba(et, f"prima por plazo {fmt(v, 2, ' %')}, percentil {fmt(pct(tp), 0)} desde 1990, {sg(v - hace(tp, 91), 2, ' p.')} en 13 semanas",
+               "alta por encima del percentil 80; subiendo con más de +0,25 p. en 13 semanas")
     texto = "; ".join(partes) + "."
     graf = ""
     if tp is not None:
@@ -1687,8 +1737,11 @@ def b_europa(bonos, eur, hicp, fr, esi=None):
     # literal: en qué país está la tensión (una sola prima no es tensión de toda la zona euro)
     et = (("TENSIÓN EN LA PRIMA DE RIESGO DE " + " Y ".join(paises_t).upper()) if paises_t else
           "TENSIÓN DE FRAGMENTACIÓN" if alertas else "PRIMAS DE RIESGO SIN TENSIÓN")
+    prueba(et.split(" · ")[0], "; ".join(alertas) if alertas else "ninguna prima de Italia, España o Francia en su 10 % más alto desde 2010 "
+           "ni +30 p.b. en 3 meses", "tensión si la prima de un país está en su 10 % más alto desde 2010 o sube 30 p.b. o más en 3 meses")
     if act is not None:
         et += " · ACTIVIDAD BAJO SU MEDIA" if act < 100 else " · ACTIVIDAD SOBRE SU MEDIA"
+        prueba("ACTIVIDAD", f"sentimiento económico (ESI) {fmt(act, 1)}", "100 = media histórica")
     cuerpo = "; ".join(partes)
     texto = (("Alerta: " + "; ".join(alertas) + ". ") if alertas else "") + cuerpo[:1].upper() + cuerpo[1:] + "."
     graf = ""
@@ -1741,6 +1794,8 @@ def b_fed(k):
     et = (f"SUBIDA DESCONTADA EN LA PRÓXIMA REUNIÓN ({fmt(100 * sube, 0)} % de subida, de 25 p.b. o más)" if sube >= 0.6 else
           f"BAJADA DESCONTADA EN LA PRÓXIMA REUNIÓN ({fmt(100 * baja, 0)} % de bajada, de 25 p.b. o más)" if baja >= 0.6 else
           "DECISIÓN INCIERTA" if max(sube, baja) >= 0.3 else "SIN CAMBIOS DESCONTADOS")
+    prueba(et.split(" (")[0], f"probabilidad de subida {fmt(100 * sube, 0)} % y de bajada {fmt(100 * baja, 0)} % (Kalshi)",
+           "descontada con 60 % o más; incierta si una de las dos llega al 30 %")
     linea = (f"próxima reunión ({format(r0['fecha'], '%d-%m-%Y')}): {NOM_PB[top].lower()} {fmt(100 * prob[top], 0)} %; "
              f"hasta {format(f6, '%m-%Y')}: {sg(acum6, 0, ' p.b.')}")
     texto = (linea + (f" ({sg(cambio, 0, ' p.b.')} frente a hace una semana)" if cambio is not None else "")
@@ -1788,6 +1843,8 @@ def b_valoracion(msci):
     et = ("EUROPA Y EMERGENTES MÁS BARATOS" if desc_eu is not None and desc_em is not None and desc_eu < -10 and desc_em < -10 else
           "SIN COMPARACIÓN (FALTA EE. UU.)" if not usa else
           "DIFERENCIA PEQUEÑA FRENTE A EE. UU." if desc_eu is not None or desc_em is not None else "SIN COMPARACIÓN")
+    prueba(et, f"PER esperado de Europa {sg(desc_eu, 0)} y de emergentes {sg(desc_em, 0)} frente a EE. UU." if usa else "falta la ficha de EE. UU.",
+           "más baratos si los dos están más de un 10 % por debajo de EE. UU.")
     def _bc(n, d):
         return f"{n} un {fmt(abs(d), 0)} % más {'barata' if d < 0 else 'cara'}"
     comp = [x for x in (_bc("Europa", desc_eu) if desc_eu is not None else "", _bc("emergentes", desc_em) if desc_em is not None else "") if x]
@@ -1841,6 +1898,8 @@ def b_subastas(df):
     if trozos and resto:
         trozos.append("NORMAL EN EL RESTO")
     et = "DEMANDA " + "; ".join(trozos) if trozos else "DEMANDA NORMAL"
+    prueba("DEMANDA", "; ".join(partes), "débil: cobertura 0,10 o más por debajo de su media y creadores de mercado 3 p. o más por encima; "
+           "fuerte: al revés; si no, normal")
     linea = "; ".join(p.split(":")[0] + ": " + p.split("→")[-1].strip() for p in partes)
     texto = "; ".join(partes) + "."
     graf = ('<p class="nota">Cobertura de cada subasta (pujas recibidas / adjudicado), desde 2015.</p>'
@@ -1881,6 +1940,8 @@ def b_cobertura(bonos, eur, nv):
     d = v_cub - v_de
     et = ("TREASURY CUBIERTO MEJOR QUE EL BUND" if d > 0.25 else "BUND MEJOR QUE EL TREASURY CUBIERTO" if d < -0.25
           else "SIN VENTAJA CLARA CON COBERTURA")
+    prueba(et, f"Treasury cubierto {fmt(v_cub, 2, ' %')} frente a Bund {fmt(v_de, 2, ' %')} ({sg(d, 2, ' p.p.')})",
+           "ventaja clara con más de 0,25 p.p. de diferencia")
     linea = f"Treasury cubierto {fmt(v_cub, 2, ' %')} frente a Bund {fmt(v_de, 2, ' %')} ({sg(d, 2, ' p.p.')}); sin cubrir {fmt(v_us, 2, ' %')}"
     texto = (f"{linea}. Cubrir el dólar cuesta ≈ {fmt(v_c, 2)} p.p. al año. Sin cubrir, el Treasury rinde {sg(v_us - v_de, 2, ' p.p.')} más "
              f"que el Bund: si el dólar cae más que eso al año frente al euro, el inversor en euros pierde la ventaja."
@@ -2294,8 +2355,10 @@ def calcular(D, fr, precios, sh, move):
              ("Inflación", b_inflacion, (nv, fr)), ("Empleo", b_empleo, (nv, fr)), ("Tesoro", b_tesoro, (nv, D.get("deuda"))), ("Subastas del Tesoro", b_subastas, (D.get("subastas"),)),
              ("Europa", b_europa, (D.get("bonos"), D.get("eur"), D.get("hicp"), fr, D.get("esi"))),
              ("Treasury en euros", b_cobertura, (D.get("bonos"), D.get("eur"), nv))]
+    SIN_PRUEBA.clear()
     for nom, fn, args in pasos:
         USADAS.clear()
+        PRUEBAS.clear()
         USADAS.extend(OTRAS.get(nom, []))
         try:
             fn(*args)
@@ -2380,10 +2443,16 @@ def b_liquidez(fr, nv, tga_d):
     # Cambio en 13 semanas: solo «subiendo» o «bajando» si pasa de 100.000 millones de $; si no, estable (no se exagera un cambio pequeño)
     cambio_txt = "SUBIENDO" if dl > 100 else "BAJANDO" if dl < -100 else "ESTABLE"
     et = f"LIQUIDEZ: {FASE_LIQ} Y {cambio_txt}" if FASE_LIQ else f"LIQUIDEZ {cambio_txt}"
+    if FASE_LIQ and FASE_LIQ_PRUEBA:
+        prueba(FASE_LIQ, FASE_LIQ_PRUEBA, "por encima de la mediana con percentil 50 o más")
+    prueba(cambio_txt, f"{sg(dl, 0, ' mil M$')} en 13 semanas", "subiendo o bajando con más de 100 mil M$ en 13 semanas; si no, estable")
     if justas:
         et += " · RESERVAS JUSTAS"                       # nivel de reservas cerca del de septiembre de 2019
+        prueba("RESERVAS JUSTAS", ratio_txt, "reservas / activos a 1 punto o menos del nivel de septiembre de 2019")
     elif tension:
         et += " · DINERO A UN DÍA TENSO (SOFR SOBRE IORB)"  # señal de mercado, no de nivel: se dice tal cual
+        prueba("DINERO A UN DÍA TENSO", f"SOFR − IORB: media de 20 sesiones {fmt(m20, 1, ' p.b.')}, {n_pos} de 20 por encima de 0",
+               "media positiva y 10 de 20 sesiones o más por encima de 0")
     colchon = ultimo(rrp) < 50
     if colchon:
         partes.append("el repo inverso está casi a cero: ya no amortigua, así que las subidas de la TGA o la reducción del balance "
@@ -2422,6 +2491,7 @@ def _media_ult(nv, sids):
 def b_transmision(nv):
     """Cruce SLOOS (oferta y demanda) con el crecimiento real de los préstamos (H.8) por tipo de crédito."""
     filas, partes, restr, freno, endu = [], [], [], [], []
+    ev_t = {}
     for nom, s_of, s_de, s_h8 in TRAMOS_CREDITO:
         of, de = _media_ult(nv, s_of), _media_ult(nv, s_de)
         if s_h8 not in nv or of is None:
@@ -2448,6 +2518,7 @@ def b_transmision(nv):
                      f'<td><b>{lect}</b></td><td>{fd(f_obs(META.get("FRED:" + s_of[0], {"obs": nv[s_of[0]].index[-1], "frecuencia": "Q"})))}'
                      f' · {fd(format(s.index[-1], "%d-%m-%Y"))}</td></tr>')
         partes.append(f"{nom}: {lect.lower()} (endurecen {sg(of)}, demanda {sg(de)}, préstamos {sg(y)} interanual)")
+        ev_t[nom] = f"{nom}: endurecen {sg(of)}, demanda {sg(de)}, préstamos {sg(a13)} anualizado en 13 semanas frente a {sg(y)} interanual"
     if not filas:
         return None
     # ¿Cuánto adelanta el endurecimiento al crédito? (empresas grandes y medianas, desde 1990)
@@ -2471,6 +2542,9 @@ def b_transmision(nv):
     et = ("RESTRICCIÓN DE OFERTA EN " + ", ".join(_n(x) for x in restr).upper() if restr else
           "SE DESACELERA CON MENOS DEMANDA EN " + ", ".join(_n(x) for x in freno).upper() if freno else
           "SIN RESTRICCIÓN DE OFERTA")
+    prueba(et.split(" EN ")[0] if (restr or freno) else et, "; ".join(ev_t[x] for x in (restr or freno)) if (restr or freno) else
+           "ningún tipo con 10 % o más de bancos que endurecen y crédito frenándose, ni demanda de −10 o menos con crédito frenándose",
+           "restricción de oferta: 10 % o más endurecen y el crédito se frena; menos demanda: demanda −10 o menos y el crédito se frena")
     linea = "; ".join(t_ for t_ in (
         f"restricción de oferta en: {', '.join(restr)}" if restr else "",
         f"se desacelera con menos demanda en: {', '.join(freno)}" if freno else "",
@@ -2559,6 +2633,11 @@ def b_riesgo(nv, hh):
         et, linea = "NIVELES ALTOS SIN DETERIORO", "Nivel alto en: " + ", ".join(alto)
     else:
         et, linea = "RIESGO CONTENIDO", "Ningún tipo de préstamo con morosidad al alza"
+    _cl = acumula or empeora or alto
+    prueba(et, "; ".join(p_ for p_ in partes if any(p_.startswith(n_ + ":") for n_ in _cl)) if _cl else "ningún tipo empeora ni está en nivel alto",
+           "empeora: en un año, la morosidad sube más de 0,15 p.p. (tarjetas), 0,10 (hipotecas y empresas), 0,20 (inmobiliario comercial) "
+           "o 0,25 (coches y estudios), o las entradas en morosidad grave suben más de 0,25 p.p.; se acumula si además el crédito crece "
+           "más del 5 %; nivel alto: percentil 80 o más")
     dsr = ultimo(nv.get("TDSP"))
     extra = ""
     if dsr:
