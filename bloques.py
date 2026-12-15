@@ -1258,7 +1258,7 @@ def b_cre_nobancaria(nv, precios):
             v, a1 = ultimo(s), hace(s, 360)
             filas.append(fila(nom, fmt(v, 2, " %"), f'{sg(v - a1, 2, " p.p.")} <span class="nota">en un año</span>' if a1 is not None else "—",
                               p_txt(s), "FRED:" + sid, info=info))
-            partes.append(f"{minus(nom)} {fmt(v, 2, ' %')}")
+            partes.append(f"{minus(nom)} {fmt(v, 2, ' %')}" + (f" ({sg(v - a1, 2, ' p.p.')} en un año)" if a1 is not None else ""))
             if sid == "DRCRELEXFACBS" and a1 is not None and v - a1 > 0.2:
                 alertas.append("morosidad CRE al alza")
     if "SUBLPDRCSN" in nv:
@@ -1520,7 +1520,7 @@ def b_estres(ofr, move, eur, cb, precios, fr=None):
     if not filas:
         return None
     et = ("2 O MÁS ALERTAS DE ESTRÉS" if len(alertas) >= 2 else "1 ALERTA DE ESTRÉS" if alertas else "SIN ALERTAS DE ESTRÉS")
-    prueba(et.split(",")[0], ("alertas: " + ", ".join(alertas)) if alertas else "ninguna alerta",
+    prueba(et.split(",")[0], (("alertas: " + ", ".join(alertas)) if alertas else "ninguna alerta") + ". Cifras: " + "; ".join(partes),
            "alertas: OFR por encima de 0, MOVE por encima de 98, volatilidad de divisas en su 10 % más alto, menos de la mitad de los sectores "
            "sobre su media de 40 semanas")
     if sube:                                # sin alertas de nivel, pero subiendo deprisa: se dice
@@ -1642,7 +1642,7 @@ def b_tesoro(nv, deuda):
           "PRIMA ALTA" if v is not None and pct(tp) > 80 else "PRIMA SUBIENDO" if v is not None and v - hace(tp, 91) > 0.25 else
           "PRIMA NORMAL" if v is not None else "SIN DATO")
     if v is not None:
-        prueba(et, f"prima por plazo {fmt(v, 2, ' %')}, percentil {fmt(pct(tp), 0)} desde 1990, {sg(v - hace(tp, 91), 2, ' p.')} en 13 semanas",
+        prueba(et, f"prima por plazo {fmt(v, 2, ' %')}, percentil {fmt(pct(tp), 0)} desde {tp.index[0]:%m-%Y}, {sg(v - hace(tp, 91), 2, ' p.')} en 13 semanas",
                "alta por encima del percentil 80; subiendo con más de +0,25 p. en 13 semanas")
     texto = "; ".join(partes) + "."
     graf = ""
@@ -1687,7 +1687,7 @@ def b_europa(bonos, eur, hicp, fr, esi=None):
                 v, a3 = ultimo(x), hace(x, 91)
                 filas.append(fila(f"Diferencial {nom} − Alemania a 10 años", fmt(v, 0, " p.b."),
                                   f'{sg(v - a3, 0, " p.b.")} <span class="nota">en 3 meses</span>', p_txt(x), "CNBC:BONOS", info="eur_spread"))
-                partes.append(f"prima de riesgo de {nom} {fmt(v, 0)} p.b. ({sg(v - a3, 0, '')} en 3 meses; percentil {fmt(pct(x), 0)} desde 2010)")
+                partes.append(f"prima de riesgo de {nom} {fmt(v, 0)} p.b. ({sg(v - a3, 0, '')} en 3 meses; percentil {fmt(pct(x), 0)} desde {x.index[0]:%m-%Y})")
                 if pct(x) > 90 or v - a3 > 30:
                     alertas.append(f"prima de riesgo de {nom} " + ("en su 10 % más alto desde 2010" if pct(x) > 90 else "+30 p.b. o más en 3 meses"))
                     paises_t.append(nom)
@@ -1737,8 +1737,8 @@ def b_europa(bonos, eur, hicp, fr, esi=None):
     # literal: en qué país está la tensión (una sola prima no es tensión de toda la zona euro)
     et = (("TENSIÓN EN LA PRIMA DE RIESGO DE " + " Y ".join(paises_t).upper()) if paises_t else
           "TENSIÓN DE FRAGMENTACIÓN" if alertas else "PRIMAS DE RIESGO SIN TENSIÓN")
-    prueba(et.split(" · ")[0], "; ".join(alertas) if alertas else "ninguna prima de Italia, España o Francia en su 10 % más alto desde 2010 "
-           "ni +30 p.b. en 3 meses", "tensión si la prima de un país está en su 10 % más alto desde 2010 o sube 30 p.b. o más en 3 meses")
+    prueba(et.split(" · ")[0], "; ".join(p_ for p_ in partes if p_.startswith("prima de riesgo de"))
+           or "sin datos de primas de riesgo", "tensión si la prima de un país está en su 10 % más alto desde 2010 o sube 30 p.b. o más en 3 meses")
     if act is not None:
         et += " · ACTIVIDAD BAJO SU MEDIA" if act < 100 else " · ACTIVIDAD SOBRE SU MEDIA"
         prueba("ACTIVIDAD", f"sentimiento económico (ESI) {fmt(act, 1)}", "100 = media histórica")
@@ -1884,7 +1884,7 @@ def b_subastas(df):
                      f'<td>{fmt(u["ind"], 1, " %")}<br><span class="nota">media {fmt(m_i, 1, " %")}</span></td>'
                      f'<td>{fmt(u["pd"], 1, " %")}<br><span class="nota">media {fmt(m_p, 1, " %")}</span></td><td><b>{lect}</b></td></tr>')
         partes.append(f"{nom}: cobertura {fmt(u['cobertura'], 2)} (media {fmt(m_c, 2)}), extranjeros y fondos {fmt(u['ind'], 0, ' %')}, "
-                      f"creadores de mercado {fmt(u['pd'], 0, ' %')} → {lect.lower()}")
+                      f"creadores de mercado {fmt(u['pd'], 1, ' %')} (media {fmt(m_p, 1, ' %')}) → {lect.lower()}")
         graf_s.append((f"Cobertura {nom}", PALETA[len(graf_s)], x.set_index("fecha")["cobertura"]))
     if not filas:
         return None
