@@ -530,7 +530,21 @@ IPC_EEUU = [
 
 ERRORES = []   # (fuente, mensaje)
 BRUTO = {}     # ticker -> cierres sin ajustar (para enlazar el precio provisional con la serie ajustada)
-AVISOS = []    # (fuente, mensaje) datos tomados de la copia guardada
+AVISOS = []    # (fuente, mensaje[, estado]) datos de la copia guardada, del respaldo de Yahoo u otros avisos; estado: "copia", "respaldo" o texto propio
+YAHOO_ULT = {}  # ticker -> (fecha en Nueva York, último cierre diario sin ajustar) leído con el respaldo de Yahoo Finance
+EST_AVISO = {"copia": "Se usa la COPIA GUARDADA", "respaldo": "Se usa el RESPALDO (Yahoo Finance, al día)"}
+
+
+def tipo_aviso(a):
+    """Qué pasa realmente con el dato de un aviso: estado explícito o, si no lo trae, deducido del propio mensaje."""
+    if len(a) > 2 and a[2]:
+        return a[2]
+    m = str(a[1])
+    if "Yahoo Finance" in m:
+        return "respaldo"
+    if "copia guardada" in m.lower() or "histórico guardado" in m.lower():
+        return "copia"
+    return "AVISO (ver detalle)"
 TIINGO_LIMITE_HORA = 50
 TIINGO_USO = []   # momentos (UTC) de las peticiones a Tiingo de esta ejecución
 FECHAS = {}    # fuente -> última fecha disponible
@@ -657,16 +671,18 @@ def detector_fallos(precios):
         filas.append((0, n, "NO SE HA PODIDO DESCARGAR hoy" + (" (se acabó el tiempo de la actualización)" if m == "sin tiempo" else ""),
                       "—", "—", _url_de(n), m))
     precios_copia = {}
-    for n, m in AVISOS:
-        if n.startswith("Precio ") and " " not in n[7:]:          # precios de Tiingo: una sola fila por motivo
-            precios_copia.setdefault(m.split(";")[0], []).append(n[7:])
+    cuenta = {"copia": 0, "respaldo": 0, "otro": 0}
+    for a in AVISOS:
+        n, m, tipo = a[0], a[1], tipo_aviso(a)
+        if n.startswith("Precio ") and " " not in n[7:]:          # precios de los fondos: una sola fila por motivo
+            precios_copia.setdefault((m.split(";")[0], tipo), []).append(n[7:])
         else:
-            filas.append((1, n, "Se usa la COPIA GUARDADA", "", "", _url_de(n), m))
-    for motivo, ts in precios_copia.items():
-        respaldo = motivo.startswith("Tiingo sin servicio")
-        filas.append((1, f"Precios de {len(ts)} fondos ({'Yahoo Finance en lugar de Tiingo' if respaldo else 'Tiingo'})",
-                      "Se usa el RESPALDO (Yahoo Finance, al día)" if respaldo else "Se usa la COPIA GUARDADA", "", "",
-                      "https://www.tiingo.com/", f"{motivo}: {', '.join(ts)}"))
+            filas.append((1, n, EST_AVISO.get(tipo, tipo), "", "", _url_de(n), m))
+            cuenta[tipo if tipo in EST_AVISO else "otro"] += 1
+    for (motivo, tipo), ts in precios_copia.items():
+        filas.append((1, f"Precios de {len(ts)} fondos ({'Yahoo Finance en lugar de Tiingo' if tipo == 'respaldo' else 'Tiingo'})",
+                      EST_AVISO.get(tipo, tipo), "", "", "https://www.tiingo.com/", f"{motivo}: {', '.join(ts)}"))
+        cuenta[tipo if tipo in EST_AVISO else "otro"] += 1
     for k, m in bloques.META.items():
         fr_ = str(m.get("frecuencia") or "D")[:1]
         tope = TOPE_DIAS.get(fr_, 75)
@@ -714,9 +730,11 @@ def detector_fallos(precios):
         f'<td>{f"<a href={chr(34)}{e(url)}{chr(34)} target={chr(34)}_blank{chr(34)} rel={chr(34)}noopener{chr(34)}>Ver en la fuente ↗</a>" if url else "—"}</td></tr>'
         for g, d, q, u, nl, url, det in filas)
     n_f = sum(1 for x in filas if x[0] == 0)
-    n_c = sum(1 for x in filas if x[0] == 1)
     n_r = sum(1 for x in filas if x[0] == 2)
-    resumen = " · ".join(t_ for t_ in (f"{n_f} sin descargar" if n_f else "", f"{n_c} de la copia guardada" if n_c else "",
+    resumen = " · ".join(t_ for t_ in (f"{n_f} sin descargar" if n_f else "",
+                                         f"{cuenta['copia']} de la copia guardada" if cuenta["copia"] else "",
+                                         f"{cuenta['respaldo']} del respaldo de Yahoo Finance" if cuenta["respaldo"] else "",
+                                         f"{cuenta['otro']} con otros avisos" if cuenta["otro"] else "",
                                          f"{n_r} con retraso anómalo" if n_r else "") if t_)
     html_ = (f'<div class="detector mal"><h2>Detector de fallos{i("detector")}</h2>{js}<p><b>⚠ {len(filas)} aviso(s):</b> {e(resumen)} '
              f'(de {n_rev} fuentes y series comprobadas). Pulsa «Ver en la fuente» para comprobar si allí ya está el dato nuevo.</p>'
@@ -926,6 +944,9 @@ def yahoo_reciente(ticker, frecuencia, viejo):
     adj = pd.Series((q.get("adjclose") or [{}])[0].get("adjclose") or q["quote"][0]["close"], index=idx, dtype=float)
     df = pd.DataFrame({"adj": adj, "cl": cl}).dropna()
     df = df[~df.index.duplicated(keep="last")]
+    hasta_hoy = df[df.index <= HOY_NY]
+    if len(hasta_hoy):                                           # para los precios de la semana en curso si Tiingo no da servicio
+        YAHOO_ULT[ticker.upper()] = (hasta_hoy.index[-1], float(hasta_hoy["cl"].iloc[-1]))
     if frecuencia == "weekly":                                   # como Tiingo: cierre de la semana con fecha del viernes
         df = df.resample("W-FRI").last().dropna()
         df = df[df.index <= HOY_NY]                              # sin la semana en curso (la pone el precio del día)
@@ -958,6 +979,28 @@ def iex_ultimos():
         out[t] = (f, float(x["tngoLast"]))
     if REFERENCIA not in out:
         raise RuntimeError("sin precio de la referencia")
+    return out
+
+
+def yahoo_ultimos():
+    """Respaldo de los precios de la semana en curso cuando Tiingo IEX no da servicio: último cierre diario de Yahoo Finance
+    (el ya leído con el respaldo de precios o, si falta, pidiendo solo los últimos 5 días). ticker -> (fecha en Nueva York, precio)."""
+    queremos = {t.upper() for t, _ in MOTORES} | {REFERENCIA}
+    out = {t: v for t, v in YAHOO_ULT.items() if t in queremos}
+    for t in sorted(queremos - set(out)):
+        try:
+            r = get(f"https://query1.finance.yahoo.com/v8/finance/chart/{t}", params={"range": "5d", "interval": "1d"},
+                    intentos=2, cabeceras={"User-Agent": "Mozilla/5.0"})
+            res = r.json()["chart"]["result"][0]
+            idx = pd.to_datetime(res["timestamp"], unit="s", utc=True).tz_convert("America/New_York").tz_localize(None).normalize()
+            cl = pd.Series(res["indicators"]["quote"][0]["close"], index=idx, dtype=float).dropna()
+            cl = cl[cl.index <= HOY_NY]
+            if len(cl):
+                out[t] = (cl.index[-1], float(cl.iloc[-1]))
+        except Exception:  # noqa  (ese fondo se queda solo con semanas cerradas)
+            continue
+    if REFERENCIA not in out:
+        raise RuntimeError("Yahoo Finance sin precio de la referencia")
     return out
 
 
@@ -1977,7 +2020,8 @@ def main():
                     if f_c == HOY_NY:
                         s = pd.concat([s, pd.Series([v_c], index=[f_c])])
                 except Exception as ex:  # noqa
-                    AVISOS.append((f"Cboe {n} de hoy", f"cotización del cierre no disponible ({str(ex)[:60]}); se usa el último cierre publicado"))
+                    AVISOS.append((f"Cboe {n} de hoy", f"cotización del cierre no disponible ({str(ex)[:60]}); se usa el último cierre publicado",
+                                   "Se usa el ÚLTIMO CIERRE PUBLICADO (sin el de hoy)"))
             cb[n] = s
             registrar(f"Cboe {n}", s)
     sh = seguro("CAPE / ECY (Shiller)", shiller)
@@ -2050,8 +2094,24 @@ def main():
     ult = None
     if ref_w is not None and disponibles >= 1:
         ult = seguro("Precios de la semana en curso (Tiingo IEX)", iex_ultimos)
-    elif ref_w is not None:
-        AVISOS.append(("Precios de la semana en curso", "límite horario de Tiingo: hoy solo semanas cerradas"))
+    if ref_w is not None and ult is None:          # respaldo: último cierre de Yahoo Finance
+        n_iex = "Precios de la semana en curso (Tiingo IEX)"
+        fallo_iex = next((m for n_, m in ERRORES if n_ == n_iex), "")
+        if "no responde hoy" in fallo_iex and TIINGO_MOTIVO:
+            fallo_iex = TIINGO_MOTIVO[0]
+        fallo_iex = fallo_iex or "límite horario de Tiingo"
+        n_y = "Precios de la semana en curso (Yahoo, respaldo)"
+        ult = seguro(n_y, yahoo_ultimos)
+        fallo_y = next((m for n_, m in ERRORES if n_ == n_y), "")
+        ERRORES[:] = [x for x in ERRORES if x[0] not in (n_iex, n_y)]
+        if ult is not None:
+            fechas_u = sorted({f for f, _ in ult.values()})
+            AVISOS.append(("Precios de la semana en curso",
+                           f"Tiingo sin servicio ({fallo_iex[:70]}); último precio de Yahoo Finance de {len(ult)} fondos, "
+                           f"del {' y del '.join(f'{f:%d-%m-%Y}' for f in fechas_u[-2:])}", "respaldo"))
+        else:
+            ERRORES.append(("Precios de la semana en curso",
+                            f"Tiingo: {fallo_iex[:70]}; Yahoo Finance: {fallo_y[:70]}; hoy solo semanas cerradas"))
     tiingo_guardar_uso()
     # Cierre de hoy del S&P 500 (SPY) si Tiingo aún no ha publicado el dato diario oficial
     if SESION_CERRADA and ult and "SPY" in ult and "SPY" in BRUTO and "SPY" in precios and len(BRUTO["SPY"]):
@@ -2237,7 +2297,7 @@ def main():
     try:
         cap_c = capitulacion_corto(BRUTO.get("SPY"), cb.get("VIX"))
     except Exception as ex:  # noqa
-        AVISOS.append(("Capitulación a corto", f"no se pudo calcular: {ex}"))
+        AVISOS.append(("Capitulación a corto", f"no se pudo calcular: {ex}", "NO SE PUDO CALCULAR"))
 
     # --- Liquidez (voto C, único bloque de la antigua convicción que se mantiene)
     votos = {}
@@ -2737,7 +2797,8 @@ def main():
         os.makedirs(CARPETA_DATOS, exist_ok=True)
         json.dump(fotos, open(ruta_f, "w", encoding="utf-8"), ensure_ascii=False, indent=0)
     except Exception as ex:  # noqa
-        AVISOS.append(("Panel de señales", f"no se pudo comparar con la semana anterior: {str(ex)[:80]}"))
+        AVISOS.append(("Panel de señales", f"no se pudo comparar con la semana anterior: {str(ex)[:80]}",
+                       "SIN COMPARACIÓN con la semana anterior"))
     # Estrategia fijada por Pablo (10-12-2026): paso progresivo entre ANTIFRÁGIL y el S&P 500. Qué toca este mes,
     # en orden lógico: de bolsa barata (con señal de compra) a bolsa muy cara, y después aviso de venta y recompra
     vende_hoy = bool(aviso_v and punt < 40)
@@ -2918,7 +2979,7 @@ def main():
         dudas_html = "<style>" + dudas.CSS + "</style>" + dudas_html
     except Exception as ex:  # noqa
         dudas_html, dudas_pregs = "", []
-        AVISOS.append(("Dudas de hoy", f"no se pudieron preparar: {str(ex)[:80]}"))
+        AVISOS.append(("Dudas de hoy", f"no se pudieron preparar: {str(ex)[:80]}", "NO SE PUDIERON PREPARAR"))
     H[0] = H[0].replace("<!--INSTRUCCIONES-->", instr_html + dudas_html)
     BLOQUE_P = {"Valoración (ECY)": 2, "Capitulación a corto": 2, "Aviso de venta (Sahm + tendencia rota)": 3}
     col_pt = "rojo" if punt < 20 else "gris" if punt < 30 else "amarillo" if punt < 40 else "verde" if punt < 60 else "verdeint"
@@ -3171,7 +3232,8 @@ def main():
     if ERRORES:
         H.append('<p class="error"><b>Fuentes con fallo hoy:</b> ' + "; ".join(e(n) for n, _ in ERRORES) + '</p>')
     if AVISOS:
-        H.append('<p class="nota"><b>Datos de la copia guardada:</b> ' + "; ".join(e(f"{n} ({m})") for n, m in AVISOS) + '</p>')
+        H.append('<p class="nota"><b>Avisos sobre los datos:</b> '
+                 + "; ".join(e(f"{a[0]}: {EST_AVISO.get(tipo_aviso(a), tipo_aviso(a))} ({a[1]})") for a in AVISOS) + '</p>')
     if not ERRORES and not AVISOS:
         H.append('<p>Todas las fuentes se han descargado correctamente.</p>')
     if ERRORES:
