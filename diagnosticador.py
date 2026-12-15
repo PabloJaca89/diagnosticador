@@ -1007,6 +1007,7 @@ def _leer_excel(contenido):
 
 
 def shiller():
+    raise RuntimeError("PRUEBA: Shiller sin datos")
     pagina = get("https://shillerdata.com/").text
     enlaces = re.findall(r'href="([^"]*ie_data\.xls[^"]*)"', pagina)
     if not enlaces:
@@ -2368,6 +2369,7 @@ def main():
     # --- Salidas de dinero de fondos y ETF de bolsa de EE. UU. (Fed, cuentas financieras Z.1, trimestral; ~10 semanas de retraso)
     flujos = None
     try:
+        raise RuntimeError("PRUEBA: sin datos")
         _z = {k: seguro(f"Fed Z.1 {k}", fred, k) for k in ("BOGZ1FA653064100Q", "BOGZ1FA563064100Q", "BOGZ1LM653064100Q", "BOGZ1LM563064100Q")}
         if all(v is not None for v in _z.values()):
             fq = _z["BOGZ1FA653064100Q"].add(_z["BOGZ1FA563064100Q"], fill_value=0) / 4 / 1000      # mil M$ en el trimestre
@@ -2815,7 +2817,7 @@ def main():
     # Aviso de venta: regla de Sahm en tiempo real + S&P 500 bajo su media de 40 semanas. Desde el 10-12-2026 es regla de la estrategia (antes, solo consulta: decisión de Pablo, 07-12-2026;
     # comprobaciones 29–32: ninguna puntuación de salida superó la prueba fuera de muestra; esta es la regla de la literatura que mejor salió)
     sahm_s = fr.get("SAHMREALTIME")
-    sahm_v = float(sahm_s.iloc[-1]) if sahm_s is not None and len(sahm_s) else None
+    sahm_s, sahm_v = None, None     # PRUEBA
     # Aviso de venta: True / False / None (no se puede comprobar: falta un dato y el otro no lo descarta)
     if dist40 is not None and tend_ok:
         aviso_v = False
