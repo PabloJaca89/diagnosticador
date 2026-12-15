@@ -12,6 +12,7 @@ import json
 import math
 import time
 import html
+import zipfile
 import datetime as dt
 
 import numpy as np
@@ -519,7 +520,7 @@ ERRORES = []   # (fuente, mensaje)
 BRUTO = {}     # ticker -> cierres sin ajustar (para enlazar el precio provisional con la serie ajustada)
 AVISOS = []    # (fuente, mensaje[, estado]) datos de la copia guardada, del respaldo de Yahoo u otros avisos; estado: "copia", "respaldo" o texto propio
 YAHOO_ULT = {}  # ticker -> (fecha en Nueva York, último cierre diario sin ajustar) leído con el respaldo de Yahoo Finance
-EST_AVISO = {"copia": "Se usa la COPIA GUARDADA", "respaldo": "Se usa el RESPALDO (Yahoo Finance)"}
+EST_AVISO = {"copia": "Se usa la COPIA GUARDADA", "respaldo": "Se usa el RESPALDO (Yahoo Finance)", "segunda": "Se usa la SEGUNDA FUENTE"}
 
 
 def tipo_aviso(a):
@@ -596,6 +597,12 @@ SIN_COPIA = ("Precio ", "Precios de la semana", "Calendario y versiones", "Black
 # Modo prueba (solo a mano, nunca en la ejecución diaria): PRUEBA_SIN="shiller,sahm" anula esas descargas; PRUEBA_SIN_COPIA=1 sin copias
 PRUEBA_SIN = [x.strip().lower() for x in os.environ.get("PRUEBA_SIN", "").split(",") if x.strip()]
 PRUEBA_SIN_COPIA = os.environ.get("PRUEBA_SIN_COPIA", "") == "1"
+PRUEBA_SIN_SEGUNDA = os.environ.get("PRUEBA_SIN_SEGUNDA", "") == "1"   # solo pruebas: sin segundas fuentes
+# Segundas fuentes (salvoconducto de verdad: otra fuente, no una copia). Si la fuente habitual falla y no hay copia que se pueda demostrar
+# vigente, se descarga de la segunda fuente y se dice (detector, estado del dato y, si su cifra puede diferir, «SIN CONFIRMAR» en el bloque).
+SEGUNDAS = {}         # nombre de la descarga o identificador (p. ej. serie de FRED) -> (función, fuente, diferencia posible o None)
+SEGUNDAS_USADAS = {}  # nombre de la descarga -> (fuente, diferencia posible) usada hoy
+SEGUNDA_IDS = {}      # primer argumento de la descarga (p. ej. serie de FRED) -> (fuente, diferencia posible) usada hoy
 
 
 def _ruta_copia(nombre):
@@ -677,27 +684,50 @@ def seguro(nombre, fn, *a, **k):
                     c = pickle.load(f_c)
             except Exception:  # noqa  (sin copia)
                 c = None
-        if c is None or c.get("r") is None:
-            ERRORES.append((nombre, err))
-            return None
-        fecha = pd.Timestamp(c["fecha"]) - pd.Timedelta(days=int(os.environ.get("PRUEBA_COPIA_DIAS") or 0))   # solo pruebas: copia más antigua
-        vigente = _copia_vigente(fn, a, fecha)
-        if vigente is None:                 # la copia podría estar desfasada: no se usa, el dato queda como falta
-            ERRORES.append((nombre, f"{err[:120]} (la copia guardada del {fecha:%d-%m-%Y} no se usa: no se puede demostrar que siga vigente)"))
+        motivo_copia = ""
+        if c is not None and c.get("r") is not None:
+            fecha = pd.Timestamp(c["fecha"]) - pd.Timedelta(days=int(os.environ.get("PRUEBA_COPIA_DIAS") or 0))   # solo pruebas: copia más antigua
+            vigente = _copia_vigente(fn, a, fecha)
+            if vigente is not None:
+                COPIAS[nombre] = fecha
+                if a and isinstance(a[0], str):
+                    COPIA_IDS.add(a[0])
+                for k_, m_ in (c.get("metas") or {}).items():
+                    m_ = dict(m_)
+                    m_["valor_estado"] = "COPIA GUARDADA"
+                    m_["estado"] = _estado_por_antiguedad(m_)
+                    bloques.META[k_] = m_
+                AVISOS.append((nombre, f"no se pudo descargar hoy ({err[:90]}); se usa la copia guardada el {fecha:%d-%m-%Y}, que sigue siendo el "
+                                       f"dato vigente: {vigente}", "copia"))
+                print(f"   -> se usa la copia guardada el {fecha:%d-%m-%Y}", flush=True)
+                return c["r"]
+            motivo_copia = f" (la copia guardada del {fecha:%d-%m-%Y} no se usa: no se puede demostrar que siga vigente)"
             print(f"   -> copia del {fecha:%d-%m-%Y} descartada: no se puede demostrar que siga vigente", flush=True)
-            return None
-        COPIAS[nombre] = fecha
-        if a and isinstance(a[0], str):
-            COPIA_IDS.add(a[0])
-        for k_, m_ in (c.get("metas") or {}).items():
-            m_ = dict(m_)
-            m_["valor_estado"] = "COPIA GUARDADA"
-            m_["estado"] = _estado_por_antiguedad(m_)
-            bloques.META[k_] = m_
-        AVISOS.append((nombre, f"no se pudo descargar hoy ({err[:90]}); se usa la copia guardada el {fecha:%d-%m-%Y}, que sigue siendo el "
-                               f"dato vigente: {vigente}", "copia"))
-        print(f"   -> se usa la copia guardada el {fecha:%d-%m-%Y}", flush=True)
-        return c["r"]
+        alt = SEGUNDAS.get(nombre) or (SEGUNDAS.get(a[0]) if a and isinstance(a[0], str) else None)
+        if alt is not None and not PRUEBA_SIN_SEGUNDA and err != "sin tiempo":
+            f_alt, fuente_alt, dif_alt = alt
+            t1 = time.time()
+            try:
+                r = f_alt(*a, **k)
+                if r is None or (hasattr(r, "__len__") and len(r) == 0):
+                    raise RuntimeError("sin datos")
+                SEGUNDAS_USADAS[nombre] = (fuente_alt, dif_alt)
+                if a and isinstance(a[0], str):
+                    SEGUNDA_IDS[a[0]] = (fuente_alt, dif_alt)
+                ult_ = ""
+                try:
+                    ult_ = f"; último dato {pd.Timestamp(r.index[-1]):%d-%m-%Y}"
+                except Exception:  # noqa
+                    pass
+                AVISOS.append((nombre, f"no se pudo descargar de su fuente habitual ({err[:90]}){motivo_copia}; se usa la segunda fuente: {fuente_alt}{ult_}"
+                                       + (f". OJO: {dif_alt}" if dif_alt else ""), "segunda"))
+                print(f"   -> segunda fuente ({fuente_alt}): ok ({time.time() - t1:.0f}s)", flush=True)
+                return r
+            except Exception as ex_a:  # noqa
+                err = f"{err[:110]}; segunda fuente ({fuente_alt}): {str(ex_a)[:70]}"
+                print(f"   -> segunda fuente ({fuente_alt}): FALLO {str(ex_a)[:80]}", flush=True)
+        ERRORES.append((nombre, err + motivo_copia))
+        return None
 
 
 def semanal(s):
@@ -757,7 +787,7 @@ def detector_fallos(precios):
         filas.append((0, n, "NO SE HA PODIDO DESCARGAR hoy" + (" (se acabó el tiempo de la actualización)" if m == "sin tiempo" else ""),
                       "—", "—", _url_de(n), m))
     precios_copia = {}
-    cuenta = {"copia": 0, "respaldo": 0, "otro": 0}
+    cuenta = {"copia": 0, "respaldo": 0, "segunda": 0, "otro": 0}
     for a in AVISOS:
         n, m, tipo = a[0], a[1], tipo_aviso(a)
         if n.startswith("Precio ") and " " not in n[7:]:          # precios de los fondos: una sola fila por motivo
@@ -820,6 +850,7 @@ def detector_fallos(precios):
     resumen = " · ".join(t_ for t_ in (f"{n_f} sin descargar" if n_f else "",
                                          f"{cuenta['copia']} de la copia guardada" if cuenta["copia"] else "",
                                          f"{cuenta['respaldo']} del respaldo de Yahoo Finance" if cuenta["respaldo"] else "",
+                                         f"{cuenta['segunda']} de su segunda fuente" if cuenta["segunda"] else "",
                                          f"{cuenta['otro']} con otros avisos" if cuenta["otro"] else "",
                                          f"{n_r} con retraso anómalo" if n_r else "") if t_)
     html_ = (f'<div class="detector mal"><h2>Detector de fallos{i("detector")}</h2>{js}<p><b>⚠ {len(filas)} aviso(s):</b> {e(resumen)} '
@@ -937,6 +968,123 @@ def fred(sid):
     if len(s) == 0:
         raise RuntimeError("serie vacía")
     return s.rename(sid)
+
+
+def cnbc_diario(simbolo, desde="19900101"):
+    """Cierres diarios de CNBC (sirve las mismas cifras de Cboe; comprobado el 15-12-2026: VIX igual en los 9.337 días comunes desde 1990)."""
+    r = get(f"https://ts-api.cnbc.com/harmony/app/bars/{simbolo}/1D/{desde}000000/{HOY_NY:%Y%m%d}235959/adjusted/EST5EDT.json",
+            intentos=2, timeout=(10, 60))
+    barras = ((r.json() or {}).get("barData") or {}).get("priceBars") or []
+    d = {}
+    for b in barras:
+        f = pd.to_datetime(str(b.get("tradeTime", ""))[:8], format="%Y%m%d", errors="coerce")
+        v = _num(b.get("close"))
+        if pd.notna(f) and v and f <= HOY_NY:
+            d[f] = v
+    s = pd.Series(d, dtype=float).sort_index()
+    if len(s) < 250:
+        raise RuntimeError(f"serie demasiado corta ({len(s)} días)")
+    return s
+
+
+def cboe_por_cnbc(nombre):
+    return cnbc_diario("." + nombre).rename(nombre)
+
+
+def cboe_por_yahoo(nombre):
+    """Cierres diarios de Yahoo Finance del índice de Cboe (^SKEW...)."""
+    r = get(f"https://query2.finance.yahoo.com/v8/finance/chart/%5E{nombre}",
+            params={"period1": "631152000", "period2": str(int(time.time())), "interval": "1d"}, intentos=2, cabeceras={"User-Agent": "Mozilla/5.0"})
+    res = r.json()["chart"]["result"][0]
+    idx = pd.to_datetime(res["timestamp"], unit="s", utc=True).tz_convert("America/New_York").tz_localize(None).normalize()
+    s = pd.Series(res["indicators"]["quote"][0]["close"], index=idx, dtype=float).dropna()
+    s = s[~s.index.duplicated(keep="last")].sort_index()
+    s = s[s.index <= HOY_NY]
+    if len(s) < 250 or (s.index[1:] - s.index[:-1]).days.max() > 10:     # con huecos de más de 10 días no es la serie diaria
+        raise RuntimeError("Yahoo sin serie diaria completa")
+    return s.rename(nombre)
+
+
+def bls_serie(sid, desde):
+    """Serie mensual de la API pública del BLS (versión 1, sin clave: 10 años por consulta, 25 consultas al día)."""
+    d = {}
+    for ini in range(desde, HOY.year + 1, 10):
+        r = requests.post("https://api.bls.gov/publicAPI/v1/timeseries/data/",
+                          json={"seriesid": [sid], "startyear": str(ini), "endyear": str(min(ini + 9, HOY.year))}, timeout=(10, 40))
+        j = r.json()
+        if j.get("status") != "REQUEST_SUCCEEDED":
+            raise RuntimeError(f"BLS: {j.get('status')} {' '.join(j.get('message') or [])[:80]}")
+        for x in (j.get("Results", {}).get("series") or [{}])[0].get("data", []):
+            if str(x.get("period", "")).startswith("M") and x["period"] != "M13":
+                v = _num(x.get("value"))
+                if v is not None:
+                    d[pd.Timestamp(int(x["year"]), int(x["period"][1:]), 1)] = v
+        time.sleep(0.5)
+    s = pd.Series(d, dtype=float).sort_index()
+    if len(s) < 24:
+        raise RuntimeError("BLS: serie vacía")
+    return s
+
+
+def sahm_bls(sid="SAHMREALTIME"):
+    """Regla de Sahm calculada con la tasa de paro del BLS (LNS14000000): media de 3 meses menos su mínimo de los 12 meses anteriores.
+    Usa el paro ya revisado, no el de tiempo real: comparada con SAHMREALTIME (FRED) en 2018–2026, diferencia media 0,03 y máxima 0,13."""
+    u = bls_serie("LNS14000000", HOY.year - 9)
+    u3 = u.rolling(3).mean()
+    s = (u3 - u3.shift(1).rolling(12).min()).dropna().round(2).rename(sid)
+    return s + float(os.environ.get("PRUEBA_SAHM_SUMA") or 0)       # solo pruebas: desplazar la cifra para probar el margen
+
+
+def ipc_bls(sid="CPIAUCSL"):
+    """IPC general desestacionalizado del BLS (CUSR0000SA0): es la serie que FRED publica como CPIAUCSL."""
+    return bls_serie("CUSR0000SA0", 1947).rename(sid)
+
+
+_Z1_ZIP = {}
+
+
+def z1_fed(sid):
+    """Serie de las cuentas financieras Z.1 descargada de la propia Fed (archivo de la última publicación). BOGZ1FA653064100Q -> FA653064100.Q.
+    Comprobado el 15-12-2026: las 4 series que se usan coinciden con FRED (2026:T3)."""
+    cod = sid[len("BOGZ1"):-1] + "." + sid[-1]
+    if "z" not in _Z1_ZIP:
+        r = get("https://www.federalreserve.gov/releases/z1/current/z1_csv_files.zip", intentos=2, timeout=(10, 120))
+        _Z1_ZIP["z"] = zipfile.ZipFile(io.BytesIO(r.content))
+    z = _Z1_ZIP["z"]
+    for n in z.namelist():
+        if not n.endswith(".csv"):
+            continue
+        with z.open(n) as f_:
+            if cod not in f_.readline().decode("utf-8", "ignore"):
+                continue
+        df = pd.read_csv(io.BytesIO(z.read(n)), dtype=str)
+        col = next((c_ for c_ in df.columns if c_.strip() == cod), None)
+        if col is None:
+            continue
+        per = df.iloc[:, 0].str.extract(r"(\d{4}):Q([1-4])")
+        ok = per[0].notna()
+        idx = pd.to_datetime(pd.DataFrame({"year": per[0][ok].astype(int), "month": (per[1][ok].astype(int) - 1) * 3 + 1, "day": 1}))
+        s = pd.Series(pd.to_numeric(df[col][ok], errors="coerce").values, index=idx.values).dropna().sort_index()
+        if len(s):
+            return s.rename(sid)
+    raise RuntimeError(f"{cod} no está en el archivo de la Fed")
+
+
+SEGUNDAS.update({
+    "Cboe VIX": (cboe_por_cnbc, "CNBC (mismas cifras de Cboe)", None),
+    "Cboe VIX3M": (cboe_por_cnbc, "CNBC (mismas cifras de Cboe)", None),
+    "Cboe COR3M": (cboe_por_cnbc, "CNBC (mismas cifras de Cboe)", None),
+    "Cboe DSPX": (cboe_por_cnbc, "CNBC (mismas cifras de Cboe)", None),
+    "Cboe SKEW": (cboe_por_yahoo, "Yahoo Finance (mismas cifras de Cboe)", None),
+    "SAHMREALTIME": (sahm_bls, "calculada con la tasa de paro del BLS (LNS14000000)",
+                     "calculada con el paro ya revisado del BLS, no el de tiempo real: puede diferir hasta 0,13 de la cifra oficial (máxima diferencia medida en 2018–2026)"),
+    "CPIAUCSL": (ipc_bls, "BLS (CUSR0000SA0, la misma serie que publica FRED)", None),
+    "BOGZ1FA653064100Q": (z1_fed, "Fed (archivo de las cuentas financieras Z.1)", None),
+    "BOGZ1FA563064100Q": (z1_fed, "Fed (archivo de las cuentas financieras Z.1)", None),
+    "BOGZ1LM653064100Q": (z1_fed, "Fed (archivo de las cuentas financieras Z.1)", None),
+    "BOGZ1LM563064100Q": (z1_fed, "Fed (archivo de las cuentas financieras Z.1)", None),
+})
+SAHM_MARGEN = 0.13    # máxima diferencia medida (2018–2026) entre la regla de Sahm calculada con el BLS y la de tiempo real
 
 
 def cboe_indice(nombre):
@@ -2514,7 +2662,7 @@ def main():
                       "senal": bool(fq.iloc[-1] <= -u_hoy), "casos": casos,
                       "proxima": ult + pd.offsets.QuarterEnd(1) + pd.Timedelta(days=72)}
             registrar("Flujos a fondos y ETF de bolsa EE. UU. (Fed Z.1)", fq)
-            m_z1 = bloques.meta_simple("FED:Z1", "Fed (cuentas financieras Z.1)", ult, "Q", origen=[k_ for k_ in COPIAS if k_.startswith("Fed Z.1")], prox=flujos["proxima"],
+            m_z1 = bloques.meta_simple("FED:Z1", "Fed (cuentas financieras Z.1)", ult, "Q", origen=[f"Fed Z.1 {k_}" for k_ in _z], prox=flujos["proxima"],
                                        publicacion="Flujos a fondos y ETF de bolsa (trimestral)",
                                        url="https://www.federalreserve.gov/releases/z1/")
             m_z1["estado"] = "PENDIENTE" if HOY > flujos["proxima"] + pd.Timedelta(days=14) else "AL DÍA"
@@ -2948,6 +3096,10 @@ def main():
     # comprobaciones 29–32: ninguna puntuación de salida superó la prueba fuera de muestra; esta es la regla de la literatura que mejor salió)
     sahm_s = fr.get("SAHMREALTIME")
     sahm_v = float(sahm_s.iloc[-1]) if sahm_s is not None and len(sahm_s) else None
+    sahm_seg = SEGUNDA_IDS.get("SAHMREALTIME")        # hoy viene de la segunda fuente (BLS): su cifra puede diferir hasta SAHM_MARGEN
+    sahm_dudosa = bool(sahm_seg and sahm_v is not None and abs(sahm_v - 0.5) <= SAHM_MARGEN)
+    if sahm_dudosa:
+        sahm_v = None                                  # ni sí ni no: con esa diferencia posible, la segunda fuente no decide
     # Aviso de venta: True / False / None (no se puede comprobar: falta un dato y el otro no lo descarta)
     if dist40 is not None and tend_ok:
         aviso_v = False
@@ -2957,8 +3109,13 @@ def main():
         aviso_v = None
     else:
         aviso_v = True
-    falta_av = ", ".join(x for x, f_ in (("la regla de Sahm", sahm_v is None), ("el precio del S&P 500", dist40 is None)) if f_)
-    txt_sahm = (f"Sahm {fmt(sahm_v, 2)} ({sahm_s.index[-1]:%m-%Y}; salta con 0,5)" if sahm_v is not None else "Sahm sin dato")
+    falta_av = ", ".join(x for x, f_ in (("la regla de Sahm" + (f" (la segunda fuente da {fmt(float(sahm_s.iloc[-1]), 2)}, a menos de "
+                                                                  f"{fmt(SAHM_MARGEN, 2)} de 0,5)" if sahm_dudosa else ""), sahm_v is None),
+                                         ("el precio del S&P 500", dist40 is None)) if f_)
+    txt_sahm = (f"Sahm {fmt(sahm_v, 2)} ({sahm_s.index[-1]:%m-%Y}; salta con 0,5)" if sahm_v is not None else
+                f"Sahm {fmt(float(sahm_s.iloc[-1]), 2)} de la segunda fuente: no se puede comprobar" if sahm_dudosa else "Sahm sin dato")
+    if sahm_seg and sahm_v is not None:
+        txt_sahm += f" [segunda fuente: {sahm_seg[0]}; {sahm_seg[1]}]"
     det_venta = ('<p>Salta cuando se cumplen <b>las dos</b> a la vez: la <b>regla de Sahm</b> en tiempo real llega a 0,5 (la media de 3 meses del paro '
                  'de EE. UU. sube medio punto sobre su mínimo de los 12 meses anteriores: suele marcar el inicio de una recesión) y el '
                  '<b>S&amp;P 500 cierra la semana por debajo de su media de 40 semanas</b>.</p>'
@@ -3095,8 +3252,13 @@ def main():
             _anotar(n_, f"OJO: ECY de la copia guardada el {_cop_ecy:%d-%m-%Y} (hoy no se pudo descargar); compruébalo en la fuente antes de mover dinero.")
     if aviso_v is not None and _cop_sahm is not None:
         _anotar("Venta del S&P 500", f"OJO: regla de Sahm de la copia guardada el {_cop_sahm:%d-%m-%Y} (hoy no se pudo descargar).")
+    if aviso_v is not None and sahm_seg:
+        _anotar("Venta del S&P 500", f"OJO: regla de Sahm de la segunda fuente ({sahm_seg[0]}; {sahm_seg[1]}).")
     TXT_COPIAS = ("Hoy no se pudieron descargar y se usa su copia guardada, comprobado que sigue siendo el dato vigente: "
                   + "; ".join(f"{n_} (copia del {f_:%d-%m-%Y})" for n_, f_ in COPIAS.items()) + ".") if COPIAS else ""
+    if SEGUNDAS_USADAS:
+        TXT_COPIAS = (TXT_COPIAS + " " if TXT_COPIAS else "") + ("Hoy no se pudieron descargar de su fuente habitual y vienen de su segunda fuente: "
+                      + "; ".join(f"{n_} ({f_})" + (f" — OJO: {d_}" if d_ else "") for n_, (f_, d_) in SEGUNDAS_USADAS.items()) + ".")
     est_html = ('<details class="p-estr"><summary><b>ESTRATEGIA</b> <span class="nota">· reglas fijadas y qué toca este mes (pulsa para desplegar)</span>'
                 + i("estrategia") + '</summary>'
                 '<ol><li>Bolsa barata (ECY por encima de 2,5): los 100 € al S&amp;P 500 (con señal de compra, otros 100 €) y ANTIFRÁGIL pasa '
