@@ -785,40 +785,65 @@ def kalshi_fed():
 
 
 # --- Valoración por regiones (fichas mensuales de MSCI; solo el último dato: histórico propio)
+# Fuentes alternativas de cada ficha (si la primera falla se prueba la siguiente; se usa la de fecha más reciente que se lea)
+MSCI_ALTERNATIVAS = {"EE. UU.": ["https://support.msci.com/documents/10199/67a768a1-71d0-4bd0-8d7e-f7b53e8d0d9f",
+                                 "https://www.msci.com/documents/10199/255599/msci-usa-index-gross.pdf"]}
 MSCI_FICHAS = {"EE. UU.": "https://www.msci.com/documents/10199/67a768a1-71d0-4bd0-8d7e-f7b53e8d0d9f",
                "Mundo desarrollado": "https://www.msci.com/documents/10199/255599/msci-world-index.pdf",
                "Europa": "https://www.msci.com/documents/10199/255599/msci-europe-index.pdf",
                "Emergentes": "https://www.msci.com/documents/10199/255599/msci-emerging-markets-index-usd-net.pdf"}
 
 
-def _pdf_entero(url, intentos=3):
-    """Descarga un PDF y comprueba que ha llegado entero (marca final %%EOF y tamaño anunciado); si llega cortado, lo repite."""
+def _texto_pdf(url, intentos=3):
+    """Descarga un PDF y devuelve su texto. Comprueba que es un PDF (no una página web) y que llega entero (tamaño anunciado);
+    si llega cortado o no se puede leer, lo repite."""
+    from pypdf import PdfReader
     ult = ""
     for k_ in range(intentos):
         r = get(url, timeout=(10, 90))
         b_ = r.content
         largo = r.headers.get("Content-Length")
-        if b"%%EOF" in b_[-2048:] and (not largo or not largo.isdigit() or int(largo) == len(b_)):
-            return b_
-        ult = f"PDF cortado ({len(b_)} bytes" + (f" de {largo}" if largo else "") + ")"
+        if not b_.lstrip().startswith(b"%PDF"):
+            raise RuntimeError(f"no es un PDF ({len(b_)} bytes, {r.headers.get('Content-Type', '?')})")
+        if largo and largo.isdigit() and int(largo) != len(b_):
+            ult = f"PDF cortado ({len(b_)} de {largo} bytes)"
+        else:
+            try:
+                return "\n".join(pg.extract_text() or "" for pg in PdfReader(io.BytesIO(b_)).pages)
+            except Exception as ex:  # noqa
+                ult = f"PDF ilegible ({str(ex)[:50]})"
         time.sleep(3 * (k_ + 1))
     raise RuntimeError(ult)
 
 
 def msci_valoracion():
-    from pypdf import PdfReader
     filas, fallidas = {}, {}
     for reg, url in MSCI_FICHAS.items():
-        try:
-            t = "\n".join(pg.extract_text() or "" for pg in PdfReader(io.BytesIO(_pdf_entero(url))).pages)
-            m = re.search(r"FUNDAMENTALS\s*\(([A-Z]{3} \d{1,2}, \d{4})\)\s*Div Yld \(%\) P/E P/E Fwd P/BV\s*([\d.]+) ([\d.]+) ([\d.]+) ([\d.]+)", t)
-            if not m:
-                fallidas[reg] = "formato de la ficha no reconocido"
-                continue
-            filas[reg] = {"fecha": pd.Timestamp(m.group(1)), "div": float(m.group(2)), "per": float(m.group(3)),
-                          "per_fwd": float(m.group(4)), "pvc": float(m.group(5))}
-        except Exception as ex:  # noqa
-            fallidas[reg] = str(ex)[:80]
+        motivos = []
+        for u_ in [url] + MSCI_ALTERNATIVAS.get(reg, []):
+            try:
+                t = _texto_pdf(u_)
+                m = re.search(r"FUNDAMENTALS\s*\(([A-Z]{3} \d{1,2}, \d{4})\)\s*Div Yld \(%\) P/E P/E Fwd P/BV\s*([\d.]+) ([\d.]+) ([\d.]+) ([\d.]+)", t)
+                if not m:
+                    motivos.append("formato de la ficha no reconocido")
+                    continue
+                d_ = {"fecha": pd.Timestamp(m.group(1)), "div": float(m.group(2)), "per": float(m.group(3)),
+                      "per_fwd": float(m.group(4)), "pvc": float(m.group(5))}
+                if reg not in filas or d_["fecha"] > filas[reg]["fecha"]:
+                    filas[reg] = d_
+                if u_ != url:
+                    print(f"   MSCI {reg}: leída de la fuente alternativa {u_} ({d_['fecha']:%d-%m-%Y})", flush=True)
+                break
+            except Exception as ex:  # noqa
+                motivos.append(str(ex)[:80])
+        if reg not in filas:
+            fallidas[reg] = "; ".join(motivos)[:160]
+    # Una ficha leída pero de un mes anterior al de las demás está desfasada: no se usa
+    if filas:
+        mes_max = max(d["fecha"] for d in filas.values()).to_period("M")
+        for reg_ in [r_ for r_, d in filas.items() if d["fecha"].to_period("M") < mes_max]:
+            fallidas[reg_] = f"ficha desfasada (datos del {filas[reg_]['fecha']:%d-%m-%Y}; las demás, de {mes_max.strftime('%m-%Y')})"
+            del filas[reg_]
     for reg_, mot_ in fallidas.items():
         print(f"   MSCI {reg_}: ficha no leída ({mot_})", flush=True)
     h = leer_hist("msci_valoracion.csv", clave="region")
