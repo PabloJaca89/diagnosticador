@@ -1,15 +1,5 @@
-VAR 'detailPE_data' n 0 prim [] ult []
-VAR 'detailPE_data_avg[12]' n 0 prim [] ult []
-VAR 'detailPE_data_stdev[12]' n 0 prim [] ult []
-VAR 'detailPE_data_avg[60]' n 0 prim [] ult []
-VAR 'detailPE_data_stdev[60]' n 0 prim [] ult []
-VAR 'detailPE_data_avg[120]' n 0 prim [] ult []
-VAR 'detailPE_data_stdev[120]' n 0 prim [] ult []
-VAR 'detailPE_data_avg[240]' n 0 prim [] ult []
-VAR 'detailPE_data_stdev[240]' n 0 prim [] ult []
-VAR 'trend_chart_200_data_200["SPY"]' n 0 prim [] ult []
-VAR 'trend_chart_200_data_50["SPY"]' n 0 prim [] ult []
-10 year :: rice-to-Earnings (P/E) ratio and the subsequent returns over the following years. The horizontal axis shows the P/E ratio observed at a given point in time, while the vertical axis displays the annualized return over the subsequent period (e.g., 10 years). P/E RATIO vs Forward Return Scatter plot and stats Based on the last 30 years, when available 
-detailPE_data :: 'range2-serie').remove(); } if (!normalized || (range == 0)) { obj.addSeries({ id: 'pe-base-serie', name: 'P/E ratio', color: '#005b99', animation: false, data: detailPE_data, }); } if (range > 0) { if (normalized) { obj.addSeries({ id: 'pe-normalized-serie', name: 'P/E normalized vs (&mu; , &sigma;)', color: '#005b99', 
-detailPE_data ::  > 0) { if (normalized) { obj.addSeries({ id: 'pe-normalized-serie', name: 'P/E normalized vs (&mu; , &sigma;)', color: '#005b99', animation: false, data: detailPE_data_pe_normalized[range], }); obj.yAxis[0].update({ labels: { formatter: function () { if (this.value == 0) { return '&mu;'; 
-detailPE_data :: obj.addSeries({ id: 'avg-serie', name: 'Rolling '+(range/12)+'Y • Average', color: 'black', animation: false, lineWidth: 2, marker: false, data: detailPE_data_avg[range], }); obj.addSeries({ id: 'range-serie', name: '1 Std Dev range', type: 'arearange', lineWidth: 0, color: 'gray', 
+VIX CNBC Cboe 9337 1990-01-02 | CNBC 9342 1990-01-02 2026-12-14 | comunes 9337 dif max 0.0 n>0.01 0 ult 500 dif max 0.0 solo Cboe 0 solo fuente 5
+VIX3M CNBC Cboe 4336 2009-09-18 | CNBC 4802 2007-11-13 2026-12-14 | comunes 4336 dif max 0.44 n>0.01 1 ult 500 dif max 0.0 solo Cboe 0 solo fuente 466
+COR3M CNBC Cboe 5255 2006-01-03 | CNBC 5255 2006-01-03 2026-12-14 | comunes 5255 dif max 0.0 n>0.01 0 ult 500 dif max 0.0 solo Cboe 0 solo fuente 0
+DSPX CNBC Cboe 3141 2014-06-19 | CNBC 3139 2014-06-19 2026-12-14 | comunes 3139 dif max 0.0 n>0.01 0 ult 500 dif max 0.0 solo Cboe 2 solo fuente 0
+SKEW Yahoo Cboe 9290 1990-01-02 | Yahoo 9232 1990-01-02 2026-12-14 | comunes 9228 dif max 16.58 n>0.01 334 ult 500 dif max 0.77 solo Cboe 62 solo fuente 4
