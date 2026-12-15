@@ -735,7 +735,7 @@ def msci_valoracion():
             filas[reg] = {"fecha": pd.Timestamp(m.group(1)), "div": float(m.group(2)), "per": float(m.group(3)),
                           "per_fwd": float(m.group(4)), "pvc": float(m.group(5))}
         except Exception as ex:  # noqa
-            AVISOS.append((f"Valoración MSCI {reg}", str(ex)[:80]))
+            AVISOS.append((f"Valoración MSCI {reg}", str(ex)[:80], "copia"))
     if not filas:
         raise RuntimeError("no se pudo leer ninguna ficha")
     h = leer_hist("msci_valoracion.csv", clave="region")
@@ -848,7 +848,7 @@ def subastas_tesoro():
         if faltan:
             ERRORES.append(("Subastas del Tesoro (TreasuryDirect)", "faltan subastas ya celebradas: " + ", ".join(faltan)))
     except Exception as ex:  # noqa
-        AVISOS.append(("Subastas del Tesoro: comprobación de subastas recientes", str(ex)[:80]))
+        AVISOS.append(("Subastas del Tesoro: comprobación de subastas recientes", str(ex)[:80], "COMPROBACIÓN NO HECHA"))
     meta_simple("TESORO:SUBASTAS", "Tesoro de EE. UU.", df["fecha"].max(), "M", publicacion="Resultados de las subastas (TreasuryDirect)",
                 url="https://www.treasurydirect.gov/auctions/auction-query/")
     return df
