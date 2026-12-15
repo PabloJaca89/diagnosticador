@@ -1,0 +1,44 @@
+name: Prueba segundas fuentes (no publica)
+on:
+  push:
+    branches: [prueba-segundas]
+    paths: [diagnosticador.py, bloques.py, .github/workflows/prueba-segundas.yml]
+permissions:
+  contents: write
+jobs:
+  prueba:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install pandas numpy requests xlrd openpyxl pypdf
+      - name: A · fuentes habituales anuladas, con segundas fuentes (Sahm desplazada +0,45 para probar el margen)
+        env:
+          TIINGO_API_KEY: ${{ secrets.TIINGO_API_KEY }}
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+          PRUEBA_SIN: "cboe,regla de sahm,ipc ee,fed z.1"
+          PRUEBA_SIN_COPIA: "1"
+          PRUEBA_SAHM_SUMA: "0.45"
+        run: |
+          mkdir -p prueba_out
+          python diagnosticador.py > prueba_out/A_registro.txt 2>&1 || true
+          cp docs/resumen.txt prueba_out/A_resumen.txt || true; cp prueba_problemas.txt prueba_out/A_problemas.txt || true
+          python -c "import re,html;t=open('docs/index.html').read();v=re.sub(r'(?is)<(script|style)\b.*?</\1>',' ',t);v=re.sub(r'\s+',' ',html.unescape(re.sub(r'<[^>]+>',' ',v)));open('prueba_out/A_web.txt','w').write(v)" || true
+          git checkout -- docs datos || true
+      - name: B · igual, sin segundas fuentes
+        env:
+          TIINGO_API_KEY: ${{ secrets.TIINGO_API_KEY }}
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+          PRUEBA_SIN: "cboe,regla de sahm,ipc ee,fed z.1"
+          PRUEBA_SIN_COPIA: "1"
+          PRUEBA_SIN_SEGUNDA: "1"
+        run: |
+          python diagnosticador.py > prueba_out/B_registro.txt 2>&1 || true
+          cp docs/resumen.txt prueba_out/B_resumen.txt || true; cp prueba_problemas.txt prueba_out/B_problemas.txt || true
+          python -c "import re,html;t=open('docs/index.html').read();v=re.sub(r'(?is)<(script|style)\b.*?</\1>',' ',t);v=re.sub(r'\s+',' ',html.unescape(re.sub(r'<[^>]+>',' ',v)));open('prueba_out/B_web.txt','w').write(v)" || true
+          git checkout -- docs datos || true
+      - run: |
+          git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
+          git add prueba_out; git commit -m "Resultado prueba segundas" || true; git push
