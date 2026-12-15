@@ -819,6 +819,8 @@ def msci_valoracion():
                           "per_fwd": float(m.group(4)), "pvc": float(m.group(5))}
         except Exception as ex:  # noqa
             fallidas[reg] = str(ex)[:80]
+    for reg_, mot_ in fallidas.items():
+        print(f"   MSCI {reg_}: ficha no leída ({mot_})", flush=True)
     h = leer_hist("msci_valoracion.csv", clave="region")
     if filas:
         nuevo = pd.DataFrame([{"region": r, **{k: v for k, v in d.items() if k != "fecha"}} for r, d in filas.items()],
