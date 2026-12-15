@@ -2514,7 +2514,7 @@ def main():
 
     # --- 5. Valoración (rentabilidad esperada a 10 años)
     f_ecy = f"{fecha_ecy:%m-%Y}" if fecha_ecy is not None else "sin fecha"
-    partes5 = [f"EE. UU. {val_txt.lower()} (ECY {fmt(ecy, 2, ' %')}{_cape_p}, dato de {f_ecy}, Shiller)"]
+    partes5 = [(f"EE. UU. {val_txt.lower()} (ECY {fmt(ecy, 2, ' %')}{_cape_p}, dato de {f_ecy}, Shiller)" if ecy is not None else "EE. UU. sin dato (falta el ECY de Shiller: ver el detector de fallos)")]
     # Otra medida que puede decir lo contrario: PER sobre beneficios esperados (FactSet). Se muestra para no ocultarla.
     fs_ = DB.get("fs") if isinstance(DB, dict) else None
     if fs_ is not None and len(fs_) and {"per_fwd", "per_5a", "per_10a"} <= set(fs_.columns):
@@ -2931,7 +2931,7 @@ def main():
                 f"SÍ, si vendiste el S&P 500 por un aviso de venta y aún no has recomprado: hay señal de compra (puntuación {punt}) sin aviso de venta. "
                 "Compra S&P hasta 33 % (un tercio de lo que está fuera: ANTIFRÁGIL y lo vendido); a las 4 semanas, compra S&P "
                 "hasta 66 %; a las 8, compra S&P hasta 100 % (si no salta el aviso de venta). Si no vendiste, no hay nada que recomprar y esto no te afecta." if (compra is True and not vende_hoy) else
-                f"no: no hay señal de compra (puntuación {punt}; hace falta 40 o más). Solo afectaría si hubieras vendido el S&P 500 por un aviso de "
+                f"no: no hay señal de compra (puntuación {punt}" + (f", incompleta: como mucho {punt_max}" if PUNT_FALTA else "") + "; hace falta 40 o más). Solo afectaría si hubieras vendido el S&P 500 por un aviso de "
                 "venta: lo vendido seguiría en ANTIFRÁGIL hasta la señal de compra.")]
     # Si falta un dato, lo que depende de él NO se decide: se dice abiertamente (nunca un valor por defecto como si fuera el dato)
     def _fijar(nombre_, txt_):
@@ -2973,7 +2973,7 @@ def main():
                           + "".join(f'<td>{x_}</td>' for x_ in r_) + '</tr>' for a_, r_ in filas) + '</table>')
     instr_html = (
         '<details class="instr"><summary>INSTRUCCIONES</summary>'
-        '<div class="hoy"><b>ESTE MES</b> (ECY ' + e(fmt(ecy, 2, " %") + _cape_p) + f' · puntuación de compra {punt}' + (f' (incompleta: podría llegar a {punt_max})' if PUNT_FALTA else '') + ' · aviso de venta '
+        '<div class="hoy"><b>ESTE MES</b> (ECY ' + (e(fmt(ecy, 2, " %") + _cape_p) if ecy is not None else 'sin dato') + f' · puntuación de compra {punt}' + (f' (incompleta: podría llegar a {punt_max})' if PUNT_FALTA else '') + ' · aviso de venta '
         + ("activo" if aviso_v else "NO SE PUEDE COMPROBAR" if aviso_v is None else "no")
         + (f" · señal de compra NO SE PUEDE SABER (faltan: {falta_c})" if compra is None else "") + '):<ul>'
         + "".join(f'<li>{e(a_)}: <b>{e(b_)}</b></li>' for a_, b_ in EST_HOY) + '</ul></div>'
@@ -3406,8 +3406,11 @@ def main():
     R.append("Qué toca este mes: " + " · ".join(f"{a_}: {b_}" for a_, b_ in EST_HOY))
     if dudas_pregs:
         R.append("Dudas de hoy (desplegable «DUDAS DE HOY»): " + " · ".join(dudas_pregs))
-    R.append(f"Aportación del mes: {'al S&P 500' if dca_si else 'a ANTIFRÁGIL'} (ECY {fmt(ecy, 2, ' %')}{_cape_p}) · aportación extra: "
-             f"{'sí' if extra_si else 'no'} (ECY > 2,5 y puntuación de 40 o más)")
+    if ecy is None:
+        R.append("Aportación del mes y aportación extra: NO SE PUEDE DECIDIR HOY (falta el ECY de Shiller)")
+    else:
+        R.append(f"Aportación del mes: {'al S&P 500' if dca_si else 'a ANTIFRÁGIL'} (ECY {fmt(ecy, 2, ' %')}{_cape_p}) · aportación extra: "
+                 f"{'sí' if extra_si else 'no'} (ECY > 2,5 y puntuación de 40 o más)")
     if tend:
         R.append(f"Tendencia por motor (último cierre semanal de {mes_ref:%m-%Y}: {f_mes_real:%d-%m-%Y}; media de 10 meses + momentum 12 meses): alcista "
                  + (", ".join(x["t"] for x in en_t) or "ninguno") + " · mixta " + (", ".join(x["t"] for x in medias) or "ninguno")
@@ -3417,7 +3420,7 @@ def main():
                  + " · bajista " + (", ".join(x["t"] for x in tend if x["est_eur"] == "BAJISTA") or "ninguno"))
     if cap_c:
         R.append(f"Capitulación a corto: {cap_c['n']} de 8 indicios")
-    R.append(f"Aviso de venta (regla de Sahm ≥ 0,5 y S&P 500 bajo su media de 40 semanas): {'ACTIVO' if aviso_v else 'no'} · "
+    R.append(f"Aviso de venta (regla de Sahm ≥ 0,5 y S&P 500 bajo su media de 40 semanas): {'ACTIVO' if aviso_v else ('no' if aviso_v is False else 'NO SE PUEDE COMPROBAR')} · "
              f"{txt_sahm} · S&P 500 {_con_signo(dist40)} respecto a su media de 40 sem.")
     if vx_txt:
         R.append(f"Curva VIX={vx_txt}")
