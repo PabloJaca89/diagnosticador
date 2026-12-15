@@ -20,6 +20,10 @@ on:
         description: "SOLO PRUEBAS: hacer como si las copias fueran N días más antiguas"
         required: false
         default: ""
+      prueba_sin_segunda:
+        description: "SOLO PRUEBAS: 1 = sin usar las segundas fuentes"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -72,6 +76,7 @@ jobs:
           PRUEBA_SIN: ${{ github.event.inputs.prueba_sin }}
           PRUEBA_SIN_COPIA: ${{ github.event.inputs.prueba_sin_copia }}
           PRUEBA_COPIA_DIAS: ${{ github.event.inputs.prueba_copia_dias }}
+          PRUEBA_SIN_SEGUNDA: ${{ github.event.inputs.prueba_sin_segunda }}
         run: python diagnosticador.py
 
       - name: Guardar copias

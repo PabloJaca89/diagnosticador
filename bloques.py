@@ -25,7 +25,7 @@ def iniciar(ctx):
     """Recibe las utilidades del programa principal (get, fmt, e, fd, pct, INFO, HOY...)."""
     for k in ("get", "seguro", "fmt", "e", "fd", "pct", "i", "INFO", "registrar", "ERRORES", "AVISOS", "leer_hist", "FOMC", "FOMC_SIN_DECISION",
               "guardar_hist", "HOY", "HOY_NY", "AHORA", "CARPETA_DATOS", "CARPETA_WEB", "_con_signo", "semanal",
-              "mensual", "_num", "CNBC_Q", "NoEncontrado", "con_fechas", "COPIA_IDS", "COPIAS"):
+              "mensual", "_num", "CNBC_Q", "NoEncontrado", "con_fechas", "COPIA_IDS", "COPIAS", "SEGUNDA_IDS", "SEGUNDAS_USADAS"):
         globals()[k] = ctx[k]
     ctx["INFO"].update(INFO_BLOQUES)
     f0, c0 = ctx["fmt"], ctx["_con_signo"]
@@ -146,7 +146,7 @@ def descargar_fred_nuevas():
 # ESTADO DE CADA DATO
 # ----------------------------------------------------------------------------
 COLOR_ESTADO = {"ACTUALIZADO": "#1f7a45", "AL DÍA": "#1f7a45", "PENDIENTE": "#c0392b", "PROVISIONAL": "#b7791f", "REVISADO": "#5a4fcf",
-                "SIN METADATOS": "#7d8a9c", "COPIA GUARDADA": "#b7791f", "RESPALDO": "#b7791f"}
+                "SIN METADATOS": "#7d8a9c", "COPIA GUARDADA": "#b7791f", "RESPALDO": "#b7791f", "SEGUNDA FUENTE": "#b7791f"}
 TXT_ESTADO = {
     "ACTUALIZADO": "es el último dato publicado según el calendario de la fuente",
     "AL DÍA": "su antigüedad es la normal para su frecuencia; esta fuente no publica un calendario con el que comprobar si ya hay uno más nuevo",
@@ -155,6 +155,8 @@ TXT_ESTADO = {
                       "(sin publicaciones nuevas desde la copia, o del mismo cierre o mes que lo descargado hoy). Si no se puede comprobar, "
                       "la copia no se usa y el dato queda como falta (ver el detector de fallos)",
     "RESPALDO": "la fuente habitual no dio servicio hoy y el dato viene de la fuente de respaldo (ver el detector de fallos)",
+    "SEGUNDA FUENTE": "la fuente habitual no dio servicio hoy y el dato viene de su segunda fuente, con su fecha real (ver el detector de fallos); "
+                      "si su cifra puede diferir de la habitual, el bloque sale «SIN CONFIRMAR»",
     "PROVISIONAL": "primera estimación: la fuente suele revisarlo en publicaciones posteriores",
     "REVISADO": "la fuente ha cambiado este valor desde su primera publicación",
     "SIN METADATOS": "no se pudo consultar el calendario de la fuente",
@@ -179,6 +181,18 @@ def metas_fred(series):
             continue
         m = {"fuente": "FRED", "id": sid, "obs": s.index[-1], "estado": "SIN METADATOS", "valor_estado": "",
              "frecuencia": "D", "url": FRED_DOC + sid}
+        if sid in SEGUNDA_IDS:                     # hoy la serie viene de su segunda fuente: estado por antigüedad
+            v0 = c_ver.get(sid) or {}
+            m["frecuencia"] = v0.get("frec") or "D"
+            m["publicacion"] = (cache.get(sid) or [None, ""])[1]
+            m["fuente"] = f"{SEGUNDA_IDS[sid][0]} (segunda fuente; habitual: FRED)"
+            m["valor_estado"] = "SEGUNDA FUENTE"
+            if SEGUNDA_IDS[sid][1]:
+                m["aprox"] = SEGUNDA_IDS[sid][1]
+            tope = {"D": 7, "W": 14, "B": 21, "M": 105, "Q": 200, "S": 400, "A": 500}.get(m["frecuencia"][:1], 105)
+            m["estado"] = "PENDIENTE" if (HOY - pd.Timestamp(s.index[-1])).days > tope else "AL DÍA"
+            META["FRED:" + sid] = m
+            continue
         if sid in COPIA_IDS:                       # hoy la serie viene de su copia guardada: no se da por actualizada
             v0 = c_ver.get(sid) or {}
             m["frecuencia"] = v0.get("frec") or "D"
@@ -274,6 +288,12 @@ def meta_simple(clave, fuente, obs, frecuencia="D", pub=None, prox=None, valor_e
          "estado": "AL DÍA" if (ref - obs).days <= tope else "PENDIENTE"}
     if any(o_ in COPIAS for o_ in origen):          # el dato viene hoy de su copia guardada (la descarga falló)
         m["valor_estado"] = "COPIA GUARDADA"
+    seg = [SEGUNDAS_USADAS[o_] for o_ in origen if o_ in SEGUNDAS_USADAS]
+    if seg:                                         # el dato viene hoy de su segunda fuente
+        m["valor_estado"] = "SEGUNDA FUENTE"
+        m["fuente"] = f"{seg[0][0]} (segunda fuente; habitual: {fuente})"
+        if any(d_ for _, d_ in seg):
+            m["aprox"] = "; ".join(d_ for _, d_ in seg if d_)
     META[clave] = m
     return m
 
@@ -1143,6 +1163,8 @@ def _bloque(id_, titulo, etiqueta, linea, html_, meta, txt=None, info=None, colo
         m = META.get(c) or {}
         if m.get("valor_estado") == "COPIA GUARDADA":
             dudosos.append(f"{m.get('publicacion') or c}: copia guardada")
+        elif m.get("valor_estado") == "SEGUNDA FUENTE" and m.get("aprox"):
+            dudosos.append(f"{m.get('publicacion') or c}: segunda fuente, {m['aprox']}")
         elif m.get("estado") == "PENDIENTE":
             dudosos.append(f"{m.get('publicacion') or c}: dato pendiente de actualizar")
     USADAS.clear()
@@ -2023,6 +2045,7 @@ lleva «SIN CONFIRMAR» y se dice qué dato es: puede no describir la situación
 <li><b>PENDIENTE:</b> debería haber un dato más nuevo (por calendario o, sin calendario, por antigüedad) y aún no está.</li>
 <li><b>COPIA GUARDADA:</b> hoy no se pudo descargar de la fuente, pero la copia guardada sigue siendo el dato vigente (comprobado: sin publicaciones nuevas desde la copia, o del mismo cierre o mes que lo descargado hoy). Nunca se usa una copia desfasada: si no se puede comprobar, el dato queda como falta.</li>
 <li><b>RESPALDO:</b> el dato viene de otra fuente (Yahoo Finance en lugar de Tiingo), con su fecha real.</li>
+<li><b>SEGUNDA FUENTE:</b> la fuente habitual falló y el dato viene de otra: VIX, VIX3M, COR3M y DSPX de CNBC (mismas cifras de Cboe); SKEW de Yahoo Finance; IPC del BLS; flujos Z.1 del archivo de la propia Fed; regla de Sahm calculada con el paro del BLS (puede diferir hasta 0,13 de la de tiempo real: a esa distancia de 0,5, el aviso de venta sale «NO SE PUEDE COMPROBAR»). Sin segunda fuente: ECY de Shiller y diferencial Baa (no hay otra fuente pública accesible).</li>
 <li><b>PROVISIONAL:</b> primera estimación de una serie que la fuente suele revisar.</li>
 <li><b>REVISADO:</b> la fuente ha cambiado el valor desde su primera publicación.</li></ul>
 <p>Para las series de la Reserva Federal de San Luis (FRED) se usan su calendario de publicaciones y su archivo de versiones (ALFRED).
