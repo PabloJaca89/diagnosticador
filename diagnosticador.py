@@ -2527,7 +2527,7 @@ def main():
                  "para el próximo año se paga al comprar la bolsa de cada zona. Se compara con la bolsa de EE. UU. (índice MSCI USA, grandes y "
                  "medianas empresas, muy parecido al S&P 500): % más barata = PER esperado de la zona / PER esperado de EE. UU. − 1"
                  + (f" (hoy, Europa: {fmt(u_['Europa']['per_fwd'], 1)} / {fmt(usa_['per_fwd'], 1)} − 1 = "
-                    f"{sg((u_['Europa']['per_fwd'] / usa_['per_fwd'] - 1) * 100, 0, ' %')})" if usa_ and "Europa" in u_ else
+                    f"{bloques.sg((u_['Europa']['per_fwd'] / usa_['per_fwd'] - 1) * 100, 0, ' %')})" if usa_ and "Europa" in u_ else
                     " (hoy no se puede calcular: falta la ficha de EE. UU.)" if not usa_ else "")
                  + ". Es el dato tal como lo publica MSCI"),
                 ("Cómo se calcula la rentabilidad real del bono", f"Rentabilidad del bono del Tesoro de EE. UU. a 10 años protegido contra la inflación "
