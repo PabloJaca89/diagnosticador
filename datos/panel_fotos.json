@@ -401,12 +401,12 @@
 },
 "2026-12-15": {
 "Salidas de fondos (Fed)": [
-"no",
-"✘ +49 mil M$ (09-2026; salta con −26)"
+"gris",
+"? sin dato: no se pudieron calcular los flujos de la Fed Z.1 (ver el detector de fallos)"
 ],
 "Capitulación a largo": [
-"no",
-"✘ sentimiento 53 (salta por debajo de 20)"
+"gris",
+"? sin dato (falta el ECY, el VIX o el precio del S&P 500)"
 ],
 "Precio cerca de su media de 200 semanas": [
 "no",
@@ -429,8 +429,8 @@
 "✘ −4,1 %"
 ],
 "Valoración (ECY)": [
-"rojo",
-"● ECY 0,96 % (CAPE 38,3, percentil 98 desde 1881 · CAPE total return 40,8, percentil 97 desde 1881): bolsa muy cara: a ANTIFRÁGIL y S&P 500 → ANTIFRÁGIL"
+"gris",
+"● ECY —: sin dato"
 ],
 "Liquidez": [
 "ambar",
@@ -445,8 +445,8 @@
 "✘ 1 de 8 indicios (salta con 6)"
 ],
 "Aviso de venta (Sahm + tendencia rota)": [
-"no",
-"✘ Sahm -0,03 (11-2026; salta con 0,5) · S&P 500 −4,1 % respecto a su media de 40 sem."
+"gris",
+"? Sahm sin dato · S&P 500 −4,1 % respecto a su media de 40 sem. · NO SE PUEDE COMPROBAR: falta la regla de Sahm"
 ]
 }
 }
