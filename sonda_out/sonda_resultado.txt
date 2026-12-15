@@ -1,72 +1,79 @@
 
-===== VIX =====
-Cboe: 9337 1990-01-02 {Timestamp('2026-12-10 00:00:00'): 26.23, Timestamp('2026-12-11 00:00:00'): 23.25, Timestamp('2026-12-14 00:00:00'): 24.61}
-CNBC: 9342 1990-01-02 {Timestamp('2026-12-10 00:00:00'): 26.23, Timestamp('2026-12-11 00:00:00'): 23.25, Timestamp('2026-12-14 00:00:00'): 24.61}
-CNBC vs Cboe comunes 9337 dif max 0.0 n>0.02: 0 ultimos 250 dif max 0.0
-ERROR JSONDecodeError('Expecting value: line 1 column 1 (char 0)')
- above exception, another exception occurred:
+https://www.multpl.com/shiller-pe
+  ERROR ConnectionError(MaxRetryError('HTTPSConnectionPool(host=\'www.multpl.com\', port=443): Max retries exceeded with url: /shiller-pe (Caused by NewConnectionError( (0s)
 
-Traceback (most recent call last):
-  File "/home/runner/work/diagnosticador/diagnosticador/sonda/sonda.py", line 16, in bloque
-    try: f()
-         ^^^
-  File "/home/runner/work/diagnosticador/diagnosticador/sonda/sonda.py", line 31, in vix
-    res = r.json()["chart"]["result"][0]
-          ^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/requests/models.py", line 1120, in json
-    raise RequestsJSONDecodeError(e.msg, e.doc, e.pos)
-requests.exceptions.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+http://www.multpl.com/shiller-pe/table/by-month
+  ERROR ConnectionError(MaxRetryError('HTTPConnectionPool(host=\'www.multpl.com\', port=80): Max retries exceeded with url: /shiller-pe/table/by-month (Caused by NewCon (0s)
 
-(3s)
+https://multpl.com/shiller-pe/table/by-month
+  ERROR ConnectionError(MaxRetryError('HTTPSConnectionPool(host=\'multpl.com\', port=443): Max retries exceeded with url: /shiller-pe/table/by-month (Caused by NewConne (0s)
 
-===== SAHM =====
-SAHMREALTIME ult 14: {'2025-09': 0.23, '2025-11': 0.43, '2025-12': 0.35, '2026-01': 0.3, '2026-02': 0.27, '2026-03': 0.2, '2026-04': 0.13, '2026-05': 0.1, '2026-06': 0.07, '2026-07': -0.03, '2026-08': -0.07, '2026-09': 0.0, '2026-10': 0.0, '2026-11': -0.03}
-BLS status REQUEST_SUCCEEDED []
-BLS paro ult 6: {'2026-06': 4.2, '2026-07': 4.1, '2026-08': 4.1, '2026-09': 4.2, '2026-10': 4.1, '2026-11': 4.0} meses 118
-Sahm BLS ult 14: {'2025-09': 0.23, '2025-11': 0.3, '2025-12': 0.33, '2026-01': 0.3, '2026-02': 0.27, '2026-03': 0.23, '2026-04': 0.2, '2026-05': 0.1, '2026-06': 0.07, '2026-07': 0.0, '2026-08': -0.07, '2026-09': 0.0, '2026-10': -0.0, '2026-11': -0.03}
-dif BLS-realtime 2018+: max abs 0.13 media abs 0.031 ult 24 max abs 0.13
-UNRATE calc vs realtime ult 24 max abs 0.13
-(1s)
+https://www.gurufocus.com/shiller-PE.php
+  status 403 bytes 5330 (0s) tipo text/html; charset=UTF-8
+   []
 
-===== BAA =====
-ERROR ReadTimeout(ReadTimeoutError("HTTPSConnectionPool(host='fred.stlouisfed.org', port=443): Read timed out. (read timeout=60)"))
-sions.py", line 651, in request
-    resp = self.send(prep, **send_kwargs)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/requests/sessions.py", line 784, in send
-    r = adapter.send(request, **kwargs)
-        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/requests/adapters.py", line 742, in send
-    raise ReadTimeout(e, request=request)
-requests.exceptions.ReadTimeout: HTTPSConnectionPool(host='fred.stlouisfed.org', port=443): Read timed out. (read timeout=60)
+https://www.gurufocus.com/economic_indicators/56/sp-500-shiller-pe-ratio
+  status 403 bytes 5464 (0s) tipo text/html; charset=UTF-8
+   []
 
-(60s)
+https://www.longtermtrends.net/data-cape-ratio/
+  status 404 bytes 105576 (1s) tipo text/html; charset=utf-8
+   []
 
-===== Z1 =====
-zip status 200 8369225
-archivos 616 ['csv/', 'csv/F4_1_s.csv', 'csv/S129_1_t.csv', 'csv/S13M_i_q.csv', 'csv/S12_t.csv', 'csv/S11_1_t.csv', 'csv/S124_3_t.csv', 'csv/S122_2_t_tu.csv']
-FA653064100 ['csv/S124_1_t.csv', 'csv/F51_1_t.csv']
-    date ['2026:Q1', '2026:Q2', '2026:Q3'] ['-1109977', '-930356', '-1016091'] FA653064100.Q
-    FRED ult 2026-07-01 -1016091.0
-FA563064100 ['csv/S124_3_t.csv', 'csv/F51_1_t.csv']
-    date ['2026:Q1', '2026:Q2', '2026:Q3'] ['1167829', '1665852', '1212181'] FA563064100.Q
-    FRED ult 2026-07-01 1212181.0
-LM653064100 ['csv/F51_1_s.csv', 'csv/S124_1_s.csv']
-    date ['2026:Q1', '2026:Q2', '2026:Q3'] [16357961, 18486047, 18221688] LM653064100.Q
-    FRED ult 2026-07-01 18221688.0
-LM563064100 ['csv/S124_3_s.csv', 'csv/F51_1_s.csv']
-    date ['2026:Q1', '2026:Q2', '2026:Q3'] [10752289, 12794372, 13133973] LM563064100.Q
-    FRED ult 2026-07-01 13133973.0
-z1 index 200 ['/releases/z1/data/FRB_Z1_xml.zip', '/releases/z1/data/FRB_Z1_csv.zip', '/releases/z1/data/FRB_Z1_json.zip', 'current/z1_csv_files.zip', '/releases/z1/dataviz/download/zips/z1-visualization.zip'] ['Release Dates" href="/releases/z1/release-dates.htm"> Release Dates', 'Release Date: December 10, 2026 2026:Q3 Release\n           ']
-(2s)
+https://www.longtermtrends.net/sp500-cape-ratio/
+  status 404 bytes 105577 (1s) tipo text/html; charset=utf-8
+   []
 
-===== ECY =====
-ERROR ConnectionError(MaxRetryError('HTTPSConnectionPool(host=\'www.multpl.com\', port=443): Max retries exceeded with url: /shiller-pe/table/by-month (Caused by NewConnectionError("HTTPSConnection(host=\'www.multpl.com\', port=443): Failed to establish a new connection: [Errno 111] Connection refused"))'
-ite-packages/requests/sessions.py", line 784, in send
-    r = adapter.send(request, **kwargs)
-        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/requests/adapters.py", line 729, in send
-    raise ConnectionError(e, request=request)
-requests.exceptions.ConnectionError: HTTPSConnectionPool(host='www.multpl.com', port=443): Max retries exceeded with url: /shiller-pe/table/by-month (Caused by NewConnectionError("HTTPSConnection(host='www.multpl.com', port=443): Failed to establish a new connection: [Errno 111] Connection refused"))
+https://worldperatio.com/index/sp-500/
+  status 200 bytes 859052 (1s) tipo text/html; charset=UTF-8
+   []
 
-(0s)
+https://www.currentmarketvaluation.com/models/s&p500-cape-ratio.php
+  status 404 bytes 16 (0s) tipo text/html; charset=UTF-8
+   []
+
+http://www.econ.yale.edu/~shiller/data/ie_data.xls
+  status 200 bytes 1610888 (2s) tipo application/vnd.ms-excel
+   ['04.00']
+
+https://img1.wsimg.com/blobby/go/e5e77e0b-59d1-44d9-ab25-4763ac982e53/downloads/ie_data.xls
+  status 200 bytes 1605630 (0s) tipo application/vnd.ms-excel
+   []
+
+https://ycharts.com/indicators/cyclically_adjusted_pe_ratio
+  status 202 bytes 2034 (0s) tipo text/html; charset=UTF-8
+   []
+
+https://www.barclays.com/
+  status 200 bytes 276621 (0s) tipo text/html; charset=UTF-8
+   []
+
+https://data.nasdaq.com/api/v3/datasets/MULTPL/SHILLER_PE_RATIO_MONTH.csv?rows=3
+  status 403 bytes 884 (0s) tipo text/html
+   []
+
+shillerdata enlaces: ['//img1.wsimg.com/blobby/go/e5e77e0b-59d1-44d9-ab25-4763ac982e53/downloads/542667ff-7ccf-4063-9b81-710da366c3a7/Fig3-1%20(1).xls?ver=1796408277969', '//img1.wsimg.com/blobby/go/e5e77e0b-59d1-44d9-ab25-4763ac982e53/downloads/0d0587e6-7cac-4f90-aca1-314aab25f4ae/ie_data.xls?ver=1796408277969']
+
+https://fred.stlouisfed.org/graph/fredgraph.csv?id=BAA10Y&cosd=2026-10-01
+  ERROR ReadTimeout(ReadTimeoutError("HTTPSConnectionPool(host='fred.stlouisfed.org', port=443): Read timed out. (read timeout=60)")) (60s)
+
+https://fred.stlouisfed.org/graph/fredgraph.csv?id=BAA10Y
+  ERROR ReadTimeout(ReadTimeoutError("HTTPSConnectionPool(host='fred.stlouisfed.org', port=443): Read timed out. (read timeout=150)")) (150s)
+
+https://fred.stlouisfed.org/series/BAA10Y
+  ERROR ReadTimeout(ReadTimeoutError("HTTPSConnectionPool(host='fred.stlouisfed.org', port=443): Read timed out. (read timeout=60)")) (60s)
+
+https://alfred.stlouisfed.org/graph/alfredgraph.csv?id=BAA10Y
+  ERROR ReadTimeout(ReadTimeoutError("HTTPSConnectionPool(host='alfred.stlouisfed.org', port=443): Read timed out. (read timeout=60)")) (60s)
+
+https://www.federalreserve.gov/releases/h15/
+  status 200 bytes 108736 (0s) tipo text/html
+   []
+
+https://www.moodys.com/web/en/us/insights/data-stories.html
+  status 200 bytes 59594 (0s) tipo text/html;charset=utf-8
+   ['moodys.com/web/en/us/insights/data-visualizations.html"/>\n\n  \n', 'moodys.com/web/en/us/insights/data-visualizations.html"/>\n\n\n  \n  ', 'moodys.com/web/en/us/insights/data-visualizations.html"/>\n\n\n\n\n\n  ', "moodys.com';\n    ", "moodys.com';\n    ", 'Moody&#39;s logo"/>\n        ']
+
+https://query2.finance.yahoo.com/v8/finance/chart/%5EVIX?range=1mo&interval=1d
+  status 200 bytes 3517 (0s) tipo application/json;charset=utf-8
+   {"chart":{"result":[{"meta":{"currency":"USD","symbol":"^VIX","exchangeName":"CXI","isCMEFuture":false,"fullExchangeName":"Cboe Indices","instrumentType":"INDEX","firstTradeDate":631267200,"regularMarketTime":1797364321,"hasPrePostMarketData":false,"gmtoffset":-21600,"timezone":"CST","exchangeTimezo
