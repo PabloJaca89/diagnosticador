@@ -766,7 +766,7 @@ def detector_fallos(precios):
             filas.append((1, n, EST_AVISO.get(tipo, tipo), "", "", _url_de(n), m))
             cuenta[tipo if tipo in EST_AVISO else "otro"] += 1
     for (motivo, tipo), ts in precios_copia.items():
-        filas.append((1, f"Precios de {len(ts)} fondos ({'Yahoo Finance en lugar de Tiingo' if tipo == 'respaldo' else 'Tiingo'})",
+        filas.append((1, f"Precios de {len(ts)} fondos ({'Yahoo Finance en lugar de Tiingo' if tipo == 'respaldo' else 'copia guardada' if tipo == 'copia' else 'sin dato'})",
                       EST_AVISO.get(tipo, tipo), "", "", "https://www.tiingo.com/", f"{motivo}: {', '.join(ts)}"))
         cuenta[tipo if tipo in EST_AVISO else "otro"] += 1
     for k, m in bloques.META.items():
