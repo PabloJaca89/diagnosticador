@@ -1,0 +1,72 @@
+
+===== VIX =====
+Cboe: 9337 1990-01-02 {Timestamp('2026-12-10 00:00:00'): 26.23, Timestamp('2026-12-11 00:00:00'): 23.25, Timestamp('2026-12-14 00:00:00'): 24.61}
+CNBC: 9342 1990-01-02 {Timestamp('2026-12-10 00:00:00'): 26.23, Timestamp('2026-12-11 00:00:00'): 23.25, Timestamp('2026-12-14 00:00:00'): 24.61}
+CNBC vs Cboe comunes 9337 dif max 0.0 n>0.02: 0 ultimos 250 dif max 0.0
+ERROR JSONDecodeError('Expecting value: line 1 column 1 (char 0)')
+ above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/runner/work/diagnosticador/diagnosticador/sonda/sonda.py", line 16, in bloque
+    try: f()
+         ^^^
+  File "/home/runner/work/diagnosticador/diagnosticador/sonda/sonda.py", line 31, in vix
+    res = r.json()["chart"]["result"][0]
+          ^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/requests/models.py", line 1120, in json
+    raise RequestsJSONDecodeError(e.msg, e.doc, e.pos)
+requests.exceptions.JSONDecodeError: Expecting value: line 1 column 1 (char 0)
+
+(3s)
+
+===== SAHM =====
+SAHMREALTIME ult 14: {'2025-09': 0.23, '2025-11': 0.43, '2025-12': 0.35, '2026-01': 0.3, '2026-02': 0.27, '2026-03': 0.2, '2026-04': 0.13, '2026-05': 0.1, '2026-06': 0.07, '2026-07': -0.03, '2026-08': -0.07, '2026-09': 0.0, '2026-10': 0.0, '2026-11': -0.03}
+BLS status REQUEST_SUCCEEDED []
+BLS paro ult 6: {'2026-06': 4.2, '2026-07': 4.1, '2026-08': 4.1, '2026-09': 4.2, '2026-10': 4.1, '2026-11': 4.0} meses 118
+Sahm BLS ult 14: {'2025-09': 0.23, '2025-11': 0.3, '2025-12': 0.33, '2026-01': 0.3, '2026-02': 0.27, '2026-03': 0.23, '2026-04': 0.2, '2026-05': 0.1, '2026-06': 0.07, '2026-07': 0.0, '2026-08': -0.07, '2026-09': 0.0, '2026-10': -0.0, '2026-11': -0.03}
+dif BLS-realtime 2018+: max abs 0.13 media abs 0.031 ult 24 max abs 0.13
+UNRATE calc vs realtime ult 24 max abs 0.13
+(1s)
+
+===== BAA =====
+ERROR ReadTimeout(ReadTimeoutError("HTTPSConnectionPool(host='fred.stlouisfed.org', port=443): Read timed out. (read timeout=60)"))
+sions.py", line 651, in request
+    resp = self.send(prep, **send_kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/requests/sessions.py", line 784, in send
+    r = adapter.send(request, **kwargs)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/requests/adapters.py", line 742, in send
+    raise ReadTimeout(e, request=request)
+requests.exceptions.ReadTimeout: HTTPSConnectionPool(host='fred.stlouisfed.org', port=443): Read timed out. (read timeout=60)
+
+(60s)
+
+===== Z1 =====
+zip status 200 8369225
+archivos 616 ['csv/', 'csv/F4_1_s.csv', 'csv/S129_1_t.csv', 'csv/S13M_i_q.csv', 'csv/S12_t.csv', 'csv/S11_1_t.csv', 'csv/S124_3_t.csv', 'csv/S122_2_t_tu.csv']
+FA653064100 ['csv/S124_1_t.csv', 'csv/F51_1_t.csv']
+    date ['2026:Q1', '2026:Q2', '2026:Q3'] ['-1109977', '-930356', '-1016091'] FA653064100.Q
+    FRED ult 2026-07-01 -1016091.0
+FA563064100 ['csv/S124_3_t.csv', 'csv/F51_1_t.csv']
+    date ['2026:Q1', '2026:Q2', '2026:Q3'] ['1167829', '1665852', '1212181'] FA563064100.Q
+    FRED ult 2026-07-01 1212181.0
+LM653064100 ['csv/F51_1_s.csv', 'csv/S124_1_s.csv']
+    date ['2026:Q1', '2026:Q2', '2026:Q3'] [16357961, 18486047, 18221688] LM653064100.Q
+    FRED ult 2026-07-01 18221688.0
+LM563064100 ['csv/S124_3_s.csv', 'csv/F51_1_s.csv']
+    date ['2026:Q1', '2026:Q2', '2026:Q3'] [10752289, 12794372, 13133973] LM563064100.Q
+    FRED ult 2026-07-01 13133973.0
+z1 index 200 ['/releases/z1/data/FRB_Z1_xml.zip', '/releases/z1/data/FRB_Z1_csv.zip', '/releases/z1/data/FRB_Z1_json.zip', 'current/z1_csv_files.zip', '/releases/z1/dataviz/download/zips/z1-visualization.zip'] ['Release Dates" href="/releases/z1/release-dates.htm"> Release Dates', 'Release Date: December 10, 2026 2026:Q3 Release\n           ']
+(2s)
+
+===== ECY =====
+ERROR ConnectionError(MaxRetryError('HTTPSConnectionPool(host=\'www.multpl.com\', port=443): Max retries exceeded with url: /shiller-pe/table/by-month (Caused by NewConnectionError("HTTPSConnection(host=\'www.multpl.com\', port=443): Failed to establish a new connection: [Errno 111] Connection refused"))'
+ite-packages/requests/sessions.py", line 784, in send
+    r = adapter.send(request, **kwargs)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/requests/adapters.py", line 729, in send
+    raise ConnectionError(e, request=request)
+requests.exceptions.ConnectionError: HTTPSConnectionPool(host='www.multpl.com', port=443): Max retries exceeded with url: /shiller-pe/table/by-month (Caused by NewConnectionError("HTTPSConnection(host='www.multpl.com', port=443): Failed to establish a new connection: [Errno 111] Connection refused"))
+
+(0s)
