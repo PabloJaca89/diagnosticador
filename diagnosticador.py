@@ -2469,7 +2469,9 @@ def main():
     if liq_w is not None:
         ind3_det.append(("Liquidez neta de la Fed (balance − TGA − repo inverso)", f"{fmt(liq_w.iloc[-1], 3)} billones $ · "
                          f"{'sube' if liq_w.iloc[-1] > liq_w.iloc[-14] else 'baja'} en 13 semanas "
-                         f"({sg_mm((liq_w.iloc[-1] - liq_w.iloc[-14]) * 1000)}, {fmt((liq_w.iloc[-1] / liq_w.iloc[-14] - 1) * 100, 1, ' %')})"))
+                         f"({sg_mm((liq_w.iloc[-1] - liq_w.iloc[-14]) * 1000)}, {fmt((liq_w.iloc[-1] / liq_w.iloc[-14] - 1) * 100, 1, ' %')}; "
+                         "cierres de viernes, como en la comprobación de la señal: por eso difiere algo del bloque de liquidez, que usa el "
+                         "repo inverso del miércoles)"))
     if "NFCI" in fr:
         nf_ = semanal(fr["NFCI"])
         ind3_det.append(("Condiciones financieras de Chicago (NFCI)", f"{fmt(nf_.iloc[-1], 2)} · "
