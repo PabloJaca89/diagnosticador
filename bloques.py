@@ -1697,7 +1697,8 @@ def b_valoracion(msci):
                      f'<td>{fmt(100 / d["per_fwd"], 1, " %")}</td><td>{fmt(d["pvc"], 2)}</td><td>{fmt(d["div"], 2, " %")}</td>'
                      f'<td>{sg(desc, 0) if desc is not None else "—"}</td><td>{fd(format(d["fecha"], "%m-%Y"))}'
                      + (' <span class="nota">(copia guardada: hoy no se pudo leer la ficha)</span>' if d.get("copia") else "") + '</td></tr>')
-        partes.append(f"{reg}: PER {fmt(d['per'], 1)}, PER esperado {fmt(d['per_fwd'], 1)}" + (f" ({fmt(abs(desc), 0)} % más {'barata' if desc < 0 else 'cara'} que EE. UU.)" if desc is not None else ""))
+        partes.append(f"{reg}: PER {fmt(d['per'], 1)}, PER esperado {fmt(d['per_fwd'], 1)}" + (f" ({fmt(abs(desc), 0)} % más {'barata' if desc < 0 else 'cara'} que EE. UU.)" if desc is not None else "")
+                      + (f" [copia guardada de {d['fecha']:%m-%Y}: hoy no se pudo leer la ficha]" if d.get("copia") else ""))
     if not filas:
         return None
     desc_eu = (u["Europa"]["per_fwd"] / usa["per_fwd"] - 1) * 100 if usa and "Europa" in u else None
