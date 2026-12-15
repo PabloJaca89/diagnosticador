@@ -2159,12 +2159,12 @@ def main():
     # --- Bloques ampliados (ronda 13) y estado de cada dato
     bloques.iniciar(globals())
     for n, s_ in cb.items():
-        bloques.meta_simple(f"CBOE:{n}", "Cboe", s_.index[-1], "D", publicacion=f"Índice {n}",
+        bloques.meta_simple(f"CBOE:{n}", "Cboe", s_.index[-1], "D", origen=[f"Cboe {n}"], publicacion=f"Índice {n}",
                             url=f"https://www.cboe.com/us/indices/dashboard/{n.lower()}/")
     if move is not None:
-        bloques.meta_simple("CNBC:MOVE", "CNBC", move.index[-1], "D", publicacion="ICE BofA MOVE", url="https://www.cnbc.com/quotes/.MOVE")
+        bloques.meta_simple("CNBC:MOVE", "CNBC", move.index[-1], "D", origen=["MOVE (CNBC)"], publicacion="ICE BofA MOVE", url="https://www.cnbc.com/quotes/.MOVE")
     if sh is not None:
-        bloques.meta_simple("SHILLER", "Robert Shiller", sh["CAPE"].dropna().index[-1], "M", publicacion="CAPE y ECY",
+        bloques.meta_simple("SHILLER", "Robert Shiller", sh["CAPE"].dropna().index[-1], "M", origen=["CAPE / ECY (Shiller)"], publicacion="CAPE y ECY",
                             url="https://shillerdata.com/")
     fondos_p = [t for t in precios if t not in MSCI_MOTORES]
     if fondos_p:
@@ -2224,7 +2224,7 @@ def main():
         return d_
     sq = seguro("Gamma de los creadores de mercado (SqueezeMetrics)", squeeze_gex)
     if sq is not None and len(sq):
-        bloques.meta_simple("SQUEEZE", "SqueezeMetrics", sq.index[-1], "D", publicacion="Gamma (GEX) y DIX",
+        bloques.meta_simple("SQUEEZE", "SqueezeMetrics", sq.index[-1], "D", origen=["Gamma de los creadores de mercado (SqueezeMetrics)"], publicacion="Gamma (GEX) y DIX",
                             url="https://squeezemetrics.com/monitor/dix")
     for t in [m for m, _ in MOTORES] + [REFERENCIA]:
         if W.get(t) is None:
@@ -2455,7 +2455,7 @@ def main():
                       "senal": bool(fq.iloc[-1] <= -u_hoy), "casos": casos,
                       "proxima": ult + pd.offsets.QuarterEnd(1) + pd.Timedelta(days=72)}
             registrar("Flujos a fondos y ETF de bolsa EE. UU. (Fed Z.1)", fq)
-            m_z1 = bloques.meta_simple("FED:Z1", "Fed (cuentas financieras Z.1)", ult, "Q", prox=flujos["proxima"],
+            m_z1 = bloques.meta_simple("FED:Z1", "Fed (cuentas financieras Z.1)", ult, "Q", origen=[k_ for k_ in COPIAS if k_.startswith("Fed Z.1")], prox=flujos["proxima"],
                                        publicacion="Flujos a fondos y ETF de bolsa (trimestral)",
                                        url="https://www.federalreserve.gov/releases/z1/")
             m_z1["estado"] = "PENDIENTE" if HOY > flujos["proxima"] + pd.Timedelta(days=14) else "AL DÍA"
@@ -3021,6 +3021,19 @@ def main():
                    "vuelva el dato (ver el detector de fallos).")
     if aviso_v is None:
         _fijar("Venta del S&P 500", _NO_DEC.format(f"comprobar el aviso de venta ({falta_av})"))
+    # Si un dato de la decisión viene hoy de su copia guardada (la fuente falló), se dice en la propia orden
+    def _anotar(nombre_, nota_):
+        for k_, (a_, b_) in enumerate(EST_HOY):
+            if a_.startswith(nombre_) and not b_.startswith("NO SE PUEDE"):
+                EST_HOY[k_] = (a_, f"{b_} {nota_}")
+    _cop_ecy, _cop_sahm = COPIAS.get("CAPE / ECY (Shiller)"), COPIAS.get(FRED_SERIES.get("SAHMREALTIME", "Regla de Sahm"))
+    if ecy is not None and _cop_ecy is not None:
+        for n_ in ("Aportación del mes", "Aportación extra", "Paso de ANTIFRÁGIL al S&P 500", "Paso del S&P 500 a ANTIFRÁGIL"):
+            _anotar(n_, f"OJO: ECY de la copia guardada el {_cop_ecy:%d-%m-%Y} (hoy no se pudo descargar); compruébalo en la fuente antes de mover dinero.")
+    if aviso_v is not None and _cop_sahm is not None:
+        _anotar("Venta del S&P 500", f"OJO: regla de Sahm de la copia guardada el {_cop_sahm:%d-%m-%Y} (hoy no se pudo descargar).")
+    TXT_COPIAS = ("Hoy no se pudieron descargar y se usa su copia guardada: "
+                  + "; ".join(f"{n_} (copia del {f_:%d-%m-%Y})" for n_, f_ in COPIAS.items()) + ".") if COPIAS else ""
     est_html = ('<details class="p-estr"><summary><b>ESTRATEGIA</b> <span class="nota">· reglas fijadas y qué toca este mes (pulsa para desplegar)</span>'
                 + i("estrategia") + '</summary>'
                 '<ol><li>Bolsa barata (ECY por encima de 2,5): los 100 € al S&amp;P 500 (con señal de compra, otros 100 €) y ANTIFRÁGIL pasa '
@@ -3045,7 +3058,8 @@ def main():
         '<div class="hoy"><b>ESTE MES</b> (ECY ' + (e(fmt(ecy, 2, " %") + _cape_p) if ecy is not None else 'sin dato') + f' · puntuación de compra {punt}' + (f' (incompleta: podría llegar a {punt_max})' if PUNT_FALTA else '') + ' · aviso de venta '
         + ("activo" if aviso_v else "NO SE PUEDE COMPROBAR" if aviso_v is None else "no")
         + (f" · señal de compra NO SE PUEDE SABER (faltan: {falta_c})" if compra is None else "") + '):<ul>'
-        + "".join(f'<li>{e(a_)}: <b>{e(b_)}</b></li>' for a_, b_ in EST_HOY) + '</ul></div>'
+        + "".join(f'<li>{e(a_)}: <b>{e(b_)}</b></li>' for a_, b_ in EST_HOY) + '</ul>'
+        + (f'<p class="nota"><b>{e(TXT_COPIAS)}</b> Ver el detector de fallos.</p>' if TXT_COPIAS else '') + '</div>'
         '<p><b>Qué es cada cosa.</b> <b>ECY</b>: rentabilidad del S&amp;P 500 frente al bono a 10 años con el CAPE de Shiller (cuanto más bajo, '
         'más cara la bolsa). <b>Puntuación de compra</b>: 0–100, suma de las señales de compra activas de esta web. <b>ANTIFRÁGIL</b> (desde el 14-12-2026): 4 bloques del 25 %: Global Allocation R FI (contrarian), DBMFE (tendencia), market neutral (12,5 % Jupiter Merian GEAR y '
         '12,5 % AQR Style Premia) y ETF de oro (en euros, sin cubrir divisa): es donde va el dinero mientras la bolsa está cara y lo vendido con la señal de venta. '
@@ -3473,6 +3487,8 @@ def main():
              "(a ANTIFRÁGIL) y la otra mitad si sigue el aviso 4 semanas después; ANTIFRÁGIL no se vende. " + dudas.REPARTO + " "
              "Recompra: compra S&P hasta 33 %, 66 % y 100 % (0, 4 y 8 semanas) desde la primera semana con puntuación ≥ 40 sin aviso. Ningún movimiento de menos de 1.001 €: ese mes queda sin efecto y se acumula al siguiente.")
     R.append("Qué toca este mes: " + " · ".join(f"{a_}: {b_}" for a_, b_ in EST_HOY))
+    if TXT_COPIAS:
+        R.append(TXT_COPIAS)
     if dudas_pregs:
         R.append("Dudas de hoy (desplegable «DUDAS DE HOY»): " + " · ".join(dudas_pregs))
     # (la aportación del mes y la extra ya van en «Qué toca este mes», con el mismo estado que la web: una sola fuente)
