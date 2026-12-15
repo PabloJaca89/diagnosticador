@@ -188,7 +188,7 @@ Dan contexto a las señales de la pestaña principal (solo la liquidez y el cré
 <p><b>Cuidado.</b> Es una heurística de mercado sin respaldo académico sólido. Aquí se mide con dos fondos cotizados (CPER y GLD), con historia desde 2011.</p>""", []),
     "Volatilidad de los tipos (MOVE)": ("Volatilidad de los tipos del Tesoro (MOVE)", """
 <p><b>Qué es.</b> Índice ICE BofA MOVE: volatilidad implícita a 1 mes en las opciones sobre bonos del Tesoro de EE. UU. a 2, 5, 10 y 30 años, en puntos básicos. Es el «VIX de los bonos».</p>
-<p><b>Sobre el MOVE por encima de 98.</b> Coincidió con las caídas de 2008 (264), 2011 (117,8), 2020 (164), 2022 (≈160) y abril de 2025 (139,9), pero no con agosto de 2015, febrero de 2016 (96,3) ni 2018 (máximo del año 69,9). No es condición necesaria para una crisis bursátil.</p>
+<p><b>Sobre el MOVE por encima de 98.</b> Coincidió con las caídas de 2008 (264,6), 2011 (117,8), 2020 (163,7), 2022 (160,7) y abril de 2025 (139,9), pero no con agosto de 2015, febrero de 2016 (96,3) ni 2018 (máximo del año 69,9). No es condición necesaria para una crisis bursátil. Tampoco basta: en marzo de 2023 llegó a 198,7, el más alto desde 2008, y el S&amp;P 500 solo bajó un 7,5 % desde su máximo de febrero (cierres semanales del SPY).</p>
 <p><b>Datos.</b> Cierres diarios difundidos por CNBC, gratuitos solo desde octubre de 2019; la web guarda su propio histórico desde el 27-11-2026. Por eso el percentil es «desde 2019» (incluye el pico de 2020 y el de marzo de 2023, 198,7): con tan poca historia, mejor fijarse en el nivel y en el umbral de 98 que en el percentil.</p>
 <p>Solo información: no cambia ninguna regla.</p>""", [("ICE: índice MOVE", "https://www.ice.com/fixed-income-data-services/index-solutions/fixed-income-indices/move-index"),
                                                        ("CNBC: cotización del MOVE", "https://www.cnbc.com/quotes/.MOVE")]),
@@ -2973,7 +2973,7 @@ def main():
                           + "".join(f'<td>{x_}</td>' for x_ in r_) + '</tr>' for a_, r_ in filas) + '</table>')
     instr_html = (
         '<details class="instr"><summary>INSTRUCCIONES</summary>'
-        '<div class="hoy"><b>ESTE MES</b> (ECY ' + e(fmt(ecy, 2, " %") + _cape_p) + f' · puntuación de compra {punt} · aviso de venta '
+        '<div class="hoy"><b>ESTE MES</b> (ECY ' + e(fmt(ecy, 2, " %") + _cape_p) + f' · puntuación de compra {punt}' + (f' (incompleta: podría llegar a {punt_max})' if PUNT_FALTA else '') + ' · aviso de venta '
         + ("activo" if aviso_v else "NO SE PUEDE COMPROBAR" if aviso_v is None else "no")
         + (f" · señal de compra NO SE PUEDE SABER (faltan: {falta_c})" if compra is None else "") + '):<ul>'
         + "".join(f'<li>{e(a_)}: <b>{e(b_)}</b></li>' for a_, b_ in EST_HOY) + '</ul></div>'
