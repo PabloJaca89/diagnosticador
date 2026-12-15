@@ -359,7 +359,7 @@ INFO["vx_curva"] = ("Curva de futuros del VIX", """
 <li><b>Backwardation</b> (inversión): el primer vencimiento vale más que el segundo. Aparece en pánicos: se paga más por protegerse ya que dentro de meses.</li></ul>
 <p><b>En esta web.</b> Primer vencimiento ÷ segundo: 1,02 o más, backwardation (miedo agudo); entre 0,98 y 1,02, plana (los dos vencimientos a menos de un 2 % entre sí: tensión); 0,98 o menos, contango. Al lado, el percentil de esa ratio en el último año (histórico propio, desde que la web guarda la curva): percentil alto = contango más débil de lo habitual, más tensión. También se muestra la pendiente del 4.º al 7.º vencimiento, menos ruidosa.</p>
 <p><b>Diferencia con VIX/VIX3M.</b> VIX y VIX3M son índices calculados con opciones del S&amp;P 500 (volatilidad esperada a 1 y 3 meses); los futuros son contratos que cotizan y además reflejan la prima que cobra el mercado por asegurar. Suelen decir lo mismo; cuando discrepan, los futuros muestran dónde se cubre de verdad el dinero.</p>
-<p><b>Cuidado.</b> En los días previos al vencimiento (miércoles a mitad de mes) el primer contrato converge al VIX de contado y la ratio da saltos. Por eso conviene mirar también el 4→7. Solo información: no cambia ninguna regla.</p>""",
+<p><b>Cuidado.</b> En los días previos al vencimiento (miércoles a mitad de mes) el primer contrato converge al VIX de contado y la ratio da saltos: cuando le queda una semana o menos, la etiqueta se calcula con 2.º ÷ 3.º (la web lo indica). Conviene mirar también el 4→7. Solo información: no cambia ninguna regla.</p>""",
     [("Cboe: liquidaciones diarias (CSV por fecha)", "https://www.cboe.com/us/futures/market_statistics/settlement/"),
      ("VIX Central: curva e histórico (gratis)", "http://vixcentral.com/"),
      ("Cboe: especificaciones de los futuros VX", "https://www.cboe.com/tradable_products/vix/vix_futures/")])
@@ -3149,15 +3149,24 @@ def main():
         c_v = vx[f_v]
         r12 = c_v[0][1] / c_v[1][1]
         p47 = (c_v[6][1] / c_v[3][1] - 1) * 100 if len(c_v) >= 7 else np.nan
-        est_v = estado_vx(r12)
+        # A menos de una semana de su vencimiento, el 1.er contrato converge al VIX de contado y la ratio 1.º/2.º no mide la curva:
+        # la lectura se hace con 2.º ÷ 3.º y se dice
+        dias_v1 = (pd.Timestamp(c_v[0][0]) - pd.Timestamp(f_v)).days
+        r_lect, nota_v = r12, ""
+        if dias_v1 <= 7 and len(c_v) >= 3:
+            r_lect = c_v[1][1] / c_v[2][1]
+            nota_v = (f"el 1.er vencimiento vence el {pd.Timestamp(c_v[0][0]):%d-%m-%Y} (en {dias_v1} días) y se acerca al contado; "
+                      f"lectura con 2.º ÷ 3.º = {fmt(r_lect, 3)}")
+        est_v = estado_vx(r_lect)
         ratio_v = pd.Series({f: c[0][1] / c[1][1] for f, c in vx.items()}).sort_index()
         ratio_1a = ratio_v[ratio_v.index >= f_v - pd.Timedelta(days=365)]
         pct_v = pct(ratio_1a) if len(ratio_1a) >= 120 else None
         txt_pct = f"percentil {fmt(pct_v, 0)} del último año" if pct_v is not None else "historia aún corta para el percentil"
-        vx_txt = f"{est_v} (1.º/2.º {fmt(r12, 3)}; {txt_pct}; 4→7 {fmt(p47, 1)} %)"
-        H.append(f'<div class="tarjeta {"alerta" if r12 > 0.98 else ""}"><div class="t">Curva de futuros del VIX{i("vx_curva")}</div>'
+        vx_txt = f"{est_v} (1.º/2.º {fmt(r12, 3)}; {txt_pct}; 4→7 {fmt(p47, 1)} %" + (f"; {nota_v}" if nota_v else "") + ")"
+        H.append(f'<div class="tarjeta {"alerta" if r_lect > 0.98 else ""}"><div class="t">Curva de futuros del VIX{i("vx_curva")}</div>'
                  f'<div class="v" style="font-size:1.1em">{e(est_v.split(" (")[0])}</div>'
-                 f'<div class="s">1.<sup>er</sup> ÷ 2.º vencimiento {fmt(r12, 3)} · {txt_pct} · {fd(format(f_v, "%d-%m-%Y"))}</div></div>')
+                 f'<div class="s">1.<sup>er</sup> ÷ 2.º vencimiento {fmt(r12, 3)} · {txt_pct} · {fd(format(f_v, "%d-%m-%Y"))}'
+                 + (f'<br>{e(nota_v)}' if nota_v else '') + '</div></div>')
     H.append('</div>')
     if vx:
         fechas_v = list(vx)
@@ -3170,7 +3179,8 @@ def main():
                  f'<p class="nota">Liquidación del {fd(format(f_v, "%d-%m-%Y"))}. '
                  + (f'VIX de contado {fmt(vix_c, 2)} · ' if vix_c is not None else '')
                  + f'1.<sup>er</sup> vencimiento ({etq_mes(c_v[0][0])}) {fmt(c_v[0][1], 2)} · 2.º ({etq_mes(c_v[1][0])}) {fmt(c_v[1][1], 2)} · '
-                 f'pendiente 1→2 {_con_signo((c_v[1][1] / c_v[0][1] - 1) * 100)} · 4→7 {_con_signo(p47)}. <b>{e(est_v)}</b>; {txt_pct}.</p>')
+                 f'pendiente 1→2 {_con_signo((c_v[1][1] / c_v[0][1] - 1) * 100)} · 4→7 {_con_signo(p47)}. <b>{e(est_v)}</b>; {txt_pct}'
+                 + (f'; {e(nota_v)}' if nota_v else '') + '.</p>')
 
         def _pts_vx(f, c, contado=None):
             pts = [((v - f).days / 30.44, p) for v, p in c]
@@ -3190,7 +3200,7 @@ def main():
                      '(línea discontinua = 1: por encima, backwardation).</p>')
 
     if pc is not None and len(pc):
-        H.append(f'<h2>Ratio put/call{i("putcall")}</h2><table><tr><th>Tipo</th><th>Último</th><th>Media 10 días</th><th>Percentil (media 10 d.) sobre su histórico propio</th></tr>')
+        H.append(f'<h2>Ratio put/call{i("putcall")}</h2><table><tr><th>Tipo</th><th>Último</th><th>Media 10 días</th><th>Percentil (media 10 d.) sobre su histórico propio</th></tr>')  # noqa
         nombres_pc = {"total": "Total", "acciones": "Acciones", "indices": "Índices", "spx": "S&P 500"}
         for col, nom in nombres_pc.items():
             if col not in pc.columns:
@@ -3199,10 +3209,12 @@ def main():
             if not len(s):
                 continue
             m10 = s.rolling(10).mean().dropna()
-            pp = fmt(pct(m10), 0) if len(m10) >= 60 else "historia corta"
+            # sin percentil con poca historia (criterio de Pablo): hace falta un mínimo de 3 años de datos propios
+            pp = fmt(pct(m10), 0) if (m10.index[-1] - m10.index[0]).days >= 3 * 365 else "sin percentil (menos de 3 años de historia)"
             H.append(f'<tr><td>{nom}</td><td>{fmt(s.iloc[-1], 2)}</td><td>{fmt(m10.iloc[-1] if len(m10) else None, 2)}</td><td>{pp}</td></tr>')
         H.append(f'</table><p class="nota">Último dato: {fd(format(pc.index[-1], "%d-%m-%Y"))}. Percentil alto = mucha cobertura (miedo); '
-                 f'bajo = complacencia. Historia desde {fd(format(pc.index[0], "%m-%Y"))}.</p>')
+                 f'bajo = complacencia. Historia desde {fd(format(pc.index[0], "%m-%Y"))}'
+                 + (': el percentil aparecerá cuando haya 3 años de datos' if (pc.index[-1] - pc.index[0]).days < 3 * 365 else '') + '.</p>')
         if "acciones" in pc.columns:
             H.append(svg_linea(pc["acciones"].rolling(10).mean().dropna().iloc[-250:]))
             H.append('<p class="nota">Put/call de acciones, media de 10 días, último año.</p>')

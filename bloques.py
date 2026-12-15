@@ -1356,10 +1356,12 @@ def serie_hy(fr):
 
 
 def b_estres(ofr, move, eur, cb, precios, fr=None):
-    filas, partes, alertas = [], [], []
+    filas, partes, alertas, sube = [], [], [], []
     hy = serie_hy(fr or {})
     if hy is not None and len(hy) > 70:
         v, a13 = ultimo(hy), hace(hy, 91)
+        if a13 is not None and (v - a13) * 100 >= 100:
+            sube.append(f"high yield {sg((v - a13) * 100, 0, ' p.b.')} en 13 semanas")
         anos = (hy.index[-1] - hy.index[0]).days / 365.25
         pc = p_txt(hy) if anos >= 10 else f'— <span class="nota">historia desde {fd(format(hy.index[0], "%m-%Y"))}: sin percentil hasta tener 10 años</span>'
         filas.append(fila("Diferencial high yield (bonos de alto rendimiento frente al Tesoro)", fmt(v, 2, " puntos"),
@@ -1379,6 +1381,8 @@ def b_estres(ofr, move, eur, cb, precios, fr=None):
         partes.append("aportaciones: " + ", ".join(f"{nombres[c]} {fmt(x, 2)}" for c, x in comp if x is not None))
         if v > 0:
             alertas.append("estrés OFR por encima de lo normal")
+        if a13 is not None and v - a13 >= 0.75:
+            sube.append(f"OFR {sg(v - a13, 2, '')} en 13 semanas")
     if move is not None and len(move) > 100:
         v = ultimo(move)
         filas.append(fila("MOVE (volatilidad de los tipos del Tesoro)", fmt(v, 1), f'{"por encima" if v > 98 else "por debajo"} de 98',
@@ -1413,7 +1417,9 @@ def b_estres(ofr, move, eur, cb, precios, fr=None):
     if not filas:
         return None
     et = "ESTRÉS ELEVADO" if len(alertas) >= 2 else "ALGUNA TENSIÓN" if alertas else "ESTRÉS BAJO"
-    linea = "; ".join(partes[:1] + partes[2:4])
+    if sube:                                # el nivel puede ser bajo y estar subiendo deprisa: se dice
+        et += " PERO SUBIENDO"
+    linea = "; ".join(partes[:1] + partes[2:4]) + (f" · subiendo: {', '.join(sube)}" if sube else "")
     texto = "; ".join(partes) + "."
     graf = ""
     if ofr is not None:
@@ -1481,7 +1487,7 @@ def b_empleo(nv, fr):
         malas += 1 if v >= 0.5 else 0
     if not filas:
         return None
-    et = "SE DEBILITA" if malas >= 2 else "PRIMERAS GRIETAS" if malas == 1 else "SÓLIDO"
+    et = "SE DEBILITA" if malas >= 2 else "PRIMERAS GRIETAS" if malas == 1 else "SIN SEÑALES DE DEBILIDAD"
     texto = "; ".join(partes) + "."
     graf = svg_multi([("Empleo temporal, interanual", PALETA[3], interanual(nv["TEMPHELPS"], 12) if "TEMPHELPS" in nv else None)],
                      ref=0, unidad=" %", desde="2000-01-01")
@@ -1538,6 +1544,7 @@ def b_tesoro(nv, deuda):
 
 
 def b_europa(bonos, eur, hicp, fr, esi=None):
+    paises_t = []
     filas, partes, alertas = [], [], []
     spreads = {}
     act = None
@@ -1566,6 +1573,7 @@ def b_europa(bonos, eur, hicp, fr, esi=None):
                 partes.append(f"prima de riesgo de {nom} {fmt(v, 0)} p.b. ({sg(v - a3, 0, '')} en 3 meses; percentil {fmt(pct(x), 0)} desde 2010)")
                 if pct(x) > 90 or v - a3 > 30:
                     alertas.append(f"prima de riesgo de {nom} " + ("en su 10 % más alto desde 2010" if pct(x) > 90 else "+30 p.b. o más en 3 meses"))
+                    paises_t.append(nom)
         if "US10Y" in bonos:
             x = (bonos["DE10Y-DE"] - bonos["US10Y"]).dropna()
             v = ultimo(x)
@@ -1609,7 +1617,9 @@ def b_europa(bonos, eur, hicp, fr, esi=None):
             partes.append(f"{nom.replace('BCE: ', '').replace(' (neto)', '')} {fmt(v, 1, ' %')}")
     if not filas:
         return None
-    et = "TENSIÓN DE FRAGMENTACIÓN" if alertas else "SIN FRAGMENTACIÓN"
+    # literal: en qué país está la tensión (una sola prima no es tensión de toda la zona euro)
+    et = (("TENSIÓN EN LA PRIMA DE RIESGO DE " + " Y ".join(paises_t).upper()) if paises_t else
+          "TENSIÓN DE FRAGMENTACIÓN" if alertas else "PRIMAS DE RIESGO SIN TENSIÓN")
     if act is not None:
         et += " · ACTIVIDAD BAJO SU MEDIA" if act < 100 else " · ACTIVIDAD SOBRE SU MEDIA"
     cuerpo = "; ".join(partes)
@@ -1749,7 +1759,16 @@ def b_subastas(df):
         graf_s.append((f"Cobertura {nom}", PALETA[len(graf_s)], x.set_index("fecha")["cobertura"]))
     if not filas:
         return None
-    et = ("DEMANDA DÉBIL EN " + ", ".join(debil).upper() if debil else "DEMANDA FUERTE" if fuerte and not debil else "DEMANDA NORMAL")
+    n_plazos = len(filas)
+    trozos = []                                   # literal: qué plazos están débiles o fuertes (no se generaliza uno a todos)
+    if debil:
+        trozos.append("DÉBIL EN " + ", ".join(debil).upper())
+    if fuerte:
+        trozos.append("FUERTE EN " + ", ".join(fuerte).upper())
+    resto = n_plazos - len(debil) - len(fuerte)
+    if trozos and resto:
+        trozos.append("NORMAL EN EL RESTO")
+    et = "DEMANDA " + "; ".join(trozos) if trozos else "DEMANDA NORMAL"
     linea = "; ".join(p.split(":")[0] + ": " + p.split("→")[-1].strip() for p in partes)
     texto = "; ".join(partes) + "."
     graf = ('<p class="nota">Cobertura de cada subasta (pujas recibidas / adjudicado), desde 2015.</p>'
@@ -1941,7 +1960,7 @@ trimestral) y su peso sobre el PIB, una medida amplia de márgenes que no depend
 <p>Índice de estrés financiero de la OFR (Tesoro de EE. UU.), volatilidad de los tipos (MOVE), volatilidad de las divisas y amplitud de las
 subidas por sectores.</p>
 <p><b>Etiqueta (criterio).</b> Alertas: OFR por encima de 0, MOVE por encima de 98, volatilidad de divisas en su 10 % más alto, menos de la
-mitad de los sectores sobre su media de 40 semanas. Una alerta: alguna tensión; dos o más: estrés elevado.</p>""" + _NI,
+mitad de los sectores sobre su media de 40 semanas. Una alerta: alguna tensión; dos o más: estrés elevado. Además, <b>pero subiendo</b> si el diferencial high yield sube 100 p.b. o más en 13 semanas o el OFR sube 0,75 o más en 13 semanas.</p>""" + _NI,
         [("OFR: Financial Stress Index", "https://www.financialresearch.gov/financial-stress-index/")]),
     "ofr": ("Índice de estrés financiero de la OFR", """
 <p>Índice diario de la Oficina de Investigación Financiera del Tesoro de EE. UU., construido con 33 variables de mercado (diferenciales de
@@ -2031,8 +2050,8 @@ mercado. En % del último PIB nominal anual disponible.</p>""",
     "europa": ("Contexto europeo", """
 <p>Primas de riesgo de Italia, España y Francia frente a Alemania, Bund frente a Treasury, EUR/USD, tipo real europeo, inflación subyacente de
 la zona euro y encuesta de préstamos bancarios del BCE.</p>
-<p><b>Etiqueta (criterio).</b> Tensión de fragmentación: la prima de riesgo de Italia, España o Francia en su 10 % más alto desde
-2010 o con una subida de 30 p.b. o más en 3 meses.</p>""" + _NI,
+<p><b>Etiqueta (criterio).</b> Tensión en la prima de riesgo de un país (se nombra cuál): la de Italia, España o Francia en su 10 % más alto desde
+2010 o con una subida de 30 p.b. o más en 3 meses. Si no, «primas de riesgo sin tensión».</p>""" + _NI,
         [("BCE: encuesta de préstamos bancarios", "https://www.ecb.europa.eu/stats/ecb_surveys/bank_lending_survey/html/index.en.html"),
          ("Eurostat: IPCA", "https://ec.europa.eu/eurostat/web/hicp")]),
     "eur_spread": ("Diferenciales soberanos", """
@@ -2264,8 +2283,10 @@ def b_liquidez(fr, nv, tga_d):
     # Cambio en 13 semanas: solo «subiendo» o «bajando» si pasa de 100.000 millones de $; si no, estable (no se exagera un cambio pequeño)
     cambio_txt = "SUBIENDO" if dl > 100 else "BAJANDO" if dl < -100 else "ESTABLE"
     et = f"LIQUIDEZ: {FASE_LIQ} Y {cambio_txt}" if FASE_LIQ else f"LIQUIDEZ {cambio_txt}"
-    if justas or tension:
-        et += " · RESERVAS JUSTAS"
+    if justas:
+        et += " · RESERVAS JUSTAS"                       # nivel de reservas cerca del de septiembre de 2019
+    elif tension:
+        et += " · DINERO A UN DÍA TENSO (SOFR SOBRE IORB)"  # señal de mercado, no de nivel: se dice tal cual
     colchon = ultimo(rrp) < 50
     if colchon:
         partes.append("el repo inverso está casi a cero: ya no amortigua, así que las subidas de la TGA o la reducción del balance "
@@ -2417,7 +2438,8 @@ def b_riesgo(nv, hh):
                      f'<td>{fmt(f_v, 2, " %") + "<br>" + sg(f_d, 2, " p.p.") if f_v is not None else "—"}</td>'
                      f'<td>{fmt(fal, 2, " %") if fal is not None else "—"}</td><td>{sg(crec)}</td><td>{sg(of)}</td><td><b>{lect}</b></td>'
                      f'<td>{fd(f_obs(META.get(clave, {"obs": mor.index[-1], "frecuencia": "Q"})))}</td></tr>')
-        partes.append(f"{nom}: {lect.lower()} (morosidad {fmt(v, 2, ' %')}, {sg(d, 2, ' p.p.')} en un año"
+        etq_m = "morosidad" if fuente_m.startswith("bancos") else "entradas en morosidad grave (Fed de Nueva York)"
+        partes.append(f"{nom}: {lect.lower()} ({etq_m} {fmt(v, 2, ' %')}, {sg(d, 2, ' p.p.')} en un año"
                       + (f"; entradas en morosidad grave {fmt(f_v, 2, ' %')}, {sg(f_d, 2, ' p.p.')} en un año" if f_v is not None and f_d is not None else "")
                       + (f"; crédito {sg(crec)}" if crec is not None else "") + ")")
     if not filas:
@@ -2464,7 +2486,8 @@ La TGA y el repo inverso son dinero aparcado en la Fed que no circula: cuando su
 Treasury Statement del Tesoro (más reciente; con ella se estima la liquidez neta de hoy).</p>
 <p><b>Etiqueta (criterio).</b> Liquidez neta <b>alta</b> si está en su mitad superior desde 2003 (percentil 50 o más) y <b>baja</b> si no;
 <b>subiendo</b> o <b>bajando</b> solo si ha cambiado más de 100.000 millones de $ en 13 semanas; si no, <b>estable</b>. «Reservas justas»: reservas sobre activos de los
-bancos a menos de 1 punto del nivel de septiembre de 2019, o SOFR por encima del IORB (media de 20 sesiones positiva o 5 sesiones de 20).</p>
+bancos a menos de 1 punto del nivel de septiembre de 2019. «Dinero a un día tenso»: SOFR por encima del IORB (media de 20 sesiones positiva o 5 sesiones
+de 20), aunque el nivel de reservas no esté cerca del de 2019.</p>
 <p><b>Cuidado.</b> La relación entre esta liquidez y la bolsa es una heurística popular desde 2020 con poca evidencia académica.</p>""" + _NI,
         [("Reserva Federal: H.4.1", "https://www.federalreserve.gov/releases/h41/"),
          ("Fed de Nueva York: repo inverso", "https://www.newyorkfed.org/markets/desk-operations/reverse-repo"),
