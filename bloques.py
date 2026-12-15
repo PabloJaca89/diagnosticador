@@ -22,7 +22,7 @@ import pandas as pd
 
 def iniciar(ctx):
     """Recibe las utilidades del programa principal (get, fmt, e, fd, pct, INFO, HOY...)."""
-    for k in ("get", "seguro", "fmt", "e", "fd", "pct", "i", "INFO", "registrar", "ERRORES", "AVISOS", "leer_hist",
+    for k in ("get", "seguro", "fmt", "e", "fd", "pct", "i", "INFO", "registrar", "ERRORES", "AVISOS", "leer_hist", "FOMC", "FOMC_SIN_DECISION",
               "guardar_hist", "HOY", "HOY_NY", "AHORA", "CARPETA_DATOS", "CARPETA_WEB", "_con_signo", "semanal",
               "mensual", "_num", "CNBC_Q", "NoEncontrado", "con_fechas"):
         globals()[k] = ctx[k]
@@ -145,11 +145,14 @@ def descargar_fred_nuevas():
 # ----------------------------------------------------------------------------
 # ESTADO DE CADA DATO
 # ----------------------------------------------------------------------------
-COLOR_ESTADO = {"ACTUALIZADO": "#1f7a45", "PENDIENTE": "#c0392b", "PROVISIONAL": "#b7791f", "REVISADO": "#5a4fcf",
-                "SIN METADATOS": "#7d8a9c"}
+COLOR_ESTADO = {"ACTUALIZADO": "#1f7a45", "AL DÍA": "#1f7a45", "PENDIENTE": "#c0392b", "PROVISIONAL": "#b7791f", "REVISADO": "#5a4fcf",
+                "SIN METADATOS": "#7d8a9c", "COPIA GUARDADA": "#b7791f", "RESPALDO": "#b7791f"}
 TXT_ESTADO = {
     "ACTUALIZADO": "es el último dato publicado según el calendario de la fuente",
-    "PENDIENTE": "la fuente debía haber publicado un dato más nuevo y aún no está",
+    "AL DÍA": "su antigüedad es la normal para su frecuencia; esta fuente no publica un calendario con el que comprobar si ya hay uno más nuevo",
+    "PENDIENTE": "debería haber un dato más nuevo (según el calendario de la fuente o, si no lo publica, por la antigüedad normal) y aún no está",
+    "COPIA GUARDADA": "hoy no se pudo descargar todo: parte del dato es el último que se guardó (ver el detector de fallos)",
+    "RESPALDO": "la fuente habitual no dio servicio hoy y el dato viene de la fuente de respaldo (ver el detector de fallos)",
     "PROVISIONAL": "primera estimación: la fuente suele revisarlo en publicaciones posteriores",
     "REVISADO": "la fuente ha cambiado este valor desde su primera publicación",
     "SIN METADATOS": "no se pudo consultar el calendario de la fuente",
@@ -237,7 +240,7 @@ def meta_simple(clave, fuente, obs, frecuencia="D", pub=None, prox=None, valor_e
     ref = HOY_NY if frecuencia.startswith("D") else HOY
     m = {"fuente": fuente, "id": clave, "obs": obs, "frecuencia": frecuencia, "pub": pub, "prox": prox,
          "valor_estado": valor_estado, "url": url, "publicacion": publicacion,
-         "estado": "ACTUALIZADO" if (ref - obs).days <= tope else "PENDIENTE"}
+         "estado": "AL DÍA" if (ref - obs).days <= tope else "PENDIENTE"}
     META[clave] = m
     return m
 
@@ -297,11 +300,27 @@ def txt_meta(clave):
 # ----------------------------------------------------------------------------
 # UTILIDADES DE CÁLCULO Y DIBUJO
 # ----------------------------------------------------------------------------
+def _por_fechas(s):
+    """Rejilla completa de fechas para comparar periodos por FECHA y no por fila: si falta un mes (p. ej. octubre de 2025 en el IPC,
+    que la BLS no recogió), el cambio de los meses afectados queda vacío en vez de comparar con el periodo equivocado."""
+    s = s.dropna()
+    if len(s) < 3 or not isinstance(s.index, pd.DatetimeIndex):
+        return s
+    paso = s.index.to_series().diff().dt.days.median()
+    if 27 <= paso <= 32 and (s.index.day == 1).all():
+        return s.resample("MS").last()
+    if 85 <= paso <= 95 and (s.index.day == 1).all():
+        return s.resample("QS").last()
+    return s
+
+
 def interanual(s, periodos):
+    s = _por_fechas(s)
     return ((s / s.shift(periodos) - 1) * 100).dropna()
 
 
 def anualizado(s, periodos, por_anio):
+    s = _por_fechas(s)
     return (((s / s.shift(periodos)) ** (por_anio / periodos) - 1) * 100).dropna()
 
 
@@ -725,28 +744,43 @@ MSCI_FICHAS = {"EE. UU.": "https://www.msci.com/documents/10199/67a768a1-71d0-4b
 
 def msci_valoracion():
     from pypdf import PdfReader
-    filas = {}
+    filas, fallidas = {}, {}
     for reg, url in MSCI_FICHAS.items():
         try:
             t = "\n".join(pg.extract_text() or "" for pg in PdfReader(io.BytesIO(get(url, timeout=(10, 60)).content)).pages)
             m = re.search(r"FUNDAMENTALS\s*\(([A-Z]{3} \d{1,2}, \d{4})\)\s*Div Yld \(%\) P/E P/E Fwd P/BV\s*([\d.]+) ([\d.]+) ([\d.]+) ([\d.]+)", t)
             if not m:
+                fallidas[reg] = "formato de la ficha no reconocido"
                 continue
             filas[reg] = {"fecha": pd.Timestamp(m.group(1)), "div": float(m.group(2)), "per": float(m.group(3)),
                           "per_fwd": float(m.group(4)), "pvc": float(m.group(5))}
         except Exception as ex:  # noqa
-            AVISOS.append((f"Valoración MSCI {reg}", str(ex)[:80], "copia"))
-    if not filas:
-        raise RuntimeError("no se pudo leer ninguna ficha")
+            fallidas[reg] = str(ex)[:80]
     h = leer_hist("msci_valoracion.csv", clave="region")
-    nuevo = pd.DataFrame([{"region": r, **{k: v for k, v in d.items() if k != "fecha"}} for r, d in filas.items()],
-                         index=[d["fecha"] for d in filas.values()])
-    if len(h):
-        h = h[~(h.index.isin(nuevo.index) & h["region"].isin(nuevo["region"]))]
-    h = pd.concat([h, nuevo]).sort_index() if len(h) else nuevo
-    guardar_hist("msci_valoracion.csv", h, clave="region")
+    if filas:
+        nuevo = pd.DataFrame([{"region": r, **{k: v for k, v in d.items() if k != "fecha"}} for r, d in filas.items()],
+                             index=[d["fecha"] for d in filas.values()])
+        if len(h):
+            h = h[~(h.index.isin(nuevo.index) & h["region"].isin(nuevo["region"]))]
+        h = pd.concat([h, nuevo]).sort_index() if len(h) else nuevo
+        guardar_hist("msci_valoracion.csv", h, clave="region")
+    # Fichas que no se han podido leer hoy: último dato guardado de esa región, dicho como tal (o fuera si no hay)
+    for reg, motivo in fallidas.items():
+        hr = h[h["region"] == reg].sort_index() if len(h) else h
+        if len(hr):
+            x = hr.iloc[-1]
+            filas[reg] = {"fecha": hr.index[-1], "div": float(x["div"]), "per": float(x["per"]), "per_fwd": float(x["per_fwd"]),
+                          "pvc": float(x["pvc"]), "copia": True}
+            AVISOS.append((f"Valoración MSCI {reg}", f"ficha no leída hoy ({motivo}); se usa la copia guardada, dato de {hr.index[-1]:%m-%Y}", "copia"))
+        else:
+            AVISOS.append((f"Valoración MSCI {reg}", f"ficha no leída hoy ({motivo}) y sin copia guardada: {reg} queda fuera",
+                           "SIN DATO (fuera de la comparación)"))
+    if not filas:
+        raise RuntimeError("no se pudo leer ninguna ficha ni hay copia guardada")
+    leidas = [d["fecha"] for d in filas.values() if not d.get("copia")]
     meta_simple("MSCI:VAL", "MSCI", max(d["fecha"] for d in filas.values()), "M", publicacion="Fichas mensuales de los índices MSCI",
-                url="https://www.msci.com/indexes")
+                url="https://www.msci.com/indexes",
+                valor_estado="COPIA GUARDADA" if len(leidas) < len(filas) else "")
     return {"ultimo": filas, "hist": h}
 
 
@@ -1283,7 +1317,7 @@ def amplitud_sectores(precios):
     return serie, estado
 
 
-FASE_LIQ = None         # fase de la liquidez neta en el mapa macro (la pone el programa principal)
+FASE_LIQ = None         # etiqueta literal de la liquidez neta: nivel y cambio en 13 semanas (la pone el programa principal)
 SECTORES_DIARIO = {}   # ticker -> cierres diarios sin ajustar (lo rellena el programa principal)
 SUELO_50 = 2           # suelo posible: 2 o menos de los 11 sectores sobre su media de 50 sesiones (≈ 17 %, techo histórico BTIG)
 
@@ -1601,9 +1635,13 @@ def b_fed(k):
         return None
     df, h = k["tabla"], k["hist"]
     filas = []
+    oficiales = [pd.Timestamp(b_) for _, b_ in FOMC if b_ not in FOMC_SIN_DECISION]   # decisiones del calendario oficial de la Fed
     for _, r in df.iterrows():
         f = r["fecha"]
-        filas.append(f'<tr><td>{fd(format(f, "%d-%m-%Y")) if pd.notna(f) else "—"}</td>'
+        aviso_f = ""
+        if pd.notna(f) and pd.Timestamp(f) <= max(oficiales) and not any(abs((pd.Timestamp(f) - o).days) <= 2 for o in oficiales):
+            aviso_f = ' <span class="nota">(fecha del contrato de Kalshi: no coincide con ninguna decisión del calendario oficial de la Fed)</span>'
+        filas.append(f'<tr><td>{fd(format(f, "%d-%m-%Y")) if pd.notna(f) else "—"}{aviso_f}</td>'
                      + "".join(f'<td>{fmt(100 * r[c], 0, " %")}</td>' for c in NOM_PB)
                      + f'<td><b>{sg(r["esperado"], 0, " p.b.")}</b></td><td>{sg(r["acumulado"], 0, " p.b.")}</td></tr>')
     r0 = df.iloc[0]
@@ -1621,7 +1659,8 @@ def b_fed(k):
             cambio = acum6 - float(hh["acumulado"].iloc[-1])
     sube = sum(r0[c] for c in ("H25", "H26"))
     baja = sum(r0[c] for c in ("C25", "C26"))
-    et = (f"SUBIDA DESCONTADA ({fmt(100 * sube, 0)} %)" if sube >= 0.6 else f"BAJADA DESCONTADA ({fmt(100 * baja, 0)} %)" if baja >= 0.6 else
+    et = (f"SUBIDA DESCONTADA EN LA PRÓXIMA REUNIÓN ({fmt(100 * sube, 0)} % de subida, de 25 p.b. o más)" if sube >= 0.6 else
+          f"BAJADA DESCONTADA EN LA PRÓXIMA REUNIÓN ({fmt(100 * baja, 0)} % de bajada, de 25 p.b. o más)" if baja >= 0.6 else
           "DECISIÓN INCIERTA" if max(sube, baja) >= 0.3 else "SIN CAMBIOS DESCONTADOS")
     linea = (f"próxima reunión ({format(r0['fecha'], '%d-%m-%Y')}): {NOM_PB[top].lower()} {fmt(100 * prob[top], 0)} %; "
              f"hasta {format(f6, '%m-%Y')}: {sg(acum6, 0, ' p.b.')}")
@@ -1656,18 +1695,24 @@ def b_valoracion(msci):
         desc = (d["per_fwd"] / usa["per_fwd"] - 1) * 100 if usa and reg != "EE. UU." else None
         filas.append(f'<tr><td><b>{e(reg)}</b></td><td>{fmt(d["per"], 1)}</td><td><b>{fmt(d["per_fwd"], 1)}</b></td>'
                      f'<td>{fmt(100 / d["per_fwd"], 1, " %")}</td><td>{fmt(d["pvc"], 2)}</td><td>{fmt(d["div"], 2, " %")}</td>'
-                     f'<td>{sg(desc, 0) if desc is not None else "—"}</td><td>{fd(format(d["fecha"], "%m-%Y"))}</td></tr>')
-        partes.append(f"{reg}: PER {fmt(d['per'], 1)}, PER esperado {fmt(d['per_fwd'], 1)}" + (f" ({fmt(abs(desc), 0)} % más {'barata' if desc < 0 else 'cara'} que EE. UU.)" if desc is not None else ""))
+                     f'<td>{sg(desc, 0) if desc is not None else "—"}</td><td>{fd(format(d["fecha"], "%m-%Y"))}'
+                     + (' <span class="nota">(copia guardada: hoy no se pudo leer la ficha)</span>' if d.get("copia") else "") + '</td></tr>')
+        partes.append(f"{reg}: PER {fmt(d['per'], 1)}, PER esperado {fmt(d['per_fwd'], 1)}" + (f" ({fmt(abs(desc), 0)} % más {'barata' if desc < 0 else 'cara'} que EE. UU.)" if desc is not None else "")
+                      + (f" [copia guardada de {d['fecha']:%m-%Y}: hoy no se pudo leer la ficha]" if d.get("copia") else ""))
     if not filas:
         return None
     desc_eu = (u["Europa"]["per_fwd"] / usa["per_fwd"] - 1) * 100 if usa and "Europa" in u else None
     desc_em = (u["Emergentes"]["per_fwd"] / usa["per_fwd"] - 1) * 100 if usa and "Emergentes" in u else None
-    et = ("EUROPA Y EMERGENTES MÁS BARATOS" if (desc_eu or 0) < -10 and (desc_em or 0) < -10 else
-          "DESCUENTO PEQUEÑO FRENTE A EE. UU." if desc_eu is not None else "SIN COMPARACIÓN")
+    et = ("EUROPA Y EMERGENTES MÁS BARATOS" if desc_eu is not None and desc_em is not None and desc_eu < -10 and desc_em < -10 else
+          "SIN COMPARACIÓN (FALTA EE. UU.)" if not usa else
+          "DIFERENCIA PEQUEÑA FRENTE A EE. UU." if desc_eu is not None or desc_em is not None else "SIN COMPARACIÓN")
     def _bc(n, d):
         return f"{n} un {fmt(abs(d), 0)} % más {'barata' if d < 0 else 'cara'}"
-    linea = ("Según el PER esperado, bolsa de " + " y ".join(x for x in (_bc("Europa", desc_eu) if desc_eu is not None else "",
-             _bc("emergentes", desc_em) if desc_em is not None else "") if x) + " que la de EE. UU.")
+    comp = [x for x in (_bc("Europa", desc_eu) if desc_eu is not None else "", _bc("emergentes", desc_em) if desc_em is not None else "") if x]
+    linea = ("Según el PER esperado, bolsa de " + " y ".join(comp) + " que la de EE. UU." if comp else
+             "Sin comparación con EE. UU.: hoy no se pudo leer su ficha y no hay copia guardada" if not usa else "Sin comparación con EE. UU.")
+    if usa and usa.get("copia"):
+        linea += f" (EE. UU.: copia guardada de {usa['fecha']:%m-%Y})"
     h = msci["hist"]
     n_meses = h.index.nunique() if len(h) else 0
     texto = "; ".join(partes) + "."
@@ -1767,14 +1812,16 @@ def b_cobertura(bonos, eur, nv):
 _NI = "<p>Solo información: no cambia ninguna regla del diagnosticador.</p>"
 INFO_BLOQUES = {
     "panorama": ("Panorama por bloques", """
-<p>Una línea por bloque con su lectura y la fecha del dato principal. Pulsa una tarjeta para ver el detalle (pestaña «Macro y crédito»).</p>
+<p>Una línea por bloque con su lectura y la fecha del dato principal. Pulsa un bloque para ver su tabla y sus gráficas.</p>
 <p>Las etiquetas son <b>descriptivas</b> y siguen criterios fijados de antemano (explicados en cada ⓘ): dicen qué está pasando, no qué hacer.
-No alimentan la puerta, la convicción ni las agujas.</p>""", []),
+No cambian ninguna regla: solo la liquidez y el crédito alimentan la puntuación de compra, con sus propias reglas.</p>""", []),
     "estado_datos": ("Estado de cada dato", """
 <ul><li><b>Fecha del dato:</b> periodo al que se refiere (semana, mes o trimestre).</li>
 <li><b>Publicado:</b> día en que la fuente lo publicó por primera vez.</li>
-<li><b>ACTUALIZADO:</b> es el último dato que la fuente ha publicado según su calendario (que el IPC sea de octubre a primeros de diciembre es normal).</li>
-<li><b>PENDIENTE:</b> la fuente debía haber publicado un dato más nuevo y aún no está.</li>
+<li><b>ACTUALIZADO:</b> es el último dato que la fuente ha publicado según su calendario (que el IPC sea de octubre a primeros de diciembre es normal). Solo en las fuentes con calendario (FRED).</li>
+<li><b>AL DÍA:</b> fuentes sin calendario: su antigüedad es la normal para su frecuencia (diarias hasta 5 días, semanales 10, mensuales 105, trimestrales 200). No se puede comprobar si ya hay uno más nuevo.</li>
+<li><b>PENDIENTE:</b> debería haber un dato más nuevo (por calendario o, sin calendario, por antigüedad) y aún no está.</li>
+<li><b>COPIA GUARDADA / RESPALDO:</b> hoy no se pudo descargar todo de la fuente habitual: parte del dato es el último guardado o viene de la fuente de respaldo (detalle en el detector de fallos).</li>
 <li><b>PROVISIONAL:</b> primera estimación de una serie que la fuente suele revisar.</li>
 <li><b>REVISADO:</b> la fuente ha cambiado el valor desde su primera publicación.</li></ul>
 <p>Para las series de la Reserva Federal de San Luis (FRED) se usan su calendario de publicaciones y su archivo de versiones (ALFRED).
@@ -1929,8 +1976,8 @@ no tienen datos gratuitos fiables. Solo información.</p>""", [("Kalshi: decisi�
     "valoracion_reg": ("Valoración por regiones", """
 <p>PER (precio entre beneficios de los últimos 12 meses), PER esperado (entre los beneficios previstos para los próximos 12 meses), precio sobre
 valor contable y rentabilidad por dividendo de los índices MSCI de EE. UU., mundo desarrollado, Europa y emergentes, según sus fichas mensuales.</p>
-<p><b>Para qué.</b> Las condiciones de indexación de Europa y emergentes solo miran el precio; esto añade si están caras o baratas, al menos frente
-a EE. UU. La rentabilidad por beneficios esperada (1 / PER esperado) se puede comparar con la de los bonos.</p>
+<p><b>Para qué.</b> Ver si Europa y emergentes están caras o baratas frente a EE. UU. La rentabilidad por beneficios esperada (1 / PER esperado)
+se puede comparar con la de los bonos.</p>
 <p><b>Cuidado.</b> Los PER de regiones distintas no son del todo comparables (sectores muy diferentes: en EE. UU. pesa mucho la tecnología,
 en Europa la banca y la industria, en emergentes China y los bancos). Sin histórico gratuito: no hay percentil hasta acumular datos. Solo información.</p>""",
         [("MSCI: índices", "https://www.msci.com/indexes")]),
@@ -2214,7 +2261,7 @@ def b_liquidez(fr, nv, tga_d):
                           info="sofr_iorb"))
         partes.append(f"SOFR − IORB {fmt(ultimo(dif), 0)} p.b. (media de 20 sesiones {fmt(m20, 1)}; {n_pos} de 20 por encima de 0)")
     dl = d13["liq"]
-    et = (f"LIQUIDEZ: {FASE_LIQ}" if FASE_LIQ else       # misma fase que en el mapa macro y en Variables
+    et = (f"LIQUIDEZ: {FASE_LIQ}" if FASE_LIQ else       # nivel frente a su mediana y cambio en 13 semanas (como en Variables)
           "LIQUIDEZ AL ALZA" if dl > 100 else "LIQUIDEZ A LA BAJA" if dl < -100 else "LIQUIDEZ ESTABLE")
     if justas or tension:
         et += " · RESERVAS JUSTAS"
@@ -2414,8 +2461,9 @@ INFO_BLOQUES.update({
 La TGA y el repo inverso son dinero aparcado en la Fed que no circula: cuando suben, retiran liquidez del sistema; cuando bajan, la devuelven.</p>
 <p><b>Datos.</b> Balance y TGA: miércoles de cada semana (H.4.1, publicado el jueves). Repo inverso: diario (Fed de Nueva York). TGA diaria: Daily
 Treasury Statement del Tesoro (más reciente; con ella se estima la liquidez neta de hoy).</p>
-<p><b>Etiqueta (criterio).</b> La fase de la liquidez neta en el mapa macro (la misma que en Variables: nivel en percentil histórico e impulso
-en percentil de su cambio a 13 semanas). Si falta, al alza / a la baja: más de 100.000 millones de $ de cambio en 13 semanas. «Reservas justas»: reservas sobre activos de los
+<p><b>Etiqueta (criterio).</b> Liquidez neta <b>alta</b> si está en su mitad superior desde 2003 (percentil 50 o más) y <b>baja</b> si no;
+<b>subiendo</b> o <b>bajando</b> según su cambio en 13 semanas («cada vez menos» si ese cambio se ha reducido 3 semanas seguidas estando en su 20 %
+más alto o más bajo). Si falta, al alza / a la baja: más de 100.000 millones de $ de cambio en 13 semanas. «Reservas justas»: reservas sobre activos de los
 bancos a menos de 1 punto del nivel de septiembre de 2019, o SOFR por encima del IORB (media de 20 sesiones positiva o 5 sesiones de 20).</p>
 <p><b>Cuidado.</b> La relación entre esta liquidez y la bolsa es una heurística popular desde 2020 con poca evidencia académica.</p>""" + _NI,
         [("Reserva Federal: H.4.1", "https://www.federalreserve.gov/releases/h41/"),
