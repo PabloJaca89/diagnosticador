@@ -3099,8 +3099,8 @@ def main():
         aviso_v = None
     else:
         aviso_v = True
-    falta_av = ", ".join(x for x, f_ in (("la regla de Sahm" + (f" (la segunda fuente da {fmt(float(sahm_s.iloc[-1]), 2)}, a menos de "
-                                                                  f"{fmt(SAHM_MARGEN, 2)} de 0,5)" if sahm_dudosa else ""), sahm_v is None),
+    falta_av = ", ".join(x for x, f_ in (("la regla de Sahm" + (f": la segunda fuente da {fmt(float(sahm_s.iloc[-1]), 2)}, a menos de "
+                                                                  f"{fmt(SAHM_MARGEN, 2)} de 0,5" if sahm_dudosa else ""), sahm_v is None),
                                          ("el precio del S&P 500", dist40 is None)) if f_)
     txt_sahm = (f"Sahm {fmt(sahm_v, 2)} ({sahm_s.index[-1]:%m-%Y}; salta con 0,5)" if sahm_v is not None else
                 f"Sahm {fmt(float(sahm_s.iloc[-1]), 2)} de la segunda fuente: no se puede comprobar" if sahm_dudosa else "Sahm sin dato")
