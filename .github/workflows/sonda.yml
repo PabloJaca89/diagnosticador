@@ -1,0 +1,20 @@
+name: Sonda fuentes gamma
+on:
+  push:
+    branches: [prueba-gamma-fuentes]
+    paths: [".github/workflows/sonda.yml"]
+permissions:
+  contents: write
+jobs:
+  sonda:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          mkdir -p sonda
+          UA="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36"
+          curl -sSL -A "$UA" -o sonda/ilovevol.html -w "ilovevol %{http_code} %{size_download}\n" https://ilovevol.app/ > sonda/log.txt 2>&1 || true
+          curl -sSL -A "$UA" -o sonda/squawk_hist.csv -w "squawk_hist %{http_code} %{size_download}\n" https://squawkflow.com/data/levels-history.csv >> sonda/log.txt 2>&1 || true
+          curl -sSL -A "$UA" -o sonda/squawk_today.json -w "squawk_today %{http_code} %{size_download}\n" https://squawkflow.com/data/spx-levels/today.json >> sonda/log.txt 2>&1 || true
+          git config user.email "actions@github.com"; git config user.name "sonda"
+          git add sonda; git commit -m "sonda resultados" && git push
