@@ -1,20 +1,22 @@
-== 50 403 5369
-NEXT_DATA: False
-32.4 -1 
-28.03 -1 
-45.32 -1 
-43.73 -1 
-historicalData -1 
-rowDate -1 
-last_close -1 
-lastClose -1 
-== 200 403 5371
-NEXT_DATA: False
-32.4 -1 
-28.03 -1 
-45.32 -1 
-43.73 -1 
-historicalData -1 
-rowDate -1 
-last_close -1 
-lastClose -1 
+S5FI {Timestamp('2026-12-04 00:00:00'): 64.07, Timestamp('2026-12-07 00:00:00'): 60.87, Timestamp('2026-12-08 00:00:00'): 58.28, Timestamp('2026-12-09 00:00:00'): 57.08, Timestamp('2026-12-10 00:00:00'): 41.31, Timestamp('2026-12-11 00:00:00'): 40.35, Timestamp('2026-12-14 00:00:00'): 34.99, Timestamp('2026-12-15 00:00:00'): 26.24, Timestamp('2026-12-16 00:00:00'): 28.03, Timestamp('2026-12-17 00:00:00'): 32.4}
+S5TH {Timestamp('2026-12-04 00:00:00'): 60.27, Timestamp('2026-12-07 00:00:00'): 58.08, Timestamp('2026-12-08 00:00:00'): 57.28, Timestamp('2026-12-09 00:00:00'): 56.88, Timestamp('2026-12-10 00:00:00'): 50.89, Timestamp('2026-12-11 00:00:00'): 49.1, Timestamp('2026-12-14 00:00:00'): 46.91, Timestamp('2026-12-15 00:00:00'): 43.73, Timestamp('2026-12-16 00:00:00'): 43.73, Timestamp('2026-12-17 00:00:00'): 45.32}
+Traceback (most recent call last):
+  File "/home/runner/work/diagnosticador/diagnosticador/sonda/sonda_amplitud.py", line 11, in <module>
+    lista = pd.read_csv("datos/sp500_lista.csv")["Symbol"].astype(str).str.replace(".", "-", regex=False).tolist()
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/pandas/io/parsers/readers.py", line 1876, in read_csv
+    return _read(filepath_or_buffer, kwds)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/pandas/io/parsers/readers.py", line 425, in _read
+    parser = TextFileReader(filepath_or_buffer, **kwds)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/pandas/io/parsers/readers.py", line 2731, in __init__
+    self._engine = self._make_engine(f, self.engine)
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/pandas/io/parsers/readers.py", line 2998, in _make_engine
+    self.handles = get_handle(
+                   ^^^^^^^^^^^
+  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/pandas/io/common.py", line 954, in get_handle
+    handle = open(handle, ioargs.mode)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: 'datos/sp500_lista.csv'
