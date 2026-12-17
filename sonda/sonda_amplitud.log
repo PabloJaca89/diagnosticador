@@ -1,6 +1,46 @@
-valores en la lista: 503
-v7 200 {"spark":{"result":[{"symbol":"MMM","response":[{"meta":{"currency":"USD","symbol":"MMM","exchangeName":"NYQ","isCMEFuture":false,"fullExchangeName":"NYSE","instrumentType":"EQUITY","firstTradeDate":-252322200,"regularMarketTime":1797537660,"hasPrePostMarketData":true,"gmtoffset":-18000,"timezone":"EST","exchangeTimezoneName":"America/New_York","regularMarketPrice":180.75,"regularMarketChangePercent":1.176,"fulldayPrice":180.75,"fulldayChange":2.1,"fulldayChangePercent":1.176,"fiftyTwoWeekHigh":196.9,"fiftyTwoWeekLow":139.34,"regularMarketDayHigh":181.17,"regularMarketDayLow":177.085,"regularM
-v8 200 {"A":{"timestamp":[1765981800,1766068200,1766154600,1766413800,1766500200,1766586600,1766759400,1767018600,1767105000,1767191400,1767364200,1767623400,1767709800,1767796200,1767882600,1767969000,1768228200,1768314600,1768401000,1768487400,1768573800,1768919400,1769005800,1769092200,1769178600,1769437800,1769524200,1769610600,1769697000,1769783400,1770042600,1770129000,1770215400,1770301800,1770388200,1770647400,1770733800,1770820200,1770906600,1770993000,1771338600,1771425000,1771511400,1771597800,1771857000,1771943400,1772029800,1772116200,1772202600,1772461800,1772548200,1772634600,177272100
-peticiones 26 valores con datos (252, 503) 10s
-50 {Timestamp('2026-12-04 00:00:00'): 64.5, Timestamp('2026-12-07 00:00:00'): 61.26, Timestamp('2026-12-08 00:00:00'): 58.86, Timestamp('2026-12-09 00:00:00'): 57.72, Timestamp('2026-12-10 00:00:00'): 42.11, Timestamp('2026-12-11 00:00:00'): 40.81, Timestamp('2026-12-14 00:00:00'): 35.15, Timestamp('2026-12-15 00:00:00'): 26.26, Timestamp('2026-12-16 00:00:00'): 28.08, Timestamp('2026-12-17 00:00:00'): 33.74} valores válidos último día: 495
-200 {Timestamp('2026-12-04 00:00:00'): 61.28, Timestamp('2026-12-07 00:00:00'): 58.85, Timestamp('2026-12-08 00:00:00'): 58.0, Timestamp('2026-12-09 00:00:00'): 57.33, Timestamp('2026-12-10 00:00:00'): 51.33, Timestamp('2026-12-11 00:00:00'): 49.12, Timestamp('2026-12-14 00:00:00'): 46.9, Timestamp('2026-12-15 00:00:00'): 44.25, Timestamp('2026-12-16 00:00:00'): 44.37, Timestamp('2026-12-17 00:00:00'): 47.14} valores válidos último día: 454
+EODData:
+               m50   m200   fuente
+2026-12-04  64.07  60.27  EODData
+2026-12-07  60.87  58.08  EODData
+2026-12-08  58.28  57.28  EODData
+2026-12-09  57.08  56.88  EODData
+2026-12-10  41.31  50.89  EODData
+2026-12-11  40.35  49.10  EODData
+2026-12-14  34.99  46.91  EODData
+2026-12-15  26.24  43.73  EODData
+2026-12-16  28.03  43.73  EODData
+Yahoo:
+               m50   m200                          fuente
+2026-12-04  64.50  61.28  cálculo propio (Yahoo Finance)
+2026-12-07  61.26  58.85  cálculo propio (Yahoo Finance)
+2026-12-08  58.86  58.00  cálculo propio (Yahoo Finance)
+2026-12-09  57.72  57.33  cálculo propio (Yahoo Finance)
+2026-12-10  42.11  51.33  cálculo propio (Yahoo Finance)
+2026-12-11  40.81  49.12  cálculo propio (Yahoo Finance)
+2026-12-14  35.15  46.90  cálculo propio (Yahoo Finance)
+2026-12-15  26.26  44.25  cálculo propio (Yahoo Finance)
+2026-12-16  28.08  44.37  cálculo propio (Yahoo Finance)
+[   12s] Amplitud del S&P 500 (EODData): FALLO (0s) PRUEBA: descarga anulada a propósito
+   -> segunda fuente (cálculo propio con los cierres de Yahoo Finance de los 503 valores del S&P 500): ok (11s)
+AVISOS: [('Amplitud del S&P 500 (EODData)', 'no se pudo descargar de su fuente habitual (PRUEBA: descarga anulada a propósito); se usa la segunda fuente: cálculo propio con los cierres de Yahoo Finance de los 503 valores del S&P 500; último dato 16-12-2026. OJO: cálculo propio: puede diferir hasta 1,3 puntos del índice de Barchart (máxima diferencia medida el 17-12-2026)', 'segunda')] 
+ERRORES: []
+              m50   m200                          fuente
+2026-12-04  64.50  61.28  cálculo propio (Yahoo Finance)
+2026-12-07  61.26  58.85  cálculo propio (Yahoo Finance)
+2026-12-08  58.86  58.00  cálculo propio (Yahoo Finance)
+2026-12-09  57.72  57.33  cálculo propio (Yahoo Finance)
+2026-12-10  42.11  51.33  cálculo propio (Yahoo Finance)
+2026-12-11  40.81  49.12  cálculo propio (Yahoo Finance)
+2026-12-14  35.15  46.90  cálculo propio (Yahoo Finance)
+2026-12-15  26.26  44.25  cálculo propio (Yahoo Finance)
+2026-12-16  28.08  44.37  cálculo propio (Yahoo Finance)
+{'fecha': Timestamp('2026-12-16 00:00:00'), 'm50': 28.08, 'm200': 44.37, 'caida': None, 'lect': 'Sin el cierre del S&P 500 de ese día no se puede medir la caída desde su máximo.', 'fuente': 'cálculo propio (Yahoo Finance)', 'hist': 2026-12-04    64.50
+2026-12-07    61.26
+2026-12-08    58.86
+2026-12-09    57.72
+2026-12-10    42.11
+2026-12-11    40.81
+2026-12-14    35.15
+2026-12-15    26.26
+2026-12-16    28.08
+Name: m50, dtype: float64, 'desde': Timestamp('2026-12-04 00:00:00')}
