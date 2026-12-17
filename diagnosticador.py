@@ -230,9 +230,21 @@ para mantener cubiertas sus posiciones. Dato diario gratuito de SqueezeMetrics (
 <p><b>Comprobación (2011–2026):</b> con la gamma negativa, la volatilidad de los 5 días siguientes fue más del doble (28 % frente a 12 %), pero el VIX
 <b>bajó</b> de media 1,9 puntos en 5 días y 4,5 en 20, y el fondo de futuros del VIX (VIXY) subió solo el 43 % de las veces. La gamma negativa
 llega cuando el susto ya ha empezado: no sirve como señal para comprar volatilidad. Solo información.</p>
-<p>Sustituye al cálculo propio anterior, que usaba un supuesto simplificado y lo contradecía Citadel Securities (el mayor creador de mercado).</p>""",
+<p>Sustituye al cálculo propio anterior, que usaba un supuesto simplificado y lo contradecía Citadel Securities (el mayor creador de mercado).</p>
+<p><b>Segunda fuente.</b> Si SqueezeMetrics no responde, se muestra solo el signo (positiva o negativa) según SquawkFlow, que calcula con otro método;
+su cifra y su historia (desde julio de 2026) no permiten dar percentil.</p>""",
         [("SqueezeMetrics: monitor de DIX y GEX", "https://squeezemetrics.com/monitor/dix"),
+         ("SquawkFlow: datos abiertos (segunda fuente)", "https://squawkflow.com/data"),
          ("SqueezeMetrics: informe técnico de la GEX", "https://squeezemetrics.com/download/white_paper.pdf")]),
+    "gamma2": ("Gamma: segunda opinión (I ♡ VOL)", """
+<p><b>Qué es.</b> La misma idea que la gamma de SqueezeMetrics, calculada por otra web gratuita (I ♡ VOL) con el supuesto estándar: los creadores de
+mercado tienen las opciones call compradas y las put vendidas. Dato del cierre de la víspera.</p>
+<p><b>Cómo leerla.</b> Lo útil es su posición frente al último año (percentil): cuanto más bajo, más negativa está la gamma respecto a lo normal.
+Su cifra en dinero no se puede comparar con la de SqueezeMetrics ni con la de los bancos: cada uno parte de supuestos distintos sobre qué opciones
+tienen los creadores de mercado, y las cifras llegan a diferir en decenas de miles de millones. Las estimaciones de los bancos (p. ej. Morgan Stanley)
+no son públicas.</p>
+<p>Solo consulta: no se ha comprobado como señal y no influye en ninguna decisión.</p>""",
+        [("I ♡ VOL: gamma del S&amp;P 500", "https://ilovevol.app/"), ("I ♡ VOL: histórico de la gamma", "https://ilovevol.app/gex-history")]),
     "dix": ("DIX (SqueezeMetrics)", """
 <p>Proporción de las operaciones en mercados opacos (dark pools) sobre acciones del S&amp;P 500 que son compras. Dato diario gratuito de
 SqueezeMetrics desde 2011. Solo consulta: no se ha comprobado como señal.</p>""", [("SqueezeMetrics: DIX", "https://squeezemetrics.com/monitor/dix")]),
@@ -2415,7 +2427,41 @@ def main():
         d_ = pd.read_csv(io.BytesIO(r_.content), parse_dates=["date"]).set_index("date").sort_index()
         registrar("GEX SqueezeMetrics", d_["gex"])
         return d_
+    def squawk_signo():
+        # Segunda fuente SOLO del signo de la gamma (SquawkFlow, datos abiertos CC BY-NC 4.0, uso personal con enlace a squawkflow.com).
+        # Cada fila: cálculo de antes de la apertura con las posiciones al cierre de la sesión anterior. Su cifra NO es comparable con SqueezeMetrics.
+        r_ = get("https://squawkflow.com/data/levels-history.csv", timeout=(10, 30))
+        d_ = pd.read_csv(io.BytesIO(r_.content), parse_dates=["date"])
+        d_ = d_[d_["symbol"].astype(str).str.upper() == "SPX"].set_index("date").sort_index()
+        d_ = d_[d_["regime"].astype(str).str.lower().isin(["positive", "negative"])]
+        if not len(d_):
+            raise RuntimeError("sin filas válidas")
+        if str(d_["inputs_stale"].iloc[-1]).strip().lower() == "true":
+            raise RuntimeError("su último cálculo usa datos desfasados")
+        return pd.DataFrame({"signo_sf": np.where(d_["regime"].str.lower() == "positive", 1, -1)}, index=d_.index)
+    SEGUNDAS["Gamma de los creadores de mercado (SqueezeMetrics)"] = (
+        squawk_signo, "SquawkFlow (solo el signo: positiva o negativa)",
+        "método distinto: solo se da el signo, sin cifra ni percentil")
     sq = seguro("Gamma de los creadores de mercado (SqueezeMetrics)", squeeze_gex)
+    sq_ok = sq is not None and len(sq) > 250 and "gex" in sq.columns     # dato completo de SqueezeMetrics
+    sq_sf = sq is not None and len(sq) and "signo_sf" in sq.columns      # solo el signo, de SquawkFlow (segunda fuente)
+
+    def ilovevol_gex():
+        # Segunda opinión, solo consulta: I ♡ VOL (ilovevol.app), cierre de la víspera, supuesto estándar (dealers largos en calls y cortos en puts)
+        t_ = get("https://ilovevol.app/", timeout=(10, 30)).text
+        m_f = re.search(r"SPX dealer gamma at the ([A-Z][a-z]+ \d{1,2}, \d{4}) close", t_)
+        m_g = re.search(r"Net GEX · all expiries</th>\s*<td>\s*([−\-+]?)\$([\d.,]+)\s*B", t_)
+        m_p = re.search(r"Net GEX percentile, 1 year</th>\s*<td>\s*(\d+)", t_)
+        m_r = re.search(r"current (negative|positive)-gamma run is (\d+) session", t_)
+        if not (m_f and m_g and m_p):
+            raise RuntimeError("la página ha cambiado de formato")
+        v_ = float(m_g.group(2).replace(",", "")) * (-1 if m_g.group(1) in ("−", "-") else 1)
+        return {"fecha": pd.Timestamp(dt.datetime.strptime(m_f.group(1), "%B %d, %Y")), "gex_bn": v_, "pct1a": int(m_p.group(1)),
+                "racha": (m_r.group(1), int(m_r.group(2))) if m_r else None}
+    ilv = seguro("Gamma: segunda opinión (I ♡ VOL)", ilovevol_gex)
+    if ilv:
+        bloques.meta_simple("ILOVEVOL", "I ♡ VOL", ilv["fecha"], "D", origen=["Gamma: segunda opinión (I ♡ VOL)"],
+                            publicacion="Gamma (GEX) del S&P 500, segunda opinión", url="https://ilovevol.app/")
     if sq is not None and len(sq):
         bloques.meta_simple("SQUEEZE", "SqueezeMetrics", sq.index[-1], "D", origen=["Gamma de los creadores de mercado (SqueezeMetrics)"], publicacion="Gamma (GEX) y DIX",
                             url="https://squeezemetrics.com/monitor/dix")
@@ -3507,7 +3553,7 @@ def main():
     H.append('<section id="t2" class="pest">')
     H.append('<p class="nota">Señales de días a semanas: solo información.</p>')
     H.append('<div class="tarjetas">')
-    if sq is not None and len(sq) > 250:
+    if sq_ok:
         gx = sq["gex"].dropna()
         signo = "POSITIVA" if gx.iloc[-1] > 0 else "NEGATIVA"
         efecto = "amortigua los movimientos" if gx.iloc[-1] > 0 else "amplifica los movimientos"
@@ -3517,8 +3563,24 @@ def main():
         dx = sq["dix"].dropna()
         H.append(f'<div class="tarjeta"><div class="t">DIX (compras en mercados opacos){i("dix")}</div><div class="v">{fmt(100 * dx.iloc[-1], 1, " %")}</div>'
                  f'<div class="s">media de 10 días {fmt(100 * dx.iloc[-10:].mean(), 1, " %")} · percentil {fmt(pct(dx), 0)} desde 2011</div></div>')
+    elif sq_sf:
+        sg_ = int(sq["signo_sf"].iloc[-1])
+        H.append(f'<div class="tarjeta {"alerta" if sg_ < 0 else ""}"><div class="t">Gamma de los creadores de mercado{i("gamma")}</div>'
+                 f'<div class="v">{"POSITIVA" if sg_ > 0 else "NEGATIVA"}</div><div class="s">SqueezeMetrics no responde hoy: signo según '
+                 f'<a href="https://squawkflow.com" target="_blank" rel="noopener">SquawkFlow</a> (segunda fuente; método distinto, sin cifra ni percentil) · '
+                 f'cálculo del {fd(format(sq.index[-1], "%d-%m-%Y"))} antes de la apertura, con las posiciones del cierre anterior</div></div>')
     else:
         H.append('<div class="tarjeta"><div class="t">Gamma de los creadores de mercado</div><div class="v">sin dato</div></div>')
+    if ilv:
+        neg_ = ilv["gex_bn"] < 0
+        p_ = ilv["pct1a"]
+        txt_p = (f"más negativa que el {100 - p_} % de las sesiones del último año" if neg_ else f"más alta que el {p_} % de las sesiones del último año")
+        rc_ = ilv["racha"]
+        txt_r = (f" · {rc_[1]} sesiones seguidas {'negativa' if rc_[0] == 'negative' else 'positiva'}" if rc_ else "")
+        H.append(f'<div class="tarjeta {"alerta" if neg_ else ""}"><div class="t">Gamma: segunda opinión (I ♡ VOL){i("gamma2")}</div>'
+                 f'<div class="v">{"NEGATIVA" if neg_ else "POSITIVA"} · percentil {p_} del último año</div>'
+                 f'<div class="s">{txt_p}{txt_r} · {fmt(ilv["gex_bn"], 1)} mil M$ por 1 % (cifra de su propio método, no comparable con SqueezeMetrics) · '
+                 f'cierre del {fd(format(ilv["fecha"], "%d-%m-%Y"))}</div></div>')
     if "SKEW" in cb:
         sk = cb["SKEW"]
         sk1 = sk[sk.index >= sk.index[-1] - pd.Timedelta(days=365)]
@@ -3600,7 +3662,7 @@ def main():
         if "acciones" in pc.columns:
             H.append(svg_linea(pc["acciones"].rolling(10).mean().dropna().iloc[-250:]))
             H.append('<p class="nota">Put/call de acciones, media de 10 días, último año.</p>')
-    if sq is not None and len(sq) > 250:
+    if sq_ok:
         H.append(svg_linea((sq["gex"].dropna() / 1e9).iloc[-250:], ref=0, color="#7a3fd1"))
         H.append('<p class="nota">Gamma de los creadores de mercado (SqueezeMetrics, mil M$ por cada 1 % de movimiento), último año.</p>')
 
@@ -3726,9 +3788,17 @@ def main():
         R.append(f"MOVE={fmt(float(move.iloc[-1]), 1)} ({move.index[-1]:%d-%m-%Y})")
     if gm:
         pass
-    if sq is not None and len(sq):
+    if sq_ok:
         R.append(f"Gamma de los creadores de mercado (SqueezeMetrics, {sq.index[-1]:%d-%m-%Y}) = {fmt(sq['gex'].iloc[-1] / 1e9, 1)} mil M$ por 1 % "
-                 f"({'positiva' if sq['gex'].iloc[-1] > 0 else 'negativa'}); DIX {fmt(100 * sq['dix'].iloc[-1], 1, ' %')}")
+                 f"({'positiva' if sq['gex'].iloc[-1] > 0 else 'negativa'}; percentil {fmt(pct(sq['gex'].dropna()), 0)} desde 2011); "
+                 f"DIX {fmt(100 * sq['dix'].iloc[-1], 1, ' %')}")
+    elif sq_sf:
+        R.append(f"Gamma de los creadores de mercado: SqueezeMetrics sin dato hoy; según SquawkFlow (segunda fuente, solo el signo; cálculo del "
+                 f"{sq.index[-1]:%d-%m-%Y}) es {'positiva' if sq['signo_sf'].iloc[-1] > 0 else 'negativa'}")
+    if ilv:
+        R.append(f"Gamma, segunda opinión (I ♡ VOL, cierre del {ilv['fecha']:%d-%m-%Y}): {'negativa' if ilv['gex_bn'] < 0 else 'positiva'}, "
+                 f"percentil {ilv['pct1a']} del último año ({fmt(ilv['gex_bn'], 1)} mil M$ por 1 % con su propio método, no comparable con SqueezeMetrics)"
+                 + (f"; {ilv['racha'][1]} sesiones seguidas {'negativa' if ilv['racha'][0] == 'negative' else 'positiva'}" if ilv['racha'] else ""))
     R.append("Blackout de recompras (estimado empresa por empresa): " + (texto_blackout(bk) if bk else "sin datos (no se pudieron obtener las fechas de resultados)"))
     R.append(det_txt)
     TXT = ([f"DIAGNOSTICADOR DE MERCADOS · actualizado {AHORA_MADRID:%d-%m-%Y %H:%M} (hora peninsular)",
