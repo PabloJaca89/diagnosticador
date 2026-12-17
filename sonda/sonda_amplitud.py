@@ -6,7 +6,7 @@ def eod(sim):
     p = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "|", t))
     filas = re.findall(r"(\d{2} [A-Z][a-z]{2} \d{2})[ |]+([\d.,]+)[ |]+([\d.,]+)[ |]+([\d.,]+)[ |]+([\d.,]+)[ |]+", p)
     return pd.Series({pd.to_datetime(f, format="%d %b %y"): float(c.replace(",", "")) for f, _, _, _, c in filas}).sort_index()
-for s in ("S5FI", "S5TH"):
+for s in ():
     print(s, eod(s).to_dict())
 lista = pd.read_csv("datos/sp500_lista.csv")["Symbol"].astype(str).str.replace(".", "-", regex=False).tolist()
 print("valores en la lista:", len(lista))
