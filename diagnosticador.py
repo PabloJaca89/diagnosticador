@@ -2428,7 +2428,9 @@ def main():
     if pc is not None:
         registrar("Ratio put/call (Cboe)", pc)
     _spy_d = BRUTO.get("SPY")
-    amp = actualizar_amplitud(_spy_d.index[-1] if _spy_d is not None and len(_spy_d) else None)
+    if _spy_d is not None and not SESION_CERRADA:
+        _spy_d = _spy_d[_spy_d.index < HOY_NY]          # la barra de hoy, con la sesión abierta, no es un cierre
+    amp = actualizar_amplitud(_spy_d.dropna().index[-1] if _spy_d is not None and len(_spy_d.dropna()) else None)
     if amp is not None:
         registrar("Amplitud del S&P 500 (EODData)", amp["m50"])
     cot_series = {}
