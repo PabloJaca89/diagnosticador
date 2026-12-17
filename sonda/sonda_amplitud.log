@@ -1,0 +1,51 @@
+== EODData S5FI https://www.eoddata.com/stockquote/INDEX/S5FI.htm -> HTTP 200, 48805 bytes
+        Date   Open   High    Low  Close  Volume
+0  17 Dec 26  27.03  33.39  27.03  32.40       0
+1  16 Dec 26  22.66  29.62  20.27  28.03       0
+2  15 Dec 26  35.98  35.98  26.24  26.24       0
+3  14 Dec 26  40.75  41.74  34.99  34.99       0
+4  11 Dec 26  43.53  46.52  40.35  40.35       0
+5  10 Dec 26  53.29  53.29  41.11  41.31       0
+6  09 Dec 26  62.87  62.87  55.08  57.08       0
+7  08 Dec 26  62.87  62.87  57.08  58.28       0
+8  07 Dec 26  62.87  62.87  60.67  60.87       0
+9  04 Dec 26  65.33  66.53  63.34  64.07       0
+sello: 17 Dec 26 14:17
+== EODData S5TH https://www.eoddata.com/stockquote/INDEX/S5TH.htm -> HTTP 200, 48807 bytes
+        Date   Open   High    Low  Close  Volume
+0  17 Dec 26  43.53  46.52  42.94  45.32       0
+1  16 Dec 26  40.35  44.73  39.36  43.73       0
+2  15 Dec 26  47.51  47.51  43.73  43.73       0
+3  14 Dec 26  49.90  50.69  46.91  46.91       0
+4  11 Dec 26  51.68  52.88  49.10  49.10       0
+5  10 Dec 26  55.08  55.08  50.89  50.89       0
+6  09 Dec 26  59.08  59.08  54.89  56.88       0
+7  08 Dec 26  59.08  59.08  54.89  57.28       0
+8  07 Dec 26  59.08  59.08  56.88  58.08       0
+9  04 Dec 26  62.15  62.15  59.56  60.27       0
+sello: 17 Dec 26 14:17
+== EODData S5TW https://www.eoddata.com/stockquote/INDEX/S5TW.htm -> HTTP 200, 48698 bytes
+        Date   Open   High    Low  Close  Volume
+0  17 Dec 26  27.83  31.80  27.83  31.41       0
+1  16 Dec 26  17.49  23.45  15.10  21.66       0
+2  15 Dec 26  24.45  24.45  16.69  16.69       0
+3  14 Dec 26  28.23  28.42  22.06  22.06       0
+4  11 Dec 26  28.82  35.38  24.85  24.85       0
+5  10 Dec 26  37.72  37.72  22.55  22.55       0
+6  09 Dec 26  59.48  59.48  39.12  50.49       0
+7  08 Dec 26  59.48  59.48  42.71  46.90       0
+8  07 Dec 26  59.48  59.48  50.89  52.09       0
+9  04 Dec 26  66.93  68.32  61.95  63.27       0
+sello: 17 Dec 26 14:17
+== Barchart %24S5FI https://www.barchart.com/stocks/quotes/%24S5FI/overview -> HTTP 202, 0 bytes
+"lastPrice" None
+"tradeTime" None
+"previousPrice" None
+== Barchart %24S5TH https://www.barchart.com/stocks/quotes/%24S5TH/overview -> HTTP 202, 0 bytes
+"lastPrice" None
+"tradeTime" None
+"previousPrice" None
+== Investing https://www.investing.com/indices/s-p-500-stocks-above-50-day-average-historical-data -> HTTP 200, 859659 bytes
+investing tabla: False
+== Stooq ^s5fi https://stooq.com/q/d/l/?s=%5Es5fi&i=d -> HTTP 200, 796 bytes
+<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"></head><body><noscript>This site requires JavaScript to verify your browser. Please enable JavaScript an
