@@ -1,22 +1,6 @@
-S5FI {Timestamp('2026-12-04 00:00:00'): 64.07, Timestamp('2026-12-07 00:00:00'): 60.87, Timestamp('2026-12-08 00:00:00'): 58.28, Timestamp('2026-12-09 00:00:00'): 57.08, Timestamp('2026-12-10 00:00:00'): 41.31, Timestamp('2026-12-11 00:00:00'): 40.35, Timestamp('2026-12-14 00:00:00'): 34.99, Timestamp('2026-12-15 00:00:00'): 26.24, Timestamp('2026-12-16 00:00:00'): 28.03, Timestamp('2026-12-17 00:00:00'): 32.4}
-S5TH {Timestamp('2026-12-04 00:00:00'): 60.27, Timestamp('2026-12-07 00:00:00'): 58.08, Timestamp('2026-12-08 00:00:00'): 57.28, Timestamp('2026-12-09 00:00:00'): 56.88, Timestamp('2026-12-10 00:00:00'): 50.89, Timestamp('2026-12-11 00:00:00'): 49.1, Timestamp('2026-12-14 00:00:00'): 46.91, Timestamp('2026-12-15 00:00:00'): 43.73, Timestamp('2026-12-16 00:00:00'): 43.73, Timestamp('2026-12-17 00:00:00'): 45.32}
-Traceback (most recent call last):
-  File "/home/runner/work/diagnosticador/diagnosticador/sonda/sonda_amplitud.py", line 11, in <module>
-    lista = pd.read_csv("datos/sp500_lista.csv")["Symbol"].astype(str).str.replace(".", "-", regex=False).tolist()
-            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/pandas/io/parsers/readers.py", line 1876, in read_csv
-    return _read(filepath_or_buffer, kwds)
-           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/pandas/io/parsers/readers.py", line 425, in _read
-    parser = TextFileReader(filepath_or_buffer, **kwds)
-             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/pandas/io/parsers/readers.py", line 2731, in __init__
-    self._engine = self._make_engine(f, self.engine)
-                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/pandas/io/parsers/readers.py", line 2998, in _make_engine
-    self.handles = get_handle(
-                   ^^^^^^^^^^^
-  File "/opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/pandas/io/common.py", line 954, in get_handle
-    handle = open(handle, ioargs.mode)
-             ^^^^^^^^^^^^^^^^^^^^^^^^^
-FileNotFoundError: [Errno 2] No such file or directory: 'datos/sp500_lista.csv'
+valores en la lista: 503
+v7 200 {"spark":{"result":[{"symbol":"MMM","response":[{"meta":{"currency":"USD","symbol":"MMM","exchangeName":"NYQ","isCMEFuture":false,"fullExchangeName":"NYSE","instrumentType":"EQUITY","firstTradeDate":-252322200,"regularMarketTime":1797537660,"hasPrePostMarketData":true,"gmtoffset":-18000,"timezone":"EST","exchangeTimezoneName":"America/New_York","regularMarketPrice":180.75,"regularMarketChangePercent":1.176,"fulldayPrice":180.75,"fulldayChange":2.1,"fulldayChangePercent":1.176,"fiftyTwoWeekHigh":196.9,"fiftyTwoWeekLow":139.34,"regularMarketDayHigh":181.17,"regularMarketDayLow":177.085,"regularM
+v8 200 {"A":{"timestamp":[1765981800,1766068200,1766154600,1766413800,1766500200,1766586600,1766759400,1767018600,1767105000,1767191400,1767364200,1767623400,1767709800,1767796200,1767882600,1767969000,1768228200,1768314600,1768401000,1768487400,1768573800,1768919400,1769005800,1769092200,1769178600,1769437800,1769524200,1769610600,1769697000,1769783400,1770042600,1770129000,1770215400,1770301800,1770388200,1770647400,1770733800,1770820200,1770906600,1770993000,1771338600,1771425000,1771511400,1771597800,1771857000,1771943400,1772029800,1772116200,1772202600,1772461800,1772548200,1772634600,177272100
+peticiones 26 valores con datos (252, 503) 10s
+50 {Timestamp('2026-12-04 00:00:00'): 64.5, Timestamp('2026-12-07 00:00:00'): 61.26, Timestamp('2026-12-08 00:00:00'): 58.86, Timestamp('2026-12-09 00:00:00'): 57.72, Timestamp('2026-12-10 00:00:00'): 42.11, Timestamp('2026-12-11 00:00:00'): 40.81, Timestamp('2026-12-14 00:00:00'): 35.15, Timestamp('2026-12-15 00:00:00'): 26.26, Timestamp('2026-12-16 00:00:00'): 28.08, Timestamp('2026-12-17 00:00:00'): 33.74} valores válidos último día: 495
+200 {Timestamp('2026-12-04 00:00:00'): 61.28, Timestamp('2026-12-07 00:00:00'): 58.85, Timestamp('2026-12-08 00:00:00'): 58.0, Timestamp('2026-12-09 00:00:00'): 57.33, Timestamp('2026-12-10 00:00:00'): 51.33, Timestamp('2026-12-11 00:00:00'): 49.12, Timestamp('2026-12-14 00:00:00'): 46.9, Timestamp('2026-12-15 00:00:00'): 44.25, Timestamp('2026-12-16 00:00:00'): 44.37, Timestamp('2026-12-17 00:00:00'): 47.14} valores válidos último día: 454
