@@ -501,8 +501,8 @@
 },
 "2026-12-17": {
 "Salidas de fondos (Fed)": [
-"no",
-"✘ +49 mil M$ (09-2026; salta con −26)"
+"gris",
+"? sin dato: no se pudieron calcular los flujos de la Fed Z.1 (ver el detector de fallos)"
 ],
 "Capitulación a largo": [
 "no",
