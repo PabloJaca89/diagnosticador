@@ -1,0 +1,65 @@
+name: Repetir la comprobación histórica
+
+# Solo a mano (botón «Run workflow» de GitHub, enlazado desde la web). Como mucho una vez al día: si ya se hizo hoy, se para en el
+# primer paso sin descargar nada (salvo que se marque «forzar»). Consumo por ejecución: 12 series de FRED, 2 archivos de Cboe y 1 de
+# Shiller; los precios del S&P 500 salen del propio repositorio (ninguna consulta a Tiingo ni a Yahoo).
+on:
+  workflow_dispatch:
+    inputs:
+      forzar:
+        description: "1 = repetirla aunque ya se haya hecho hoy"
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+# La misma cola que la actualización diaria: nunca a la vez (no chocan al publicar).
+concurrency:
+  group: actualizar
+  cancel-in-progress: false
+
+jobs:
+  comprobar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Comprobar si ya se hizo hoy
+        id: hoy
+        run: |
+          HOY=$(TZ=Europe/Madrid date +%Y-%m-%d)
+          ULT=$(python3 -c "import json;print(json.load(open('docs/comprobacion.json'))['hecha'][:10])" 2>/dev/null || echo ninguna)
+          echo "Última comprobación: $ULT · hoy: $HOY"
+          if [ "$ULT" = "$HOY" ] && [ "${{ github.event.inputs.forzar }}" != "1" ]; then
+            echo "seguir=no" >> "$GITHUB_OUTPUT"; echo "Ya se hizo hoy: no se repite (marcar «forzar» para repetirla)."
+          else
+            echo "seguir=si" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/setup-python@v5
+        if: steps.hoy.outputs.seguir == 'si'
+        with:
+          python-version: "3.12"
+
+      - name: Instalar librerías
+        if: steps.hoy.outputs.seguir == 'si'
+        run: pip install pandas numpy requests xlrd openpyxl pypdf
+
+      - name: Comprobar
+        if: steps.hoy.outputs.seguir == 'si'
+        env:
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+          TIINGO_API_KEY: ""
+        run: python comprobacion.py
+
+      - name: Publicar el resultado
+        if: steps.hoy.outputs.seguir == 'si'
+        run: |
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add docs/comprobacion.json docs/comprobacion.html docs/comprobacion.txt
+          git commit -m "Comprobación histórica $(TZ=Europe/Madrid date +%Y-%m-%d)" || echo "Sin cambios"
+          git pull --rebase -X theirs origin main
+          git push
