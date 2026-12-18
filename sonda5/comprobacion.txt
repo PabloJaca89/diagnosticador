@@ -1,0 +1,30 @@
+COMPROBACIÓN HISTÓRICA DE LAS SEÑALES DE LA WEB — hecha el viernes 18-12-2026 a las 21:07 (hora peninsular), con datos del S&P 500 desde 1998 hasta el cierre del viernes 11-12-2026.
+Qué es: se repite, con las mismas reglas de la web y los datos de hoy, la comprobación de la puntuación de compra y del aviso de venta. «Resultado ideal» de una semana = el S&P 500 (con dividendos) está más alto 12 meses y 3 años después y en esos 12 meses nunca cae más de un 10 %. No comprueba la estrategia completa de la cartera (ANTIFRÁGIL, paso progresivo).
+RESULTADO: todo en orden. Todas las señales que suman puntos siguen mejorando el resultado ideal y la puntuación alta sigue rindiendo más que la baja.
+Cada señal (eficacia = cuántos puntos sube la probabilidad de resultado ideal cuando está activa, frente a una semana cualquiera del mismo periodo):
+  · Salidas de fondos (Fed) (desde 1998; 91 semanas activa): resultado ideal 80 % frente a 54 %; eficacia 25,8 puntos. Peso en la web 29; con los datos de hoy saldría 29.
+  · Estrés de crédito extremo (desde 2009; 40 semanas activa): resultado ideal 82 % frente a 70 %; eficacia 12,4 puntos. Peso en la web 14; con los datos de hoy saldría 14.
+  · Precio cerca de su media de 200 semanas (desde 1998; 499 semanas activa): resultado ideal 67 % frente a 54 %; eficacia 12,1 puntos. Peso en la web 14; con los datos de hoy saldría 14.
+  · Crédito girando a la baja desde un pico (desde 1998; 233 semanas activa): resultado ideal 65 % frente a 54 %; eficacia 10,8 puntos. Peso en la web 12; con los datos de hoy saldría 12.
+  · Liquidez (desde 2003; 375 semanas activa): resultado ideal 73 % frente a 63 %; eficacia 10,4 puntos. Peso en la web 12; con los datos de hoy saldría 12.
+  · Capitulación a largo (desde 1998; 178 semanas activa): resultado ideal 63 % frente a 54 %; eficacia 9,0 puntos. Peso en la web 10; con los datos de hoy saldría 10.
+  · VIX vuelve a contango (desde 2009; 430 semanas activa): resultado ideal 74 % frente a 70 %; eficacia 4,3 puntos. Peso en la web 5; con los datos de hoy saldría 5.
+  · Confirmación (S&P 500 sobre su media de 40 sem.) (desde 1998; 950 semanas activa): resultado ideal 58 % frente a 54 %; eficacia 3,7 puntos. Peso en la web 4; con los datos de hoy saldría 4.
+  · RSI semanal en sobreventa (desde 1998; 114 semanas activa): resultado ideal 50 % frente a 54 %; eficacia -4,5 puntos. Peso en la web 0; con los datos de hoy saldría 0.
+Puntuación de compra por franjas (S&P 500 a 12 meses; cualquier semana: +10 %):
+  · 0–19: 919 semanas · +8 % a 12 meses (referencia +7 %) · años negativos 26 % (ref. 29 %) · caídas de más del 10 % en 12 meses 37 % (ref. 38 %).
+  · 20–29: 254 semanas · +11 % a 12 meses (referencia +11 %) · años negativos 17 % (ref. 18 %) · caídas de más del 10 % en 12 meses 30 % (ref. 30 %).
+  · 30–39: 150 semanas · +14 % a 12 meses (referencia +13 %) · años negativos 11 % (ref. 11 %) · caídas de más del 10 % en 12 meses 35 % (ref. 37 %).
+  · 40–59: 92 semanas · +22 % a 12 meses (referencia +22 %) · años negativos 10 % (ref. 10 %) · caídas de más del 10 % en 12 meses 7 % (ref. 7 %).
+  · 60 o más: 44 semanas · +22 % a 12 meses (referencia +22 %) · años negativos 0 % (ref. 0 %) · caídas de más del 10 % en 12 meses 0 % (ref. 0 %).
+Aviso de venta (Sahm en tiempo real ≥ 0,5 y S&P 500 bajo su media de 40 semanas), cada vez que saltó:
+  · 13-07-2001 a 04-01-2002 (25 semanas): S&P 500 -24 % a 12 meses, peor caída -24 % → acierto (el S&P 500 cayó más de un 20 % o acabó el año en negativo).
+  · 11-01-2002 a 08-03-2002 (8 semanas): S&P 500 -18 % a 12 meses, peor caída -29 % → acierto (el S&P 500 cayó más de un 20 % o acabó el año en negativo).
+  · 05-04-2002 a 13-12-2002 (36 semanas): S&P 500 -20 % a 12 meses, peor caída -28 % → acierto (el S&P 500 cayó más de un 20 % o acabó el año en negativo).
+  · 09-05-2008 a 16-05-2008 (1 semanas): S&P 500 -31 % a 12 meses, peor caída -49 % → acierto (el S&P 500 cayó más de un 20 % o acabó el año en negativo).
+  · 23-05-2008 a 29-05-2009 (53 semanas): S&P 500 -34 % a 12 meses, peor caída -49 % → acierto (el S&P 500 cayó más de un 20 % o acabó el año en negativo).
+  · 21-05-2010 a 18-06-2010 (4 semanas): S&P 500 +25 % a 12 meses, peor caída -6 % → falsa alarma (el S&P 500 subió en los 12 meses siguientes).
+  · 25-06-2010 a 09-07-2010 (2 semanas): S&P 500 +20 % a 12 meses, peor caída -5 % → falsa alarma (el S&P 500 subió en los 12 meses siguientes).
+  · 15-05-2020 a 29-05-2020 (2 semanas): S&P 500 +48 % a 12 meses, peor caída +3 % → falsa alarma (el S&P 500 subió en los 12 meses siguientes).
+  · 26-06-2020 a 03-07-2020 (1 semanas): S&P 500 +44 % a 12 meses, peor caída +4 % → anulado (coincidía con señal de compra).
+Aviso: los pesos se fijaron en diciembre de 2026 mirando estos mismos años; repetir la comprobación sirve para ver si una señal deja de funcionar claramente, no para retocar umbrales (eso sería ajustar al pasado).
