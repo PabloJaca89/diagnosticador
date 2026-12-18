@@ -2580,11 +2580,31 @@ def main():
         m_r = re.search(r"current (negative|positive)-gamma run is (\d+) session", t_)
         if not (m_f and m_g and m_p):
             raise RuntimeError("la página ha cambiado de formato")
-        v_ = float(m_g.group(2).replace(",", "")) * (-1 if m_g.group(1) in ("−", "-") else 1)
+
+        def _bn(etq):
+            m_ = re.search(re.escape(etq) + r"</th>\s*<td>\s*([−\-+]?)\$([\d.,]+)\s*B", t_)
+            return float(m_.group(2).replace(",", "")) * (-1 if m_.group(1) in ("−", "-") else 1) if m_ else None
+
+        def _num(patron):
+            m_ = re.search(patron, t_)
+            return float(m_.group(1).replace(",", "")) if m_ else None
+        v_ = _bn("Net GEX · all expiries")
+        m_prev = re.search(r"Net GEX · all expiries</th>\s*<td>[^<]*?\(prior\s*([−\-+]?)\$([\d.,]+)\s*B", t_)
         return {"fecha": pd.Timestamp(dt.datetime.strptime(m_f.group(1), "%B %d, %Y")), "gex_bn": v_, "pct1a": int(m_p.group(1)),
-                "racha": (m_r.group(1), int(m_r.group(2))) if m_r else None}
+                "racha": (m_r.group(1), int(m_r.group(2))) if m_r else None,
+                "previo": (float(m_prev.group(2).replace(",", "")) * (-1 if m_prev.group(1) in ("−", "-") else 1)) if m_prev else None,
+                "d7": _bn("Net GEX · within 7 days"), "d30": _bn("Net GEX · within 30 days"),
+                "spx": _num(r">Close</th>\s*<td>\s*([\d,]+(?:\.\d+)?)"),
+                "flip": _num(r"Gamma flip · all / 7d / 30d</th>\s*<td>\s*([\d,]+(?:\.\d+)?)")}
     ilv = seguro("Gamma: segunda opinión (I ♡ VOL)", ilovevol_gex)
+    ilv_hist = leer_hist("gamma_ilovevol.csv")
     if ilv:
+        try:
+            fila_ = pd.DataFrame([{k_: ilv.get(k_) for k_ in ("gex_bn", "pct1a", "d7", "d30", "spx", "flip")}], index=[ilv["fecha"]])
+            ilv_hist = pd.concat([ilv_hist[ilv_hist.index != ilv["fecha"]] if len(ilv_hist) else ilv_hist, fila_]).sort_index()
+            guardar_hist("gamma_ilovevol.csv", ilv_hist)
+        except Exception as ex_:
+            print("Histórico de I ♡ VOL no guardado:", ex_)
         bloques.meta_simple("ILOVEVOL", "I ♡ VOL", ilv["fecha"], "D", origen=["Gamma: segunda opinión (I ♡ VOL)"],
                             publicacion="Gamma (GEX) del S&P 500, segunda opinión", url="https://ilovevol.app/")
     if sq is not None and len(sq):
@@ -3692,9 +3712,105 @@ def main():
                  '(columna «A unos 12 meses»), no con el siguiente. Solo información: no cambia ninguna regla.</p>')
     H.append('</section>')
 
+    # ===== INFORME DE LA GAMMA (mismo texto en la web y en resumen.txt)
+    DIAS_ES = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
+
+    def _dia(t_):
+        return f"{DIAS_ES[t_.weekday()]} {t_:%d-%m-%Y}"
+
+    def _bn_txt(v_):
+        return ("+" if v_ > 0 else "") + fmt(v_, 1) + " mil M$"
+
+    def _efecto(v_):
+        return "amplifican los movimientos de la bolsa" if v_ < 0 else "amortiguan los movimientos de la bolsa"
+
+    def informe_gamma():
+        L_ = []
+        leida = f"{_dia(AHORA_MADRID)} a las {AHORA_MADRID:%H:%M} (hora peninsular)"
+        L_.append("Qué es: cuánto compran o venden los creadores de mercado (los que venden opciones) para cubrirse por cada 1 % que se mueve el "
+                  "S&P 500. NEGATIVA = sus coberturas amplifican los movimientos (subidas y bajadas más bruscas); POSITIVA = los amortiguan.")
+        L_.append(f"Validez: todas las cifras de abajo son del CIERRE de la sesión de EE. UU. que se indica, no de hoy durante la sesión. "
+                  f"La web las leyó el {leida} y no cambian hasta la próxima actualización (cada mañana desde las 6:00). "
+                  "La gamma puede cambiar muchísimo de un día para otro: una cifra de ayer puede no valer hoy.")
+        sg_sq = sg_il = None
+        if sq_ok:
+            gx_ = sq["gex"].dropna() / 1e9
+            v_, f_ = float(gx_.iloc[-1]), gx_.index[-1]
+            sg_sq = 1 if v_ > 0 else -1
+            t_ = (f"Fuente principal (SqueezeMetrics), cierre del {_dia(f_)}: {'POSITIVA' if v_ > 0 else 'NEGATIVA'}, {_bn_txt(v_)} por 1 % → "
+                  f"los creadores de mercado {_efecto(v_)}. Frente a su historia desde 2011 está en el percentil {fmt(pct(gx_), 0)} "
+                  f"(0 = la más negativa, 50 = lo normal, 100 = la más positiva).")
+            if len(gx_) > 1:
+                v0_ = float(gx_.iloc[-2])
+                t_ += (f" Sesión anterior ({_dia(gx_.index[-2])}): {_bn_txt(v0_)}, percentil {fmt(pct(gx_.iloc[:-1]), 0)}.")
+            L_.append(t_)
+        elif sq_sf:
+            sg_sq = int(sq["signo_sf"].iloc[-1])
+            L_.append(f"Fuente principal (SqueezeMetrics): SIN DATO HOY. Solo se sabe el signo por la segunda fuente (SquawkFlow, cálculo del "
+                      f"{_dia(sq.index[-1])} antes de la apertura con las posiciones del cierre anterior): {'POSITIVA' if sg_sq > 0 else 'NEGATIVA'}. "
+                      "Sin cifra ni comparación con su historia.")
+        else:
+            L_.append("Fuente principal (SqueezeMetrics): SIN DATO HOY (ni de su segunda fuente).")
+        if ilv:
+            v_ = ilv["gex_bn"]
+            sg_il = 1 if v_ > 0 else -1
+            p_ = ilv["pct1a"]
+            t_ = (f"Segunda opinión (I ♡ VOL), cierre del {_dia(ilv['fecha'])}: {'NEGATIVA' if v_ < 0 else 'POSITIVA'}, {_bn_txt(v_)} por 1 % "
+                  f"(su método da cifras mucho mayores: no se puede comparar con la de SqueezeMetrics) → {_efecto(v_)}. "
+                  f"Frente al último año está en el percentil {p_}: "
+                  + (f"más negativa que el {100 - p_} % de las sesiones." if v_ < 0 else f"más alta que el {p_} % de las sesiones."))
+            if ilv.get("previo") is not None:
+                f0_ = ilv_hist.index[ilv_hist.index < ilv["fecha"]]
+                t_ += (f" Sesión anterior: {_bn_txt(ilv['previo'])}"
+                       + (f", percentil {int(ilv_hist.loc[f0_[-1], 'pct1a'])}" if len(f0_) and f0_[-1] >= ilv["fecha"] - pd.Timedelta(days=4)
+                          and pd.notna(ilv_hist.loc[f0_[-1], "pct1a"]) else "") + ".")
+            if ilv.get("racha"):
+                t_ += f" Lleva {ilv['racha'][1]} sesiones seguidas {'negativa' if ilv['racha'][0] == 'negative' else 'positiva'}."
+            L_.append(t_)
+            d7_, d30_ = ilv.get("d7"), ilv.get("d30")
+            if d7_ is not None and d30_ is not None and v_:
+                def _parte(d_, plazo_):
+                    if (d_ < 0) == (v_ < 0) and abs(d_) <= abs(v_):
+                        return f"lo que vence en {plazo_} suma {_bn_txt(d_)}, el {fmt(100 * d_ / v_, 0)} % del total"
+                    return f"lo que vence en {plazo_} suma {_bn_txt(d_)} ({'signo contrario al total' if (d_ < 0) != (v_ < 0) else 'más que el total'})"
+                t_ = f"Vencimientos (I ♡ VOL): {_parte(d7_, 'los próximos 7 días')}; {_parte(d30_, 'los próximos 30 días')}."
+                if v_ < 0 and (d7_ < 0) and abs(d7_) >= 0.3 * abs(v_):
+                    t_ += " Una parte grande de la gamma negativa desaparece en días: después pesará menos."
+                elif v_ < 0 and d7_ >= 0:
+                    t_ += " La gamma negativa está en vencimientos más lejanos: no desaparece en los próximos días."
+                L_.append(t_)
+            # Vencimiento mensual que liquida a la apertura de la sesión siguiente (tercer viernes): I ♡ VOL ya no lo cuenta
+            sig_ = ilv["fecha"] + pd.offsets.BDay(1)
+            if sig_.weekday() == 4 and 15 <= sig_.day <= 21:
+                L_.append(f"OJO: esta cifra de I ♡ VOL ya NO cuenta el vencimiento mensual de opciones del S&P 500 que se liquida a la apertura del "
+                          f"{_dia(sig_)} (así lo explica la propia fuente en sus análisis). Contándolo, la gamma del cierre del {_dia(ilv['fecha'])} "
+                          "era más negativa. Lo que se ve es, en la práctica, cómo queda tras ese vencimiento.")
+            if ilv.get("spx") and ilv.get("flip"):
+                d_ = 100 * (ilv["spx"] / ilv["flip"] - 1)
+                L_.append(f"Nivel de cambio de signo (I ♡ VOL): {fmt(ilv['flip'], 0)} puntos del S&P 500 (por encima, gamma positiva; por debajo, "
+                          f"negativa). El cierre ({fmt(ilv['spx'], 0)}) quedó un {fmt(abs(d_), 1)} % {'por debajo' if d_ < 0 else 'por encima'}.")
+        else:
+            L_.append("Segunda opinión (I ♡ VOL): SIN DATO HOY.")
+        if sg_sq is not None and sg_il is not None:
+            if sg_sq == sg_il:
+                L_.append(f"Las dos fuentes coinciden: gamma {'negativa' if sg_sq < 0 else 'positiva'}.")
+            else:
+                L_.append("Las dos fuentes NO coinciden en el signo. Es posible: cada una supone de forma distinta qué opciones tienen los "
+                          "creadores de mercado y ninguna es «la buena». Lo más útil es ver dónde está cada una frente a su propia historia (percentil).")
+        L_.append("Lo que la web NO sabe: las estimaciones de los bancos (Morgan Stanley, Goldman Sachs, JPMorgan…) no son públicas; si un "
+                  "analista cita una, su cifra y su fecha pueden no coincidir con estas. Tampoco hay datos de la sesión en curso.")
+        L_.append("Uso: solo consulta. En la comprobación histórica la gamma no sirvió como señal y no cambia ninguna decisión de la web.")
+        return L_
+    try:
+        GAMMA_INF = informe_gamma()
+    except Exception as ex_:
+        GAMMA_INF = [f"No se pudo preparar el informe de la gamma hoy ({type(ex_).__name__}: {ex_}). Ver las tarjetas de abajo."]
+
     # ===== PESTAÑA 2: OPCIONES
     H.append('<section id="t2" class="pest">')
     H.append('<p class="nota">Señales de días a semanas: solo información.</p>')
+    H.append(f'<h2>Gamma de los creadores de mercado: qué se sabe hoy{i("gamma")}</h2><ul class="gamma-inf">'
+             + "".join(f"<li>{con_fechas(x_)}</li>" for x_ in GAMMA_INF) + '</ul>')
     H.append('<div class="tarjetas">')
     if sq_ok:
         gx = sq["gex"].dropna()
@@ -3723,7 +3839,10 @@ def main():
         H.append(f'<div class="tarjeta {"alerta" if neg_ else ""}"><div class="t">Gamma: segunda opinión (I ♡ VOL){i("gamma2")}</div>'
                  f'<div class="v">{"NEGATIVA" if neg_ else "POSITIVA"} · percentil {p_} del último año</div>'
                  f'<div class="s">{txt_p}{txt_r} · {fmt(ilv["gex_bn"], 1)} mil M$ por 1 % (cifra de su propio método, no comparable con SqueezeMetrics) · '
-                 f'cierre del {fd(format(ilv["fecha"], "%d-%m-%Y"))}</div></div>')
+                 f'cierre del {fd(format(ilv["fecha"], "%d-%m-%Y"))}'
+                 + (' · OJO: ya no cuenta el vencimiento mensual que se liquida a la apertura siguiente'
+                    if ((ilv["fecha"] + pd.offsets.BDay(1)).weekday() == 4 and 15 <= (ilv["fecha"] + pd.offsets.BDay(1)).day <= 21) else '')
+                 + '</div></div>')
     if "SKEW" in cb:
         sk = cb["SKEW"]
         sk1 = sk[sk.index >= sk.index[-1] - pd.Timedelta(days=365)]
@@ -3937,17 +4056,10 @@ def main():
         R.append(f"MOVE={fmt(float(move.iloc[-1]), 1)} ({move.index[-1]:%d-%m-%Y})")
     if gm:
         pass
+    R.append("GAMMA DE LOS CREADORES DE MERCADO — QUÉ SE SABE HOY (para quien lea este resumen, persona o IA: usar solo estas cifras y su fecha)")
+    R.extend("  · " + x_ for x_ in GAMMA_INF)
     if sq_ok:
-        R.append(f"Gamma de los creadores de mercado (SqueezeMetrics, {sq.index[-1]:%d-%m-%Y}) = {fmt(sq['gex'].iloc[-1] / 1e9, 1)} mil M$ por 1 % "
-                 f"({'positiva' if sq['gex'].iloc[-1] > 0 else 'negativa'}; percentil {fmt(pct(sq['gex'].dropna()), 0)} desde 2011); "
-                 f"DIX {fmt(100 * sq['dix'].iloc[-1], 1, ' %')}")
-    elif sq_sf:
-        R.append(f"Gamma de los creadores de mercado: SqueezeMetrics sin dato hoy; según SquawkFlow (segunda fuente, solo el signo; cálculo del "
-                 f"{sq.index[-1]:%d-%m-%Y}) es {'positiva' if sq['signo_sf'].iloc[-1] > 0 else 'negativa'}")
-    if ilv:
-        R.append(f"Gamma, segunda opinión (I ♡ VOL, cierre del {ilv['fecha']:%d-%m-%Y}): {'negativa' if ilv['gex_bn'] < 0 else 'positiva'}, "
-                 f"percentil {ilv['pct1a']} del último año ({fmt(ilv['gex_bn'], 1)} mil M$ por 1 % con su propio método, no comparable con SqueezeMetrics)"
-                 + (f"; {ilv['racha'][1]} sesiones seguidas {'negativa' if ilv['racha'][0] == 'negative' else 'positiva'}" if ilv['racha'] else ""))
+        R.append(f"DIX (SqueezeMetrics, {sq.index[-1]:%d-%m-%Y}) {fmt(100 * sq['dix'].iloc[-1], 1, ' %')}")
     R.append("Blackout de recompras (estimado empresa por empresa): " + (texto_blackout(bk) if bk else "sin datos (no se pudieron obtener las fechas de resultados)"))
     R.append(det_txt)
     TXT = ([f"DIAGNOSTICADOR DE MERCADOS · actualizado {AHORA_MADRID:%d-%m-%Y %H:%M} (hora peninsular)",
@@ -4110,7 +4222,7 @@ td.si{color:#1f7a45;font-weight:700}td.viejo{color:#c0392b}td.extremo{background
 tr.hoy td{background:rgba(47,111,219,.12);font-weight:600}
 .fase{color:#fff;border-radius:6px;padding:2px 7px;font-size:.8em;font-weight:600}
 .tipo{background:var(--th);border:1px solid var(--b);border-radius:6px;padding:1px 6px;font-size:.8em}
-.nota{color:var(--s);font-size:.82em;margin:6px 0}
+.nota{color:var(--s);font-size:.82em;margin:6px 0}.gamma-inf{background:rgba(255,255,255,.55);border:1px solid var(--b);border-radius:10px;padding:8px 12px 8px 28px;margin:6px 0 12px;font-size:.9em}.gamma-inf li{margin:3px 0}
 .grafico{width:100%;max-width:760px;height:auto;display:block;margin:6px 0;background:var(--panel);border-radius:10px}
 .mini{width:100%;max-width:760px;height:auto;display:block;background:var(--panel);border-radius:8px;margin-top:8px}
 .grafico .cuad{font-size:12px;font-weight:700;opacity:.7}.grafico .eje{font-size:12px;fill:#56677a}.grafico .etq{font-size:11px;font-weight:600;fill:#1b2a3a}
