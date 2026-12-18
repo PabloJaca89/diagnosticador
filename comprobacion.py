@@ -1,0 +1,267 @@
+"""Comprobación histórica de las señales de la web, repetida con los datos de hoy (botón «Repetir la comprobación»).
+
+Repite, con las mismas reglas que usa la web (las funciones salen de diagnosticador.py), la comprobación 22 de la puntuación de compra
+(eficacia de cada señal y resultado por franjas) y la del aviso de venta (regla de Sahm en tiempo real + S&P 500 bajo su media de 40 semanas).
+No comprueba la estrategia completa de la cartera (ANTIFRÁGIL, paso progresivo): eso necesita muchos más datos.
+
+Consumo: precios del S&P 500 del propio repositorio (datos/precios_tiingo.csv: ninguna consulta a Tiingo ni a Yahoo), 12 series de FRED,
+2 archivos de Cboe (VIX y VIX3M) y 1 de Shiller. Salida: docs/comprobacion.json, docs/comprobacion.html y docs/comprobacion.txt.
+"""
+import importlib.util
+import json
+import os
+import sys
+
+import numpy as np
+import pandas as pd
+
+sys.path.insert(0, ".")
+spec = importlib.util.spec_from_file_location("dg", "diagnosticador.py")
+dg = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(dg)
+
+AHORA = pd.Timestamp.now(tz="UTC").tz_convert("Europe/Madrid").tz_localize(None)
+DIAS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
+
+
+def dia(t):
+    return f"{DIAS[t.weekday()]} {t:%d-%m-%Y}"
+
+
+def f1(x, dec=1, suf=""):
+    return dg.fmt(x, dec, suf)
+
+
+def sem(n):
+    return f"{n} semana" + ("" if n == 1 else "s")
+
+
+def caida(x):
+    return "sin caída" if x is not None and x >= 0 else pc(x)
+
+
+def pc(x):
+    return "—" if x is None or (isinstance(x, float) and np.isnan(x)) else f"{x * 100:+.0f} %".replace(".", ",")
+
+
+# ---------------------------------------------------------------- datos
+df = pd.read_csv(os.path.join("datos", "precios_tiingo.csv"), parse_dates=["fecha"])
+g = df[df.ticker == "SPY"].set_index("fecha").sort_index()
+spy_adj, spy_clo = g["adj"].astype(float), g["close"].astype(float)
+ultimo = spy_adj.index[-1]
+adj = spy_adj.resample("W-FRI").last().dropna()
+clo = spy_clo.resample("W-FRI").last().dropna()
+adj, clo = adj[adj.index <= ultimo], clo[clo.index <= ultimo]          # solo semanas cerradas
+W = adj.index
+FIN = W[-1]
+
+vix_d = dg.cboe_indice("VIX")
+vix3_d = dg.cboe_indice("VIX3M")
+vix_w = vix_d.resample("W-FRI").last().reindex(W).ffill()
+ratio_w = (vix_d.resample("W-FRI").last() / vix3_d.resample("W-FRI").last()).dropna()
+baa_w = dg.fred("BAA10Y").resample("W-FRI").last().dropna()
+sh = dg.shiller()
+ecy = sh["ECY"].dropna()
+ecy.index = pd.to_datetime(ecy.index) + pd.offsets.MonthEnd(0) + pd.Timedelta(days=31)     # un mes de retraso, como en la web
+ecy_w = ecy.resample("W-FRI").last().reindex(W).ffill()
+
+
+def exp_pct(s):
+    return s.expanding(min_periods=104).rank(pct=True) * 100
+
+
+S = pd.DataFrame(index=W)
+# Salidas de fondos (Fed Z.1): umbral 20 mil M$ de dic-2018 actualizado con el IPC, vigente desde la publicación (+72 días)
+fq = dg.fred("BOGZ1FA653064100Q").add(dg.fred("BOGZ1FA563064100Q"), fill_value=0) / 4 / 1000
+fq.index = fq.index + pd.offsets.QuarterEnd(0)
+ipc = dg.fred("CPIAUCSL").resample("QE").mean()
+um = (20 * ipc / float(ipc[ipc.index <= "2018-12-31"].iloc[-1])).reindex(fq.index).ffill()
+sal = pd.Series(np.nan, index=W)
+for q in fq.index:
+    sal[W >= q + pd.Timedelta(days=72)] = float(fq[q] <= -um[q]) if pd.notna(um[q]) else np.nan
+S["salidas"] = sal.fillna(0).astype(bool)
+# Capitulación a largo
+dist200 = clo / clo.rolling(200).mean() - 1
+sent_ecy = ((100 - exp_pct(ecy_w)) + (100 - exp_pct(vix_w)) + exp_pct(dist200)) / 3
+S["cap_largo"] = (sent_ecy < 20).fillna(False)
+# Las cuatro señales de la entrada y la confirmación
+comp = []
+for w in W:
+    rv = ratio_w.loc[:w]
+    com = dg.puerta_comun(baa_w.loc[:w], rv if len(rv) > 40 else None)
+    pu = dg.puerta_indice(clo.loc[:w], com)
+    comp.append((bool(pu["ma200"]), bool(com["credito"]), bool(com["vix"]), bool(pu["rsi"])))
+S["media200"] = [x[0] for x in comp]
+S["credito_giro"] = [x[1] for x in comp]
+S["vix_contango"] = [x[2] for x in comp]
+S["rsi_sobreventa"] = [x[3] for x in comp]
+S["confirmacion"] = (clo > clo.rolling(40).mean()).values
+# Liquidez favorable
+a = dg.fred("WALCL").resample("W-FRI").last()
+b = dg.fred("WTREGEN").resample("W-FRI").last()
+c = dg.fred("RRPONTSYD").resample("W-FRI").last() * 1000
+liq = pd.concat([a, b, c], axis=1).ffill().dropna()
+liq = liq.iloc[:, 0] - liq.iloc[:, 1] - liq.iloc[:, 2]
+nf = dg.fred("NFCI").resample("W-FRI").last().reindex(liq.index).ffill()
+S["liquidez"] = ((liq > liq.shift(13)) & (nf < nf.shift(13))).reindex(W).fillna(False).astype(bool)
+liq_desde = liq.index[13]
+# Estrés de crédito extremo
+S["estres_extremo"] = ((baa_w > baa_w.shift(13)) & (ratio_w.reindex(baa_w.index) > 1)).reindex(W).fillna(False).astype(bool)
+# Aviso de venta: Sahm en tiempo real >= 0,5 (conocido ~38 días después del inicio del mes) y S&P 500 bajo su media de 40 semanas
+sahm = dg.fred("SAHMREALTIME").dropna()
+sahm.index = pd.to_datetime(sahm.index) + pd.Timedelta(days=38)
+sahm_w = sahm.resample("W-FRI").last().ffill().reindex(W, method="ffill")
+S["aviso_venta"] = ((sahm_w >= 0.5) & (clo < clo.rolling(40).mean())).fillna(False)
+
+# Resultados futuros (S&P 500 con dividendos)
+r12 = adj.shift(-52) / adj - 1
+r36 = adj.shift(-156) / adj - 1
+dd12 = pd.Series([adj.iloc[i + 1:i + 53].min() if i + 52 < len(adj) else np.nan for i in range(len(adj))], index=W) / adj - 1
+S["r12"], S["r36"], S["dd12"] = r12, r36, dd12
+S = S[S.index >= "1998-01-02"]
+S["ideal"] = np.where(S["r36"].notna(), ((S["r12"] > 0) & (S["r36"] > 0) & (S["dd12"] > -0.10)).astype(float), np.nan)
+
+NOMBRES = {"salidas": "Salidas de fondos (Fed)", "estres_extremo": "Estrés de crédito extremo",
+           "media200": "Precio cerca de su media de 200 semanas", "credito_giro": "Crédito girando a la baja desde un pico",
+           "liquidez": "Liquidez", "cap_largo": "Capitulación a largo", "vix_contango": "VIX vuelve a contango",
+           "confirmacion": "Confirmación (S&P 500 sobre su media de 40 sem.)", "rsi_sobreventa": "RSI semanal en sobreventa"}
+PESOS = {"salidas": 29, "estres_extremo": 14, "media200": 14, "credito_giro": 12, "liquidez": 12, "cap_largo": 10,
+         "vix_contango": 5, "confirmacion": 4, "rsi_sobreventa": 0}
+DESDE = {k: "1998-01-02" for k in PESOS}
+DESDE.update({"vix_contango": "2009-10-01", "estres_extremo": "2009-10-01", "liquidez": str(liq_desde.date())})
+S["compra"] = sum(S[k].astype(float) * p for k, p in PESOS.items())
+
+# ---------------------------------------------------------------- 1) cada señal
+senales, avisos = [], []
+for k, p in PESOS.items():
+    d = S[S.index >= DESDE[k]]
+    d = d[d["ideal"].notna()]
+    act = d[d[k]]
+    base = float(d["ideal"].mean())
+    ef = float(act["ideal"].mean() - base) * 100 if len(act) else np.nan
+    senales.append({"clave": k, "nombre": NOMBRES[k], "peso": p, "desde": DESDE[k][:4], "semanas": int(len(act)),
+                    "ideal_activa": float(act["ideal"].mean()) if len(act) else None, "ideal_base": base,
+                    "eficacia": None if np.isnan(ef) else ef,
+                    "r12_activa": float(act["r12"].mean()) if len(act) else None})
+pos = sum(max(s_["eficacia"] or 0, 0) for s_ in senales)
+for s_ in senales:
+    s_["peso_hoy"] = round(100 * max(s_["eficacia"] or 0, 0) / pos) if pos else None
+    if s_["peso"] > 0 and (s_["eficacia"] is None or s_["eficacia"] <= 0):
+        avisos.append(f"«{s_['nombre']}» suma {s_['peso']} puntos, pero con los datos de hoy ya no mejora el resultado ideal "
+                      f"(eficacia {f1(s_['eficacia'], 1)} puntos): ha dejado de funcionar en la comprobación.")
+
+# ---------------------------------------------------------------- 2) franjas de la puntuación
+REF = {"0–19": (0.07, 0.29, 0.38), "20–29": (0.11, 0.18, 0.30), "30–39": (0.13, 0.11, 0.37), "40–59": (0.22, 0.10, 0.07),
+       "60 o más": (0.22, 0.00, 0.00)}
+franjas = []
+d12 = S[S["r12"].notna()]
+for nom, lo, hi in [("0–19", 0, 20), ("20–29", 20, 30), ("30–39", 30, 40), ("40–59", 40, 60), ("60 o más", 60, 1000)]:
+    d = d12[(d12["compra"] >= lo) & (d12["compra"] < hi)]
+    fr_ = {"franja": nom, "semanas": int(len(d)),
+           "r12": float(d["r12"].mean()) if len(d) else None,
+           "neg": float((d["r12"] < 0).mean()) if len(d) else None,
+           "caida10": float((d["dd12"] < -0.10).mean()) if len(d) else None,
+           "ref_r12": REF[nom][0], "ref_neg": REF[nom][1], "ref_caida10": REF[nom][2]}
+    franjas.append(fr_)
+# Comprobación de orden: las franjas altas deben seguir rindiendo más que las bajas
+f40 = [x for x in franjas if x["franja"] in ("40–59", "60 o más") and x["semanas"]]
+f0 = [x for x in franjas if x["franja"] == "0–19" and x["semanas"]]
+if f40 and f0 and min(x["r12"] for x in f40) <= f0[0]["r12"]:
+    avisos.append("La puntuación de 40 o más ya no rinde más a 12 meses que la de 0–19: la señal de compra ha dejado de distinguir.")
+base_r12 = float(d12["r12"].mean())
+
+# ---------------------------------------------------------------- 3) aviso de venta: episodios
+epis = []
+av = S["aviso_venta"]
+ini = av & ~av.shift(1, fill_value=False)
+for w in S.index[ini]:
+    fin = av[w:][~av[w:]].index
+    fin = fin[0] if len(fin) else None
+    con_compra = bool(S.loc[w, "compra"] >= 40)
+    r12w = S.loc[w, "r12"]
+    epis.append({"inicio": f"{w:%d-%m-%Y}", "fin": f"{fin:%d-%m-%Y}" if fin is not None else "sigue",
+                 "semanas": int(av[w:fin].sum()) if fin is not None else int(av[w:].sum()),
+                 "r12": None if pd.isna(r12w) else float(r12w), "dd12": None if pd.isna(S.loc[w, "dd12"]) else float(S.loc[w, "dd12"]),
+                 "anulado_por_compra": con_compra})
+for e_ in epis:
+    e_["lectura"] = ("anulado (coincidía con señal de compra)" if e_["anulado_por_compra"] else
+                     "sin resultado aún" if e_["r12"] is None else
+                     "acierto (el S&P 500 cayó más de un 20 % o acabó el año en negativo)" if (e_["r12"] < 0 or (e_["dd12"] or 0) < -0.20) else
+                     "falsa alarma (el S&P 500 subió en los 12 meses siguientes)")
+
+# ---------------------------------------------------------------- salida
+OUT = {"hecha": f"{AHORA:%Y-%m-%d %H:%M}", "hecha_txt": f"{dia(AHORA)} a las {AHORA:%H:%M} (hora peninsular)",
+       "datos_hasta": f"{FIN:%Y-%m-%d}", "datos_hasta_txt": dia(FIN), "desde": "1998", "avisos": avisos,
+       "senales": senales, "franjas": franjas, "base_r12": base_r12, "aviso_venta": epis,
+       "base_ideal": float(S["ideal"].mean())}
+os.makedirs("docs", exist_ok=True)
+json.dump(OUT, open(os.path.join("docs", "comprobacion.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1, default=float)
+
+# Texto llano (para personas y para la IA)
+T = [f"COMPROBACIÓN HISTÓRICA DE LAS SEÑALES DE LA WEB — hecha el {OUT['hecha_txt']}, con datos del S&P 500 desde 1998 hasta el cierre del "
+     f"{OUT['datos_hasta_txt']}.",
+     "Qué es: se repite, con las mismas reglas de la web y los datos de hoy, la comprobación de la puntuación de compra y del aviso de venta. "
+     "«Resultado ideal» de una semana = el S&P 500 (con dividendos) está más alto 12 meses y 3 años después y en esos 12 meses nunca cae más de un 10 %. "
+     "No comprueba la estrategia completa de la cartera (ANTIFRÁGIL, paso progresivo).",
+     ("RESULTADO: " + " ".join(avisos)) if avisos else
+     "RESULTADO: todo en orden. Todas las señales que suman puntos siguen mejorando el resultado ideal y la puntuación alta sigue rindiendo más que la baja.",
+     "Cada señal (eficacia = cuántos puntos sube la probabilidad de resultado ideal cuando está activa, frente a una semana cualquiera del mismo periodo):"]
+for s_ in senales:
+    T.append(f"  · {s_['nombre']} (desde {s_['desde']}; {sem(s_['semanas'])} activa): resultado ideal {pc(s_['ideal_activa'])[1:] if s_['ideal_activa'] is not None else '—'}"
+             f" frente a {pc(s_['ideal_base'])[1:]}; eficacia {f1(s_['eficacia'], 1)} puntos. Peso en la web {s_['peso']}; con los datos de hoy saldría {s_['peso_hoy']}.")
+T.append(f"Puntuación de compra por franjas (S&P 500 a 12 meses; cualquier semana: {pc(base_r12)}):")
+for x in franjas:
+    T.append(f"  · {x['franja']}: {x['semanas']} semanas · {pc(x['r12'])} a 12 meses (referencia {pc(x['ref_r12'])}) · años negativos "
+             f"{pc(x['neg'])[1:] if x['neg'] is not None else '—'} (ref. {pc(x['ref_neg'])[1:]}) · caídas de más del 10 % en 12 meses "
+             f"{pc(x['caida10'])[1:] if x['caida10'] is not None else '—'} (ref. {pc(x['ref_caida10'])[1:]}).")
+T.append("Aviso de venta (Sahm en tiempo real ≥ 0,5 y S&P 500 bajo su media de 40 semanas), cada vez que saltó:")
+for e_ in epis:
+    T.append(f"  · {e_['inicio']} a {e_['fin']} ({sem(e_['semanas'])}): S&P 500 {pc(e_['r12'])} a 12 meses, peor caída {caida(e_['dd12'])} → {e_['lectura']}.")
+T.append("Aviso: los pesos se fijaron en diciembre de 2026 mirando estos mismos años; repetir la comprobación sirve para ver si una señal deja de "
+         "funcionar claramente, no para retocar umbrales (eso sería ajustar al pasado).")
+open(os.path.join("docs", "comprobacion.txt"), "w", encoding="utf-8").write("\n".join(T) + "\n")
+
+# Página
+H = ['<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">',
+     '<title>Comprobación histórica de las señales</title><style>',
+     'body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0;padding:14px;color:#1d2a3a;'
+     'background:linear-gradient(160deg,#eaf2fb 0%,#dce9f7 55%,#cfe0f3 100%);min-height:100vh}',
+     'main{max-width:960px;margin:0 auto}h1{font-size:1.3em}h2{font-size:1.05em;margin-top:22px}',
+     'table{border-collapse:collapse;width:100%;background:rgba(255,255,255,.6);font-size:.88em}th,td{border-bottom:1px solid #c9d6e4;'
+     'padding:5px 6px;text-align:left;vertical-align:top}th{background:rgba(255,255,255,.7)}.ok{border-left:4px solid #2e7d32;padding:8px 12px;'
+     'background:rgba(255,255,255,.6)}.mal{border-left:4px solid #c0392b;padding:8px 12px;background:#fdf1ef}.nota{color:#55657a;font-size:.85em}'
+     'a{color:#1f5fa8}</style></head><body><main>',
+     '<p><a href="index.html">← Volver al diagnosticador</a></p>',
+     '<h1>Comprobación histórica de las señales</h1>',
+     f'<p>Hecha el <b>{OUT["hecha_txt"]}</b>, con datos del S&amp;P 500 desde 1998 hasta el cierre del <b>{OUT["datos_hasta_txt"]}</b>.</p>',
+     f'<div class="{"mal" if avisos else "ok"}">' + ("<b>Atención:</b><ul>" + "".join(f"<li>{dg.e(x)}</li>" for x in avisos) + "</ul>" if avisos else
+     "<b>Todo en orden.</b> Todas las señales que suman puntos siguen mejorando el resultado ideal y la puntuación alta sigue rindiendo más que la baja.")
+     + '</div>',
+     '<p class="nota">Se repite, con las mismas reglas que usa la web y los datos de hoy, la comprobación de la puntuación de compra y del aviso de venta. '
+     '«Resultado ideal» de una semana: el S&amp;P 500 (con dividendos) está más alto 12 meses y 3 años después, y en esos 12 meses nunca cae más de un 10 %. '
+     'No comprueba la estrategia completa de la cartera (ANTIFRÁGIL, paso progresivo). Texto para copiar o pasar a una IA: '
+     '<a href="comprobacion.txt">comprobacion.txt</a>.</p>',
+     '<h2>Cada señal de la puntuación de compra</h2><table><tr><th>Señal</th><th>Desde</th><th>Semanas activa</th><th>Resultado ideal activa</th>'
+     '<th>Semana cualquiera</th><th>Eficacia (puntos)</th><th>Peso en la web</th><th>Peso con los datos de hoy</th></tr>']
+for s_ in senales:
+    H.append(f'<tr><td>{dg.e(s_["nombre"])}</td><td>{s_["desde"]}</td><td>{s_["semanas"]}</td>'
+             f'<td>{pc(s_["ideal_activa"])[1:] if s_["ideal_activa"] is not None else "—"}</td><td>{pc(s_["ideal_base"])[1:]}</td>'
+             f'<td>{f1(s_["eficacia"], 1)}</td><td>{s_["peso"]}</td><td>{s_["peso_hoy"]}</td></tr>')
+H.append('</table><p class="nota">Eficacia: cuántos puntos sube la probabilidad de resultado ideal cuando la señal está activa, frente a una semana '
+         'cualquiera del mismo periodo. El peso con los datos de hoy es solo para vigilar: los pesos de la web no se cambian por pequeñas variaciones.</p>')
+H.append(f'<h2>Puntuación de compra por franjas</h2><p class="nota">S&amp;P 500 a 12 meses en una semana cualquiera: {pc(base_r12)}. '
+         'Entre paréntesis, la referencia de la comprobación de diciembre de 2026.</p><table><tr><th>Puntuación</th><th>Semanas</th>'
+         '<th>S&amp;P 500 a 12 meses</th><th>Años negativos</th><th>Caídas de más del 10 % en 12 meses</th></tr>')
+for x in franjas:
+    H.append(f'<tr><td>{x["franja"]}</td><td>{x["semanas"]}</td><td>{pc(x["r12"])} ({pc(x["ref_r12"])})</td>'
+             f'<td>{pc(x["neg"])[1:] if x["neg"] is not None else "—"} ({pc(x["ref_neg"])[1:]})</td>'
+             f'<td>{pc(x["caida10"])[1:] if x["caida10"] is not None else "—"} ({pc(x["ref_caida10"])[1:]})</td></tr>')
+H.append('</table><h2>Aviso de venta: cada vez que saltó</h2><table><tr><th>Desde</th><th>Hasta</th><th>Semanas</th><th>S&amp;P 500 a 12 meses</th>'
+         '<th>Peor caída en 12 meses</th><th>Lectura</th></tr>')
+for e_ in epis:
+    H.append(f'<tr><td>{e_["inicio"]}</td><td>{e_["fin"]}</td><td>{e_["semanas"]}</td><td>{pc(e_["r12"])}</td><td>{caida(e_["dd12"])}</td>'
+             f'<td>{dg.e(e_["lectura"])}</td></tr>')
+H.append('</table><p class="nota">Los pesos y umbrales se fijaron en diciembre de 2026 mirando estos mismos años. Repetir la comprobación sirve para ver si '
+         'una señal deja de funcionar claramente, no para retocar umbrales: eso sería ajustar la web al pasado.</p></main></body></html>')
+open(os.path.join("docs", "comprobacion.html"), "w", encoding="utf-8").write("\n".join(H))
+print("\n".join(T))

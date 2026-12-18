@@ -236,6 +236,20 @@ su cifra y su historia (desde julio de 2026) no permiten dar percentil.</p>""",
         [("SqueezeMetrics: monitor de DIX y GEX", "https://squeezemetrics.com/monitor/dix"),
          ("SquawkFlow: datos abiertos (segunda fuente)", "https://squawkflow.com/data"),
          ("SqueezeMetrics: informe técnico de la GEX", "https://squeezemetrics.com/download/white_paper.pdf")]),
+    "vivo": ("Registro de aciertos en vivo", """
+<p><b>Qué es.</b> Cada día la web apunta lo que decía (puntuación de compra, aviso de venta, valoración y cada señal) y, cuando pasa el
+tiempo, lo compara con lo que hizo de verdad el S&amp;P 500 (con dividendos) 1, 3, 6 y 12 meses después.</p>
+<p><b>Por qué importa.</b> Todas las demás comprobaciones usan los mismos años con los que se eligieron las reglas, y eso las hace parecer mejores
+de lo que son. Esta usa datos que no existían cuando se fijaron: es la prueba honesta.</p>
+<p><b>Cómo leerla.</b> Con pocos casos no se puede concluir nada: hacen falta años y varios episodios de cada señal. Los días se guardan en
+datos/registro_vivo.csv del repositorio.</p>""", []),
+    "comprobacion": ("Comprobación histórica de las señales", """
+<p><b>Qué es.</b> Repite, con las mismas reglas de la web y los datos de ese día, la comprobación de la puntuación de compra (cada señal y cada
+franja) y del aviso de venta (cada vez que saltó) desde 1998.</p>
+<p><b>Cuándo.</b> Solo cuando se pulsa «Repetir la comprobación» (como mucho una vez al día). No comprueba la estrategia completa de la cartera
+(ANTIFRÁGIL, paso progresivo).</p>
+<p><b>Para qué sirve.</b> Para ver si una señal deja de funcionar claramente. No para retocar umbrales: los pesos se fijaron mirando estos mismos
+años, y cambiarlos cada vez que algo sale un poco peor sería ajustar la web al pasado.</p>""", []),
     "gamma2": ("Gamma: segunda opinión (I ♡ VOL)", """
 <p><b>Qué es.</b> La misma idea que la gamma de SqueezeMetrics, calculada por otra web gratuita (I ♡ VOL) con el supuesto estándar: los creadores de
 mercado tienen las opciones call compradas y las put vendidas. Dato del cierre de la víspera.</p>
@@ -3383,6 +3397,124 @@ def main():
     # Estrategia fijada por Pablo (10-12-2026): paso progresivo entre ANTIFRÁGIL y el S&P 500. Qué toca este mes,
     # en orden lógico: de bolsa barata (con señal de compra) a bolsa muy cara, y después aviso de venta y recompra
     vende_hoy = bool(aviso_v is True and compra is False)
+
+    # ===== REGISTRO DE ACIERTOS EN VIVO (petición de Pablo, 18-12-2026): lo que decía la web cada día y qué hizo después el S&P 500.
+    # Es la única comprobación con datos que no existían al fijar las reglas. Una fila por cierre del S&P 500 (la última lectura de ese cierre).
+    def registro_vivo():
+        ruta_ = os.path.join(CARPETA_DATOS, "registro_vivo.csv")
+        spy_ = BRUTO.get("SPY")
+        if spy_ is not None and not SESION_CERRADA:
+            spy_ = spy_[spy_.index < HOY_NY]
+        if spy_ is None or not len(spy_.dropna()):
+            return None, "sin precio del S&P 500 hoy: no se apunta el día"
+        cierre_ = spy_.dropna().index[-1]
+        fila_ = {"datos_hasta": f"{cierre_:%Y-%m-%d}", "leida": f"{AHORA_MADRID:%Y-%m-%d %H:%M}", "puntuacion": punt,
+                 "compra": "" if compra is None else int(bool(compra)), "aviso_venta": "" if aviso_v is None else int(bool(aviso_v)),
+                 "vende": int(vende_hoy), "ecy": "" if ecy is None else round(float(ecy), 3), "bolsa_barata": int(dca_si),
+                 "extra": int(extra_si)}
+        for _, n_, _t, c_ in filas_p:
+            n_a = "".join(ch_ for ch_ in __import__("unicodedata").normalize("NFKD", n_.lower()) if ord(ch_) < 128)
+            fila_["e_" + re.sub(r"[^a-z0-9]+", "_", n_a).strip("_")[:30]] = c_
+        reg_ = pd.read_csv(ruta_, dtype=str) if os.path.exists(ruta_) else pd.DataFrame()
+        if len(reg_) and "datos_hasta" in reg_.columns:
+            reg_ = reg_[reg_["datos_hasta"] != fila_["datos_hasta"]]
+        reg_ = pd.concat([reg_, pd.DataFrame([{k_: str(v_) for k_, v_ in fila_.items()}])], ignore_index=True).sort_values("datos_hasta")
+        os.makedirs(CARPETA_DATOS, exist_ok=True)
+        reg_.to_csv(ruta_, index=False)
+        return reg_, None
+
+    def evaluar_vivo(reg_):
+        # Rentabilidad del S&P 500 con dividendos (SPY ajustado, datos/precios_tiingo.csv) 1, 3, 6 y 12 meses después de cada cierre registrado
+        px_ = pd.read_csv(os.path.join(CARPETA_DATOS, "precios_tiingo.csv"), parse_dates=["fecha"])
+        px_ = px_[px_["ticker"] == "SPY"].set_index("fecha").sort_index()["adj"].astype(float)
+        d_ = reg_.copy()
+        d_["f"] = pd.to_datetime(d_["datos_hasta"])
+        d_["p"] = pd.to_numeric(d_["puntuacion"], errors="coerce")
+        HOR = [("1 mes", 1), ("3 meses", 3), ("6 meses", 6), ("12 meses", 12)]
+        for etq_, m_ in HOR:
+            vals_ = []
+            for f_ in d_["f"]:
+                obj_ = f_ + pd.DateOffset(months=m_)
+                if f_ not in px_.index or px_.index[-1] < obj_:
+                    vals_.append(np.nan)
+                else:
+                    vals_.append(float(px_[px_.index >= obj_].iloc[0] / px_[f_] - 1))
+            d_[etq_] = vals_
+        grupos_ = [("Todos los días registrados", d_["p"].notna()),
+                   ("Puntuación de compra 40 o más (señal de compra)", d_["p"] >= 40),
+                   ("Puntuación 30–39", (d_["p"] >= 30) & (d_["p"] < 40)),
+                   ("Puntuación 0–29", d_["p"] < 30),
+                   ("Aviso de venta activo", d_["aviso_venta"] == "1"),
+                   ("Bolsa barata (ECY por encima de 2,5)", d_["bolsa_barata"] == "1"),
+                   ("Bolsa cara o muy cara (ECY 2,5 o menos)", d_["bolsa_barata"] == "0")]
+        tabla_ = []
+        for nom_, m_ in grupos_:
+            g_ = d_[m_.fillna(False)]
+            celdas_ = []
+            for etq_, _ in HOR:
+                v_ = g_[etq_].dropna()
+                celdas_.append((len(v_), float(v_.mean()) if len(v_) else None, float((v_ > 0).mean()) if len(v_) else None))
+            tabla_.append((nom_, len(g_), celdas_))
+        primero_ = d_["f"].min()
+        return tabla_, primero_, len(d_), HOR
+
+    VIVO_TXT, VIVO_HTML = [], ""
+    try:
+        reg_v, err_v = registro_vivo()
+        if reg_v is None:
+            raise RuntimeError(err_v)
+        tab_v, ini_v, n_v, HOR_v = evaluar_vivo(reg_v)
+        prox_v = ini_v + pd.DateOffset(months=1)
+        VIVO_TXT.append(f"REGISTRO DE ACIERTOS EN VIVO (lo que decía la web cada día frente a lo que hizo después el S&P 500 con dividendos): "
+                        f"{n_v} {'cierre registrado' if n_v == 1 else 'cierres registrados'} desde el {ini_v:%d-%m-%Y}. Es la única prueba con datos que no existían al fijar las reglas.")
+        hay_v = any(c_[0] for _, _, cs_ in tab_v for c_ in cs_)
+        if not hay_v:
+            VIVO_TXT.append(f"  · Aún no hay resultados: el primero (a 1 mes) estará a partir del {prox_v:%d-%m-%Y}. Hasta tener muchos casos, "
+                            "no permite sacar conclusiones.")
+        for nom_, n_g, cs_ in tab_v:
+            if not n_g:
+                continue
+            partes_ = [f"{etq_}: " + (f"{fmt(100 * c_[1], 1, ' %')} de media, positivo el {fmt(100 * c_[2], 0, ' %')} ({c_[0]} casos)" if c_[0] else "sin resultado aún")
+                       for (etq_, _), c_ in zip(HOR_v, cs_)]
+            VIVO_TXT.append(f"  · {nom_} ({n_g} {'día' if n_g == 1 else 'días'}): " + " · ".join(partes_))
+        filas_v = "".join(
+            f"<tr><td>{e(nom_)}</td><td>{n_g}</td>" + "".join(
+                (f"<td>{fmt(100 * c_[1], 1, ' %')}<br><span class='nota'>positivo {fmt(100 * c_[2], 0, ' %')} · {c_[0]} casos</span></td>" if c_[0]
+                 else "<td class='nota'>—</td>") for c_ in cs_) + "</tr>"
+            for nom_, n_g, cs_ in tab_v if n_g)
+        VIVO_HTML = (f'<h2>Registro de aciertos en vivo{i("vivo")}</h2><p class="nota">Lo que decía la web cada día frente a lo que hizo después el '
+                     f'S&amp;P 500 (con dividendos). {n_v} {'cierre registrado' if n_v == 1 else 'cierres registrados'} desde el {fd(format(ini_v, "%d-%m-%Y"))}.'
+                     + (f' Aún no hay resultados: el primero (a 1 mes) estará a partir del {fd(format(prox_v, "%d-%m-%Y"))}.' if not hay_v else '')
+                     + '</p><table><tr><th>Lo que decía la web</th><th>Días</th>' + "".join(f"<th>{etq_} después</th>" for etq_, _ in HOR_v)
+                     + '</tr>' + filas_v + '</table><p class="nota">Con pocos casos no se puede concluir nada: hacen falta años y varios '
+                     'episodios de cada señal.</p>')
+    except Exception as ex_:
+        VIVO_TXT = [f"REGISTRO DE ACIERTOS EN VIVO: no se pudo actualizar hoy ({str(ex_)[:120]})."]
+        VIVO_HTML = f'<h2>Registro de aciertos en vivo</h2><p class="nota">No se pudo actualizar hoy ({e(str(ex_)[:120])}).</p>'
+        AVISOS.append(("Registro de aciertos en vivo", f"no se pudo actualizar: {str(ex_)[:80]}", "SIN ACTUALIZAR"))
+
+    # ===== ÚLTIMA COMPROBACIÓN HISTÓRICA (la hace a mano el botón «Repetir la comprobación»: workflow comprobacion.yml)
+    URL_COMP = "https://github.com/PabloJaca89/diagnosticador/actions/workflows/comprobacion.yml"
+    COMP_TXT, COMP_HTML = [], ""
+    try:
+        cj_ = json.load(open(os.path.join(CARPETA_WEB, "comprobacion.json"), encoding="utf-8"))
+        res_ = ("ATENCIÓN: " + " ".join(cj_["avisos"])) if cj_.get("avisos") else "todo en orden: ninguna señal que suma puntos ha dejado de funcionar."
+        COMP_TXT.append(f"ÚLTIMA COMPROBACIÓN HISTÓRICA DE LAS SEÑALES: hecha el {cj_['hecha_txt']}, con datos hasta el cierre del "
+                        f"{cj_['datos_hasta_txt']}: {res_} Detalle: https://pablojaca89.github.io/diagnosticador/comprobacion.txt")
+        COMP_HTML = (f'<p>Última: <b>{e(cj_["hecha_txt"])}</b>, con datos hasta el cierre del {e(cj_["datos_hasta_txt"])}: '
+                     f'<span class="{"det-web mal" if cj_.get("avisos") else "det-web bien"}">{e(res_)}</span> '
+                     f'<a href="comprobacion.html">Ver la comprobación</a>.</p>')
+    except FileNotFoundError:
+        COMP_TXT.append("ÚLTIMA COMPROBACIÓN HISTÓRICA DE LAS SEÑALES: todavía no se ha hecho ninguna con el botón.")
+        COMP_HTML = '<p>Todavía no se ha hecho ninguna con el botón.</p>'
+    except Exception as ex_:
+        COMP_TXT.append(f"ÚLTIMA COMPROBACIÓN HISTÓRICA DE LAS SEÑALES: no se pudo leer ({str(ex_)[:80]}).")
+        COMP_HTML = f'<p>No se pudo leer la última comprobación ({e(str(ex_)[:80])}).</p>'
+    COMP_HTML = (f'<h2>Comprobación histórica de las señales{i("comprobacion")}</h2>' + COMP_HTML
+                 + f'<p class="nota"><a href="{URL_COMP}" target="_blank" rel="noopener"><b>Repetir la comprobación</b></a>: abre GitHub '
+                 '(hay que tener la sesión iniciada); pulsar «Run workflow» y otra vez «Run workflow». En unos 5–15 minutos el resultado aparece en '
+                 '<a href="comprobacion.html">comprobacion.html</a> (aquí, en la próxima actualización). Como mucho una vez al día; no gasta '
+                 'consultas de Tiingo ni de Yahoo (12 series de FRED, 2 archivos de Cboe y 1 de Shiller).</p>')
     _ecy_t = (fmt(ecy, 2) + _cape_p) if ecy is not None else "sin dato"
     _sahm_t = fmt(sahm_v, 2) if sahm_v is not None else "sin dato"
     _d40_t = (f"{abs(dist40):.1f}".replace(".", ",") + " % " + ("por encima" if dist40 >= 0 else "por debajo")) if dist40 is not None else "sin dato"
@@ -3632,6 +3764,8 @@ def main():
         H.append(f'<h2 class="{"primero" if k_ == 0 else ""}">{tit_g}</h2><p class="nota">{e(txt_g)}</p><div class="inds">'
                  + "".join(CARDS[n] for n in nums) + '</div>')
         H.extend(det_g)
+    H.append(VIVO_HTML)
+    H.append(COMP_HTML)
     H.append("<!--DETECTOR-->")
     H.append('</section>')
     # ===== PESTAÑA «MACRO Y CRÉDITO»
@@ -4061,6 +4195,8 @@ def main():
     if sq_ok:
         R.append(f"DIX (SqueezeMetrics, {sq.index[-1]:%d-%m-%Y}) {fmt(100 * sq['dix'].iloc[-1], 1, ' %')}")
     R.append("Blackout de recompras (estimado empresa por empresa): " + (texto_blackout(bk) if bk else "sin datos (no se pudieron obtener las fechas de resultados)"))
+    R.extend(VIVO_TXT)
+    R.extend(COMP_TXT)
     R.append(det_txt)
     TXT = ([f"DIAGNOSTICADOR DE MERCADOS · actualizado {AHORA_MADRID:%d-%m-%Y %H:%M} (hora peninsular)",
             "Web: https://pablojaca89.github.io/diagnosticador/ · texto: https://pablojaca89.github.io/diagnosticador/resumen.txt"]
