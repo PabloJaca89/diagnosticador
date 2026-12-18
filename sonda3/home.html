@@ -1,0 +1,920 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>SPX Gamma Exposure (GEX) Chart, Daily | I ♡ VOL</title>
+<meta name="description" content="Free SPX gamma exposure (GEX) chart by strike with gamma flip, call wall, put wall, GEX profile, charm and vanna exposure. NDX, RUT and VIX too.">
+<link rel="canonical" href="https://ilovevol.app/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="I ♡ VOL">
+<meta property="og:title" content="I ♡ VOL">
+<meta property="og:description" content="VOL INDICATORS ALL AT ONCE">
+<meta property="og:url" content="https://ilovevol.app/">
+<meta property="og:image" content="https://ilovevol.app/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json" id="ld-main">{"@context": "https://schema.org", "@graph": [{"@type": "WebApplication", "@id": "https://ilovevol.app/#app", "name": "SPX Gamma Exposure (GEX) Chart", "url": "https://ilovevol.app/", "description": "Free SPX gamma exposure (GEX) chart by strike with gamma flip, call wall, put wall, GEX profile, charm and vanna exposure. NDX, RUT and VIX too.", "applicationCategory": "FinanceApplication", "operatingSystem": "Any", "isAccessibleForFree": true, "featureList": ["GEX by strike", "Gamma flip", "Call wall and put wall", "GEX profile by price", "Charm (CEX) and vanna (VEX) exposure", "Volume GEX", "0DTE expiry filter"], "image": "https://ilovevol.app/og.png", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "author": {"@id": "https://ilovevol.app/author#person"}, "publisher": {"@id": "https://ilovevol.app/#org"}}, {"@type": "WebSite", "@id": "https://ilovevol.app/#website", "name": "I ♡ VOL", "alternateName": "ilovevol", "url": "https://ilovevol.app/", "publisher": {"@id": "https://ilovevol.app/#org"}}, {"@type": "Organization", "@id": "https://ilovevol.app/#org", "name": "I ♡ VOL", "url": "https://ilovevol.app/", "logo": {"@type": "ImageObject", "url": "https://ilovevol.app/icons/icon-512.png?v=2", "width": 512, "height": 512}}]}</script>
+<script type="application/ld+json" id="ld-faq">{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "What is gamma exposure (GEX)?", "acceptedAnswer": {"@type": "Answer", "text": "Gamma exposure estimates how much options dealers would need to buy or sell in the underlying to stay delta-hedged when the price moves. For each strike it multiplies option gamma by open interest, the contract multiplier and the squared index level, and expresses the result in dollars per 1% move. Summing across strikes gives total net GEX."}}, {"@type": "Question", "name": "What does positive or negative GEX mean?", "acceptedAnswer": {"@type": "Answer", "text": "Positive GEX means dealers are estimated to be long gamma: they sell into rallies and buy into dips to stay hedged, which tends to dampen moves and lower realized volatility. Negative GEX means dealers are short gamma and hedge in the same direction as the move, buying strength and selling weakness, which can amplify moves and raise volatility."}}, {"@type": "Question", "name": "What is the gamma flip level?", "acceptedAnswer": {"@type": "Answer", "text": "The gamma flip is the price at which total net GEX changes sign. Above it the market is estimated to be in a positive gamma regime, below it in a negative gamma regime. On this site it is the lowest price at which the all-expiries GEX profile crosses zero."}}, {"@type": "Question", "name": "What are the call wall and the put wall?", "acceptedAnswer": {"@type": "Answer", "text": "The call wall is the strike with the largest call gamma and the put wall is the strike with the largest put gamma. Because dealer hedging is concentrated around these strikes, they are often described as resistance (call wall) and support (put wall), especially as expiration approaches. They are estimates of where hedging flows cluster, not forecasts of price, although they move as positions change and are not guaranteed levels."}}, {"@type": "Question", "name": "How often is the GEX data updated?", "acceptedAnswer": {"@type": "Answer", "text": "The chart shows the most recent US market close. The option chain is updated once a day after the close, so during the trading day the page still shows the previous session. Open interest is published once a day; Volume GEX weights gamma by that session's traded volume, including 0DTE trading."}}, {"@type": "Question", "name": "Why do GEX numbers differ between websites?", "acceptedAnswer": {"@type": "Answer", "text": "GEX depends on assumptions: which side dealers are on, whether open interest or volume is used, which expirations are included, how gamma is computed and with what rates, dividends and time to expiry. This site assumes dealers are long calls and short puts, uses Cboe gamma for the strike chart, and reprices gamma with implied rates and dividends for the profile. Different choices shift totals and levels, so compare levels within one source over time."}}, {"@type": "Question", "name": "Is GEX a trading signal?", "acceptedAnswer": {"@type": "Answer", "text": "No. GEX describes a likely hedging backdrop, not a forecast. The dealer-positioning assumption can be wrong, for example when customers sell puts or buy calls in size, and macro news can overwhelm hedging flows. Use it as context alongside price, volatility and the VIX term structure. Nothing on this site is investment advice."}}]}</script>
+<link rel="icon" href="/icons/icon.svg?v=2" type="image/svg+xml">
+<link rel="icon" href="/icons/favicon-32.png?v=2" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=2">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#0E1112">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="I ♡ VOL">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&display=optional" rel="stylesheet" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="common.css?v=20261130a">
+<style>
+/* 화면 아래쪽 설명·사이트 링크는 스크롤해서 보일 때 배치·그리기 (첫 화면 계산량 줄임) */
+.explain,.sitelinks,.sitefoot{content-visibility:auto;contain-intrinsic-size:auto 800px}
+/* 헤더 지표(Total Net GEX ~ Data as of)를 별도 줄에 왼쪽 정렬 */
+.top .stats{margin-left:0;flex-basis:100%;justify-content:flex-start}
+/* PC: 가격 | GEX by Strike | GEX 프로필 을 한 줄에 (50 : 27 : 23). 세 차트가 같은 가격 눈금(세로축)을 공유함
+   패널 높이 = 창 높이 − 196px (위쪽 헤더·컨트롤 172px + 여백 24px) → 화면을 꽉 채우고 아래 설명란은 스크롤해야 보임 */
+.board{display:grid;grid-template-columns:minmax(0,50fr) minmax(0,27fr) minmax(0,23fr);grid-template-areas:"price gex prof";gap:10px;padding:10px 14px 14px}
+.panel.price{grid-area:price}.panel.gex{grid-area:gex}.panel.prof{grid-area:prof}
+.tfsel{display:none;padding:3px 6px;font-size:12.5px}
+.seg.rg[hidden],.tfsel[hidden]{display:none!important}
+.ohlc{position:absolute;top:48px;left:10px;pointer-events:none;flex-wrap:wrap;padding:3px 7px;border-radius:6px;background:color-mix(in srgb,var(--panel) 82%,transparent);width:max-content;max-width:calc(100% - 76px)}
+@media (min-width:761px){
+  .panel.price,.panel.gex,.panel.prof{height:max(420px,calc(100vh - 196px))}
+  .price canvas,.gex canvas,.prof canvas{flex:1 1 0;height:auto;min-height:0}
+}
+.plg{position:absolute;top:48px;right:10px;display:flex;flex-direction:column;align-items:flex-end;gap:2px;padding:3px 7px;border-radius:6px;font-size:11px;color:var(--muted);pointer-events:none;background:color-mix(in srgb,var(--panel) 82%,transparent)}
+.plg[hidden],.plg [hidden]{display:none}
+.plg i{display:inline-block;width:14px;border-top:2px solid;vertical-align:middle;margin-right:5px}
+.plg i.d{border-top-style:dashed}
+
+@media (max-width:760px){
+  .board{grid-template-columns:minmax(0,1fr);grid-template-areas:"price" "gex" "prof";gap:8px;padding:8px}
+  .legend,.seg.tf,.seg.rg{display:none}
+  .tfsel{display:inline-block}
+  /* 데이터가 들어오면서 헤더가 커져 화면이 밀리지 않게 미리 자리 확보 (메뉴 버튼, 감마 국면 배지, 만기 선택) */
+  .top .quote{min-height:60px;align-content:flex-start}
+  .controls{min-height:48px}
+  .ohlc{font-size:11px;top:46px;left:6px}
+  .ohlc span:nth-child(2),.ohlc span:nth-child(3),.ohlc span:nth-child(4){display:none}
+  .price canvas{height:330px}
+  .gex canvas{height:330px}
+  .prof canvas{height:330px}
+}
+</style>
+<meta name="google-adsense-account" content="ca-pub-6473414456698656">
+<!-- 실시간·데이터 대시보드: 광고 없음 (시세 데이터 이용 조건 + 애드센스 정책). 광고는 블로그·가이드·리뷰 같은 글 페이지에만. 계정 확인용 meta 만 둠 -->
+</head>
+<body>
+<h1 class="sr-only" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap" id="pageH1">SPX Gamma Exposure (GEX) Chart</h1>
+<header class="top">
+  <div class="quote">
+    <select id="sym" class="symsel" aria-label="Symbol">
+      <option>SPX</option><option>NDX</option><option>RUT</option><option>VIX</option>
+    </select>
+    <span id="price" class="price">–</span>
+    <span id="chg" class="chg"></span>
+    <span id="regime" class="regime"></span>
+  </div>
+  <div class="stats">
+    <div class="stat"><span data-s="Net GEX /1%">Total Net GEX (per 1%)</span><b id="sTotal">–</b></div>
+    <div class="stat" title="Charm exposure: change in dealer delta (USD) as one day passes"><span data-s="Net CEX /day">Total Net CEX (per day)</span><b id="sCex">–</b></div>
+    <div class="stat" title="Vanna exposure: change in dealer delta (USD) when IV rises 1 pt"><span data-s="Net VEX /pt">Total Net VEX (per 1 pt IV)</span><b id="sVex">–</b></div>
+    <div class="stat"><span data-s="Gamma Flip">Gamma Flip</span><b id="sFlip" style="color:var(--flip)">–</b></div>
+    <div class="stat"><span data-s="Call Wall">Call Wall</span><b id="sCall" class="up">–</b></div>
+    <div class="stat"><span data-s="Put Wall">Put Wall</span><b id="sPut" class="down">–</b></div>
+    <div class="stat asof"><span data-s="As of">As of</span><b id="sTime">–</b></div>
+  </div>
+</header>
+
+<div class="controls">
+  <div class="group">
+  </div>
+  <div class="group"><label>Metric</label>
+    <div class="seg" id="metric">
+      <button data-v="gex" aria-pressed="true">GEX</button>
+      <button data-v="vol" aria-pressed="false">Volume GEX</button>
+      <button data-v="cex" aria-pressed="false">CEX</button>
+      <button data-v="vex" aria-pressed="false">VEX</button>
+      <button data-v="oi" aria-pressed="false">Open Interest</button>
+    </div>
+  </div>
+  <div class="group"><label>View</label>
+    <div class="seg" id="view">
+      <button data-v="net" aria-pressed="true">Net</button>
+      <button data-v="split" aria-pressed="false">Calls / Puts</button>
+    </div>
+  </div>
+  <div class="group"><label for="exp">Expiry</label><select id="exp" class="sel" title="Weekly: expirations within 7 days. Monthly: within 30 days."></select></div>
+  <a class="btn histlink" id="histLink" href="/gex-history" title="Daily history of net GEX, VEX, CEX and the gamma flip">History →</a>
+</div>
+
+<div id="notice" class="notice" hidden></div>
+
+<main class="board" id="board">
+  <section class="panel price">
+    <div class="ph">
+      <div class="seg tf" id="tf" role="group" aria-label="Timeframe">
+        <button data-v="1" aria-pressed="false">1m</button>
+        <button data-v="5" aria-pressed="false">5m</button>
+        <button data-v="15" aria-pressed="false">15m</button>
+        <button data-v="60" aria-pressed="false">1h</button>
+        <button data-v="D" aria-pressed="true">1D</button>
+      </div>
+      <div class="seg rg" id="rg" role="group" aria-label="Intraday range" hidden>
+        <button data-v="1" aria-pressed="false">Day</button>
+        <button data-v="5" aria-pressed="true">5D</button>
+        <button data-v="10" aria-pressed="false">10D</button>
+      </div>
+      <select id="tfSel" class="sel tfsel" aria-label="Timeframe">
+        <option value="1">1 min</option><option value="5">5 min</option><option value="15">15 min</option><option value="60">1 hour</option><option value="D" selected>Daily</option>
+      </select>
+      <select id="rgSel" class="sel tfsel" aria-label="Intraday range" hidden><option value="1">Last session</option><option value="5" selected>5 days</option><option value="10">10 days</option></select>
+      <div class="legend"><span><i style="background:var(--ema)"></i>EMA 50</span><span><i style="background:var(--spot)"></i>SMA 20</span><span><i style="background:var(--sma10)"></i>SMA 10</span></div>
+    </div>
+    <div class="read ohlc" id="ohlc"></div>
+    <canvas id="pc" aria-label="Price chart with key gamma levels"></canvas>
+  </section>
+  <section class="panel gex">
+    <div class="ph"><h2 id="gexTitle">GEX by Strike</h2><div class="read" id="gexRead"></div></div>
+    <canvas id="gc" aria-label="Gamma exposure by strike bar chart"></canvas>
+  </section>
+  <section class="panel prof">
+    <div class="ph"><h2>GEX Profile by Price</h2><div class="read" id="profRead">Net GEX if the index moved to each price</div></div>
+    <div class="plg" id="plg" hidden><span><i style="border-color:var(--call)"></i>All expiries</span><span id="plgW"><i class="d" style="border-color:var(--sma10)"></i>Ex next week</span><span id="plgM"><i class="d" style="border-color:var(--ema)"></i>Ex next monthly</span></div>
+    <canvas id="fc" aria-label="GEX profile by price level"></canvas>
+  </section>
+</main>
+
+<style>#today{margin-bottom:8px}#today .todaytbl{max-width:560px}#today .todaytbl{border-collapse:collapse;width:100%}#today .todaytbl th,#today .todaytbl td{text-align:left;padding:5px 10px 5px 0;border-bottom:1px solid var(--line);font-size:13.5px;vertical-align:top}#today .todaytbl th{width:52%;font-weight:500;color:var(--muted)}#today .src{font-size:12.5px;color:var(--muted)}</style><section class="explain" id="today" aria-labelledby="todayH">
+<h2 id="todayH">SPX dealer gamma at the December 17, 2026 close</h2>
+<p>At the December 17, 2026 close, SPX finished at 7,197 (+3.19%). Net dealer gamma exposure across all expiries was <strong>−$25.0B per 1% move</strong>, up from −$93.0B the session before and lower than 72% of the past year's sessions. The index closed 143 points (2.0%) below its 7,339 gamma flip, where dealer hedging tends to add to moves rather than absorb them. The call wall is 8,000 (+11.16% from spot) and the put wall 7,000 (−2.73%).</p>
+<div class="tblwrap"><table class="todaytbl"><tbody><tr><th scope="row">Close</th><td>7,197 (+3.19%)</td></tr><tr><th scope="row">Net GEX · all expiries</th><td>−$25.0B (prior −$93.0B)</td></tr><tr><th scope="row">Net GEX · within 7 days</th><td>$3.9B</td></tr><tr><th scope="row">Net GEX · within 30 days</th><td>−$11.3B</td></tr><tr><th scope="row">Gamma flip · all / 7d / 30d</th><td>7,339 / 7,143 / 7,266</td></tr><tr><th scope="row">Call wall / put wall · all</th><td>8,000 / 7,000</td></tr><tr><th scope="row">Call wall / put wall · 30d</th><td>7,250 / 7,000</td></tr><tr><th scope="row">Net GEX percentile, 1 year</th><td>28th</td></tr></tbody></table></div>
+<h3>SPX gamma over the past year</h3>
+<p>Over the past 253 sessions, SPX closed with negative net gamma on 44% of days and below its gamma flip on 45%; the median net GEX was $6.5B. The current negative-gamma run is 25 sessions long. Over the last 60 sessions the call wall sat at 8,000 on 56 days and the put wall at 7,000 on 51.</p>
+<p class="src">End-of-day values from the <a href="/gex-history">GEX history</a> for the S&P 500 (SPX), computed from closing option chains, the same end-of-day data as the chart above. For the full post-close write-up, read the <a href="/blog/daily-market-review/2026-12-17">Daily Market Review for December 17, 2026</a>.</p>
+</section>
+<section class="explain" id="about">
+<h2 id="seoH">SPX gamma exposure (GEX) today</h2>
+<p class="lead" id="seoIntro">This chart estimates options dealer gamma exposure for S&amp;P 500 index (SPX) options, the most actively traded index options in the world and the center of 0DTE trading. Because SPX dealers hedge with S&amp;P 500 futures (ES) and SPY, SPX GEX is the most widely watched gauge of whether hedging flows are likely to dampen or amplify moves in US stocks. Pick an expiry to isolate 0DTE or a single expiration, or switch index below.</p>
+<ul class="chips" id="symLinks" aria-label="GEX charts by index"><li><a href="/" data-sym="SPX">SPX GEX</a></li><li><a href="/ndx-gex" data-sym="NDX">NDX GEX</a></li><li><a href="/rut-gex" data-sym="RUT">RUT GEX</a></li><li><a href="/vix-gex" data-sym="VIX">VIX GEX</a></li></ul>
+<h2>How to read this GEX chart</h2>
+<ul>
+<li><b>GEX by Strike</b> shows net dealer gamma at each strike in dollars per 1% move. Positive bars come mostly from calls, negative bars from puts. Use <i>Calls / Puts</i> to see both sides separately.</li>
+<li><b>Gamma Flip</b> is where total GEX changes sign. Above it, hedging tends to slow the market down; below it, hedging tends to speed it up.</li>
+<li><b>Call Wall</b> and <b>Put Wall</b> are the strikes with the largest call and put gamma, and are marked on the price chart as reference levels.</li>
+<li><b>GEX Profile by Price</b> shows what total GEX would be if the index moved to each price. The dashed lines remove next week's expirations and the next monthly expiration, so you can see how much gamma is about to roll off.</li>
+<li><b>CEX</b> (charm) is how dealer delta drifts as one day passes, and <b>VEX</b> (vanna) is how it changes when implied volatility rises one point. Both matter most into expiration and around volatility events.</li>
+<li><b>Volume GEX</b> weights gamma by today's volume instead of open interest, which captures intraday and 0DTE positioning that overnight open interest misses.</li>
+</ul>
+<h2>How GEX is calculated here</h2>
+<p>Strike-level GEX uses each contract's open interest and gamma, assuming dealers are long calls and short puts. The GEX profile reprices gamma with Black-Scholes at 60 prices within ±20% of spot (±30% for VIX), using each expiry's implied interest rate and dividend yield solved from put-call parity and measuring volatility time in trading days (business days ÷ 262, with same-day expiries counted as one day). The implied rates and dividends by expiry are listed on the <a href="/vol-surface">volatility surface</a> page.</p>
+<h2>GEX FAQ</h2>
+<div class="faq">
+<details><summary><h3>What is gamma exposure (GEX)?</h3></summary><p>Gamma exposure estimates how much options dealers would need to buy or sell in the underlying to stay delta-hedged when the price moves. For each strike it multiplies option gamma by open interest, the contract multiplier and the squared index level, and expresses the result in dollars per 1% move. Summing across strikes gives total net GEX.</p></details>
+<details><summary><h3>What does positive or negative GEX mean?</h3></summary><p>Positive GEX means dealers are estimated to be long gamma: they sell into rallies and buy into dips to stay hedged, which tends to dampen moves and lower realized volatility. Negative GEX means dealers are short gamma and hedge in the same direction as the move, buying strength and selling weakness, which can amplify moves and raise volatility.</p></details>
+<details><summary><h3>What is the gamma flip level?</h3></summary><p>The gamma flip is the price at which total net GEX changes sign. Above it the market is estimated to be in a positive gamma regime, below it in a negative gamma regime. On this site it is the lowest price at which the all-expiries GEX profile crosses zero.</p></details>
+<details><summary><h3>What are the call wall and the put wall?</h3></summary><p>The call wall is the strike with the largest call gamma and the put wall is the strike with the largest put gamma. Because dealer hedging is concentrated around these strikes, they are often described as resistance (call wall) and support (put wall), especially as expiration approaches. They are estimates of where hedging flows cluster, not forecasts of price, although they move as positions change and are not guaranteed levels.</p></details>
+<details><summary><h3>How often is the GEX data updated?</h3></summary><p>The chart shows the most recent US market close. The option chain is updated once a day after the close, so during the trading day the page still shows the previous session. Open interest is published once a day; Volume GEX weights gamma by that session's traded volume, including 0DTE trading.</p></details>
+<details><summary><h3>Why do GEX numbers differ between websites?</h3></summary><p>GEX depends on assumptions: which side dealers are on, whether open interest or volume is used, which expirations are included, how gamma is computed and with what rates, dividends and time to expiry. This site assumes dealers are long calls and short puts, uses Cboe gamma for the strike chart, and reprices gamma with implied rates and dividends for the profile. Different choices shift totals and levels, so compare levels within one source over time.</p></details>
+<details><summary><h3>Is GEX a trading signal?</h3></summary><p>No. GEX describes a likely hedging backdrop, not a forecast. The dealer-positioning assumption can be wrong, for example when customers sell puts or buy calls in size, and macro news can overwhelm hedging flows. Use it as context alongside price, volatility and the VIX term structure. Nothing on this site is investment advice.</p></details>
+</div>
+<h2>Learn more</h2>
+<ul>
+<li><a href="/guide-gex">How to read gamma exposure (GEX)</a>, a plain-language guide to dealer hedging and gamma regimes</li>
+<li><a href="/vix-term">VIX term structure and futures curve</a> for the volatility backdrop</li>
+<li><a href="/blog/black-scholes-and-the-greeks">Black-Scholes and the Greeks</a>, where gamma, charm and vanna come from</li>
+</ul>
+<p class="muted">Data is end-of-day (latest US close) and may be incomplete. Nothing here is investment advice.</p>
+<h2>Related research</h2><ul><li><a href="/blog/negative-gamma-bigger-moves">Negative Gamma, Bigger Moves: what 24 years of SPX dealer gamma say about next-day volatility</a></li><li><a href="/blog/0dte-options-intraday-volatility">Did 0DTE options make the S&amp;P 500 more volatile? Intraday ranges, 2014–2026</a></li><li><a href="/guide-gex">How to read gamma exposure (GEX)</a></li><li><a href="/blog/daily-market-review/2026-12-17">Daily Market Review for Dec 17, 2026: SPX surges 3.2% as dealer short gamma halves to −$44B, and VIX drops under its January future</a></li></ul></section>
+
+
+<script src="carry.js?v=20261027t"></script>
+<script>
+(() => {
+"use strict";
+const $ = s => document.querySelector(s);
+const cssv = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const YR = 365 * 864e5;
+const PAD_T = 14, PAD_B = 26, AXIS_W = 58;
+
+const state = {
+  sym:(/^(SPX|NDX|RUT|VIX)$/.test(document.documentElement.dataset.sym||"")?document.documentElement.dataset.sym:"SPX"), opts:[], spot:0, prev:0, now:Date.now(),
+  minutes:[], daily:[], minSim:true, daySim:true, tf:"D", range:5, candles:[], metric:"gex", view:"net", exp:"month",
+  todayKey:"", weekEndKey:"", y:null, hover:null, hoverX:null, profHover:null,
+  strikes:[], gexStrikes:[], gap:1, profile:[], levels:{}, total:0, label:"", timer:null
+};
+
+/* ---------- math ---------- */
+const npdf = x => Math.exp(-x*x/2) / 2.5066282746310002;
+/* 감마 (gamma_profile_v3.py 와 동일): T = 변동성 시간(영업일/262), Tc = 캐리 시간(달력일/365), r·q = 내재 금리·배당(연율)
+   Γ = e^{−q·Tc}·φ(d1)/(S·σ√T),  d1 = [ln(S/K) + (r−q)·Tc + ½σ²T]/(σ√T).  r = q = 0 이면 v2 와 같음 */
+function bsGamma(S,K,T,iv,r=0,q=0,Tc=T){
+  if (T<=0 || iv<=0 || S<=0) return 0;
+  const v = iv*Math.sqrt(T);
+  const d1 = (Math.log(S/K) + (r-q)*Tc + iv*iv*T/2) / v;
+  return Math.exp(-q*Tc) * npdf(d1) / (S*v);
+}
+/* 바나 = ∂델타/∂σ, 참 = 시간이 흐를 때의 ∂델타/∂t (연 단위). 배당 0 가정이라 콜·풋 값이 같음 */
+function bsVannaCharm(S,K,T,iv,r=0.04){
+  if (T<=0 || iv<=0 || S<=0) return {vanna:0, charm:0};
+  const v = iv*Math.sqrt(T);
+  const d1 = (Math.log(S/K) + (r + iv*iv/2)*T) / v, d2 = d1 - v, p = npdf(d1);
+  return {vanna: -p*d2/iv, charm: -p*(2*r*T - d2*v)/(2*T*v)};
+}
+function rng(seed){return()=>{seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function hash(s){let h=2166136261;for(const c of s){h^=c.charCodeAt(0);h=Math.imul(h,16777619)}return h>>>0}
+function gauss(r){return Math.sqrt(-2*Math.log(r()+1e-12))*Math.cos(6.2831853*r())}
+function niceStep(x){const p=10**Math.floor(Math.log10(x));const f=x/p;return(f<=1?1:f<=2?2:f<=2.5?2.5:f<=5?5:10)*p}
+
+/* ---------- time (US/Eastern) ---------- */
+const etFmt = new Intl.DateTimeFormat("en-US",{timeZone:"America/New_York",year:"numeric",month:"2-digit",day:"2-digit",weekday:"short",hour:"2-digit",minute:"2-digit",hourCycle:"h23"});
+/* 미 동부시각 분해: 시간대 오프셋을 UTC 1시간 단위로 한 번만 계산해 재사용 (옵션 수만 개를 처리할 때 Intl 호출이 가장 느렸음) */
+const _etOff=new Map(), _p2=n=>(n<10?"0":"")+n, _wd=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];
+function _etOffMs(ms){const h=Math.floor(ms/36e5);let v=_etOff.get(h);if(v===undefined){const o={},t=h*36e5;etFmt.formatToParts(new Date(t)).forEach(p=>o[p.type]=p.value);v=Math.round((Date.UTC(+o.year,+o.month-1,+o.day,+o.hour,+o.minute)-t)/36e5)*36e5;_etOff.set(h,v);}return v}
+function etParts(ms){const t=new Date(ms+_etOffMs(ms));return {year:String(t.getUTCFullYear()),month:_p2(t.getUTCMonth()+1),day:_p2(t.getUTCDate()),weekday:_wd[t.getUTCDay()],hour:_p2(t.getUTCHours()),minute:_p2(t.getUTCMinutes())}}
+function etOffsetH(ms){const p=etParts(ms);return Math.round((Date.UTC(+p.year,+p.month-1,+p.day,+p.hour,+p.minute)-ms)/36e5)}
+function etMs(y,m,d,h=0,mi=0){const g=Date.UTC(y,m-1,d,h,mi);return g-etOffsetH(g+5*36e5)*36e5}
+const pad2 = n => String(n).padStart(2,"0");
+const keyOf = (y,m,d) => `${y}-${pad2(m)}-${pad2(d)}`;
+function etKey(ms){const p=etParts(ms);return keyOf(+p.year,+p.month,+p.day)}
+function addDays(key,n){const [y,m,d]=key.split("-").map(Number);const t=new Date(Date.UTC(y,m-1,d+n));return keyOf(t.getUTCFullYear(),t.getUTCMonth()+1,t.getUTCDate())}
+function dow(key){const [y,m,d]=key.split("-").map(Number);return new Date(Date.UTC(y,m-1,d)).getUTCDay()}
+const _kc=new Map();
+function keyClose(key){let v=_kc.get(key);if(v===undefined){const [y,m,d]=key.split("-").map(Number);v=etMs(y,m,d,16,0);_kc.set(key,v);}return v}
+/* 감마용 잔존만기(년): gamma_profile_v2.py 와 같이 오늘부터 만기 전날까지의 영업일(월~금) 수 / 262. 당일 만기는 1/262 */
+const bdCache=new Map();
+function bdYears(ek){
+  const key=state.todayKey+"|"+ek; let v=bdCache.get(key);
+  if(v==null){
+    const [y,m,d]=state.todayKey.split("-").map(Number), t=new Date(Date.UTC(y,m-1,d)); let n=0, k=state.todayKey;
+    while(k<ek){ const w=t.getUTCDay(); if(w>0&&w<6) n++; t.setUTCDate(t.getUTCDate()+1); k=keyOf(t.getUTCFullYear(),t.getUTCMonth()+1,t.getUTCDate()); }
+    v=(n||1)/262; bdCache.set(key,v);
+  }
+  return v;
+}
+const isThirdFri = k => dow(k)===5 && +k.slice(8)>=15 && +k.slice(8)<=21;
+
+/* ---------- formatting ---------- */
+function fmtAmt(v,metric){
+  const a=Math.abs(v), s=v<0?"−":"";
+  if(metric==="oi"){ if(a>=1e6)return s+(a/1e6).toFixed(2)+"M"; if(a>=1e3)return s+(a/1e3).toFixed(1)+"K"; return s+Math.round(a); }
+  if(a>=1e9)return s+"$"+(a/1e9).toFixed(a>=1e11?0:a>=1e10?1:2)+"B";
+  if(a>=1e6)return s+"$"+(a/1e6).toFixed(1)+"M";
+  if(a>=1e3)return s+"$"+(a/1e3).toFixed(0)+"K";
+  return s+"$"+a.toFixed(0);
+}
+const fmtPx = v => v==null||!isFinite(v) ? "–" : v.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmtK = v => v==null||!isFinite(v) ? "–" : (Math.abs(v)>=1000? v.toLocaleString("en-US",{maximumFractionDigits:0}) : v.toLocaleString("en-US",{maximumFractionDigits:2}));
+
+/* ---------- CBOE parsing ---------- */
+const OSYM = /^([A-Z.]+)(\d{2})(\d{2})(\d{2})([CP])(\d{8})$/;
+const nextTask=()=>new Promise(r=>setTimeout(r,0));
+function parseCboe(j,noCarry){
+  const d = j.data || j;
+  if(!d || !Array.isArray(d.options)) throw new Error("Not a CBOE option chain (data.options missing).");
+  const spot = +d.current_price || +d.close || +d.last_trade_price;
+  if(!spot) throw new Error("Could not find the current price (current_price).");
+  const prev = +d.prev_day_close || (d.price_change!=null ? spot - +d.price_change : spot);
+  let now = Date.now();
+  const ts = j.timestamp || d.last_trade_time;
+  const m = ts && String(ts).match(/(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);
+  if(m) now = etMs(+m[1],+m[2],+m[3],+m[4],+m[5]);
+  const opts=[];
+  // 옵션 기호 = 루트 + 만기(YYMMDD) + C/P + 행사가(8자리). 루트·만기 부분은 같은 값이 수천 번 반복되므로 한 번만 해석해 재사용 (OSYM 과 같은 규칙)
+  const pre=new Map(), PRE=/^([A-Z.]+)(\d{2})(\d{2})(\d{2})$/, STK=/^\d{8}$/;
+  for(const o of d.options){
+    const s=o.option; if(typeof s!=="string"||s.length<16) continue;
+    const n=s.length, t=s[n-9], ks=s.slice(n-8); if((t!=="C"&&t!=="P")||!STK.test(ks)) continue;
+    const pk=s.slice(0,n-9); let h=pre.get(pk);
+    if(h===undefined){ const p=PRE.exec(pk); h=p?{root:p[1], ek:keyOf(2000+ +p[2], +p[3], +p[4])}:null; if(h) h.exp=keyClose(h.ek); pre.set(pk,h); }
+    if(!h) continue;
+    opts.push({root:h.root, type:t, K:+ks/1000, ek:h.ek, exp:h.exp, oi:+o.open_interest||0, vol:+o.volume||0, iv:+o.iv||0, g:+o.gamma||0});
+  }
+  const sym = String(d.symbol||"").replace(/^_/,"") || state.sym;
+  // 내재 캐리(금리·배당): 풋-콜 패리티 회귀 (carry.js)
+  let carry=null; if(!noCarry){ try{ carry=window.ImpliedCarry?ImpliedCarry.fit(d.options,spot,now):null; }catch(e){ carry=null; } }
+  return {sym, spot, prev, now, opts, carry};
+}
+function parseETDate(v){
+  const str=String(v||"");
+  if(/(Z|[+-]\d{2}:?\d{2})$/.test(str)) return Date.parse(str);
+  const m=str.match(/(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{2}):(\d{2}))?/);
+  return m ? etMs(+m[1],+m[2],+m[3],+(m[4]||0),+(m[5]||0)) : NaN;
+}
+function parseIntraday(j, spot){
+  const arr = j && (j.data || j);
+  if(!Array.isArray(arr) || arr.length<10) return null;
+  const out=[];
+  for(const it of arr){
+    const t=parseETDate(it.datetime||it.date), p=it.price||it, c=+p.close;
+    if(!isFinite(t)||!c) continue;
+    const e=etParts(t), mi=(+e.hour)*60+(+e.minute)-570;
+    if(mi<0||mi>=390) continue;
+    out.push({t, day:keyOf(+e.year,+e.month,+e.day), mi, o:+p.open||c, h:+p.high||c, l:+p.low||c, c});
+  }
+  if(out.length<10) return null;
+  out.sort((a,b)=>a.t-b.t);
+  if(Math.abs(out[out.length-1].c-spot)/spot>0.2) return null;
+  return out;
+}
+function parseDaily(j, spot){
+  const arr = j && (j.data || j);
+  if(!Array.isArray(arr) || arr.length<20) return null;
+  const out=[];
+  for(const it of arr){
+    const m=String(it.date||it.datetime||"").match(/(\d{4})-(\d{2})-(\d{2})/), p=it.price||it, c=+p.close;
+    if(!m||!c) continue;
+    out.push({day:keyOf(+m[1],+m[2],+m[3]), t:Date.UTC(+m[1],+m[2]-1,+m[3],20), mi:null, o:+p.open||c, h:+p.high||c, l:+p.low||c, c});
+  }
+  if(out.length<20) return null;
+  out.sort((a,b)=>a.t-b.t);
+  if(Math.abs(out[out.length-1].c-spot)/spot>0.3) return null;
+  return out.slice(-300);
+}
+/* 1분봉을 원하는 주기로 묶기. tf: 분 단위 숫자 또는 "D" */
+function aggregate(mins, tf){
+  const out=[]; let cur=null;
+  for(const b of mins){
+    const key = tf==="D" ? b.day : b.day+"|"+Math.floor(b.mi/tf);
+    if(!cur||cur.key!==key){
+      cur={key, t:b.t, day:b.day, mi:tf==="D"?null:Math.floor(b.mi/tf)*tf, o:b.o, h:b.h, l:b.l, c:b.c};
+      out.push(cur);
+    } else { cur.h=Math.max(cur.h,b.h); cur.l=Math.min(cur.l,b.l); cur.c=b.c; }
+  }
+  return out;
+}
+/* 일봉 기록 뒤에 분봉에서 만든 최근 날짜를 이어 붙임 */
+function mergeDaily(hist, mins){
+  const have=new Set(hist.map(b=>b.day));
+  return hist.concat(aggregate(mins,"D").filter(b=>!have.has(b.day)));
+}
+
+/* ---------- 가격 기록을 못 받았을 때 쓰는 모의 봉 ---------- */
+const volMul = sym => sym==="VIX" ? 6 : 1;
+function tradingDaysBack(fromKey,n,includeFrom){
+  const days=[]; let k=fromKey;
+  if(!includeFrom) k=addDays(k,-1);
+  while(days.length<n){ const w=dow(k); if(w>0&&w<6) days.unshift(k); k=addDays(k,-1); }
+  return days;
+}
+function makeMinutes(sym, spot, now){
+  const r=rng(hash(sym+"min"+etKey(now)));
+  const p=etParts(now), today=etKey(now), w=dow(today);
+  const mins=(+p.hour)*60+(+p.minute);
+  const todayOpen = w>0&&w<6 && mins>=570;
+  const days=tradingDaysBack(today,8,todayOpen);
+  const vm=volMul(sym), sig=spot*0.0016*vm/Math.sqrt(15);
+  const bars=[]; let x=0, drift=0;
+  for(const dk of days){
+    const [y,m,d]=dk.split("-").map(Number), t0=etMs(y,m,d,9,30);
+    const nb = dk===today ? Math.max(1,Math.min(390,mins-570+1)) : 390;
+    x+=gauss(r)*sig*4;
+    for(let i=0;i<nb;i++){
+      if(i%30===0) drift=drift*0.6+gauss(r)*sig*0.05;
+      const o=x; x+=drift+gauss(r)*sig-x*0.0003;
+      const hi=Math.max(o,x)+Math.abs(gauss(r))*sig*0.3, lo=Math.min(o,x)-Math.abs(gauss(r))*sig*0.3;
+      bars.push({t:t0+i*6e4, day:dk, mi:i, o, h:hi, l:lo, c:x});
+    }
+  }
+  const sh=spot-bars[bars.length-1].c;
+  for(const b of bars){b.o+=sh;b.h+=sh;b.l+=sh;b.c+=sh}
+  return bars;
+}
+function makeDailyHist(sym, endClose, beforeKey, n){
+  const r=rng(hash(sym+"daily"+beforeKey)), vm=volMul(sym);
+  const days=tradingDaysBack(beforeKey,n,false);
+  let x=0; const raw=[];
+  for(const dk of days){
+    const o=x+gauss(r)*0.002*vm, c=o+gauss(r)*0.009*vm+(vm>1?-x*0.06:0.0004);
+    raw.push({dk, o, c, h:Math.max(o,c)+Math.abs(gauss(r))*0.004*vm, l:Math.min(o,c)-Math.abs(gauss(r))*0.004*vm});
+    x=c;
+  }
+  const P=v=>endClose*Math.exp(v-x);
+  return raw.map(q=>{const [y,m,d]=q.dk.split("-").map(Number);return {day:q.dk, t:Date.UTC(y,m-1,d,20), mi:null, o:P(q.o), h:P(q.h), l:P(q.l), c:P(q.c)}});
+}
+function simPrices(sym, spot, now){
+  const minutes=makeMinutes(sym,spot,now);
+  const daily=mergeDaily(makeDailyHist(sym,minutes[0].o,minutes[0].day,240),minutes);
+  return {minutes, daily, minSim:true, daySim:true};
+}
+
+/* ---------- data loading ---------- */
+const cboeSym = s => ["SPX","NDX","RUT","VIX"].includes(s) ? "_"+s : s;
+async function fetchJSON(urls){
+  let last;
+  for(const u of urls){
+    try{ const r=await fetch(u,{cache:"no-store"}); if(r.ok){ const t=await r.text(); return JSON.parse(t);} last=new Error(r.status+" "+u); }
+    catch(e){ last=e; }
+  }
+  throw last||new Error("Request failed");
+}
+function liteChain(j){ const d=j&&j.data; if(d&&Array.isArray(d.rows)&&Array.isArray(d.cols)&&!d.options){ const c=d.cols; d.options=d.rows.map(r=>{const o={}; for(let i=0;i<c.length;i++) o[c[i]]=r[i]; return o;}); delete d.rows; } return j; }   // 가벼운 체인(표 형태) → 기존 형태
+async function loadCboe(sym){
+  const cs=cboeSym(sym);
+  // 분봉·일봉은 체인과 동시에 요청 (예전에는 체인을 다 받은 뒤에 요청해서 그만큼 늦게 그려짐)
+  const ijP=fetchJSON([`/api/cboe/intraday/${cs}?days=10`]).catch(()=>null);
+  const hjP=fetchJSON([`/api/cboe-lite/historical/${cs}`,`/api/cboe/historical/${cs}`]).catch(()=>null);   // 최근 일봉만 (화면은 300개만 씀)
+  const raw=await fetchJSON([`/api/cboe-lite/options/${cs}`,`/api/cboe/options/${cs}`]);   // 가벼운 체인 먼저 (화면이 쓰는 필드만)
+  // 무거운 단계 사이마다 브라우저에 차례를 넘겨 화면이 한 번에 오래 멈추지 않게 함 (계산 결과는 같음)
+  await nextTask();
+  const j=liteChain(raw);
+  const d=parseCboe(j,true);
+  await nextTask();
+  try{ d.carry=window.ImpliedCarry?ImpliedCarry.fit((j.data||j).options,d.spot,d.now):null; }catch(e){ d.carry=null; }
+  const [ij,hj]=await Promise.all([ijP,hjP]);
+  await nextTask();
+  const mins=ij&&parseIntraday(ij,d.spot), hist=hj&&parseDaily(hj,d.spot);
+  const sim=simPrices(sym,d.spot,d.now);
+  d.minutes = mins || sim.minutes; d.minSim=!mins;
+  d.daily = hist ? mergeDaily(hist,d.minutes) : sim.daily; d.daySim=!hist;
+  d.label = j.snapshot ? "Previous close" : "CBOE";   // 전일 장 마감 데이터만 보여 줌 (2026-11-20~)
+  d.snapshot = j.snapshot || null;
+  return d;
+}
+
+function notice(html,warn){const n=$("#notice"); if(!html){n.hidden=true;return} n.hidden=false; n.className="notice"+(warn?" warn":""); n.innerHTML=html;}
+
+async function load(sym=state.sym){
+  const board=$("#board");
+  board.classList.add("busy");
+  try{
+    const d=await loadCboe(sym);
+    await nextTask();
+    applyData(d);
+    notice(null);
+  }catch(e){
+    notice(`Could not load the latest ${sym} close (${e.message}). Please try again in a moment.`
+      +(state.opts.length?` The previously loaded ${state.sym} data is still shown.`:""),true);
+    $("#sym").value=state.sym;
+  }
+  board.classList.remove("busy");
+}
+
+
+/* ---------- compute ---------- */
+function applyData(d){
+  state.sym=d.sym; state.spot=d.spot; state.prev=d.prev; state.now=d.now;
+  state.label=d.label; state.minutes=d.minutes; state.daily=d.daily; state.minSim=d.minSim; state.daySim=d.daySim;
+  state.opts=d.opts.filter(o=>o.exp>d.now-36e5 && o.K>0);
+  state.carry=d.carry||null;
+  state.todayKey=etKey(d.now);
+  { const m=new Map(); for(const o of state.opts){ let v=m.get(o.ek); if(v===undefined){ v=_daysTo(o.ek); m.set(o.ek,v); } o.dt=v; } }   // 만기까지 남은 날 (필터용, 만기별 한 번만 계산)
+  let k=state.todayKey; while(dow(k)!==5) k=addDays(k,1); state.weekEndKey=k;
+  buildCandles();
+  fillExpiries();
+  recompute(true,true);
+}
+/* 만기 필터 (남은 기간 기준): Weekly = 만기까지 7일 이내, Monthly = 30일 이내 (달력일, 오늘 만기 포함) */
+const EXP_DAYS={week:7,month:30};
+const _dt=new Map();
+function daysTo(ek){ const ck=state.todayKey+"|"+ek; let v=_dt.get(ck); if(v===undefined){ v=_daysTo(ek); _dt.set(ck,v); } return v; }
+function _daysTo(ek){ const [a,b,c]=state.todayKey.split("-").map(Number),[x,y,z]=ek.split("-").map(Number); return Math.round((Date.UTC(x,y-1,z)-Date.UTC(a,b-1,c))/864e5); }
+/* (예전 방식, 사용 안 함) "This month": 이번 달 만기. 월물이 지난 뒤에는 다음 달까지 */
+function monthWindow(){
+  const t=state.todayKey, y=+t.slice(0,4), m=+t.slice(5,7);
+  let opex=null; for(let d=15;d<=21;d++){ const k=keyOf(y,m,d); if(isThirdFri(k)){ opex=k; break; } }
+  const cur=t.slice(0,7), nxt=m===12?keyOf(y+1,1,1).slice(0,7):keyOf(y,m+1,1).slice(0,7);
+  const roll = opex && t>opex;
+  return {last: roll?nxt:cur, roll};
+}
+function fillExpiries(){
+  const sel=$("#exp"), prevVal=state.exp;
+  const items=[["all","All expiries"],["0dte","0DTE (today)"],["week","Weekly"],["month","Monthly"]];
+  sel.innerHTML=items.map(([v,t])=>`<option value="${v}">${t}</option>`).join("");
+  state.exp = items.some(i=>i[0]===prevVal)?prevVal:"month";
+  sel.value=state.exp;
+}
+function inFilter(o){
+  const f=state.exp;
+  if(f==="all") return true;
+  if(f==="0dte") return o.ek===state.todayKey;
+  return (o.dt??daysTo(o.ek))<=EXP_DAYS[f];                                  // week: 7일 이내, month: 30일 이내
+}
+function contrib(o,metric,S){
+  const sign=o.type==="C"?1:-1;
+  if(metric==="oi") return sign*o.oi;
+  const T=Math.max((o.exp-state.now)/YR,1/(365*24));
+  if(metric==="cex"||metric==="vex"){
+    const {vanna,charm}=bsVannaCharm(S,o.K,T,o.iv);
+    // VEX: IV 1%p 상승 시 딜러 델타 변화(달러), CEX: 하루 경과 시 딜러 델타 변화(달러)
+    return metric==="vex" ? sign*vanna*o.oi*100*S*0.01 : sign*charm*o.oi*100*S/365;
+  }
+  // 행사가별 GEX 는 gamma_profile_v2.py 와 같이 CBOE 가 준 감마를 그대로 사용 (감마가 0 이면 기여도 0)
+  const g=o.g;
+  const q=metric==="vol"?o.vol:o.oi;
+  return sign*g*q*100*S*S*0.01;
+}
+function byStrike(list,metric){
+  const m=new Map();
+  for(const o of list){
+    const v=contrib(o,metric,state.spot); if(!v) continue;
+    let e=m.get(o.K); if(!e){e={K:o.K,c:0,p:0};m.set(o.K,e)}
+    if(o.type==="C") e.c+=v; else e.p+=v;
+  }
+  return [...m.values()].sort((a,b)=>a.K-b.K);
+}
+function recompute(resetY,deferDraw){
+  const list=state.opts.filter(inFilter);
+  state.gexStrikes=byStrike(list,"gex");
+  state.strikes=state.metric==="gex"?state.gexStrikes:byStrike(list,state.metric);
+  // strike spacing near spot
+  const near=state.gexStrikes.map(s=>s.K).sort((x,y)=>Math.abs(x-state.spot)-Math.abs(y-state.spot)).slice(0,12).sort((x,y)=>x-y);
+  const diffs=[]; for(let i=1;i<near.length;i++) diffs.push(near[i]-near[i-1]);
+  diffs.sort((a,b)=>a-b); state.gap=diffs.length?diffs[Math.floor(diffs.length/2)]:niceStep(state.spot*0.001);
+  // totals and walls
+  let tot=0, cw=null, pw=null;
+  // 콜 월은 현재가 이상, 풋 월은 현재가 이하에서만 찾음. 큰 라운드 행사가(예: SPX 8000)는 콜·풋 미결제약정이 모두 커서
+  // 범위를 두지 않으면 콜 GEX 최대와 풋 GEX 최대가 같은 행사가로 잡힘.
+  for(const s of state.gexStrikes){
+    tot+=s.c+s.p;
+    if(s.K>=state.spot&&(!cw||s.c>cw.c)) cw=s;
+    if(s.K<=state.spot&&(!pw||s.p<pw.p)) pw=s;
+  }
+  state.total=tot;
+  state.totCex=0; state.totVex=0;
+  for(const o of list){ state.totCex+=contrib(o,"cex",state.spot); state.totVex+=contrib(o,"vex",state.spot); }
+  // 아래(가격별 GEX 프로필·플립·그리기)는 첫 로딩 때 다음 차례로 넘겨 한 번에 오래 멈추지 않게 함 (계산은 같음)
+  const finish=()=>{
+  // profile: gamma_profile_v2.py 방식
+  //  - 현재가 ±20% (VIX 는 ±30%) 구간의 가격 60개에서 블랙숄즈 감마를 다시 계산 (잔존만기 = 영업일/262)
+  //  - 만기별 내재 금리·배당(carry.js, 풋-콜 패리티)을 반영. 추정이 안 되면 r = q = 0 (v2 와 동일)
+  //  - 콜은 +, 풋은 − 로 합산, 단위는 1% 움직임당 달러
+  //  - 다음 주 만기(오늘+4일까지) 제외, 가장 가까운 월물(셋째 금요일) 이하 만기 제외 곡선을 함께 계산
+  //  - 감마 플립 = 낮은 가격부터 보았을 때 처음으로 0 을 지나는 지점 (선형 보간)
+  const S0=state.spot, N=60, prof=[];
+  const R=state.sym==="VIX"?0.3:0.2; state.profR=R;
+  const wkCut=addDays(state.todayKey,4);
+  const monthly=[...new Set(state.opts.map(o=>o.ek))].filter(k=>k>=state.todayKey&&isThirdFri(k)).sort()[0]||null;
+  const showEx=state.exp==="all";
+  const cc=new Map(), carryOf=o=>{ const k=o.root+"|"+o.ek; let c=cc.get(k);
+    if(!c){ const x=state.carry?state.carry.rq(o.root,o.ek):null; c=x?{r:x.r,q:x.q,Tc:Math.max(x.T,1/365)}:{r:0,q:0,Tc:null}; cc.set(k,c); } return c; };
+  const use=list.filter(o=>o.iv>0&&o.oi>0).map(o=>{ const T=bdYears(o.ek), c=carryOf(o);
+    return {s:o.type==="C"?1:-1,K:o.K,iv:o.iv,oi:o.oi,T,ek:o.ek,r:c.r,q:c.q,Tc:c.Tc??T}; });
+  // bsGamma 와 같은 식. 가격(L)과 무관한 항(ln K, σ√T, 할인·부호·미결제약정)을 옵션마다 미리 계산해 두고 L 마다 지수 한 번만 계산
+  const pre=use.map(o=>{ const v=o.iv*Math.sqrt(o.T);
+    return {lnK:Math.log(o.K), a:(o.r-o.q)*o.Tc+o.iv*o.iv*o.T/2, v, w:o.s*o.oi*Math.exp(-o.q*o.Tc)/(v*2.5066282746310002), wk:o.ek>wkCut, mo:!!(monthly&&o.ek>monthly)}; });
+  const evalAt=L=>{ let v=0, vw=0, vm=0; const lnL=Math.log(L);
+    for(const o of pre){
+      const d1=(lnL-o.lnK+o.a)/o.v, x=o.w*Math.exp(-d1*d1/2)/L; v+=x;
+      if(o.wk) vw+=x;
+      if(o.mo) vm+=x;
+    }
+    const k=100*L*L*0.01;
+    return {x:L, v:v*k, vw:showEx?vw*k:null, vm:showEx&&monthly?vm*k:null}; };
+  for(let i=0;i<N;i++) prof.push(evalAt(S0*(1-R+2*R*i/(N-1))));
+  state.profile=prof;   // 감마 플립은 이 60개 가격(gamma_profile_v2 방식)으로 계산
+  // 그리기용: 현재가 ±3% 안은 촘촘하게(0.1% 간격) 더 계산해서, 분봉처럼 좁은 범위로 확대해도 곡선이 매끄럽게 보이게 함
+  const FR=Math.min(0.03,R), NF=61, fine=[];
+  for(let i=0;i<NF;i++) fine.push(evalAt(S0*(1-FR+2*FR*i/(NF-1))));
+  state.profileDraw=prof.filter(p=>p.x<S0*(1-FR)||p.x>S0*(1+FR)).concat(fine).sort((a,b)=>a.x-b.x); state.profEx={show:showEx, week:wkCut, month:monthly};
+  let flip=null;
+  for(let i=1;i<N&&flip==null;i++){
+    const a=prof[i-1], b=prof[i];
+    if(Math.sign(a.v)!==Math.sign(b.v)) flip=b.x-(b.x-a.x)*b.v/(b.v-a.v);
+  }
+  state.levels={call:cw&&cw.c>0?cw.K:null, put:pw&&pw.p<0?pw.K:null, flip};
+  if(resetY||!state.y) fitY();
+  renderHeader();
+  if(deferDraw) setTimeout(draw,0); else draw();   // 첫 로딩 때는 숫자를 먼저 띄우고 차트는 다음 차례에 그림
+  };
+  if(deferDraw) setTimeout(finish,0); else finish();
+}
+const TF_MAX={1:390,5:390,15:400,60:400,D:260};
+function addIndicators(c){
+  const sma=n=>{let sum=0;return c.map((b,i)=>{sum+=b.c;if(i>=n)sum-=c[i-n].c;return i>=n-1?sum/n:null})};
+  const k=2/51; let e=null;
+  const s20=sma(20), s10=sma(10);
+  c.forEach((b,i)=>{e=e==null?b.c:b.c*k+e*(1-k); b.ema50=i>=10?e:null; b.sma20=s20[i]; b.sma10=s10[i];});
+}
+function buildCandles(){
+  const tf=state.tf;
+  const c = tf==="D" ? state.daily.map(b=>({...b})) : tf===1 ? state.minutes.map(b=>({...b})) : aggregate(state.minutes,tf);
+  addIndicators(c);
+  if(tf==="D"){ state.candles=c.slice(-TF_MAX.D); return; }
+  const days=[...new Set(c.map(b=>b.day))].slice(-state.range), first=days[0];
+  state.candles=c.filter(b=>b.day>=first);
+}
+function fitY(){
+  let lo=state.spot, hi=state.spot;
+  for(const b of state.candles){lo=Math.min(lo,b.l);hi=Math.max(hi,b.h)}
+  for(const v of [state.levels.call,state.levels.put]) if(v&&Math.abs(v-state.spot)/state.spot<0.04){lo=Math.min(lo,v);hi=Math.max(hi,v)}
+  const span=Math.max(hi-lo,state.spot*0.01), p=span*0.08;
+  state.y={lo:lo-p,hi:hi+p};
+}
+
+/* ---------- header ---------- */
+function renderHeader(){
+  $("#price").textContent=fmtPx(state.spot);
+  const ch=state.spot-state.prev, pct=state.prev?ch/state.prev*100:0;
+  const chg=$("#chg"); chg.textContent=`${ch>=0?"+":"−"}${fmtPx(Math.abs(ch))} (${ch>=0?"+":"−"}${Math.abs(pct).toFixed(2)}%)`;
+  chg.className="chg "+(ch>=0?"up":"down");
+  const rg=$("#regime"); const pos=state.total>=0;
+  rg.textContent=pos?"Positive Gamma":"Negative Gamma"; rg.className="regime "+(pos?"up":"down");
+  $("#sTotal").textContent=fmtAmt(state.total,"gex"); $("#sTotal").className=pos?"up":"down";
+  $("#sFlip").textContent=state.levels.flip?fmtK(Math.round(state.levels.flip*100)/100):"Out of range";
+  $("#sCall").textContent=fmtK(state.levels.call); $("#sPut").textContent=fmtK(state.levels.put);
+  const p=etParts(state.now); $("#sTime").textContent=`${["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"][p.month-1]} ${+p.day}, ${p.year}`;   // 기준 날짜만 (미 동부 기준)
+  for(const [id,v] of [["#sCex",state.totCex],["#sVex",state.totVex]]){ $(id).textContent=fmtAmt(v,"gex"); $(id).className=v>=0?"up":"down"; }
+  $("#gexTitle").textContent={gex:"GEX by Strike",vol:"Volume GEX by Strike",cex:"CEX by Strike (per day)",vex:"VEX by Strike (per 1 pt IV)",oi:"Open Interest by Strike"}[state.metric];
+}
+
+/* ---------- canvas helpers ---------- */
+function setup(c){
+  const r=c.getBoundingClientRect(), d=window.devicePixelRatio||1;
+  const W=Math.max(1,Math.round(r.width*d)), H=Math.max(1,Math.round(r.height*d));
+  if(c.width!==W||c.height!==H){c.width=W;c.height=H}
+  const g=c.getContext("2d"); g.setTransform(d,0,0,d,0,0); g.clearRect(0,0,r.width,r.height);
+  return {g,w:r.width,h:r.height};
+}
+const yPx=(p,h)=>PAD_T+(state.y.hi-p)/(state.y.hi-state.y.lo)*(h-PAD_T-PAD_B);
+const pxY=(y,h)=>state.y.hi-(y-PAD_T)/(h-PAD_T-PAD_B)*(state.y.hi-state.y.lo);
+function ticks(lo,hi,n){const s=niceStep((hi-lo)/n);const out=[];for(let v=Math.ceil(lo/s)*s;v<=hi;v+=s)out.push(+v.toFixed(6));return out}
+function tag(g,x,y,text,bg,fg,align="left"){
+  g.font="500 11px 'IBM Plex Sans',system-ui,sans-serif";
+  const w=g.measureText(text).width+10, h=17, X=align==="left"?x:x-w;
+  g.fillStyle=bg; g.beginPath(); g.roundRect?g.roundRect(X,y-h/2,w,h,4):g.rect(X,y-h/2,w,h); g.fill();
+  g.fillStyle=fg; g.textBaseline="middle"; g.textAlign="left"; g.fillText(text,X+5,y+0.5);
+}
+function hline(g,x0,x1,y,color,dash){g.strokeStyle=color;g.lineWidth=1;g.setLineDash(dash||[]);g.beginPath();g.moveTo(x0,Math.round(y)+.5);g.lineTo(x1,Math.round(y)+.5);g.stroke();g.setLineDash([])}
+
+let raf=0;
+function draw(){ if(raf) return; raf=requestAnimationFrame(()=>{raf=0;drawPrice();drawGex();drawProfile();}); }
+
+/* ---------- price chart ---------- */
+const mdTxt = d => d.slice(5).replace("-","/");
+const hmTxt = mi => { const t=570+mi; return pad2(Math.floor(t/60))+":"+pad2(t%60); };
+function drawPrice(){
+  const {g,w,h}=setup($("#pc"));
+  if(!state.y||!state.candles.length) return;
+  const C={grid:cssv("--grid"),muted:cssv("--muted"),text:cssv("--text"),up:cssv("--call"),dn:cssv("--put"),spot:cssv("--spot"),flip:cssv("--flip"),ema:cssv("--ema"),s10:cssv("--sma10"),bg:cssv("--panel")};
+  const pw=w-AXIS_W, c=state.candles, n=c.length, bw=pw/n;
+  g.font="11px 'IBM Plex Sans',system-ui,sans-serif";
+  // grid + axis
+  g.textBaseline="middle"; g.textAlign="left";
+  for(const t of ticks(state.y.lo,state.y.hi,7)){const y=yPx(t,h); hline(g,0,pw,y,C.grid); g.fillStyle=C.muted; g.fillText(fmtK(t),pw+6,y)}
+  // day separators
+  g.textAlign="center"; g.textBaseline="alphabetic";
+  let lastLbl=-99;
+  const daily=state.tf==="D";
+  g.textAlign="left"; g.fillStyle=C.muted;
+  c.forEach((b,i)=>{
+    const pv=c[i-1], x=i*bw;
+    const sep = daily ? (!pv||b.day.slice(0,7)!==pv.day.slice(0,7)) : (!pv||b.day!==pv.day);
+    if(sep){ g.strokeStyle=C.grid; g.beginPath(); g.moveTo(Math.round(x)+.5,PAD_T); g.lineTo(Math.round(x)+.5,h-PAD_B); g.stroke(); }
+    let lbl=null;
+    if(daily){ if(sep) lbl="JanFebMarAprMayJunJulAugSepOctNovDec".substr((+b.day.slice(5,7)-1)*3,3); }
+    else if(sep) lbl=mdTxt(b.day);
+    else if(state.tf===1 && (b.mi+30)%60===0) lbl=hmTxt(b.mi);
+    if(lbl && x-lastLbl>44){ g.fillText(lbl,x+3,h-8); lastLbl=x; }
+  });
+  // clip plot
+  g.save(); g.beginPath(); g.rect(0,PAD_T-2,pw,h-PAD_T-PAD_B+4); g.clip();
+  // candles
+  const bodyW=Math.max(1,bw*0.62);
+  for(let i=0;i<n;i++){
+    const b=c[i], x=i*bw+bw/2, up=b.c>=b.o; g.strokeStyle=g.fillStyle=up?C.up:C.dn;
+    g.beginPath(); g.moveTo(Math.round(x)+.5,yPx(b.h,h)); g.lineTo(Math.round(x)+.5,yPx(b.l,h)); g.stroke();
+    const y1=yPx(Math.max(b.o,b.c),h), y2=yPx(Math.min(b.o,b.c),h);
+    g.fillRect(x-bodyW/2,y1,bodyW,Math.max(1,y2-y1));
+  }
+  // MAs
+  for(const [k,col] of [["ema50",C.ema],["sma20",C.spot],["sma10",C.s10]]){
+    g.strokeStyle=col; g.lineWidth=1.4; g.beginPath(); let st=false;
+    c.forEach((b,i)=>{ if(b[k]==null)return; const x=i*bw+bw/2,y=yPx(b[k],h); st?g.lineTo(x,y):(g.moveTo(x,y),st=true) });
+    g.stroke(); g.lineWidth=1;
+  }
+  // key levels
+  const L=state.levels;
+  if(L.call) { hline(g,0,pw,yPx(L.call,h),C.up,[6,4]); tag(g,6,yPx(L.call,h)-11,"Call Wall "+fmtK(L.call),C.bg,C.up); }
+  if(L.put)  { hline(g,0,pw,yPx(L.put,h),C.dn,[6,4]);  tag(g,6,yPx(L.put,h)+11,"Put Wall "+fmtK(L.put),C.bg,C.dn); }
+  if(L.flip) { hline(g,0,pw,yPx(L.flip,h),C.flip,[2,3]); tag(g,6,yPx(L.flip,h)-11,"Gamma Flip "+fmtK(Math.round(L.flip)),C.bg,C.flip); }
+  hline(g,0,pw,yPx(state.spot,h),C.spot,[1,3]);
+  // crosshair
+  if(state.hover!=null){
+    const y=yPx(state.hover,h); hline(g,0,pw,y,C.muted,[3,3]);
+    if(state.hoverX!=null){ g.strokeStyle=C.muted; g.setLineDash([3,3]); g.beginPath(); g.moveTo(Math.round(state.hoverX)+.5,PAD_T); g.lineTo(Math.round(state.hoverX)+.5,h-PAD_B); g.stroke(); g.setLineDash([]); }
+  }
+  g.restore();
+  tag(g,pw+2,yPx(state.spot,h),fmtK(state.spot),C.spot,C.bg);
+  if(state.hover!=null) tag(g,pw+2,yPx(state.hover,h),fmtK(state.hover),C.muted,C.bg);
+  // OHLC readout
+  let idx=n-1; if(state.hoverX!=null) idx=Math.max(0,Math.min(n-1,Math.floor(state.hoverX/bw)));
+  const b=c[idx], when = b.mi==null ? `${b.day.slice(0,4)}/${mdTxt(b.day)}` : `${mdTxt(b.day)} ${hmTxt(b.mi)}`;
+  const isSim = state.tf==="D" ? state.daySim : state.minSim;
+  $("#ohlc").innerHTML=`<span>${when}</span><span>O <b>${fmtPx(b.o)}</b></span><span>H <b>${fmtPx(b.h)}</b></span><span>L <b>${fmtPx(b.l)}</b></span><span>C <b>${fmtPx(b.c)}</b></span>`+(isSim?`<span>Simulated</span>`:"");
+}
+
+/* ---------- GEX by strike ---------- */
+function bins(h){
+  const span=state.y.hi-state.y.lo, ph=h-PAD_T-PAD_B;
+  let step=Math.max(state.gap, niceStep(span/(ph/4)));
+  if(step<state.gap) step=state.gap;
+  const m=new Map();
+  for(const s of state.strikes){
+    if(s.K<state.y.lo-step||s.K>state.y.hi+step) continue;
+    const k=Math.round(s.K/step)*step; let e=m.get(k); if(!e){e={K:k,c:0,p:0};m.set(k,e)}
+    e.c+=s.c; e.p+=s.p;
+  }
+  return {step,list:[...m.values()]};
+}
+function drawGex(){
+  const {g,w,h}=setup($("#gc"));
+  if(!state.y) return;
+  const C={grid:cssv("--grid"),muted:cssv("--muted"),text:cssv("--text"),up:cssv("--call"),dn:cssv("--put"),spot:cssv("--spot"),flip:cssv("--flip"),bg:cssv("--panel")};
+  const {step,list}=bins(h);
+  const split=state.view==="split";
+  let mx=0; for(const b of list){ mx=Math.max(mx, split?Math.max(b.c,-b.p):Math.abs(b.c+b.p)); }
+  mx=mx||1;
+  const x0=10, x1=w-10, zx=(x0+x1)/2, half=(x1-x0)/2;
+  const X=v=>zx+v/mx*half;
+  for(const t of ticks(state.y.lo,state.y.hi,7)) hline(g,0,w,yPx(t,h),C.grid);
+  g.strokeStyle=C.muted; g.beginPath(); g.moveTo(Math.round(zx)+.5,PAD_T); g.lineTo(Math.round(zx)+.5,h-PAD_B); g.stroke();
+  const pxPer=(h-PAD_T-PAD_B)/(state.y.hi-state.y.lo), bh=Math.max(1,step*pxPer*0.72);
+  const hovK = state.hover!=null ? Math.round(state.hover/step)*step : null;
+  g.save(); g.beginPath(); g.rect(0,PAD_T-2,w,h-PAD_T-PAD_B+4); g.clip();
+  for(const b of list){
+    const y=yPx(b.K,h)-bh/2, act=hovK!=null&&Math.abs(b.K-hovK)<step/2;
+    g.globalAlpha = hovK==null||act?1:0.72;
+    if(split){
+      g.fillStyle=C.up; g.fillRect(zx,y,X(b.c)-zx,bh);
+      g.fillStyle=C.dn; g.fillRect(X(b.p),y,zx-X(b.p),bh);
+    } else {
+      const v=b.c+b.p; g.fillStyle=v>=0?C.up:C.dn;
+      g.fillRect(Math.min(zx,X(v)),y,Math.abs(X(v)-zx),bh);
+    }
+    if(act){ g.globalAlpha=1; g.strokeStyle=C.text; g.strokeRect(x0-6.5,Math.round(y)-1.5,(x1-x0)+12,bh+3); }
+  }
+  g.globalAlpha=1;
+  const L=state.levels;
+  if(L.flip) hline(g,0,w,yPx(L.flip,h),C.flip,[2,3]);
+  hline(g,0,w,yPx(state.spot,h),C.spot,[1,3]);
+  if(state.hover!=null) hline(g,0,w,yPx(state.hover,h),C.muted,[3,3]);
+  g.restore();
+  // x labels
+  g.fillStyle=C.muted; g.font="11px 'IBM Plex Sans',system-ui,sans-serif"; g.textBaseline="alphabetic";
+  g.textAlign="left"; g.fillText(fmtAmt(-mx,state.metric),x0,h-8);
+  g.textAlign="center"; g.fillText("0",zx,h-8);
+  g.textAlign="right"; g.fillText(fmtAmt(mx,state.metric),x1,h-8);
+  // readout
+  const tgt = hovK!=null ? list.find(b=>Math.abs(b.K-hovK)<step/2) : null;
+  const r=$("#gexRead");
+  if(tgt){
+    r.innerHTML=`<span>${fmtK(tgt.K)}${step>state.gap?` ±${fmtK(step/2)}`:""}</span><span>Call <b class="up">${fmtAmt(tgt.c,state.metric)}</b></span><span>Put <b class="down">${fmtAmt(tgt.p,state.metric)}</b></span><span>Net <b>${fmtAmt(tgt.c+tgt.p,state.metric)}</b></span>`;
+  } else {
+    r.innerHTML=`<span>Bucket size <b>${fmtK(step)}</b></span><span>Hover for values</span>`;
+  }
+}
+
+/* ---------- profile ---------- */
+function drawProfile(){
+  const {g,w,h}=setup($("#fc"));
+  const P=state.profileDraw&&state.profileDraw.length?state.profileDraw:state.profile; if(!P.length||!state.y) return;
+  const C={grid:cssv("--grid"),muted:cssv("--muted"),text:cssv("--text"),up:cssv("--call"),dn:cssv("--put"),spot:cssv("--spot"),flip:cssv("--flip"),bg:cssv("--panel")};
+  const EX=state.profEx||{}, exW=cssv("--sma10"), exM=cssv("--ema");
+  // 가로 눈금: 지금 보이는 가격 범위 안의 값으로 맞춤 (GEX by Strike 처럼)
+  const vis=P.filter(p=>p.x>=state.y.lo&&p.x<=state.y.hi), src=vis.length>=2?vis:P;
+  let mx=0; for(const p of src) for(const v of [p.v,p.vw,p.vm]) if(v!=null) mx=Math.max(mx,Math.abs(v));
+  mx=(mx||1)*1.08;
+  const x0=10, x1=w-10, zx=(x0+x1)/2, half=(x1-x0)/2, X=v=>zx+v/mx*half, Y=p=>yPx(p,h);
+  g.font="11px 'IBM Plex Sans',system-ui,sans-serif";
+  for(const t of ticks(state.y.lo,state.y.hi,7)) hline(g,0,w,Y(t),C.grid);
+  g.strokeStyle=C.muted; g.beginPath(); g.moveTo(Math.round(zx)+.5,PAD_T); g.lineTo(Math.round(zx)+.5,h-PAD_B); g.stroke();
+  g.save(); g.beginPath(); g.rect(0,PAD_T-2,w,h-PAD_T-PAD_B+4); g.clip();
+  // 채우기와 선 (오른쪽 = 양의 감마, 왼쪽 = 음의 감마)
+  for(const [sign,col] of [[1,C.up],[-1,C.dn]]){
+    g.save(); g.beginPath(); sign>0?g.rect(zx,0,w-zx,h):g.rect(0,0,zx,h); g.clip();
+    g.beginPath(); g.moveTo(zx,Y(P[0].x)); P.forEach(p=>g.lineTo(X(p.v),Y(p.x))); g.lineTo(zx,Y(P[P.length-1].x)); g.closePath();
+    g.globalAlpha=0.22; g.fillStyle=col; g.fill(); g.globalAlpha=1;
+    g.beginPath(); P.forEach((p,i)=>i?g.lineTo(X(p.v),Y(p.x)):g.moveTo(X(p.v),Y(p.x))); g.strokeStyle=col; g.lineWidth=1.8; g.stroke(); g.lineWidth=1;
+    g.restore();
+  }
+  // 만기 제외 곡선 (점선)
+  for(const [key,col] of [["vw",exW],["vm",exM]]){
+    if(P[0][key]==null) continue;
+    g.save(); g.setLineDash([5,3]); g.strokeStyle=col; g.lineWidth=1.5; g.beginPath();
+    P.forEach((p,i)=>i?g.lineTo(X(p[key]),Y(p.x)):g.moveTo(X(p[key]),Y(p.x))); g.stroke(); g.restore();
+  }
+  const L=state.levels;
+  if(L.flip){ hline(g,0,w,Y(L.flip),C.flip,[2,3]); tag(g,w-6,Y(L.flip)-11,"Flip "+fmtK(Math.round(L.flip)),C.bg,C.flip,"right"); }
+  hline(g,0,w,Y(state.spot),C.spot,[1,3]);
+  // 마우스 위치의 가격에서 프로필 값
+  const read=$("#profRead");
+  const at=state.hover;
+  if(at!=null) hline(g,0,w,Y(at),C.muted,[3,3]);
+  g.restore();
+  const lg=$("#plg"); if(lg){ lg.hidden=!EX.show; if(EX.show){ $("#plgW").title="Excludes expirations through "+EX.week; $("#plgM").hidden=!EX.month; if(EX.month) $("#plgM").title="Excludes expirations through "+EX.month; } }
+  // 가로 눈금 (아래)
+  g.fillStyle=C.muted; g.textBaseline="alphabetic";
+  g.textAlign="left"; g.fillText(fmtAmt(-mx,"gex"),x0,h-8);
+  g.textAlign="center"; g.fillText("0",zx,h-8);
+  g.textAlign="right"; g.fillText(fmtAmt(mx,"gex"),x1,h-8);
+  if(at!=null && at>=P[0].x && at<=P[P.length-1].x){
+    let i=1; while(i<P.length-1&&P[i].x<at) i++;
+    const a=P[i-1], bb=P[i], f=(at-a.x)/(bb.x-a.x), val=k=>a[k]==null?null:a[k]+(bb[k]-a[k])*f, v=val("v");
+    g.fillStyle=v>=0?C.up:C.dn; g.beginPath(); g.arc(X(v),Y(at),3.5,0,7); g.fill();
+    const ex=k=>val(k)==null?"":`<span>${k==="vw"?"Ex wk":"Ex mo"} <b>${fmtAmt(val(k),"gex")}</b></span>`;
+    read.innerHTML=`<span>${fmtK(Math.round(at))} (${((at/state.spot-1)*100).toFixed(1)}%)</span><span>Net <b class="${v>=0?"up":"down"}">${fmtAmt(v,"gex")}</b></span>${ex("vw")}${ex("vm")}`;
+  } else if(at!=null){
+    read.innerHTML=`<span>Outside the ±${Math.round(state.profR*100)}% profile range</span>`;
+  } else {
+    read.textContent=`Net GEX if the index moved to each price (±${Math.round(state.profR*100)}%)`;
+  }
+}
+
+/* ---------- interaction ---------- */
+function bindAxis(c,isPrice){
+  let drag=null;
+  c.addEventListener("pointermove",e=>{
+    const r=c.getBoundingClientRect(), y=e.clientY-r.top, x=e.clientX-r.left;
+    if(drag){
+      const dp=(y-drag.y)/(r.height-PAD_T-PAD_B)*(drag.hi-drag.lo);
+      state.y={lo:drag.lo+dp,hi:drag.hi+dp};
+    }
+    state.hover=pxY(y,r.height);
+    state.hoverX=isPrice&&x<r.width-AXIS_W?x:null;
+    draw();
+  });
+  c.addEventListener("pointerdown",e=>{ c.setPointerCapture(e.pointerId); const r=c.getBoundingClientRect(); drag={y:e.clientY-r.top,lo:state.y.lo,hi:state.y.hi}; });
+  const end=()=>{drag=null};
+  c.addEventListener("pointerup",end); c.addEventListener("pointercancel",end);
+  c.addEventListener("pointerleave",()=>{ if(!drag){state.hover=null;state.hoverX=null;draw();} });
+  c.addEventListener("wheel",e=>{
+    e.preventDefault();
+    const r=c.getBoundingClientRect(), at=pxY(e.clientY-r.top,r.height);
+    zoom(e.deltaY>0?1.12:1/1.12,at);
+  },{passive:false});
+  c.addEventListener("dblclick",()=>{fitY();draw()});
+}
+function zoom(f,at){
+  at=at??(state.y.lo+state.y.hi)/2;
+  const lo=at-(at-state.y.lo)*f, hi=at+(state.y.hi-at)*f;
+  if(hi-lo<state.spot*0.002||hi-lo>state.spot*0.6) return;
+  state.y={lo,hi}; draw();
+}
+bindAxis($("#pc"),true); bindAxis($("#gc"),false); bindAxis($("#fc"),false);   // 세 차트가 같은 가격 눈금으로 함께 움직임
+
+function seg(id,key,after){
+  const el=$(id);
+  el.addEventListener("click",e=>{
+    const b=e.target.closest("button"); if(!b) return;
+    el.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));
+    state[key]=b.dataset.v; after();
+  });
+}
+seg("#metric","metric",()=>recompute(false));
+function setTf(v){
+  $("#tf").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.v===v)));
+  $("#tfSel").value=v;
+  state.tf = v==="D" ? "D" : +v;
+  $("#rg").hidden = $("#rgSel").hidden = state.tf==="D";
+  state.hover=null; state.hoverX=null;
+  buildCandles(); fitY(); draw();
+}
+$("#tf").addEventListener("click",e=>{ const b=e.target.closest("button"); if(b) setTf(b.dataset.v); });
+$("#tfSel").addEventListener("change",e=>setTf(e.target.value));
+/* 분봉 기간: 오늘 / 5거래일 / 10거래일 (저장된 기록이 그보다 짧으면 있는 만큼) */
+function setRange(v){
+  state.range=+v;
+  $("#rg").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.v===String(v))));
+  $("#rgSel").value=String(v);
+  try{ localStorage.setItem("ilv_range",String(v)); }catch(e){}
+  state.hover=null; state.hoverX=null;
+  buildCandles(); fitY(); draw();
+}
+$("#rg").addEventListener("click",e=>{ const b=e.target.closest("button"); if(b) setRange(b.dataset.v); });
+$("#rgSel").addEventListener("change",e=>setRange(e.target.value));
+try{ const v=localStorage.getItem("ilv_range"); if(["1","5","10"].includes(v)){ state.range=+v; $("#rg").querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x.dataset.v===v))); $("#rgSel").value=v; } }catch(e){}
+seg("#view","view",()=>{draw()});
+$("#exp").addEventListener("change",e=>{state.exp=e.target.value;recompute(false)});
+/* 지수마다 따로 검색되는 주소(/, /ndx-gex, /rut-gex, /vix-gex)로 이동 */
+const SYM_PATH={SPX:"/",NDX:"/ndx-gex",RUT:"/rut-gex",VIX:"/vix-gex"};
+$("#sym").value=state.sym;
+document.querySelectorAll("#symLinks a").forEach(a=>{ if(a.dataset.sym===state.sym) a.setAttribute("aria-current","page"); });
+$("#sym").addEventListener("change",e=>{ const p=SYM_PATH[e.target.value]; if(p){ location.href=p+location.search; return; } state.exp="month";load(e.target.value); });
+
+new ResizeObserver(()=>draw()).observe($("#board"));
+matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change",draw);
+new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+
+load();
+})();
+</script>
+<style>.sitelinks{border-top:1px solid var(--line);margin-top:28px;padding-block:22px 6px;padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px,env(safe-area-inset-right,0px));font-size:13px}
+.sitelinks .sl-in{max-width:1100px;margin:0 auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:18px 24px}
+.sitelinks b{display:block;font-size:11.5px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+.sitelinks ul{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.sitelinks a{color:var(--text);text-decoration:none;opacity:.85}.sitelinks a:hover{opacity:1;text-decoration:underline}
+@media (max-width:700px){.sitelinks .sl-in{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.sitelinks+.sitefoot{border-top:0;margin-top:0}</style><nav class="sitelinks" aria-label="Site map"><div class="sl-in"><div><b>Tools</b><ul><li><a href="/">SPX GEX</a></li><li><a href="/ndx-gex">NDX GEX</a></li><li><a href="/rut-gex">RUT GEX</a></li><li><a href="/vix-gex">VIX GEX</a></li><li><a href="/gex-history">GEX History</a></li><li><a href="/vix-term">VIX Term Structure</a></li><li><a href="/vol-surface">Vol Surface</a></li><li><a href="/vol-regime">Vol Regime</a></li><li><a href="/vol-sentiment">Vol Sentiment</a></li></ul></div><div><b>Guide</b><ul><li><a href="/guides">All guides</a></li><li><a href="/guide-gex">How to read GEX</a></li><li><a href="/guide-vix-term-structure">How to read the VIX term structure</a></li><li><a href="/guide-vol-surface">How to read the vol surface</a></li><li><a href="/guide-vol-regime">How to read the vol regime</a></li><li><a href="/guide-vol-sentiment">How to read Vol Sentiment</a></li><li><a href="/blog/">Blog</a></li><li><a href="/blog/daily-market-review">Daily Market Review</a></li><li><a href="/blog/daily-market-review/2026-12-17">Latest review: Dec 17, 2026</a></li></ul></div><div><b>Research</b><ul><li><a href="/blog/negative-gamma-bigger-moves">Negative gamma, bigger moves</a></li><li><a href="/blog/how-late-is-realized-volatility">How late is realized volatility?</a></li><li><a href="/blog/0dte-options-intraday-volatility">Did 0DTE make the S&P 500 more volatile?</a></li><li><a href="/blog/#series">From Black-Scholes to the vol surface</a></li></ul></div><div><b>Site</b><ul><li><a href="/newsletter">Newsletter</a></li><li><a href="/about">About</a></li><li><a href="/author">About the author</a></li><li><a href="/about#contact">Contact</a></li><li><a href="/privacy">Privacy policy</a></li><li><a href="/disclaimer">Disclaimer</a></li><li><a href="/feed.xml">RSS</a></li></ul></div></div></nav><script src="nav.js?v=20261130a"></script>
+<script>
+/* History → : 지금 보는 지수(SPX·NDX·RUT)의 GEX 히스토리로 이동 (VIX 는 히스토리가 없어 SPX) */
+(()=>{const a=document.getElementById("histLink"),s=document.getElementById("sym");if(!a||!s)return;
+  const set=()=>{const v=["SPX","NDX","RUT"].includes(s.value)?s.value:"SPX";a.href="/gex-history?sym="+v;};
+  s.addEventListener("change",set);set();})();
+</script>
+</body>
+</html>
