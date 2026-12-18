@@ -25,6 +25,6 @@ Aviso de venta (Sahm en tiempo real ≥ 0,5 y S&P 500 bajo su media de 40 semana
   · 23-05-2008 a 29-05-2009 (53 semanas): S&P 500 -34 % a 12 meses, peor caída -49 % → acierto (el S&P 500 cayó más de un 20 % o acabó el año en negativo).
   · 21-05-2010 a 18-06-2010 (4 semanas): S&P 500 +25 % a 12 meses, peor caída -6 % → falsa alarma (el S&P 500 subió en los 12 meses siguientes).
   · 25-06-2010 a 09-07-2010 (2 semanas): S&P 500 +20 % a 12 meses, peor caída -5 % → falsa alarma (el S&P 500 subió en los 12 meses siguientes).
-  · 15-05-2020 a 29-05-2020 (2 semanas): S&P 500 +48 % a 12 meses, peor caída sin caída → falsa alarma (el S&P 500 subió en los 12 meses siguientes).
-  · 26-06-2020 a 03-07-2020 (1 semana): S&P 500 +44 % a 12 meses, peor caída sin caída → anulado (coincidía con señal de compra).
+  · 15-05-2020 a 29-05-2020 (2 semanas): S&P 500 +48 % a 12 meses, peor caída ninguna → falsa alarma (el S&P 500 subió en los 12 meses siguientes).
+  · 26-06-2020 a 03-07-2020 (1 semana): S&P 500 +44 % a 12 meses, peor caída ninguna → anulado (coincidía con señal de compra).
 Aviso: los pesos se fijaron en diciembre de 2026 mirando estos mismos años; repetir la comprobación sirve para ver si una señal deja de funcionar claramente, no para retocar umbrales (eso sería ajustar al pasado).
