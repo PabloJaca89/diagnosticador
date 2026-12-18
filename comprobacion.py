@@ -32,6 +32,14 @@ def f1(x, dec=1, suf=""):
     return dg.fmt(x, dec, suf)
 
 
+def sem(n):
+    return f"{n} semana" + ("" if n == 1 else "s")
+
+
+def caida(x):
+    return "sin caída" if x is not None and x >= 0 else pc(x)
+
+
 def pc(x):
     return "—" if x is None or (isinstance(x, float) and np.isnan(x)) else f"{x * 100:+.0f} %".replace(".", ",")
 
@@ -199,7 +207,7 @@ T = [f"COMPROBACIÓN HISTÓRICA DE LAS SEÑALES DE LA WEB — hecha el {OUT['hec
      "RESULTADO: todo en orden. Todas las señales que suman puntos siguen mejorando el resultado ideal y la puntuación alta sigue rindiendo más que la baja.",
      "Cada señal (eficacia = cuántos puntos sube la probabilidad de resultado ideal cuando está activa, frente a una semana cualquiera del mismo periodo):"]
 for s_ in senales:
-    T.append(f"  · {s_['nombre']} (desde {s_['desde']}; {s_['semanas']} semanas activa): resultado ideal {pc(s_['ideal_activa'])[1:] if s_['ideal_activa'] is not None else '—'}"
+    T.append(f"  · {s_['nombre']} (desde {s_['desde']}; {sem(s_['semanas'])} activa): resultado ideal {pc(s_['ideal_activa'])[1:] if s_['ideal_activa'] is not None else '—'}"
              f" frente a {pc(s_['ideal_base'])[1:]}; eficacia {f1(s_['eficacia'], 1)} puntos. Peso en la web {s_['peso']}; con los datos de hoy saldría {s_['peso_hoy']}.")
 T.append(f"Puntuación de compra por franjas (S&P 500 a 12 meses; cualquier semana: {pc(base_r12)}):")
 for x in franjas:
@@ -208,7 +216,7 @@ for x in franjas:
              f"{pc(x['caida10'])[1:] if x['caida10'] is not None else '—'} (ref. {pc(x['ref_caida10'])[1:]}).")
 T.append("Aviso de venta (Sahm en tiempo real ≥ 0,5 y S&P 500 bajo su media de 40 semanas), cada vez que saltó:")
 for e_ in epis:
-    T.append(f"  · {e_['inicio']} a {e_['fin']} ({e_['semanas']} semanas): S&P 500 {pc(e_['r12'])} a 12 meses, peor caída {pc(e_['dd12'])} → {e_['lectura']}.")
+    T.append(f"  · {e_['inicio']} a {e_['fin']} ({sem(e_['semanas'])}): S&P 500 {pc(e_['r12'])} a 12 meses, peor caída {caida(e_['dd12'])} → {e_['lectura']}.")
 T.append("Aviso: los pesos se fijaron en diciembre de 2026 mirando estos mismos años; repetir la comprobación sirve para ver si una señal deja de "
          "funcionar claramente, no para retocar umbrales (eso sería ajustar al pasado).")
 open(os.path.join("docs", "comprobacion.txt"), "w", encoding="utf-8").write("\n".join(T) + "\n")
@@ -251,7 +259,7 @@ for x in franjas:
 H.append('</table><h2>Aviso de venta: cada vez que saltó</h2><table><tr><th>Desde</th><th>Hasta</th><th>Semanas</th><th>S&amp;P 500 a 12 meses</th>'
          '<th>Peor caída en 12 meses</th><th>Lectura</th></tr>')
 for e_ in epis:
-    H.append(f'<tr><td>{e_["inicio"]}</td><td>{e_["fin"]}</td><td>{e_["semanas"]}</td><td>{pc(e_["r12"])}</td><td>{pc(e_["dd12"])}</td>'
+    H.append(f'<tr><td>{e_["inicio"]}</td><td>{e_["fin"]}</td><td>{e_["semanas"]}</td><td>{pc(e_["r12"])}</td><td>{caida(e_["dd12"])}</td>'
              f'<td>{dg.e(e_["lectura"])}</td></tr>')
 H.append('</table><p class="nota">Los pesos y umbrales se fijaron en diciembre de 2026 mirando estos mismos años. Repetir la comprobación sirve para ver si '
          'una señal deja de funcionar claramente, no para retocar umbrales: eso sería ajustar la web al pasado.</p></main></body></html>')

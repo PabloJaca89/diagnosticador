@@ -8,26 +8,17 @@ permissions:
 jobs:
   sonda:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - run: pip install pandas numpy requests xlrd openpyxl pypdf
-      - name: Prueba comprobación y registro
-        env:
-          TIINGO_API_KEY: ${{ secrets.TIINGO_API_KEY }}
+      - env:
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+          TIINGO_API_KEY: ""
         run: |
-          mkdir -p sonda5
-          ( time TIINGO_API_KEY="" python comprobacion.py ) > sonda5/comp_log.txt 2>&1 || true
-          cp docs/comprobacion.* sonda5/ || true
-          python diagnosticador.py > sonda5/log.txt 2>&1 || true
-          cp docs/resumen.txt sonda5/ || true
-          cp datos/registro_vivo.csv sonda5/ || true
-          python -c "import re,html;t=open('docs/index.html').read();i=t.find('Registro de aciertos en vivo');print(re.sub(r'\s+',' ',html.unescape(re.sub(r'<[^>]+>',' ',t[i-100:i+5000]))))" > sonda5/web.txt || true
-          grep -i "SIN COMPROBAR\|None\|nan\b" docs/resumen.txt | head > sonda5/problemas.txt || true
-          git checkout -- docs datos 2>/dev/null || true
+          mkdir -p sonda6; python comprobacion.py > sonda6/log.txt 2>&1 || true; cp docs/comprobacion.* sonda6/ || true
           git config user.email "actions@github.com"; git config user.name "sonda"
-          git add sonda5; git commit -m "sonda5 resultados"; for n in 1 2 3 4 5; do git push && break; sleep 20; git pull --rebase -q || true; done
+          git add sonda6; git commit -m "sonda6 resultados"; for n in 1 2 3 4 5; do git push && break; sleep 20; git pull --rebase -q || true; done
