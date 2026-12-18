@@ -8,17 +8,23 @@ permissions:
 jobs:
   sonda:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - run: |
-          mkdir -p sonda3
-          UA="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120 Safari/537.36"
-          curl -sSL -A "$UA" -o sonda3/home.html https://ilovevol.app/ || true
-          curl -sSL -A "$UA" -o sonda3/blog17.html https://ilovevol.app/blog/daily-market-review/2026-12-17 || true
-          curl -sSL -A "$UA" -o sonda3/sq_today.json https://squawkflow.com/data/spx-levels/today.json || true
-          curl -sSL -A "$UA" -o sonda3/sq_hist.csv https://squawkflow.com/data/levels-history.csv || true
-          curl -sSL -A "$UA" -o sonda3/sq_gexmd.md https://squawkflow.com/gex.md || true
-          curl -sSL -A "$UA" -o sonda3/sq_heat.md https://squawkflow.com/gex-heatmap.md || true
-          curl -sSL -A "$UA" -o sonda3/dix.csv https://squeezemetrics.com/monitor/static/DIX.csv || true
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install pandas numpy requests xlrd openpyxl pypdf
+      - name: Prueba informe gamma
+        env:
+          TIINGO_API_KEY: ${{ secrets.TIINGO_API_KEY }}
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+        run: |
+          mkdir -p sonda4
+          python diagnosticador.py > sonda4/log.txt 2>&1 || true
+          cp docs/resumen.txt sonda4/ || true
+          python -c "import re,html;t=open('docs/index.html').read();i=t.find('qué se sabe hoy');print(re.sub(r'\s+',' ',html.unescape(re.sub(r'<[^>]+>',' ',t[i-200:i+6000]))))" > sonda4/web.txt || true
+          cp datos/gamma_ilovevol.csv sonda4/ || true
+          git checkout -- docs datos 2>/dev/null || true
           git config user.email "actions@github.com"; git config user.name "sonda"
-          git add sonda3; git commit -m "sonda3 resultados" && git push
+          git add sonda4; git commit -m "sonda4 resultados" && git push
