@@ -119,7 +119,7 @@ sino para decidir, cada mes, dónde va el dinero (S&amp;P 500 o ANTIFRÁGIL).</p
 <p>Para la parte especulativa de la cartera (rebotes de 1–3 meses): capitulación a corto, 6 o más de 8 indicios diarios de pánico en el S&amp;P 500
 y el VIX el mismo día.</p>
 <p><b>Comprobación:</b> 14 avisos desde 1997: +5,6 % a un mes y +10,6 % a tres (en un periodo cualquiera, +1,4 % y +3,7 %); a un año, 4 de 14
-negativos. La amplitud a corto (sectores sobre su media de 50 sesiones) se retiró: tras sus avisos el mercado hizo lo mismo que cualquier día.</p>""", []),
+negativos. La amplitud a corto (sectores sobre su media de 50 sesiones) se retiró: tras sus avisos el mercado hizo lo mismo que cualquier día. Desde el 17-12-2026 la tarjeta muestra el dato exacto (las 500 acciones) solo como consulta.</p>""", []),
     "apoyo": ("Datos de apoyo", """
 <p>Los bloques de datos (liquidez, crédito, beneficios, valoración, estrés, inflación, empleo, Tesoro, Europa…) con sus fuentes, fechas y estado.
 Dan contexto a las señales de la pestaña principal (solo la liquidez y el crédito alimentan la puntuación de compra, con sus propias reglas). Sus etiquetas son descriptivas: ninguna se ha comprobado como señal por sí sola.</p>""", []),
@@ -219,7 +219,7 @@ Dan contexto a las señales de la pestaña principal (solo la liquidez y el cré
         [("Serie BAMLH0A0HYM2 (FRED)", FRED + "BAMLH0A0HYM2")]),
     "Equiponderado / capitalización (RSP/SPY)": ("Equiponderado frente a capitalización (RSP/SPY)", """
 <p>S&amp;P 500 con todas las empresas al mismo peso frente al S&amp;P 500 normal, ponderado por tamaño.</p>
-<p><b>Lectura.</b> Subiendo = la subida se extiende a más empresas (amplitud sana). Bajando = mandan unas pocas grandes (concentración). Sustituye a las medidas de amplitud y concentración, que no tienen fuente gratuita.</p>""", []),
+<p><b>Lectura.</b> Subiendo = la subida se extiende a más empresas (amplitud sana). Bajando = mandan unas pocas grandes (concentración). Sustituye a las medidas de concentración, que no tienen fuente gratuita. El porcentaje de valores sobre su media de 50 y 200 sesiones se ve en la tarjeta de capitulación a corto.</p>""", []),
 
     # ---------------- OPCIONES ----------------
     "gamma": ("Gamma de los creadores de mercado (SqueezeMetrics)", """
@@ -255,6 +255,21 @@ SqueezeMetrics desde 2011. Solo consulta: no se ha comprobado como señal.</p>""
 <p><b>Percentiles.</b> El histórico compara con toda su historia desde 1990; el anual, con el último año. El nivel del SKEW ha tendido a subir en las últimas décadas, así que el percentil anual es más útil para ver si está extremo ahora.</p>""",
         [("Cboe: metodología del SKEW", "https://cdn.cboe.com/resources/release_notes/2025/Consultation-Regarding-Proposed-Changes-to-the-Cboe-SKEW-Index.pdf"),
          ("Cboe: origen del skew", "https://www.cboe.com/insights/posts/dawn-of-a-new-era-brings-on-the-existence-of-skew")]),
+    "amplitud_sp": ("Amplitud del S&P 500 (solo consulta)", """
+<p><b>Qué es.</b> Porcentaje de las acciones del S&amp;P 500 que cierran por encima de su media de 50 sesiones (unos 2,5 meses) y de 200 sesiones (unos 10 meses).
+Mide si la caída alcanza a casi todo el mercado o solo a una parte. Ejemplo: 27 % = solo 27 de cada 100 acciones están sobre su media de 50 sesiones.</p>
+<p><b>Referencia de suelo (BTIG, Jonathan Krinsky, 1-12-2026 y 16-12-2026, datos de Bloomberg).</b> En el peor momento de cada una de las 11 correcciones
+del S&amp;P 500 de más del 10 % desde 1997, entre el 0,2 % y el 17,1 % de sus acciones seguía sobre su media de 50 sesiones: ningún suelo con más del 17 %.
+Es una condición necesaria, no suficiente: bajar del 17 % no garantiza el suelo, y con solo 11 casos es una regla de criterio, no calibrada.</p>
+<p><b>Por qué no cuenta para ninguna señal.</b> No hay histórico gratuito del dato exacto para comprobarlo con datos propios (el histórico propio empieza
+el 04-12-2026). La aproximación con los 11 sectores sí se comprobó desde 1999 y se retiró: tras sus avisos el mercado hizo lo mismo que cualquier día
+(confirma el suelo, no lo anticipa).</p>
+<p><b>Cómo se calcula aquí.</b> Índices $S5FI (media de 50) y $S5TH (media de 200) de Barchart, cierre de cada sesión, leídos de la página gratuita de EODData.
+Si falla, cálculo propio con los cierres de Yahoo Finance de los 503 valores (diferencia medida el 17-12-2026: hasta 1,3 puntos). La caída se mide con
+el fondo SPY (sin dividendos) desde su cierre más alto de las últimas 252 sesiones.</p>""",
+        [("EODData: $S5FI (media de 50)", "https://www.eoddata.com/stockquote/INDEX/S5FI.htm"),
+         ("EODData: $S5TH (media de 200)", "https://www.eoddata.com/stockquote/INDEX/S5TH.htm"),
+         ("StockCharts ChartSchool: porcentaje sobre la media", "https://chartschool.stockcharts.com/table-of-contents/market-indicators/percent-above-moving-average")]),
     "putcall": ("Ratio put/call", """
 <p><b>Qué es.</b> Volumen diario de opciones put (protección) dividido por el de calls (apuestas alcistas) en Cboe.</p>
 <ul><li><b>Acciones:</b> refleja sobre todo al inversor particular; es el más usado como señal.</li>
@@ -772,7 +787,8 @@ URL_FUENTE = [("Tiingo", "https://www.tiingo.com/"), ("Precio", "https://www.tii
               ("Eurostat", "https://ec.europa.eu/eurostat/web/main/data/database"), ("BCE", "https://data.ecb.europa.eu/"),
               ("Tesoro", "https://fiscaldata.treasury.gov/"), ("Nasdaq", "https://www.nasdaq.com/market-activity/earnings"),
               ("S&P 500", "https://github.com/datasets/s-and-p-500-companies"), ("Kalshi", "https://kalshi.com/markets/kxfeddecision"),
-              ("OFR", "https://www.financialresearch.gov/financial-stress-index/")]
+              ("OFR", "https://www.financialresearch.gov/financial-stress-index/"),
+              ("Amplitud", "https://www.eoddata.com/stockquote/INDEX/S5FI.htm")]
 
 
 def _url_de(nombre):
@@ -871,6 +887,33 @@ def detector_fallos(precios):
              + cuerpo + '</table></div>')
     txt = "DETECTOR DE FALLOS: " + resumen + ". " + "; ".join(f"{d}: {q}" + (f", último {u}" if u and u != "—" else "") for _, d, q, u, _, _, _ in filas)
     return html_, txt
+
+
+def resumen_amplitud(amp, spy_d):
+    """Último dato de amplitud, caída del S&P 500 desde su máximo de 12 meses y lectura de la regla de BTIG (solo consulta)."""
+    if amp is None or "m50" not in amp or not amp["m50"].notna().any():
+        return None
+    a = amp.dropna(subset=["m50"])
+    f = a.index[-1]
+    m50 = float(a["m50"].iloc[-1])
+    m200 = float(a["m200"].iloc[-1]) if "m200" in a and pd.notna(a["m200"].iloc[-1]) else None
+    caida = None
+    if spy_d is not None and len(spy_d) > 252:
+        c = spy_d[spy_d.index <= f].dropna()
+        if len(c) > 252 and c.index[-1] == f:
+            caida = float(c.iloc[-1] / c.iloc[-252:].max() - 1) * 100
+    if caida is None:
+        lect = "Sin el cierre del S&P 500 de ese día no se puede medir la caída desde su máximo."
+    elif caida > -10:
+        lect = "El S&P 500 no ha caído un 10 % desde su máximo de 12 meses: la referencia de BTIG no aplica."
+    elif m50 <= AMPLITUD_SUELO:
+        lect = (f"Caída de más del 10 % y {AMPLITUD_SUELO} % o menos de valores sobre su media de 50 sesiones: es la zona en la que estuvieron "
+                "los 11 suelos de la tabla de BTIG desde 1997. No garantiza que sea el suelo.")
+    else:
+        lect = (f"Caída de más del 10 %, pero más del {AMPLITUD_SUELO} % de valores sigue sobre su media de 50 sesiones: según BTIG, "
+                "en ninguna de las 11 correcciones de más del 10 % desde 1997 el suelo se formó así.")
+    return {"fecha": f, "m50": m50, "m200": m200, "caida": caida, "lect": lect, "fuente": str(a["fuente"].iloc[-1]) if "fuente" in a else "EODData",
+            "hist": a["m50"], "desde": a.index[0]}
 
 
 def capitulacion_corto(spy_d, vix_d):
@@ -1081,6 +1124,8 @@ SEGUNDAS.update({
     "SAHMREALTIME": (sahm_bls, "calculada con la tasa de paro del BLS (LNS14000000), no la de FRED",
                      "calculada con el paro ya revisado del BLS, no el de tiempo real: puede diferir hasta 0,13 de la cifra oficial (máxima diferencia medida en 2018–2026)"),
     "CPIAUCSL": (ipc_bls, "BLS (CUSR0000SA0, la misma serie que publica FRED)", None),
+    "Amplitud del S&P 500 (EODData)": (lambda *a: amplitud_yahoo(*a), "cálculo propio con los cierres de Yahoo Finance de los 503 valores del S&P 500",
+                                       "cálculo propio: puede diferir hasta 1,3 puntos del índice de Barchart (máxima diferencia medida el 17-12-2026)"),
     "BOGZ1FA653064100Q": (z1_fed, "Fed (archivo de las cuentas financieras Z.1)", None),
     "BOGZ1FA563064100Q": (z1_fed, "Fed (archivo de las cuentas financieras Z.1)", None),
     "BOGZ1LM653064100Q": (z1_fed, "Fed (archivo de las cuentas financieras Z.1)", None),
@@ -1493,6 +1538,80 @@ def actualizar_putcall():
     if hist.empty:
         raise RuntimeError("sin datos")
     return hist.sort_index()
+
+
+# ---------------- Amplitud del S&P 500 (17-12-2026; solo consulta) ----------------
+# % de valores del S&P 500 que cierran sobre su media de 50 y de 200 sesiones (índices $S5FI y $S5TH de Barchart).
+# Fuente: EODData, página gratuita con los cierres de los últimos 10 días (2 peticiones al día). Sin histórico gratuito anterior:
+# el histórico propio (datos/amplitud.csv) empieza el 04-12-2026. Segunda fuente: cálculo propio con los cierres de Yahoo Finance de
+# los valores de datos/sp500_lista.csv (26 peticiones, solo si EODData falla; comprobado el 17-12-2026: diferencia de 0,0–1,3 puntos).
+AMPLITUD_SIM = (("S5FI", "m50"), ("S5TH", "m200"))
+AMPLITUD_URL = "https://www.eoddata.com/stockquote/INDEX/{}.htm"
+AMPLITUD_SUELO = 17      # BTIG (J. Krinsky): tras caídas del S&P 500 de más del 10 % desde 1997, ningún suelo con más del 17 % sobre su media de 50
+
+
+def _amplitud_valida(df, ult_sesion):
+    """Solo sesiones cerradas, valores entre 0 y 100 y al día respecto al último cierre del S&P 500."""
+    if not SESION_CERRADA:
+        df = df[df.index < HOY_NY]
+    df = df.dropna(how="all")
+    if df.empty:
+        raise RuntimeError("sin datos")
+    if ((df < 0) | (df > 100)).any().any():
+        raise RuntimeError("valores fuera de 0–100")
+    if ult_sesion is not None and df.index[-1] < ult_sesion:
+        raise RuntimeError(f"desfasado: último dato del {df.index[-1]:%d-%m-%Y} y el S&P 500 ya tiene cierre del {ult_sesion:%d-%m-%Y}")
+    return df
+
+
+def amplitud_eoddata(ult_sesion=None):
+    cols = {}
+    for sim, col in AMPLITUD_SIM:
+        t = get(AMPLITUD_URL.format(sim), intentos=2).text
+        plano = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "|", t))
+        filas = re.findall(r"(\d{2} [A-Z][a-z]{2} \d{2})[ |]+([\d.,]+)[ |]+([\d.,]+)[ |]+([\d.,]+)[ |]+([\d.,]+)[ |]+", plano)
+        if len(filas) < 5:
+            raise RuntimeError(f"{sim}: tabla de cierres no encontrada")
+        cols[col] = pd.Series({pd.to_datetime(f, format="%d %b %y"): float(c.replace(",", "")) for f, _, _, _, c in filas})
+    df = _amplitud_valida(pd.DataFrame(cols).sort_index(), ult_sesion)
+    df["fuente"] = "EODData"
+    return df
+
+
+def amplitud_yahoo(ult_sesion=None):
+    lista = pd.read_csv(os.path.join(CARPETA_DATOS, "sp500_lista.csv"))["Symbol"].astype(str).str.replace(".", "-", regex=False).tolist()
+    cierres = {}
+    for k in range(0, len(lista), 20):
+        r = get("https://query1.finance.yahoo.com/v8/finance/spark",
+                params={"symbols": ",".join(lista[k:k + 20]), "range": "1y", "interval": "1d"}, intentos=2, cabeceras={"User-Agent": "Mozilla/5.0"})
+        for sym, v in r.json().items():
+            try:
+                idx = pd.to_datetime(v["timestamp"], unit="s", utc=True).tz_convert("America/New_York").tz_localize(None).normalize()
+                cierres[sym] = pd.Series(v["close"], index=idx, dtype=float)
+            except Exception:  # noqa  (valor sin datos: no cuenta)
+                continue
+        time.sleep(0.3)
+    if len(cierres) < 0.9 * len(lista):
+        raise RuntimeError(f"solo {len(cierres)} de {len(lista)} valores con datos")
+    px = pd.DataFrame({k: v[~v.index.duplicated(keep="last")] for k, v in cierres.items()}).sort_index()
+    cols = {}
+    for n, col in ((50, "m50"), (200, "m200")):
+        m = px.rolling(n, min_periods=n).mean()
+        ok = px.notna() & m.notna()
+        cols[col] = (((px > m) & ok).sum(axis=1) / ok.sum(axis=1).replace(0, np.nan) * 100).round(2)
+    df = _amplitud_valida(pd.DataFrame(cols).tail(10), ult_sesion)
+    df["fuente"] = "cálculo propio (Yahoo Finance)"
+    return df
+
+
+def actualizar_amplitud(ult_sesion):
+    """Descarga (con su segunda fuente si falla) y guarda el histórico propio. Los 10 últimos días se reescriben siempre con el dato nuevo."""
+    nuevas = seguro("Amplitud del S&P 500 (EODData)", amplitud_eoddata, ult_sesion)
+    hist = leer_hist("amplitud.csv")
+    if nuevas is not None and len(nuevas):
+        hist = pd.concat([hist[~hist.index.isin(nuevas.index)], nuevas]) if len(hist) else nuevas
+        guardar_hist("amplitud.csv", hist)
+    return hist.sort_index() if len(hist) else None
 
 
 # ---------------- Curvas de futuros ----------------
@@ -2320,6 +2439,12 @@ def main():
     pc = seguro("Ratio put/call (Cboe)", actualizar_putcall)
     if pc is not None:
         registrar("Ratio put/call (Cboe)", pc)
+    _spy_d = BRUTO.get("SPY")
+    if _spy_d is not None and not SESION_CERRADA:
+        _spy_d = _spy_d[_spy_d.index < HOY_NY]          # la barra de hoy, con la sesión abierta, no es un cierre
+    amp = actualizar_amplitud(_spy_d.dropna().index[-1] if _spy_d is not None and len(_spy_d.dropna()) else None)
+    if amp is not None:
+        registrar("Amplitud del S&P 500 (EODData)", amp["m50"])
     cot_series = {}
     for etq, ds, cod, l, c in [
         ("S&P 500 · gestoras", "gpe5-46if", "13874A", "asset_mgr_positions_long", "asset_mgr_positions_short"),
@@ -2455,11 +2580,31 @@ def main():
         m_r = re.search(r"current (negative|positive)-gamma run is (\d+) session", t_)
         if not (m_f and m_g and m_p):
             raise RuntimeError("la página ha cambiado de formato")
-        v_ = float(m_g.group(2).replace(",", "")) * (-1 if m_g.group(1) in ("−", "-") else 1)
+
+        def _bn(etq):
+            m_ = re.search(re.escape(etq) + r"</th>\s*<td>\s*([−\-+]?)\$([\d.,]+)\s*B", t_)
+            return float(m_.group(2).replace(",", "")) * (-1 if m_.group(1) in ("−", "-") else 1) if m_ else None
+
+        def _num(patron):
+            m_ = re.search(patron, t_)
+            return float(m_.group(1).replace(",", "")) if m_ else None
+        v_ = _bn("Net GEX · all expiries")
+        m_prev = re.search(r"Net GEX · all expiries</th>\s*<td>[^<]*?\(prior\s*([−\-+]?)\$([\d.,]+)\s*B", t_)
         return {"fecha": pd.Timestamp(dt.datetime.strptime(m_f.group(1), "%B %d, %Y")), "gex_bn": v_, "pct1a": int(m_p.group(1)),
-                "racha": (m_r.group(1), int(m_r.group(2))) if m_r else None}
+                "racha": (m_r.group(1), int(m_r.group(2))) if m_r else None,
+                "previo": (float(m_prev.group(2).replace(",", "")) * (-1 if m_prev.group(1) in ("−", "-") else 1)) if m_prev else None,
+                "d7": _bn("Net GEX · within 7 days"), "d30": _bn("Net GEX · within 30 days"),
+                "spx": _num(r">Close</th>\s*<td>\s*([\d,]+(?:\.\d+)?)"),
+                "flip": _num(r"Gamma flip · all / 7d / 30d</th>\s*<td>\s*([\d,]+(?:\.\d+)?)")}
     ilv = seguro("Gamma: segunda opinión (I ♡ VOL)", ilovevol_gex)
+    ilv_hist = leer_hist("gamma_ilovevol.csv")
     if ilv:
+        try:
+            fila_ = pd.DataFrame([{k_: ilv.get(k_) for k_ in ("gex_bn", "pct1a", "d7", "d30", "spx", "flip")}], index=[ilv["fecha"]])
+            ilv_hist = pd.concat([ilv_hist[ilv_hist.index != ilv["fecha"]] if len(ilv_hist) else ilv_hist, fila_]).sort_index()
+            guardar_hist("gamma_ilovevol.csv", ilv_hist)
+        except Exception as ex_:
+            print("Histórico de I ♡ VOL no guardado:", ex_)
         bloques.meta_simple("ILOVEVOL", "I ♡ VOL", ilv["fecha"], "D", origen=["Gamma: segunda opinión (I ♡ VOL)"],
                             publicacion="Gamma (GEX) del S&P 500, segunda opinión", url="https://ilovevol.app/")
     if sq is not None and len(sq):
@@ -2631,7 +2776,13 @@ def main():
     try:
         cap_c = capitulacion_corto(BRUTO.get("SPY"), cb.get("VIX"))
     except Exception as ex:  # noqa
+        cap_c = None
         AVISOS.append(("Capitulación a corto", f"no se pudo calcular: {ex}", "NO SE PUDO CALCULAR"))
+    amp_r = None
+    try:
+        amp_r = resumen_amplitud(amp, BRUTO.get("SPY"))
+    except Exception as ex:  # noqa
+        AVISOS.append(("Amplitud del S&P 500", f"no se pudo calcular: {str(ex)[:80]}", "NO SE PUDO CALCULAR"))
 
     # --- Liquidez (voto C, único bloque de la antigua convicción que se mantiene)
     votos = {}
@@ -2936,6 +3087,18 @@ def main():
                 for k_, (nombre, valor, ok) in enumerate(cap_c["crit"]))
                 + f'</ul><div class="nota">S&amp;P 500 (fondo SPY) y VIX, cierre del {fd(format(cap_c["fecha"], "%d-%m-%Y"))}. '
                 f'Activados: {cap_c["n"]} de 8; la señal salta con 6 o más el mismo día.</div>')
+        if num == "6" and amp_r:
+            med_html += (f'<div class="amp"><div class="t"><b>Amplitud del S&amp;P 500</b> <span class="nota">· solo consulta, no cuenta para la señal</span>'
+                         f'{i("amplitud_sp")}</div><table>'
+                         f'<tr><td>Valores sobre su media de 50 sesiones</td><td><b>{fmt(amp_r["m50"], 1, " %")}</b> (referencia de suelo: {AMPLITUD_SUELO} % o menos)</td></tr>'
+                         f'<tr><td>Valores sobre su media de 200 sesiones</td><td>{fmt(amp_r["m200"], 1, " %")}</td></tr>'
+                         f'<tr><td>Caída del S&amp;P 500 desde su máximo de 12 meses</td><td>{e(_con_signo(amp_r["caida"], 1)) if amp_r["caida"] is not None else "—"}</td></tr>'
+                         f'</table><div class="nota">{e(amp_r["lect"])} Cierre del {fd(format(amp_r["fecha"], "%d-%m-%Y"))}; fuente: {e(amp_r["fuente"])} '
+                         f'(índices $S5FI y $S5TH de Barchart).</div>')
+            if len(amp_r["hist"]) >= 10:
+                med_html += (svg_linea(amp_r["hist"], ref=AMPLITUD_SUELO) + f'<div class="nota">Valores sobre su media de 50 sesiones, histórico propio desde el '
+                             f'{fd(format(amp_r["desde"], "%d-%m-%Y"))} (línea discontinua = {AMPLITUD_SUELO} %).</div>')
+            med_html += '</div>'
         c_ = [f'<div class="ind {"alerta" if alerta else ""}" id="ind-{num}"><div class="t"><b>{e(nom)}</b> <span class="nota">· {e(plazo)}</span>{i(clave_i)}</div>'
               f'{v_html}{med_html}<div class="s">{e(a)}</div><div class="ev"><b>Comprobado:</b> {e(ev)}</div>']
         if det:
@@ -3549,9 +3712,105 @@ def main():
                  '(columna «A unos 12 meses»), no con el siguiente. Solo información: no cambia ninguna regla.</p>')
     H.append('</section>')
 
+    # ===== INFORME DE LA GAMMA (mismo texto en la web y en resumen.txt)
+    DIAS_ES = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
+
+    def _dia(t_):
+        return f"{DIAS_ES[t_.weekday()]} {t_:%d-%m-%Y}"
+
+    def _bn_txt(v_):
+        return ("+" if v_ > 0 else "") + fmt(v_, 1) + " mil M$"
+
+    def _efecto(v_):
+        return "amplifican los movimientos de la bolsa" if v_ < 0 else "amortiguan los movimientos de la bolsa"
+
+    def informe_gamma():
+        L_ = []
+        leida = f"{_dia(AHORA_MADRID)} a las {AHORA_MADRID:%H:%M} (hora peninsular)"
+        L_.append("Qué es: cuánto compran o venden los creadores de mercado (los que venden opciones) para cubrirse por cada 1 % que se mueve el "
+                  "S&P 500. NEGATIVA = sus coberturas amplifican los movimientos (subidas y bajadas más bruscas); POSITIVA = los amortiguan.")
+        L_.append(f"Validez: todas las cifras de abajo son del CIERRE de la sesión de EE. UU. que se indica, no de hoy durante la sesión. "
+                  f"La web las leyó el {leida} y no cambian hasta la próxima actualización (cada mañana desde las 6:00). "
+                  "La gamma puede cambiar muchísimo de un día para otro: una cifra de ayer puede no valer hoy.")
+        sg_sq = sg_il = None
+        if sq_ok:
+            gx_ = sq["gex"].dropna() / 1e9
+            v_, f_ = float(gx_.iloc[-1]), gx_.index[-1]
+            sg_sq = 1 if v_ > 0 else -1
+            t_ = (f"Fuente principal (SqueezeMetrics), cierre del {_dia(f_)}: {'POSITIVA' if v_ > 0 else 'NEGATIVA'}, {_bn_txt(v_)} por 1 % → "
+                  f"los creadores de mercado {_efecto(v_)}. Frente a su historia desde 2011 está en el percentil {fmt(pct(gx_), 0)} "
+                  f"(0 = la más negativa, 50 = lo normal, 100 = la más positiva).")
+            if len(gx_) > 1:
+                v0_ = float(gx_.iloc[-2])
+                t_ += (f" Sesión anterior ({_dia(gx_.index[-2])}): {_bn_txt(v0_)}, percentil {fmt(pct(gx_.iloc[:-1]), 0)}.")
+            L_.append(t_)
+        elif sq_sf:
+            sg_sq = int(sq["signo_sf"].iloc[-1])
+            L_.append(f"Fuente principal (SqueezeMetrics): SIN DATO HOY. Solo se sabe el signo por la segunda fuente (SquawkFlow, cálculo del "
+                      f"{_dia(sq.index[-1])} antes de la apertura con las posiciones del cierre anterior): {'POSITIVA' if sg_sq > 0 else 'NEGATIVA'}. "
+                      "Sin cifra ni comparación con su historia.")
+        else:
+            L_.append("Fuente principal (SqueezeMetrics): SIN DATO HOY (ni de su segunda fuente).")
+        if ilv:
+            v_ = ilv["gex_bn"]
+            sg_il = 1 if v_ > 0 else -1
+            p_ = ilv["pct1a"]
+            t_ = (f"Segunda opinión (I ♡ VOL), cierre del {_dia(ilv['fecha'])}: {'NEGATIVA' if v_ < 0 else 'POSITIVA'}, {_bn_txt(v_)} por 1 % "
+                  f"(su método da cifras mucho mayores: no se puede comparar con la de SqueezeMetrics) → {_efecto(v_)}. "
+                  f"Frente al último año está en el percentil {p_}: "
+                  + (f"más negativa que el {100 - p_} % de las sesiones." if v_ < 0 else f"más alta que el {p_} % de las sesiones."))
+            if ilv.get("previo") is not None:
+                f0_ = ilv_hist.index[ilv_hist.index < ilv["fecha"]]
+                t_ += (f" Sesión anterior: {_bn_txt(ilv['previo'])}"
+                       + (f", percentil {int(ilv_hist.loc[f0_[-1], 'pct1a'])}" if len(f0_) and f0_[-1] >= ilv["fecha"] - pd.Timedelta(days=4)
+                          and pd.notna(ilv_hist.loc[f0_[-1], "pct1a"]) else "") + ".")
+            if ilv.get("racha"):
+                t_ += f" Lleva {ilv['racha'][1]} sesiones seguidas {'negativa' if ilv['racha'][0] == 'negative' else 'positiva'}."
+            L_.append(t_)
+            d7_, d30_ = ilv.get("d7"), ilv.get("d30")
+            if d7_ is not None and d30_ is not None and v_:
+                def _parte(d_, plazo_):
+                    if (d_ < 0) == (v_ < 0) and abs(d_) <= abs(v_):
+                        return f"lo que vence en {plazo_} suma {_bn_txt(d_)}, el {fmt(100 * d_ / v_, 0)} % del total"
+                    return f"lo que vence en {plazo_} suma {_bn_txt(d_)} ({'signo contrario al total' if (d_ < 0) != (v_ < 0) else 'más que el total'})"
+                t_ = f"Vencimientos (I ♡ VOL): {_parte(d7_, 'los próximos 7 días')}; {_parte(d30_, 'los próximos 30 días')}."
+                if v_ < 0 and (d7_ < 0) and abs(d7_) >= 0.3 * abs(v_):
+                    t_ += " Una parte grande de la gamma negativa desaparece en días: después pesará menos."
+                elif v_ < 0 and d7_ >= 0:
+                    t_ += " La gamma negativa está en vencimientos más lejanos: no desaparece en los próximos días."
+                L_.append(t_)
+            # Vencimiento mensual que liquida a la apertura de la sesión siguiente (tercer viernes): I ♡ VOL ya no lo cuenta
+            sig_ = ilv["fecha"] + pd.offsets.BDay(1)
+            if sig_.weekday() == 4 and 15 <= sig_.day <= 21:
+                L_.append(f"OJO: esta cifra de I ♡ VOL ya NO cuenta el vencimiento mensual de opciones del S&P 500 que se liquida a la apertura del "
+                          f"{_dia(sig_)} (así lo explica la propia fuente en sus análisis). Contándolo, la gamma del cierre del {_dia(ilv['fecha'])} "
+                          "era más negativa. Lo que se ve es, en la práctica, cómo queda tras ese vencimiento.")
+            if ilv.get("spx") and ilv.get("flip"):
+                d_ = 100 * (ilv["spx"] / ilv["flip"] - 1)
+                L_.append(f"Nivel de cambio de signo (I ♡ VOL): {fmt(ilv['flip'], 0)} puntos del S&P 500 (por encima, gamma positiva; por debajo, "
+                          f"negativa). El cierre ({fmt(ilv['spx'], 0)}) quedó un {fmt(abs(d_), 1)} % {'por debajo' if d_ < 0 else 'por encima'}.")
+        else:
+            L_.append("Segunda opinión (I ♡ VOL): SIN DATO HOY.")
+        if sg_sq is not None and sg_il is not None:
+            if sg_sq == sg_il:
+                L_.append(f"Las dos fuentes coinciden: gamma {'negativa' if sg_sq < 0 else 'positiva'}.")
+            else:
+                L_.append("Las dos fuentes NO coinciden en el signo. Es posible: cada una supone de forma distinta qué opciones tienen los "
+                          "creadores de mercado y ninguna es «la buena». Lo más útil es ver dónde está cada una frente a su propia historia (percentil).")
+        L_.append("Lo que la web NO sabe: las estimaciones de los bancos (Morgan Stanley, Goldman Sachs, JPMorgan…) no son públicas; si un "
+                  "analista cita una, su cifra y su fecha pueden no coincidir con estas. Tampoco hay datos de la sesión en curso.")
+        L_.append("Uso: solo consulta. En la comprobación histórica la gamma no sirvió como señal y no cambia ninguna decisión de la web.")
+        return L_
+    try:
+        GAMMA_INF = informe_gamma()
+    except Exception as ex_:
+        GAMMA_INF = [f"No se pudo preparar el informe de la gamma hoy ({type(ex_).__name__}: {ex_}). Ver las tarjetas de abajo."]
+
     # ===== PESTAÑA 2: OPCIONES
     H.append('<section id="t2" class="pest">')
     H.append('<p class="nota">Señales de días a semanas: solo información.</p>')
+    H.append(f'<h2>Gamma de los creadores de mercado: qué se sabe hoy{i("gamma")}</h2><ul class="gamma-inf">'
+             + "".join(f"<li>{con_fechas(x_)}</li>" for x_ in GAMMA_INF) + '</ul>')
     H.append('<div class="tarjetas">')
     if sq_ok:
         gx = sq["gex"].dropna()
@@ -3580,7 +3839,10 @@ def main():
         H.append(f'<div class="tarjeta {"alerta" if neg_ else ""}"><div class="t">Gamma: segunda opinión (I ♡ VOL){i("gamma2")}</div>'
                  f'<div class="v">{"NEGATIVA" if neg_ else "POSITIVA"} · percentil {p_} del último año</div>'
                  f'<div class="s">{txt_p}{txt_r} · {fmt(ilv["gex_bn"], 1)} mil M$ por 1 % (cifra de su propio método, no comparable con SqueezeMetrics) · '
-                 f'cierre del {fd(format(ilv["fecha"], "%d-%m-%Y"))}</div></div>')
+                 f'cierre del {fd(format(ilv["fecha"], "%d-%m-%Y"))}'
+                 + (' · OJO: ya no cuenta el vencimiento mensual que se liquida a la apertura siguiente'
+                    if ((ilv["fecha"] + pd.offsets.BDay(1)).weekday() == 4 and 15 <= (ilv["fecha"] + pd.offsets.BDay(1)).day <= 21) else '')
+                 + '</div></div>')
     if "SKEW" in cb:
         sk = cb["SKEW"]
         sk1 = sk[sk.index >= sk.index[-1] - pd.Timedelta(days=365)]
@@ -3644,7 +3906,7 @@ def main():
                      '(línea discontinua = 1: por encima, backwardation).</p>')
 
     if pc is not None and len(pc):
-        H.append(f'<h2>Ratio put/call{i("putcall")}</h2><table><tr><th>Tipo</th><th>Último</th><th>Media 10 días</th><th>Percentil (media 10 d.) sobre su histórico propio</th></tr>')  # noqa
+        H.append(f'<h2>Ratio put/call{i("putcall")}</h2><table><tr><th>Tipo</th><th>Último</th><th>Media 5 días</th><th>Media 10 días</th><th>Percentil (media 10 d.) sobre su histórico propio</th></tr>')  # noqa
         nombres_pc = {"total": "Total", "acciones": "Acciones", "indices": "Índices", "spx": "S&P 500"}
         for col, nom in nombres_pc.items():
             if col not in pc.columns:
@@ -3655,7 +3917,9 @@ def main():
             m10 = s.rolling(10).mean().dropna()
             # sin percentil con poca historia (criterio de Pablo): hace falta un mínimo de 3 años de datos propios
             pp = fmt(pct(m10), 0) if (m10.index[-1] - m10.index[0]).days >= 3 * 365 else "sin percentil (menos de 3 años de historia)"
-            H.append(f'<tr><td>{nom}</td><td>{fmt(s.iloc[-1], 2)}</td><td>{fmt(m10.iloc[-1] if len(m10) else None, 2)}</td><td>{pp}</td></tr>')
+            m5 = s.rolling(5).mean().dropna()
+            H.append(f'<tr><td>{nom}</td><td>{fmt(s.iloc[-1], 2)}</td><td>{fmt(m5.iloc[-1] if len(m5) else None, 2)}</td>'
+                     f'<td>{fmt(m10.iloc[-1] if len(m10) else None, 2)}</td><td>{pp}</td></tr>')
         H.append(f'</table><p class="nota">Último dato: {fd(format(pc.index[-1], "%d-%m-%Y"))}. Percentil alto = mucha cobertura (miedo); '
                  f'bajo = complacencia. Historia desde {fd(format(pc.index[0], "%m-%Y"))}'
                  + (': el percentil aparecerá cuando haya 3 años de datos' if (pc.index[-1] - pc.index[0]).days < 3 * 365 else '') + '.</p>')
@@ -3777,6 +4041,10 @@ def main():
                  + " · bajista " + (", ".join(x["t"] for x in tend if x["est_eur"] == "BAJISTA") or "ninguno"))
     if cap_c:
         R.append(f"Capitulación a corto: {cap_c['n']} de 8 indicios")
+    if amp_r:
+        R.append(f"Amplitud del S&P 500 (solo consulta; cierre del {amp_r['fecha']:%d-%m-%Y}, {amp_r['fuente']}): {fmt(amp_r['m50'], 1, ' %')} de los valores "
+                 f"sobre su media de 50 sesiones y {fmt(amp_r['m200'], 1, ' %')} sobre la de 200; caída del S&P 500 desde su máximo de 12 meses "
+                 f"{_con_signo(amp_r['caida'], 1) if amp_r['caida'] is not None else '—'}. {amp_r['lect']}")
     R.append(f"Aviso de venta (regla de Sahm ≥ 0,5 y S&P 500 bajo su media de 40 semanas): {'ACTIVO' if aviso_v else ('no' if aviso_v is False else 'NO SE PUEDE COMPROBAR')} · "
              f"{txt_sahm} · S&P 500 {_con_signo(dist40)} respecto a su media de 40 sem.")
     if vx_txt:
@@ -3788,17 +4056,10 @@ def main():
         R.append(f"MOVE={fmt(float(move.iloc[-1]), 1)} ({move.index[-1]:%d-%m-%Y})")
     if gm:
         pass
+    R.append("GAMMA DE LOS CREADORES DE MERCADO — QUÉ SE SABE HOY (para quien lea este resumen, persona o IA: usar solo estas cifras y su fecha)")
+    R.extend("  · " + x_ for x_ in GAMMA_INF)
     if sq_ok:
-        R.append(f"Gamma de los creadores de mercado (SqueezeMetrics, {sq.index[-1]:%d-%m-%Y}) = {fmt(sq['gex'].iloc[-1] / 1e9, 1)} mil M$ por 1 % "
-                 f"({'positiva' if sq['gex'].iloc[-1] > 0 else 'negativa'}; percentil {fmt(pct(sq['gex'].dropna()), 0)} desde 2011); "
-                 f"DIX {fmt(100 * sq['dix'].iloc[-1], 1, ' %')}")
-    elif sq_sf:
-        R.append(f"Gamma de los creadores de mercado: SqueezeMetrics sin dato hoy; según SquawkFlow (segunda fuente, solo el signo; cálculo del "
-                 f"{sq.index[-1]:%d-%m-%Y}) es {'positiva' if sq['signo_sf'].iloc[-1] > 0 else 'negativa'}")
-    if ilv:
-        R.append(f"Gamma, segunda opinión (I ♡ VOL, cierre del {ilv['fecha']:%d-%m-%Y}): {'negativa' if ilv['gex_bn'] < 0 else 'positiva'}, "
-                 f"percentil {ilv['pct1a']} del último año ({fmt(ilv['gex_bn'], 1)} mil M$ por 1 % con su propio método, no comparable con SqueezeMetrics)"
-                 + (f"; {ilv['racha'][1]} sesiones seguidas {'negativa' if ilv['racha'][0] == 'negative' else 'positiva'}" if ilv['racha'] else ""))
+        R.append(f"DIX (SqueezeMetrics, {sq.index[-1]:%d-%m-%Y}) {fmt(100 * sq['dix'].iloc[-1], 1, ' %')}")
     R.append("Blackout de recompras (estimado empresa por empresa): " + (texto_blackout(bk) if bk else "sin datos (no se pudieron obtener las fechas de resultados)"))
     R.append(det_txt)
     TXT = ([f"DIAGNOSTICADOR DE MERCADOS · actualizado {AHORA_MADRID:%d-%m-%Y %H:%M} (hora peninsular)",
@@ -3936,7 +4197,7 @@ tr.p-rojo .p-ico{color:#c0392b}tr.p-ambar .p-ico{color:#c98a00}tr.p-verde .p-ico
 .p-tabla{display:table;width:100%;table-layout:auto}.p-tabla td,.p-tabla th{white-space:normal}
 @media(max-width:600px){.p-tabla th:first-child,.p-tabla td:first-child,.p-tabla th:last-child,.p-tabla td:last-child{display:none}
 .p-tabla td:nth-child(2){width:42%}}
-.checks{list-style:none;margin:6px 0 4px;padding:0;text-align:left;font-size:.85em}.checks li{display:flex;align-items:center;gap:6px;padding:3px 0;border-bottom:1px dotted var(--b)}.checks .cb{flex:0 0 16px;height:16px;border:1.5px solid #6b7a8c;border-radius:3px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;line-height:1;background:#fff}.checks li.on .cb{background:#2e7d32;border-color:#2e7d32;color:#fff}.checks li.on .cn{font-weight:600}.checks .cn{flex:1}.checks .cv{color:var(--s);white-space:nowrap;font-size:.95em}.detector{border:2px solid #2e7d32;border-radius:10px;padding:8px 12px;margin:18px 0 6px;background:rgba(255,255,255,.55)}.detector.mal{border-color:#c0392b;background:#fdf1ef}.detector h2{margin:2px 0 6px}.det-t td,.det-t th{vertical-align:top}.det-t tr.fallo td:first-child{border-left:4px solid #c0392b}.det-t tr.copia td:first-child{border-left:4px solid #e0a100}.det-t tr.retraso td:first-child{border-left:4px solid #e67e22}.det-web{margin:2px 0 6px}.det-web.mal{color:#c0392b}.det-web.bien{color:#2e7d32}.det-aviso{background:#c0392b;color:#fff;padding:8px 12px;text-align:center}.det-aviso a{color:#fff;text-decoration:underline}.medidor{text-align:center;margin:2px 0 6px}.medidor-svg{width:100%;max-width:220px;display:block;margin:0 auto}.medidor .nota{font-size:.78em}
+.amp{margin:10px 0 4px;padding:6px 8px;border:1px dashed #9aa7b5;border-radius:8px;text-align:left;font-size:.85em}.amp table{width:100%;margin:4px 0}.amp td{padding:2px 4px}.checks{list-style:none;margin:6px 0 4px;padding:0;text-align:left;font-size:.85em}.checks li{display:flex;align-items:center;gap:6px;padding:3px 0;border-bottom:1px dotted var(--b)}.checks .cb{flex:0 0 16px;height:16px;border:1.5px solid #6b7a8c;border-radius:3px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;line-height:1;background:#fff}.checks li.on .cb{background:#2e7d32;border-color:#2e7d32;color:#fff}.checks li.on .cn{font-weight:600}.checks .cn{flex:1}.checks .cv{color:var(--s);white-space:nowrap;font-size:.95em}.detector{border:2px solid #2e7d32;border-radius:10px;padding:8px 12px;margin:18px 0 6px;background:rgba(255,255,255,.55)}.detector.mal{border-color:#c0392b;background:#fdf1ef}.detector h2{margin:2px 0 6px}.det-t td,.det-t th{vertical-align:top}.det-t tr.fallo td:first-child{border-left:4px solid #c0392b}.det-t tr.copia td:first-child{border-left:4px solid #e0a100}.det-t tr.retraso td:first-child{border-left:4px solid #e67e22}.det-web{margin:2px 0 6px}.det-web.mal{color:#c0392b}.det-web.bien{color:#2e7d32}.det-aviso{background:#c0392b;color:#fff;padding:8px 12px;text-align:center}.det-aviso a{color:#fff;text-decoration:underline}.medidor{text-align:center;margin:2px 0 6px}.medidor-svg{width:100%;max-width:220px;display:block;margin:0 auto}.medidor .nota{font-size:.78em}
 .ind details{margin-top:6px;font-size:.82em}.ind table{font-size:.95em}
 b.si{color:#1f7a45}b.no{color:#b03a2e}
 .tarjetas{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
@@ -3961,7 +4222,7 @@ td.si{color:#1f7a45;font-weight:700}td.viejo{color:#c0392b}td.extremo{background
 tr.hoy td{background:rgba(47,111,219,.12);font-weight:600}
 .fase{color:#fff;border-radius:6px;padding:2px 7px;font-size:.8em;font-weight:600}
 .tipo{background:var(--th);border:1px solid var(--b);border-radius:6px;padding:1px 6px;font-size:.8em}
-.nota{color:var(--s);font-size:.82em;margin:6px 0}
+.nota{color:var(--s);font-size:.82em;margin:6px 0}.gamma-inf{background:rgba(255,255,255,.55);border:1px solid var(--b);border-radius:10px;padding:8px 12px 8px 28px;margin:6px 0 12px;font-size:.9em}.gamma-inf li{margin:3px 0}
 .grafico{width:100%;max-width:760px;height:auto;display:block;margin:6px 0;background:var(--panel);border-radius:10px}
 .mini{width:100%;max-width:760px;height:auto;display:block;background:var(--panel);border-radius:8px;margin-top:8px}
 .grafico .cuad{font-size:12px;font-weight:700;opacity:.7}.grafico .eje{font-size:12px;fill:#56677a}.grafico .etq{font-size:11px;font-weight:600;fill:#1b2a3a}
