@@ -37,7 +37,7 @@ def sem(n):
 
 
 def caida(x):
-    return "sin caída" if x is not None and x >= 0 else pc(x)
+    return "ninguna" if x is not None and x >= 0 else pc(x)
 
 
 def pc(x):
