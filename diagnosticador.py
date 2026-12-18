@@ -3466,7 +3466,7 @@ def main():
         tab_v, ini_v, n_v, HOR_v = evaluar_vivo(reg_v)
         prox_v = ini_v + pd.DateOffset(months=1)
         VIVO_TXT.append(f"REGISTRO DE ACIERTOS EN VIVO (lo que decía la web cada día frente a lo que hizo después el S&P 500 con dividendos): "
-                        f"{n_v} cierres registrados desde el {ini_v:%d-%m-%Y}. Es la única prueba con datos que no existían al fijar las reglas.")
+                        f"{n_v} {'cierre registrado' if n_v == 1 else 'cierres registrados'} desde el {ini_v:%d-%m-%Y}. Es la única prueba con datos que no existían al fijar las reglas.")
         hay_v = any(c_[0] for _, _, cs_ in tab_v for c_ in cs_)
         if not hay_v:
             VIVO_TXT.append(f"  · Aún no hay resultados: el primero (a 1 mes) estará a partir del {prox_v:%d-%m-%Y}. Hasta tener muchos casos, "
@@ -3476,14 +3476,14 @@ def main():
                 continue
             partes_ = [f"{etq_}: " + (f"{fmt(100 * c_[1], 1, ' %')} de media, positivo el {fmt(100 * c_[2], 0, ' %')} ({c_[0]} casos)" if c_[0] else "sin resultado aún")
                        for (etq_, _), c_ in zip(HOR_v, cs_)]
-            VIVO_TXT.append(f"  · {nom_} ({n_g} días): " + " · ".join(partes_))
+            VIVO_TXT.append(f"  · {nom_} ({n_g} {'día' if n_g == 1 else 'días'}): " + " · ".join(partes_))
         filas_v = "".join(
             f"<tr><td>{e(nom_)}</td><td>{n_g}</td>" + "".join(
                 (f"<td>{fmt(100 * c_[1], 1, ' %')}<br><span class='nota'>positivo {fmt(100 * c_[2], 0, ' %')} · {c_[0]} casos</span></td>" if c_[0]
                  else "<td class='nota'>—</td>") for c_ in cs_) + "</tr>"
             for nom_, n_g, cs_ in tab_v if n_g)
         VIVO_HTML = (f'<h2>Registro de aciertos en vivo{i("vivo")}</h2><p class="nota">Lo que decía la web cada día frente a lo que hizo después el '
-                     f'S&amp;P 500 (con dividendos). {n_v} cierres registrados desde el {fd(format(ini_v, "%d-%m-%Y"))}.'
+                     f'S&amp;P 500 (con dividendos). {n_v} {'cierre registrado' if n_v == 1 else 'cierres registrados'} desde el {fd(format(ini_v, "%d-%m-%Y"))}.'
                      + (f' Aún no hay resultados: el primero (a 1 mes) estará a partir del {fd(format(prox_v, "%d-%m-%Y"))}.' if not hay_v else '')
                      + '</p><table><tr><th>Lo que decía la web</th><th>Días</th>' + "".join(f"<th>{etq_} después</th>" for etq_, _ in HOR_v)
                      + '</tr>' + filas_v + '</table><p class="nota">Con pocos casos no se puede concluir nada: hacen falta años y varios '
