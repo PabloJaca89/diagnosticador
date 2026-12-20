@@ -576,6 +576,17 @@ def tipo_aviso(a):
     return "AVISO (ver detalle)"
 TIINGO_LIMITE_HORA = 50
 TIINGO_USO = []   # momentos (UTC) de las peticiones a Tiingo de esta ejecución
+# Consumo de las fuentes (Pablo, 20-12-2026): cuántas consultas hace la web a cada servidor, para estimar cuánto cupo queda
+CONSULTAS = {}         # servidor -> {"n": peticiones, "bytes": bytes recibidos, "t": [momentos]}
+CUPO_AGOTADO = {}      # servidor -> lo que respondió al agotarse el cupo (HTTP 429)
+TIINGO_SIMBOLOS = set()
+
+
+def _apuntar(host, nbytes=0):
+    c = CONSULTAS.setdefault(host, {"n": 0, "bytes": 0, "t": []})
+    c["n"] += 1
+    c["bytes"] += int(nbytes or 0)
+    c["t"].append(time.time())
 FECHAS = {}    # fuente -> última fecha disponible
 
 
@@ -602,6 +613,7 @@ def get(url, params=None, intentos=2, espera=2, timeout=(10, 30), cabeceras=None
     for i in range(intentos):
         try:
             r = requests.get(url, params=params, headers={**UA, **(cabeceras or {})}, timeout=timeout)
+            _apuntar(host, len(r.content or b"") if r.status_code == 200 else 0)
             if r.status_code == 200:
                 SERVIDOR_FALLOS[host] = 0
                 return r
@@ -609,6 +621,7 @@ def get(url, params=None, intentos=2, espera=2, timeout=(10, 30), cabeceras=None
                 raise NoEncontrado("HTTP 404")
             if r.status_code == 429:          # límite: no insistir
                 SERVIDOR_CAIDO.add(host)
+                CUPO_AGOTADO[host] = (r.text or "")[:120]
                 if "bandwidth" in r.text.lower():
                     raise RuntimeError("HTTP 429: agotados los datos del mes del plan gratuito (1 GB al mes)")
                 raise RuntimeError("HTTP 429 (límite de peticiones)")
@@ -618,6 +631,7 @@ def get(url, params=None, intentos=2, espera=2, timeout=(10, 30), cabeceras=None
         except (NoEncontrado, RuntimeError):
             raise
         except Exception as e:  # noqa  (tiempo agotado, conexión cortada...)
+            _apuntar(host)
             ultimo = str(e)[:120]
         if i < intentos - 1:
             time.sleep(espera)
@@ -820,6 +834,87 @@ def _url_de(nombre):
         if clave.lower() in n:
             return url
     return ""
+
+
+# Cupos publicados por cada fuente (solo los que la fuente publica; el resto no tiene límite publicado)
+CUPOS = {"api.tiingo.com": ("Tiingo (plan gratuito)", "https://www.tiingo.com/about/pricing"),
+         "api.stlouisfed.org": ("FRED (Reserva Federal de San Luis)", "https://fred.stlouisfed.org/docs/api/fred/"),
+         "api.bls.gov": ("BLS (API pública v1, sin clave)", "https://www.bls.gov/developers/api_faqs.htm")}
+
+
+def consumo_fuentes():
+    """Estimación del cupo que queda en cada fuente con las consultas que registra la propia web (datos/consultas.csv) y las de hoy."""
+    ruta = os.path.join(CARPETA_DATOS, "consultas.csv")
+    hoy_utc = pd.Timestamp.now(tz="UTC").tz_convert(None).normalize()
+    cols = ["fecha", "servidor", "peticiones", "bytes"]
+    viejo = pd.read_csv(ruta) if os.path.exists(ruta) else pd.DataFrame(columns=cols)
+    nuevo = pd.DataFrame([{"fecha": f"{hoy_utc:%Y-%m-%d}", "servidor": h, "peticiones": c["n"], "bytes": c["bytes"]} for h, c in CONSULTAS.items()],
+                         columns=cols)
+    tabla = pd.concat([viejo, nuevo], ignore_index=True) if len(nuevo) else viejo
+    tabla["fecha"] = pd.to_datetime(tabla["fecha"])
+    tabla[["peticiones", "bytes"]] = tabla[["peticiones", "bytes"]].astype(float)
+    tabla = tabla.groupby(["fecha", "servidor"], as_index=False)[["peticiones", "bytes"]].sum()
+    tabla = tabla[tabla["fecha"] >= hoy_utc - pd.Timedelta(days=400)]
+    if not PRUEBA_SIN:
+        os.makedirs(CARPETA_DATOS, exist_ok=True)
+        tabla.assign(fecha=tabla["fecha"].dt.strftime("%Y-%m-%d"), peticiones=tabla["peticiones"].astype(int),
+                     bytes=tabla["bytes"].astype(int)).to_csv(ruta, index=False)
+    # Símbolos distintos pedidos a Tiingo este mes (mes natural: Tiingo no publica cuándo renueva su cupo mensual)
+    ruta_s = os.path.join(CARPETA_DATOS, "tiingo_simbolos.csv")
+    mes = f"{hoy_utc:%Y-%m}"
+    sim = pd.read_csv(ruta_s, dtype=str) if os.path.exists(ruta_s) else pd.DataFrame(columns=["mes", "simbolo"])
+    sim = pd.concat([sim, pd.DataFrame({"mes": mes, "simbolo": sorted(TIINGO_SIMBOLOS)})], ignore_index=True).drop_duplicates()
+    sim = sim[sim["mes"] >= f"{hoy_utc - pd.Timedelta(days=400):%Y-%m}"]
+    if not PRUEBA_SIN:
+        sim.to_csv(ruta_s, index=False)
+    del_mes = tabla[tabla["fecha"].dt.strftime("%Y-%m") == mes]
+    del_dia = tabla[tabla["fecha"] == hoy_utc]
+
+    def suma(df, h, col):
+        return float(df.loc[df["servidor"] == h, col].sum())
+
+    def max_minuto(h):
+        t = sorted(CONSULTAS.get(h, {}).get("t", []))
+        return max((sum(1 for y in t if x <= y < x + 60) for x in t), default=0)
+    filas = []   # (servidor, límite, usado (texto), % que queda)
+
+    def fila(h, limite_txt, usado, tope, usado_txt):
+        filas.append((h, limite_txt, usado_txt, max(0.0, 100 * (1 - usado / tope))))
+    h = "api.tiingo.com"
+    u_h = tiingo_usadas_ultima_hora()
+    fila(h, "50 consultas por hora", u_h, 50, f"{u_h} en la última hora")
+    fila(h, "1.000 consultas al día", suma(del_dia, h, "peticiones"), 1000, f"{int(suma(del_dia, h, 'peticiones'))} hoy")
+    n_sim = int((sim["mes"] == mes).sum())
+    fila(h, "500 símbolos distintos al mes", n_sim, 500, f"{n_sim} este mes")
+    gb = suma(del_mes, h, "bytes") / 1e9
+    fila(h, "1 GB de datos al mes", gb, 1.0, f"{fmt(gb * 1000, 1)} MB este mes")
+    h = "api.stlouisfed.org"
+    fila(h, "120 consultas por minuto", max_minuto(h), 120, f"como mucho {max_minuto(h)} en un minuto hoy ({int(suma(del_dia, h, 'peticiones'))} en el día)")
+    h = "api.bls.gov"
+    fila(h, "25 consultas al día", suma(del_dia, h, "peticiones"), 25, f"{int(suma(del_dia, h, 'peticiones'))} hoy")
+    otros = sorted((hh for hh in set(del_dia["servidor"]) if hh not in CUPOS), key=lambda x: -suma(del_dia, x, "peticiones"))
+    def _agotado(h_, l_):
+        """El cupo agotado que dice la fuente: el de datos al mes si habla de «bandwidth»; si no, cualquiera de sus límites."""
+        if h_ not in CUPO_AGOTADO:
+            return False
+        return ("GB" in l_) if "bandwidth" in CUPO_AGOTADO[h_].lower() else True
+    cuerpo = "".join(
+        f'<tr><td><a href="{e(CUPOS[h_][1])}" target="_blank" rel="noopener">{e(CUPOS[h_][0])}</a></td><td>{e(l_)}</td><td>{e(us_)}</td>'
+        f'<td><b>{"AGOTADO (lo dice la fuente)" if _agotado(h_, l_) else fmt(q_, 0, " %")}</b></td></tr>'
+        for h_, l_, us_, q_ in filas)
+    agot = "; ".join(f"{h_}: {m_}" for h_, m_ in CUPO_AGOTADO.items())
+    html_ = ('<div class="detector ok"><h2>Cupo que queda en las fuentes de datos</h2>'
+             '<p class="nota">Estimación con las consultas que registra la propia web en sus actualizaciones (no cuenta pruebas hechas a mano ni '
+             'otros usos de las mismas claves). Solo las fuentes que publican un límite. Tiingo no dice cuándo renueva su cupo mensual (se toma el '
+             'mes natural) y sus datos se miden ya descomprimidos (por exceso).</p>'
+             '<table class="det-t"><tr><th>Fuente</th><th>Límite publicado</th><th>Usado</th><th>Queda</th></tr>' + cuerpo + '</table>'
+             + (f'<p><b>⚠ Cupo agotado hoy según la propia fuente:</b> {e(agot)}</p>' if agot else '')
+             + ('<p class="nota">Sin límite publicado (consultas de hoy): '
+                + e(", ".join(f"{hh} {int(suma(del_dia, hh, 'peticiones'))}" for hh in otros)) + '.</p>' if otros else '') + '</div>')
+    txt = "CUPO QUE QUEDA EN LAS FUENTES (estimación propia): " + "; ".join(
+        f"{CUPOS[h_][0]} · {l_}: usado {us_}, queda " + ("AGOTADO" if _agotado(h_, l_) else fmt(q_, 0, " %")) for h_, l_, us_, q_ in filas) \
+        + (f". AGOTADO SEGÚN LA FUENTE: {agot}" if agot else "")
+    return html_, txt
 
 
 def detector_fallos(precios):
@@ -1071,6 +1166,7 @@ def bls_serie(sid, desde):
     for ini in range(desde, HOY.year + 1, 10):
         r = requests.post("https://api.bls.gov/publicAPI/v1/timeseries/data/",
                           json={"seriesid": [sid], "startyear": str(ini), "endyear": str(min(ini + 9, HOY.year))}, timeout=(10, 40))
+        _apuntar("api.bls.gov", len(r.content or b""))
         j = r.json()
         if j.get("status") != "REQUEST_SUCCEEDED":
             raise RuntimeError(f"BLS: {j.get('status')} {' '.join(j.get('message') or [])[:80]}")
@@ -1189,6 +1285,7 @@ def tiingo(ticker, frecuencia="weekly", desde="1990-01-01"):
         raise RuntimeError("falta la clave de Tiingo")
     if "api.tiingo.com" not in SERVIDOR_CAIDO:
         TIINGO_USO.append(pd.Timestamp.now(tz="UTC").tz_convert(None))
+        TIINGO_SIMBOLOS.add(str(ticker).upper())
     r = get(f"https://api.tiingo.com/tiingo/daily/{ticker}/prices",
             params={"startDate": desde, "resampleFreq": frecuencia, "token": clave}, intentos=1)
     d = r.json()
@@ -1261,6 +1358,7 @@ def iex_ultimos():
         raise RuntimeError("falta la clave de Tiingo")
     TIINGO_USO.append(pd.Timestamp.now(tz="UTC").tz_convert(None))
     queremos = {t.upper() for t, _ in MOTORES if t not in MSCI_MOTORES} | {REFERENCIA}   # los de MSCI son niveles de índice, no precios de fondo
+    TIINGO_SIMBOLOS.update(queremos)
     # Solo los valores que hacen falta (antes se pedían todos los de la bolsa y se agotaban los datos del mes)
     d = get("https://api.tiingo.com/iex", params={"tickers": ",".join(sorted(queremos)).lower(), "token": clave},
             intentos=1, timeout=(10, 60)).json()
@@ -4303,7 +4401,11 @@ def main():
 
     # ===== DETECTOR DE FALLOS (petición de Pablo, 11-12-2026): parte inferior de la pestaña principal
     det_html, det_txt = detector_fallos(precios)
-    H[H.index("<!--DETECTOR-->")] = det_html
+    try:
+        cupo_html, cupo_txt = consumo_fuentes()
+    except Exception as ex_cu:  # noqa
+        cupo_html, cupo_txt = "", f"CUPO QUE QUEDA EN LAS FUENTES: no se pudo calcular ({str(ex_cu)[:80]})"
+    H[H.index("<!--DETECTOR-->")] = det_html + cupo_html
 
     # ===== Resumen en texto (para lectura automática)
     R = [f"RESUMEN {HOY:%d-%m-%Y} · PUNTUACIÓN DE COMPRA E INDICADORES (las señales que puntúan, comprobadas con la historia; las etiquetas de los bloques, solo descriptivas)"]
@@ -4361,6 +4463,7 @@ def main():
     R.extend(VIVO_TXT)
     R.extend(COMP_TXT)
     R.append(det_txt)
+    R.append(cupo_txt)
     TXT = ([f"DIAGNOSTICADOR DE MERCADOS · actualizado {AHORA_MADRID:%d-%m-%Y %H:%M} (hora peninsular)",
             "Web: https://pablojaca89.github.io/diagnosticador/ · texto: https://pablojaca89.github.io/diagnosticador/resumen.txt"]
            + R + [""] + bloques.texto_resumen())
