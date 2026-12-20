@@ -3786,7 +3786,7 @@ def main():
                   "espera a que vuelva el dato (ver el detector de fallos).")
     else:
         _caro = dxy_r["estado"] == "caro"
-        _dxy_t = ((f"ACWI (89 % iShares Developed World + 11 % iShares Emerging Markets)" if _caro else "S&P 500 (iShares US Equity Index)")
+        _dxy_t = (("ACWI: L&G MSCI ACWI IMI Equity Index Fund, clase I EUR Acc, sin cubrir (IE0003PI5332)" if _caro else "S&P 500 (iShares US Equity Index)")
                   + f": dólar {dxy_r['estado'].upper()} desde {dxy_r['desde']:%m-%Y}. DXY a fin de {dxy_r['mes']:%m-%Y}: {fmt(dxy_r['cierre_mes'], 2)}, "
                   f"frente a su media de 10 años (120 cierres de mes): {fmt(dxy_r['media'], 2)} ({_sg2(dxy_r['dist'])}). Pasaría a dólar "
                   + (f"barato si un cierre de mes queda por debajo de {fmt(dxy_r['umbral_barato'], 2)} (5 % bajo la media)" if _caro else
@@ -3926,11 +3926,11 @@ def main():
         '<li>Donde estas instrucciones dicen que el dinero va «al S&amp;P 500» (aportaciones, aportación extra, sextos y recompras), va al fondo que diga '
         'el dólar. Las señales (ECY, aviso de venta y puntuación de compra) se siguen calculando con el S&amp;P 500. El paso por valoración y la venta por '
         'el aviso afectan a toda la indexación (S&amp;P 500 y ACWI).</li>'
-        '<li><b>Dólar caro</b> (cierre de mes del DXY un 5 % o más por encima de su media de 10 años, 120 cierres de mes): al ACWI, 89 % iShares Developed '
-        'World Index clase S (IE000ZYRH0Q7) + 11 % iShares Emerging Markets Index clase S (IE000QAZP7L2).</li>'
+        '<li><b>Dólar caro</b> (cierre de mes del DXY un 5 % o más por encima de su media de 10 años, 120 cierres de mes): al ACWI: <b>L&amp;G MSCI ACWI IMI Equity Index Fund, clase I EUR Acc, sin cubrir '
+        '(IE0003PI5332)</b>, en MyInvestor. Sin cubrir a propósito: con la divisa cubierta, la regla del dólar no serviría.</li>'
         '<li><b>Dólar barato</b> (un 5 % o más por debajo de esa media): al S&amp;P 500 (iShares US Equity Index clase S, IE000N4ZYX28).</li>'
         '<li>Entre medias se sigue con el estado anterior: el colchón del 5 % evita idas y venidas.</li>'
-        '<li>Lo ya invertido no se rota. Dentro del ACWI, el 89/11 se mantiene con el dinero que entra.</li></ol>'
+        '<li>Lo ya invertido no se rota.</li></ol>'
         '<p class="nota">Comprobado (07-1990 a 10-2026, aportando 100 € al mes; S&amp;P 500 ≈ mercado de EE. UU. y ACWI ≈ 89 % desarrollados + 11 % emergentes, '
         'de Kenneth French): 408.964 € frente a 393.200 € repartiendo 50/50 (siempre S&amp;P 500: 486.896 €; siempre ACWI: 299.504 €); 3 cambios de estado '
         'en 31 años. Rotando también lo ya invertido: 313.796 € (peor). Cautela: descansa en pocos ciclos del dólar; de 2014 a 2024 decía ACWI y ganó el '
@@ -4422,7 +4422,7 @@ def main():
              "Aviso de venta (Sahm ≥ 0,5 y S&P 500 bajo su media de 40 semanas, salvo puntuación ≥ 40): vender la mitad del S&P 500 y de Tercio "
              "(a ANTIFRÁGIL) y la otra mitad si sigue el aviso 4 semanas después; ANTIFRÁGIL no se vende. " + dudas.REPARTO + " "
              "Recompra: compra S&P hasta 33 %, 66 % y 100 % (0, 4 y 8 semanas) desde la primera semana con puntuación ≥ 40 sin aviso. Ningún movimiento de menos de 1.001 €: ese mes queda sin efecto y se acumula al siguiente.")
-    R.append("REGLA DEL DÓLAR (Pablo, 20-12-2026): el dinero nuevo de indexación va al ACWI (89 % iShares Developed World + 11 % iShares Emerging Markets) "
+    R.append("REGLA DEL DÓLAR (Pablo, 20-12-2026): el dinero nuevo de indexación va al ACWI (L&G MSCI ACWI IMI Equity Index Fund, clase I EUR Acc, sin cubrir (IE0003PI5332)) "
              "con dólar caro (cierre de mes del DXY un 5 % o más sobre su media de 10 años) y al S&P 500 con dólar barato (un 5 % o más por debajo); "
              "entre medias, sigue el estado anterior; lo ya invertido no se rota.")
     R.append("Qué toca este mes: " + " · ".join(f"{a_}: {b_}" for a_, b_ in EST_HOY))
