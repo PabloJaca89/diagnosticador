@@ -796,7 +796,7 @@ TOPE_DIAS = {"D": 5, "W": 10, "B": 21, "M": 105, "Q": 200, "S": 400, "A": 500}
 TXT_FREC = {"D": "diaria", "W": "semanal", "B": "quincenal", "M": "mensual", "Q": "trimestral", "S": "semestral", "A": "anual"}
 URL_FUENTE = [("Tiingo", "https://www.tiingo.com/"), ("Precio", "https://www.tiingo.com/"), ("Cboe", "https://www.cboe.com/us/indices/"),
               ("Futuros", "https://www.cboe.com/us/futures/market_statistics/settlement/"), ("SqueezeMetrics", "https://squeezemetrics.com/monitor/dix"),
-              ("Shiller", "https://shillerdata.com/"), ("MOVE", "https://www.cnbc.com/quotes/.MOVE"), ("Fed Z.1", "https://www.federalreserve.gov/releases/z1/"),
+              ("Shiller", "https://shillerdata.com/"), ("MOVE", "https://www.cnbc.com/quotes/.MOVE"), ("DXY", "https://www.cnbc.com/quotes/.DXY"), ("Fed Z.1", "https://www.federalreserve.gov/releases/z1/"),
               ("MSCI", "https://www.msci.com/end-of-day-data-search"), ("FactSet", "https://insight.factset.com/topic/earnings"),
               ("Eurostat", "https://ec.europa.eu/eurostat/web/main/data/database"), ("BCE", "https://data.ecb.europa.eu/"),
               ("Tesoro", "https://fiscaldata.treasury.gov/"), ("Nasdaq", "https://www.nasdaq.com/market-activity/earnings"),
@@ -1885,6 +1885,127 @@ def descargar_move():
     return s
 
 
+# ===== DÓLAR (DXY) FRENTE A SU MEDIA DE 10 AÑOS (Pablo, 20-12-2026; estudio en el proyecto: claude/dxy-acwi-sp500.md, sonda/bt_dxy.py)
+# Decide a qué fondo va el dinero NUEVO de indexación: «dólar caro» (cierre de mes un 5 % o más por encima de la media de sus 120 cierres de
+# mes anteriores, incluido el último) -> ACWI; «dólar barato» (un 5 % o más por debajo) -> S&P 500; entre medias sigue el estado anterior
+# (colchón contra idas y venidas: con él, 3 cambios en 31 años). Lo ya invertido no se rota.
+# Fuentes, en orden (salvoconductos de verdad, nunca una copia desfasada): 1) CNBC (.DXY, el índice ICE); 2) Yahoo Finance (DX-Y.NYB, el
+# mismo índice ICE); 3) el DXY calculado con su fórmula oficial a partir de los 6 tipos de cambio de la Reserva Federal (FRED, H.10,
+# publicación semanal). Histórico propio en datos/dxy.csv: con él basta pedir las últimas semanas (una sola petición si la primera responde).
+# Cada tramo nuevo se comprueba contra el histórico guardado (diferencia máxima del 1 % en los días comunes) antes de aceptarlo.
+DXY_COLCHON = 0.05
+DXY_PESOS = {"DEXUSEU": -0.576, "DEXJPUS": 0.136, "DEXUSUK": -0.119, "DEXCAUS": 0.091, "DEXSDUS": 0.042, "DEXSZUS": 0.036}
+DXY_INFO = {}          # fuente usada hoy y avisos
+
+
+def _dxy_cnbc(desde):
+    r = get(f"https://ts-api.cnbc.com/harmony/app/bars/.DXY/1D/{desde:%Y%m%d}000000/{HOY_NY:%Y%m%d}235959/adjusted/EST5EDT.json",
+            intentos=2, timeout=(10, 60))
+    barras = ((r.json() or {}).get("barData") or {}).get("priceBars") or []
+    d = {}
+    for b in barras:
+        f = pd.to_datetime(str(b.get("tradeTime", ""))[:8], format="%Y%m%d", errors="coerce")
+        v = _num(b.get("close"))
+        if pd.notna(f) and v and f <= HOY_NY:
+            d[f] = v
+    return pd.Series(d, dtype=float).sort_index()
+
+
+def _dxy_yahoo(desde):
+    rango = "3mo" if desde >= HOY - pd.Timedelta(days=80) else "max"
+    r = get("https://query1.finance.yahoo.com/v8/finance/chart/DX-Y.NYB", params={"range": rango, "interval": "1d"},
+            intentos=2, cabeceras={"User-Agent": "Mozilla/5.0"}, timeout=(10, 60))
+    res = r.json()["chart"]["result"][0]
+    idx = pd.to_datetime(res["timestamp"], unit="s", utc=True).tz_convert("America/New_York").tz_localize(None).normalize()
+    s = pd.Series(res["indicators"]["quote"][0]["close"], index=idx, dtype=float).dropna()
+    s = s[~s.index.duplicated(keep="last")]
+    return s[(s.index >= desde) & (s.index <= HOY_NY)]
+
+
+def _dxy_fred(desde):
+    clave = os.environ.get("FRED_API_KEY", "").strip()
+    if not clave:
+        raise RuntimeError("falta la clave de FRED")
+    cols = {}
+    for sid in DXY_PESOS:
+        r = get("https://api.stlouisfed.org/fred/series/observations",
+                params={"series_id": sid, "api_key": clave, "file_type": "json", "observation_start": f"{desde:%Y-%m-%d}"})
+        obs = r.json().get("observations", [])
+        cols[sid] = pd.Series(pd.to_numeric([o.get("value") for o in obs], errors="coerce"),
+                              index=pd.to_datetime([o.get("date") for o in obs], errors="coerce"))
+    df = pd.DataFrame(cols).dropna()
+    s = 50.14348112 * np.prod([df[k] ** w for k, w in DXY_PESOS.items()], axis=0)
+    return pd.Series(np.asarray(s, dtype=float), index=df.index).sort_index()
+
+
+def descargar_dxy():
+    h = leer_hist("dxy.csv")
+    viejo = h["dxy"].dropna() if "dxy" in h else pd.Series(dtype=float)
+    f_viejo = h["fuente"].reindex(viejo.index) if "fuente" in h else pd.Series("", index=viejo.index)
+    completo = bool(len(viejo)) and viejo.index[0] <= HOY - pd.DateOffset(years=11) and (HOY - viejo.index[-1]).days < 60
+    desde = (viejo.index[-1] - pd.Timedelta(days=35)) if completo else pd.Timestamp("1990-01-01")
+    fuentes = (("CNBC", _dxy_cnbc, "CNBC (.DXY, índice ICE del dólar)", 7),
+               ("Yahoo", _dxy_yahoo, "Yahoo Finance (DX-Y.NYB, el mismo índice ICE)", 7),
+               ("FRED", _dxy_fred, "DXY calculado con su fórmula oficial y los 6 tipos de cambio de la Reserva Federal (FRED, H.10, semanal)", 12))
+    fallos = []
+    for corto, fn, largo, tope in fuentes:
+        try:
+            if PRUEBA_SIN and any(p_ == "dxy_" + corto.lower() for p_ in PRUEBA_SIN):
+                raise RuntimeError("PRUEBA: fuente anulada a propósito")
+            nuevo = fn(desde)
+            if len(nuevo) < (5 if completo else 2600):
+                raise RuntimeError(f"pocos datos ({len(nuevo)} días)")
+            if (HOY_NY - nuevo.index[-1]).days > tope:
+                raise RuntimeError(f"su último dato es del {nuevo.index[-1]:%d-%m-%Y}: desfasado")
+            com = viejo.index.intersection(nuevo.index)
+            if len(com) >= 3:
+                dif = float((nuevo[com] / viejo[com] - 1).abs().max())
+                if dif > 0.01:
+                    raise RuntimeError(f"no cuadra con el histórico guardado (diferencia máxima {dif * 100:.1f} %)".replace(".", ","))
+            elif completo:
+                raise RuntimeError("no se puede comprobar con el histórico guardado (sin días comunes)")
+            break
+        except Exception as ex:  # noqa
+            fallos.append(f"{corto}: {str(ex)[:90]}")
+    else:
+        raise RuntimeError("ninguna fuente del DXY responde con un dato al día (" + "; ".join(fallos) + ")")
+    s = pd.concat([viejo[~viejo.index.isin(nuevo.index)], nuevo]).sort_index()
+    f_ = pd.concat([f_viejo[~f_viejo.index.isin(nuevo.index)], pd.Series(corto, index=nuevo.index)]).sort_index()
+    guardar_hist("dxy.csv", pd.DataFrame({"dxy": s.round(4), "fuente": f_}))
+    DXY_INFO.update(fuente=largo, corto=corto, fallos=fallos)
+    if fallos:
+        AVISOS.append(("DXY (índice del dólar)", "no se pudo descargar de " + ("su fuente habitual" if len(fallos) == 1 else "sus dos primeras fuentes")
+                       + f" ({'; '.join(fallos)}); se usa: {largo}; último dato {s.index[-1]:%d-%m-%Y}", "segunda"))
+    return s
+
+
+def dxy_regla(s):
+    """Estado de la regla del dólar con los cierres de mes ya terminados (como en la comprobación) y el dato del último día."""
+    if s is None or len(s) < 300:
+        return None
+    m = s.resample("ME").last().dropna()
+    m = m[m.index <= HOY_NY]
+    m = m[m.index < pd.Timestamp(HOY_NY.year, HOY_NY.month, 1)]          # solo meses terminados
+    media = m.rolling(120, min_periods=120).mean()
+    dist = (m / media - 1).dropna()
+    if not len(dist):
+        return None
+    est, desde_est, cambios = None, None, []
+    for t, x in dist.items():
+        if est is None:
+            est, desde_est = ("caro" if x > 0 else "barato"), t
+        elif est == "barato" and x >= DXY_COLCHON:
+            est, desde_est = "caro", t
+            cambios.append((t, est))
+        elif est == "caro" and x <= -DXY_COLCHON:
+            est, desde_est = "barato", t
+            cambios.append((t, est))
+    ult = dist.index[-1]
+    return {"estado": est, "desde": desde_est, "cambios": cambios, "mes": ult, "cierre_mes": float(m[ult]), "media": float(media[ult]),
+            "dist": float(dist.iloc[-1]), "hoy": float(s.iloc[-1]), "fecha_hoy": s.index[-1], "dist_hoy": float(s.iloc[-1] / media[ult] - 1),
+            "umbral_caro": float(media[ult] * (1 + DXY_COLCHON)), "umbral_barato": float(media[ult] * (1 - DXY_COLCHON))}
+
+
 def svg_curvas(series, xs_etq, unidad="", ref=None, ancho=720, alto=250):
     """Varias curvas de futuros en un mismo gráfico. series: [(nombre, color, [(x, y)], discontinua)];
     xs_etq: [(x, etiqueta)] para el eje horizontal."""
@@ -2500,11 +2621,17 @@ def main():
     move = seguro("MOVE (CNBC)", descargar_move)
     if move is not None:
         registrar("Volatilidad de los tipos (MOVE)", move)
+    dxy = seguro("DXY (índice del dólar)", descargar_dxy)
+    dxy_r = dxy_regla(dxy)
     # --- Bloques ampliados (ronda 13) y estado de cada dato
     bloques.iniciar(globals())
     for n, s_ in cb.items():
         bloques.meta_simple(f"CBOE:{n}", "Cboe", s_.index[-1], "D", origen=[f"Cboe {n}"], publicacion=f"Índice {n}",
                             url=f"https://www.cboe.com/us/indices/dashboard/{n.lower()}/")
+    if dxy is not None:
+        bloques.meta_simple("DXY", DXY_INFO.get("fuente", "CNBC"), dxy.index[-1], "D", publicacion="Índice del dólar (DXY)",
+                            url="https://www.cnbc.com/quotes/.DXY", valor_estado="SEGUNDA FUENTE" if DXY_INFO.get("fallos") else "",
+                            origen=["DXY (índice del dólar)"])
     if move is not None:
         bloques.meta_simple("CNBC:MOVE", "CNBC", move.index[-1], "D", origen=["MOVE (CNBC)"], publicacion="ICE BofA MOVE", url="https://www.cnbc.com/quotes/.MOVE")
     if sh is not None:
@@ -3553,6 +3680,24 @@ def main():
                 "hasta 66 %; a las 8, compra S&P hasta 100 % (si no salta el aviso de venta). Si no vendiste, no hay nada que recomprar y esto no te afecta." if (compra is True and not vende_hoy) else
                 f"no: no hay señal de compra (puntuación {punt}" + (f", incompleta: como mucho {punt_max}" if PUNT_FALTA else "") + "; hace falta 40 o más). Solo afectaría si hubieras vendido el S&P 500 por un aviso de "
                 "venta: lo vendido seguiría en ANTIFRÁGIL hasta la señal de compra.")]
+    # Regla del dólar (Pablo, 20-12-2026): a qué fondo va el dinero nuevo de indexación
+    def _sg2(x_):
+        return ("+" if x_ >= 0 else "−") + fmt(abs(x_) * 100, 1) + " %"
+    if dxy_r is None:
+        _dxy_t = ("NO SE PUEDE DECIDIR HOY: falta el DXY (índice del dólar) o su historia de 10 años. Si este mes entra dinero en la indexación, "
+                  "espera a que vuelva el dato (ver el detector de fallos).")
+    else:
+        _caro = dxy_r["estado"] == "caro"
+        _dxy_t = ((f"ACWI (89 % iShares Developed World + 11 % iShares Emerging Markets)" if _caro else "S&P 500 (iShares US Equity Index)")
+                  + f": dólar {dxy_r['estado'].upper()} desde {dxy_r['desde']:%m-%Y}. DXY a fin de {dxy_r['mes']:%m-%Y}: {fmt(dxy_r['cierre_mes'], 2)}, "
+                  f"frente a su media de 10 años (120 cierres de mes): {fmt(dxy_r['media'], 2)} ({_sg2(dxy_r['dist'])}). Pasaría a dólar "
+                  + (f"barato si un cierre de mes queda por debajo de {fmt(dxy_r['umbral_barato'], 2)} (5 % bajo la media)" if _caro else
+                     f"caro si un cierre de mes queda por encima de {fmt(dxy_r['umbral_caro'], 2)} (5 % sobre la media)")
+                  + f". Último dato ({dxy_r['fecha_hoy']:%d-%m-%Y}): {fmt(dxy_r['hoy'], 2)} ({_sg2(dxy_r['dist_hoy'])} sobre esa media). Solo cuenta para el dinero "
+                  "que entre en la indexación (aportaciones, extra, sextos y recompras); lo ya invertido no se rota. Fuente: "
+                  + (DXY_INFO.get("fuente") or (f"copia guardada hoy ({COPIAS['DXY (índice del dólar)']:%d-%m-%Y %H:%M}), porque ninguna fuente responde ahora"
+                                                if "DXY (índice del dólar)" in COPIAS else "—")) + ".")
+    EST_HOY.append(("Fondo del dinero nuevo de indexación (regla del dólar)", _dxy_t))
     # Si falta un dato, lo que depende de él NO se decide: se dice abiertamente (nunca un valor por defecto como si fuera el dato)
     def _fijar(nombre_, txt_):
         for k_, (a_, _) in enumerate(EST_HOY):
@@ -3678,6 +3823,21 @@ def main():
         'total es 12.000 € y el 25 % son 3.000 €; Global Allocation recibe 1.200 €, DBMFE 500 € y market neutral los 300 € restantes; el oro, nada. Comprobado (1998 – nov. 2026, '
         'Global Allocation real desde 2018): 4 bloques del 25 % sin la regla 736.217 €, con la regla 733.504 € (misma peor caída, −20,6 %, y 37 movimientos); '
         'con la regla, el oro acaba en el 28 % en vez del 31 % y Global Allocation en el 19 % en vez del 18 %: coste casi nulo y pesos más cerca del 25 %.</p>'
+        '<p><b>7 · A QUÉ FONDO VA EL DINERO DE INDEXACIÓN: REGLA DEL DÓLAR</b> (desde el 20-12-2026; se mira el primer viernes de cada mes con el último '
+        'cierre de mes del DXY, el índice del dólar)</p><ol>'
+        '<li>Donde estas instrucciones dicen que el dinero va «al S&amp;P 500» (aportaciones, aportación extra, sextos y recompras), va al fondo que diga '
+        'el dólar. Las señales (ECY, aviso de venta y puntuación de compra) se siguen calculando con el S&amp;P 500. El paso por valoración y la venta por '
+        'el aviso afectan a toda la indexación (S&amp;P 500 y ACWI).</li>'
+        '<li><b>Dólar caro</b> (cierre de mes del DXY un 5 % o más por encima de su media de 10 años, 120 cierres de mes): al ACWI, 89 % iShares Developed '
+        'World Index clase S (IE000ZYRH0Q7) + 11 % iShares Emerging Markets Index clase S (IE000QAZP7L2).</li>'
+        '<li><b>Dólar barato</b> (un 5 % o más por debajo de esa media): al S&amp;P 500 (iShares US Equity Index clase S, IE000N4ZYX28).</li>'
+        '<li>Entre medias se sigue con el estado anterior: el colchón del 5 % evita idas y venidas.</li>'
+        '<li>Lo ya invertido no se rota. Dentro del ACWI, el 89/11 se mantiene con el dinero que entra.</li></ol>'
+        '<p class="nota">Comprobado (07-1990 a 10-2026, aportando 100 € al mes; S&amp;P 500 ≈ mercado de EE. UU. y ACWI ≈ 89 % desarrollados + 11 % emergentes, '
+        'de Kenneth French): 408.964 € frente a 393.200 € repartiendo 50/50 (siempre S&amp;P 500: 486.896 €; siempre ACWI: 299.504 €); 3 cambios de estado '
+        'en 31 años. Rotando también lo ya invertido: 313.796 € (peor). Cautela: descansa en pocos ciclos del dólar; de 2014 a 2024 decía ACWI y ganó el '
+        'S&amp;P 500. Fuentes del DXY: CNBC (.DXY); si falla, Yahoo Finance (DX-Y.NYB, el mismo índice); si también falla, el DXY calculado con su fórmula '
+        'oficial y los 6 tipos de cambio de la Reserva Federal (FRED).</p>'
         '<p><b>Por qué</b> (1998 – nov. 2026, euros, mismas aportaciones en todas: 38.900 €; ningún movimiento de menos de 1.001 €; medido mes a mes '
         'y sin contar las aportaciones. ANTIFRÁGIL con la composición anterior, en tercios: el tercio de Global Allocation, sin datos mensuales, repartido a medias entre DBMFE y market neutral)</p>'
         + _tabla(("Qué se hace con el dinero", "Valor final", "Rentab. anual", "Peor caída", "2000–03", "2007–09"), (
@@ -4160,6 +4320,9 @@ def main():
              "Aviso de venta (Sahm ≥ 0,5 y S&P 500 bajo su media de 40 semanas, salvo puntuación ≥ 40): vender la mitad del S&P 500 y de Tercio "
              "(a ANTIFRÁGIL) y la otra mitad si sigue el aviso 4 semanas después; ANTIFRÁGIL no se vende. " + dudas.REPARTO + " "
              "Recompra: compra S&P hasta 33 %, 66 % y 100 % (0, 4 y 8 semanas) desde la primera semana con puntuación ≥ 40 sin aviso. Ningún movimiento de menos de 1.001 €: ese mes queda sin efecto y se acumula al siguiente.")
+    R.append("REGLA DEL DÓLAR (Pablo, 20-12-2026): el dinero nuevo de indexación va al ACWI (89 % iShares Developed World + 11 % iShares Emerging Markets) "
+             "con dólar caro (cierre de mes del DXY un 5 % o más sobre su media de 10 años) y al S&P 500 con dólar barato (un 5 % o más por debajo); "
+             "entre medias, sigue el estado anterior; lo ya invertido no se rota.")
     R.append("Qué toca este mes: " + " · ".join(f"{a_}: {b_}" for a_, b_ in EST_HOY))
     if TXT_COPIAS:
         R.append(TXT_COPIAS)
