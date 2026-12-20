@@ -810,7 +810,7 @@ TOPE_DIAS = {"D": 5, "W": 10, "B": 21, "M": 105, "Q": 200, "S": 400, "A": 500}
 TXT_FREC = {"D": "diaria", "W": "semanal", "B": "quincenal", "M": "mensual", "Q": "trimestral", "S": "semestral", "A": "anual"}
 URL_FUENTE = [("Tiingo", "https://www.tiingo.com/"), ("Precio", "https://www.tiingo.com/"), ("Cboe", "https://www.cboe.com/us/indices/"),
               ("Futuros", "https://www.cboe.com/us/futures/market_statistics/settlement/"), ("SqueezeMetrics", "https://squeezemetrics.com/monitor/dix"),
-              ("Shiller", "https://shillerdata.com/"), ("MOVE", "https://www.cnbc.com/quotes/.MOVE"), ("DXY", "https://www.cnbc.com/quotes/.DXY"), ("Fed Z.1", "https://www.federalreserve.gov/releases/z1/"),
+              ("Shiller", "https://shillerdata.com/"), ("MOVE", "https://www.cnbc.com/quotes/.MOVE"), ("DXY", "https://www.cnbc.com/quotes/.DXY"), ("Siblis", "https://siblisresearch.com/data/world-cape-ratio/"), ("Fed Z.1", "https://www.federalreserve.gov/releases/z1/"),
               ("MSCI", "https://www.msci.com/end-of-day-data-search"), ("FactSet", "https://insight.factset.com/topic/earnings"),
               ("Eurostat", "https://ec.europa.eu/eurostat/web/main/data/database"), ("BCE", "https://data.ecb.europa.eu/"),
               ("Tesoro", "https://fiscaldata.treasury.gov/"), ("Nasdaq", "https://www.nasdaq.com/market-activity/earnings"),
@@ -2077,6 +2077,102 @@ def descargar_dxy():
     return s
 
 
+# ===== CAPE Y ECY MUNDIALES (Pablo, 21-12-2026): SOLO INFORMATIVOS, acompañan al ECY del S&P 500 y no mueven ninguna regla.
+# Fuente: Siblis Research, «World CAPE ratio» (índice propio de las 3.000 mayores empresas de países desarrollados y emergentes, EE. UU.
+# incluido; es lo más parecido gratuito al MSCI ACWI IMI de SPYI / IE0003PI5332). Publica el dato de fin de mes hacia el día 10 del mes
+# siguiente, con su percentil desde 1980 (la serie mensual completa es de pago). No hay segunda fuente gratuita con el mismo dato: si
+# falla, se dice «sin dato» (nunca una cifra antigua). Histórico propio, mes a mes, en datos/cape_mundial.csv.
+SIBLIS_CAPE_URL = "https://siblisresearch.com/data/world-cape-ratio/"
+_MESES_EN = {m: i + 1 for i, m in enumerate(["january", "february", "march", "april", "may", "june", "july", "august",
+                                             "september", "october", "november", "december"])}
+
+
+def _fecha_en(t):
+    d, m, a = t.split()
+    return pd.Timestamp(int(a), _MESES_EN[m.lower()], int(d))
+
+
+def _mes_en(t):
+    """«December 1999» → «12-1999»; si no se reconoce, se deja tal cual."""
+    try:
+        m, a = t.split()
+        return f"{_MESES_EN[m.lower()]:02d}-{int(a)}"
+    except Exception:  # noqa
+        return t
+
+
+def leer_cape_mundial(pagina):
+    """Lee la página de Siblis (texto sin etiquetas) y comprueba que sus cifras cuadran entre sí."""
+    t = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", pagina)))
+    m = re.search(r"CAPE ratio of the global equity market\s+stands at\s+([\d.]+)\s+at\s+(\d{1,2} [A-Za-z]+ \d{4}),?\s+against a median of\s+"
+                  r"([\d.]+)\s+across the\s+(\d+)\s+months", t)
+    if not m:
+        raise RuntimeError("formato no reconocido (frase del CAPE mundial)")
+    cape, fecha, mediana, meses = float(m.group(1)), _fecha_en(m.group(2)), float(m.group(3)), int(m.group(4))
+    caja = re.search(r"World CAPE\s+([\d.]+)\s+(\d{1,2} [A-Za-z]+ \d{4})", t)          # recuadro de la misma página
+    if caja and (abs(float(caja.group(1)) - cape) > 0.005 or _fecha_en(caja.group(2)) != fecha):
+        raise RuntimeError("la página da dos cifras distintas del CAPE mundial")
+    pm = (re.search(r"higher than\s+(\d+(?:\.\d+)?)\s*%\s+of the\s+(\d+)\s+month-end readings", t)
+          or re.search(r"[Hh]igher than\s+(\d+(?:\.\d+)?)\s*%", t))
+    if not pm:
+        raise RuntimeError("formato no reconocido (percentil)")
+    percentil = float(pm.group(1))
+    caros = re.search(r"Only\s+(\d+)\s+months", t)
+    alto = re.search(r"High\s*[—–-]\s*([A-Za-z]+ \d{4})\s+([\d.]+)", t)
+    bajo = re.search(r"Low\s*[—–-]\s*([A-Za-z]+ \d{4})\s+([\d.]+)", t)
+    if not (3 < cape < 80 and 3 < mediana < 80 and 0 <= percentil <= 100 and 200 < meses < 2000):
+        raise RuntimeError(f"cifras fuera de rango (CAPE {cape}, mediana {mediana}, percentil {percentil})")
+    return {"cape": cape, "fecha": fecha, "mediana": mediana, "meses": meses, "percentil": percentil,
+            "caros": int(caros.group(1)) if caros else None,
+            "alto": (float(alto.group(2)), alto.group(1)) if alto else None,
+            "bajo": (float(bajo.group(2)), bajo.group(1)) if bajo else None}
+
+
+def cape_mundial():
+    d = leer_cape_mundial(get(SIBLIS_CAPE_URL, cabeceras={"User-Agent": "Mozilla/5.0"}).text)
+    if (HOY - d["fecha"]).days > 80:          # dato de fin de mes publicado hacia el día 10 del siguiente: más de 80 días = atrasado
+        raise RuntimeError(f"su último dato es de {d['fecha']:%m-%Y}: atrasado")
+    if not PRUEBA_SIN:
+        h = leer_hist("cape_mundial.csv")
+        fila = pd.DataFrame({"cape": [d["cape"]], "percentil": [d["percentil"]], "mediana": [d["mediana"]], "meses": [d["meses"]]},
+                            index=[d["fecha"]])
+        h = pd.concat([h[~h.index.isin(fila.index)], fila]).sort_index() if len(h) else fila
+        guardar_hist("cape_mundial.csv", h)
+    return d
+
+
+def ecy_mundial(cm, sh):
+    """ECY mundial = 1/CAPE mundial menos el MISMO tipo real que usa Shiller para el ECY del S&P 500 en ese mes
+    (tipo real = 1/CAPE del S&P 500 − ECY del S&P 500): así los dos ECY se pueden comparar. Si Shiller no tiene ese mes, sin dato."""
+    if cm is None or sh is None or "ECY" not in sh:
+        return None
+    ss = sh.dropna(subset=["ECY", "CAPE"])
+    mes = ss[(ss.index.year == cm["fecha"].year) & (ss.index.month == cm["fecha"].month)]
+    if mes.empty:
+        return None
+    real = 100 / float(mes["CAPE"].iloc[-1]) - float(mes["ECY"].iloc[-1])
+    cape_sp = ss["CAPE"][ss.index >= "1980-01-01"]
+    cape_sp = cape_sp[cape_sp.index <= mes.index[-1]]
+    v_sp = float(mes["CAPE"].iloc[-1])
+    return {"ecy": 100 / cm["cape"] - real, "real": real, "ecy_sp": float(mes["ECY"].iloc[-1]), "cape_sp": v_sp,
+            "pct_sp_1980": float((cape_sp <= v_sp).mean() * 100) if len(cape_sp) else None}
+
+
+def texto_mundial(cm, em, largo=True):
+    """«ECY mundial … (CAPE …, percentil … desde 1980 …)», siempre con su contexto."""
+    if cm is None:
+        return "mundo: sin dato (falta el CAPE mundial de Siblis Research: ver el detector de fallos)"
+    sobre = (cm["cape"] / cm["mediana"] - 1) * 100
+    ctx = (f"CAPE mundial {fmt(cm['cape'], 1)}, percentil {fmt(cm['percentil'], 0)} desde 1980 (más alto que el {fmt(cm['percentil'], 0)} % de "
+           f"los {cm['meses']} cierres de mes), {fmt(abs(sobre), 0)} % {'por encima' if sobre >= 0 else 'por debajo'} de su mediana ({fmt(cm['mediana'], 1)})")
+    if largo and cm.get("alto") and cm.get("bajo"):
+        ctx += f"; máximo {fmt(cm['alto'][0], 1)} ({_mes_en(cm['alto'][1])}), mínimo {fmt(cm['bajo'][0], 1)} ({_mes_en(cm['bajo'][1])})"
+    if em is not None and em.get("pct_sp_1980") is not None:
+        ctx += f"; el CAPE del S&P 500 ese mes, {fmt(em['cape_sp'], 1)}, está en el percentil {fmt(em['pct_sp_1980'], 0)} desde 1980"
+    cab = f"ECY mundial {fmt(em['ecy'], 2, ' %')}" if em is not None else "ECY mundial sin dato (Shiller no tiene aún ese mes)"
+    return f"mundo, solo informativo (no mueve ninguna regla): {cab} ({ctx}; dato de {cm['fecha']:%m-%Y}, Siblis Research)"
+
+
 def dxy_regla(s):
     """Estado de la regla del dólar con los cierres de mes ya terminados (como en la comprobación) y el dato del último día."""
     if s is None or len(s) < 300:
@@ -2721,6 +2817,7 @@ def main():
         registrar("Volatilidad de los tipos (MOVE)", move)
     dxy = seguro("DXY (índice del dólar)", descargar_dxy)
     dxy_r = dxy_regla(dxy)
+    cm = seguro("CAPE mundial (Siblis Research)", cape_mundial)      # solo informativo (Pablo, 21-12-2026)
     # --- Bloques ampliados (ronda 13) y estado de cada dato
     bloques.iniciar(globals())
     for n, s_ in cb.items():
@@ -2730,6 +2827,9 @@ def main():
         bloques.meta_simple("DXY", DXY_INFO.get("fuente", "CNBC"), dxy.index[-1], "D", publicacion="Índice del dólar (DXY)",
                             url="https://www.cnbc.com/quotes/.DXY", valor_estado="SEGUNDA FUENTE" if DXY_INFO.get("fallos") else "",
                             origen=["DXY (índice del dólar)"])
+    if cm is not None:
+        bloques.meta_simple("SIBLIS:CAPE", "Siblis Research", cm["fecha"], "M", publicacion="CAPE mundial (World CAPE ratio)",
+                            url=SIBLIS_CAPE_URL, origen=["CAPE mundial (Siblis Research)"])
     if move is not None:
         bloques.meta_simple("CNBC:MOVE", "CNBC", move.index[-1], "D", origen=["MOVE (CNBC)"], publicacion="ICE BofA MOVE", url="https://www.cnbc.com/quotes/.MOVE")
     if sh is not None:
@@ -2914,6 +3014,10 @@ def main():
             cape = float(ss["CAPE"].iloc[-1])
             fecha_ecy = ss.index[-1]
     _cape_p = dudas.texto_cape(sh)          # «(CAPE …, percentil … · CAPE total return …, percentil …)» junto a cada ECY (Pablo, 13-12-2026)
+    em = ecy_mundial(cm, sh)                # ECY mundial: solo informativo, acompaña al del S&P 500 (Pablo, 21-12-2026)
+    _mundo = texto_mundial(cm, em)
+    _mundo_c = ("ECY mundial " + (fmt(em["ecy"], 2, " %") if em is not None else "sin dato")
+                + (f" (CAPE mundial {fmt(cm['cape'], 1)}, percentil {fmt(cm['percentil'], 0)} desde 1980; {cm['fecha']:%m-%Y}; solo informativo)" if cm is not None else " (solo informativo)"))
     comun = puerta_comun(baa_w, ratio_vix_w)
     conds = []
     if W.get("SPY") is not None and len(W["SPY"]) >= 60:          # entrada: solo el S&P 500 (el único comprobado)
@@ -3216,7 +3320,8 @@ def main():
 
     # --- 5. Valoración (rentabilidad esperada a 10 años)
     f_ecy = f"{fecha_ecy:%m-%Y}" if fecha_ecy is not None else "sin fecha"
-    partes5 = [(f"EE. UU. {val_txt.lower()} (ECY {fmt(ecy, 2, ' %')}{_cape_p}, dato de {f_ecy}, Shiller)" if ecy is not None else "EE. UU. sin dato (falta el ECY de Shiller: ver el detector de fallos)")]
+    partes5 = [(f"EE. UU. {val_txt.lower()} (ECY {fmt(ecy, 2, ' %')}{_cape_p}, dato de {f_ecy}, Shiller)" if ecy is not None else "EE. UU. sin dato (falta el ECY de Shiller: ver el detector de fallos)"),
+               _mundo]
     # Otra medida que puede decir lo contrario: PER sobre beneficios esperados (FactSet). Se muestra para no ocultarla.
     fs_ = DB.get("fs") if isinstance(DB, dict) else None
     if fs_ is not None and len(fs_) and {"per_fwd", "per_5a", "per_10a"} <= set(fs_.columns):
@@ -3255,6 +3360,13 @@ def main():
                  f"beneficios reales de los últimos 10 años ({fmt(cape, 1)} → 1/CAPE {fmt(100 / cape if cape else None, 2, ' %')}); rentabilidad real = "
                  f"rentabilidad del bono a 10 años menos la inflación media de los 10 años anteriores. " + ("Cifra calculada por esta web con los datos de Shiller (su archivo no trae hoy la columna del ECY), " if sh is not None and sh.attrs.get("ecy_propio") else "Cifra publicada por Shiller (shillerdata.com), ")
                  + f"mensual; último mes: {f_ecy}. Tramos de la estrategia: muy cara por debajo de 1,5 · cara de 1,5 a 2,5 · barata por encima de 2,5"),
+                ("ECY mundial (solo informativo)", "1/CAPE mundial menos el mismo tipo real que usa Shiller ese mes para el ECY del S&P 500"
+                 + (f" ({fmt(em['real'], 2, ' %')})" if em is not None else "") + ", para que los dos se puedan comparar. CAPE mundial de Siblis Research "
+                 "(«World CAPE ratio»): índice propio de las 3.000 mayores empresas de países desarrollados y emergentes, EE. UU. incluido. No es "
+                 "exactamente el MSCI ACWI IMI del fondo de la indexación (IE0003PI5332), que además lleva pequeñas empresas, pero es lo más "
+                 "parecido que se publica gratis. Publica el dato de fin de mes hacia el día 10 del mes siguiente. El percentil (desde 1980) es "
+                 "el que da Siblis; el del ECY mundial no se puede dar porque su serie mensual completa es de pago (esta web guarda cada mes en "
+                 "datos/cape_mundial.csv desde 12-2026). Los tramos 1,5 y 2,5 están comprobados solo con el S&P 500: el ECY mundial no decide nada."),
                 ("Cómo se calcula el PER esperado por regiones", "PER con los beneficios previstos para los próximos 12 meses («P/E Fwd») de las fichas "
                  "mensuales de MSCI" + (f" (datos a {f_msci:%d-%m-%Y})" if f_msci is not None else "") + ": cuántas veces el beneficio que se espera "
                  "para el próximo año se paga al comprar la bolsa de cada zona. Se compara con la bolsa de EE. UU. (índice MSCI USA, grandes y "
@@ -3301,7 +3413,7 @@ def main():
         MED["5"] = (svg_medidor(ecy, 0, 7, [(1.5, ROJO), (2.5, AMBAR), (7, VERDE)], marcas=[1.5, 2.5],
                                 izq="muy cara", der="barata"),
                     f"ECY {fmt(ecy, 2, ' %')}{_cape_p} · por debajo de 1,5, muy cara: a ANTIFRÁGIL y el S&P 500 pasa a ANTIFRÁGIL · de 1,5 a 2,5, cara: "
-                    "a ANTIFRÁGIL · por encima de 2,5, barata: al S&P 500 y ANTIFRÁGIL pasa al S&P 500")
+                    "a ANTIFRÁGIL · por encima de 2,5, barata: al S&P 500 y ANTIFRÁGIL pasa al S&P 500 · " + _mundo_c)
     if cap_c:
         MED["6"] = (svg_medidor(cap_c["n"], 0, 8, [(6, ROJO), (8, VERDE)], marcas=[6], fmt_marca=lambda x: "6", izq="quieto", der="comprar"),
                     f"{cap_c['n']} de 8 indicios de pánico (señal con 6)")
@@ -3514,7 +3626,7 @@ def main():
     situ_v = ("sin dato" if ecy is None else "bolsa barata" if ecy > 2.5 else "bolsa cara" if ecy >= 1.5 else "bolsa muy cara")
     filas_p.append(fila_p("Largo", "Valoración (ECY)", col_v, f"ECY {fmt(ecy, 2, ' %')}{_cape_p}: {situ_v}" + (
                               ": al S&P 500 y ANTIFRÁGIL → S&P 500" if dca_si else ": a ANTIFRÁGIL y S&P 500 → ANTIFRÁGIL"
-                              if (ecy is not None and ecy < 1.5) else ": a ANTIFRÁGIL; el S&P 500 se mantiene" if ecy is not None else ""),
+                              if (ecy is not None and ecy < 1.5) else ": a ANTIFRÁGIL; el S&P 500 se mantiene" if ecy is not None else "") + " · " + _mundo_c,
                           "Decide dónde va el dinero cada mes", "ind-5", False,
                           '<p>Se mira el primer viernes de cada mes (ver «INSTRUCCIONES»):</p><ul>'
                           '<li><b>Bolsa barata</b> (ECY por encima de 2,5): los 100 € al S&amp;P 500 (con puntuación de 40 o más, otros 100 €) y '
@@ -3854,7 +3966,7 @@ def main():
                           + "".join(f'<td>{x_}</td>' for x_ in r_) + '</tr>' for a_, r_ in filas) + '</table>')
     instr_html = (
         '<details class="instr"><summary>INSTRUCCIONES</summary>'
-        '<div class="hoy"><b>ESTE MES</b> (ECY ' + (e(fmt(ecy, 2, " %") + _cape_p) if ecy is not None else 'sin dato') + f' · puntuación de compra {punt}' + (f' (incompleta: podría llegar a {punt_max})' if PUNT_FALTA else '') + ' · aviso de venta '
+        '<div class="hoy"><b>ESTE MES</b> (ECY ' + (e(fmt(ecy, 2, " %") + _cape_p) if ecy is not None else 'sin dato') + ' · ' + e(_mundo_c) + f' · puntuación de compra {punt}' + (f' (incompleta: podría llegar a {punt_max})' if PUNT_FALTA else '') + ' · aviso de venta '
         + ("activo" if aviso_v else "NO SE PUEDE COMPROBAR" if aviso_v is None else "no")
         + (f" · señal de compra NO SE PUEDE SABER (faltan: {falta_c})" if compra is None else "") + '):<ul>'
         + "".join(f'<li>{e(a_)}: <b>{e(b_)}</b></li>' for a_, b_ in EST_HOY) + '</ul>'
