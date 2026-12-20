@@ -964,8 +964,8 @@ def detector_fallos(precios):
     filas.sort(key=lambda x: x[0])
     n_rev = len(bloques.META) + len(precios or {})
     gen_ms = int(pd.Timestamp(AHORA).tz_localize("UTC").timestamp() * 1000)
-    js = ('<p class="det-web" data-gen="' + str(gen_ms) + '"></p><script>(function(){var p=document.querySelector(".det-web");'
-          'var g=+p.getAttribute("data-gen"),h=(Date.now()-g)/36e5,f=new Date(g).toLocaleString("es-ES",{timeZone:"Europe/Madrid",'
+    js = ('<p class="det-web" data-gen="' + str(gen_ms) + '"></p><script>(function(){var p=document.querySelector(".det-web[data-gen]");if(!p)return;'
+          'var g=+p.getAttribute("data-gen");if(!(g>0))return;var h=(Date.now()-g)/36e5,f=new Date(g).toLocaleString("es-ES",{timeZone:"Europe/Madrid",'
           'day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"});'
           'if(h>28){p.className="det-web mal";p.innerHTML="<b>✘ LA WEB NO SE HA ACTUALIZADO</b> desde el "+f+" (hace "+Math.round(h)+'
           '" horas; lo normal es cada día a partir de las 06:17). Revisa la ejecución en <a href=\'https://github.com/PabloJaca89/diagnosticador/actions\''
