@@ -698,5 +698,55 @@
 "no",
 "✘ Sahm -0,03 (11-2026; salta con 0,5) · S&P 500 −1,3 % respecto a su media de 40 sem."
 ]
+},
+"2026-12-21": {
+"Salidas de fondos (Fed)": [
+"gris",
+"? sin dato: no se pudieron calcular los flujos de la Fed Z.1 (ver el detector de fallos)"
+],
+"Capitulación a largo": [
+"no",
+"✘ sentimiento 65 (salta por debajo de 20)"
+],
+"Precio cerca de su media de 200 semanas": [
+"no",
+"✘ S&P 500 a 24,6 % de ella (cuenta si ha estado a menos de un 5 % en las últimas 13 semanas)"
+],
+"Crédito girando a la baja desde un pico": [
+"no",
+"✘ diferencial Baa tras un pico (cuenta si se ha dado en las últimas 13 semanas)"
+],
+"VIX vuelve a contango": [
+"no",
+"✘ VIX/VIX3M 0,86 (cuenta si se ha dado en las últimas 13 semanas)"
+],
+"RSI semanal en sobreventa": [
+"no",
+"✘ RSI 47 (cuenta si ha estado por debajo de 30 en las últimas 13 semanas)"
+],
+"Confirmación (S&P 500 sobre su media de 40 sem.)": [
+"no",
+"✘ −1,3 %"
+],
+"Valoración (ECY)": [
+"rojo",
+"● ECY 0,96 % (CAPE 38,3, percentil 98 desde 1881 · CAPE total return 40,8, percentil 97 desde 1881): bolsa muy cara: a ANTIFRÁGIL y S&P 500 → ANTIFRÁGIL · ECY mundial 2,10 % (CAPE mundial 27,4, percentil 87 desde 1980; 11-2026; solo informativo)"
+],
+"Liquidez": [
+"ambar",
+"● neutral"
+],
+"Estrés de crédito extremo": [
+"no",
+"✘ Baa sube en 13 sem. · VIX/VIX3M 0,86"
+],
+"Capitulación a corto": [
+"no",
+"✘ 0 de 8 indicios (salta con 6)"
+],
+"Aviso de venta (Sahm + tendencia rota)": [
+"no",
+"✘ Sahm -0,03 (11-2026; salta con 0,5) · S&P 500 −1,3 % respecto a su media de 40 sem."
+]
 }
 }
