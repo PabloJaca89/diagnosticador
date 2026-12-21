@@ -34,10 +34,11 @@ FRED = "https://fred.stlouisfed.org/series/"
 INFO = {
     "estrategia": ("Estrategia fijada", """
 <p>Decidida por Pablo el 10-12-2026 tras comprobarla con datos de 1998 a 2026, en euros. Todo progresivo:</p>
-<ul><li><b>Bolsa barata</b> (ECY por encima de 2,5): los 100 € del mes al S&amp;P 500 (con puntuación de compra de 40 o más, otros 100 €) y ANTIFRÁGIL
+<ul><li><b>Bolsa barata</b> (ECY por encima de 2,5): las aportaciones a la indexación (con puntuación de compra de 40 o más, se adelanta la siguiente) y ANTIFRÁGIL
 pasa al S&amp;P 500 en 6 meses.</li>
-<li><b>Bolsa cara</b> (ECY entre 1,5 y 2,5): los 100 € a ANTIFRÁGIL; el S&amp;P 500 se mantiene.</li>
-<li><b>Bolsa muy cara</b> (ECY por debajo de 1,5): los 100 € a ANTIFRÁGIL y el S&amp;P 500 pasa a ANTIFRÁGIL en 6 meses.</li>
+<li><b>Aportaciones</b> (22-12-2026): 1.000 € el primer viernes de marzo y otros 1.000 € el de octubre.</li>
+<li><b>Bolsa cara</b> (ECY entre 1,5 y 2,5): las aportaciones a ANTIFRÁGIL; el S&amp;P 500 se mantiene.</li>
+<li><b>Bolsa muy cara</b> (ECY por debajo de 1,5): las aportaciones a ANTIFRÁGIL y el S&amp;P 500 pasa a ANTIFRÁGIL en 6 meses.</li>
 <li><b>Aviso de venta</b> (salvo con puntuación de 40 o más): la indexación (S&amp;P 500 y ACWI) se vende en dos mitades; lo vendido, a ANTIFRÁGIL.</li>
 <li><b>Bloque fijo</b> (21-12-2026): Tercio Capital A (10 %) y Gamma Global (10 %). No se vende con el aviso ni se mueve con el ECY. Si Tercio llega al 20 % del total, se vende hasta el 10 %. Gamma Global solo se vende con un <b>chollazo</b> (ECY por encima de 2,5 y puntuación de 50 o más), en dos mitades, a la indexación; se recupera en sextos desde la indexación solo con el ECY por debajo de 2,0.</li>
 <li><b>Dentro de ANTIFRÁGIL</b> (""" + dudas.COMPOSICION + """): lo que entra va primero al bloque que menos pesa y lo que sale, primero del que más pesa; nunca se vende un bloque solo para cuadrar los pesos.</li>
@@ -58,7 +59,7 @@ frente a una semana cualquiera (1998–2026). La antigua «entrada» se ha separ
 <li>VIX vuelve a contango: <b>5</b> (+4,4; desde 2009)</li><li>Confirmación de tendencia: <b>4</b> (+3,7)</li>
 <li>RSI semanal en sobreventa: <b>0</b> (−4,4: grandes subidas después, pero la mitad de las veces con otra caída de más del 10 % antes)</li></ul>
 <p>La capitulación a corto (rebotes de 1–3 meses) va aparte.</p>
-<p><b>Para qué sirve en la estrategia:</b> con 40 o más, aportación extra de 100 € al S&amp;P 500 (solo con bolsa barata), no se vende aunque haya aviso de venta y, si se había vendido, empieza la recompra. Con 50 o más y bolsa barata (ECY por encima de 2,5): chollazo, se vende la mitad de Gamma Global (a la indexación). Por debajo de 40 no cambia nada.</p>
+<p><b>Para qué sirve en la estrategia:</b> con 40 o más, se adelanta la siguiente aportación (solo con bolsa barata), no se vende aunque haya aviso de venta y, si se había vendido, empieza la recompra. Con 50 o más y bolsa barata (ECY por encima de 2,5): chollazo, se vende la mitad de Gamma Global (a la indexación). Por debajo de 40 no cambia nada.</p>
 <p><b>Colores y resultado histórico por franja</b> (resultado ideal · S&amp;P 500 a 12 meses · semanas): <b>rojo</b> 0–19 → 43 %, +7 % (832;
 con 0 puntos exactos, 22 % y −1 %); <b>gris</b> 20–29 → 68 %, +11 % (243); <b>amarillo</b> 30–39 → 62 %, +13 % (142; más rentabilidad y menos años
 negativos que el gris, pero más caídas por el camino); <b>verde</b> 40–59 → 88 %, +22 % (92); <b>verde intenso</b> 60 o más → 100 %, +22 % y +40 % a
@@ -71,7 +72,7 @@ estas cifras. Las puntuaciones altas tienen pocos casos.</p>""", []),
 «diagnosticador-comprobacion-historica»). Criterio: lo que no muestra una diferencia clara con datos, o no se puede obtener gratis con fiabilidad y
 una actualización aprovechable, queda fuera.</p>
 <ul><li><b>Puntuación de compra (sobre 100):</b> suma de las señales de suelo activas, cada una con su peso según su eficacia. En la estrategia
-solo cuenta llegar a 40: aportación extra con bolsa barata, no vender con el aviso de venta y recompra tras una venta.</li>
+solo cuenta llegar a 40: adelantar la siguiente aportación con bolsa barata, no vender con el aviso de venta y recompra tras una venta.</li>
 <li><b>Largo plazo · Valoración (ECY):</b> decide cada mes dónde va el dinero: bolsa barata (por encima de 2,5), al S&amp;P 500; cara (1,5–2,5), a
 ANTIFRÁGIL; muy cara (por debajo de 1,5), a ANTIFRÁGIL y el S&amp;P 500 también pasa a ANTIFRÁGIL.</li>
 <li><b>Señal de venta · Aviso de venta:</b> regla de Sahm de 0,5 o más y S&amp;P 500 bajo su media de 40 semanas: la indexación se vende en dos mitades (el bloque fijo, Tercio y Gamma Global, no).</li>
@@ -3788,10 +3789,10 @@ def main():
                               if (ecy is not None and ecy < 1.5) else ": a ANTIFRÁGIL; el S&P 500 se mantiene" if ecy is not None else "") + " · " + _mundo_c,
                           "Decide dónde va el dinero cada mes", "ind-5", False,
                           '<p>Se mira el primer viernes de cada mes (ver «INSTRUCCIONES»):</p><ul>'
-                          '<li><b>Bolsa barata</b> (ECY por encima de 2,5): los 100 € al S&amp;P 500 (con puntuación de 40 o más, otros 100 €) y '
+                          '<li><b>Bolsa barata</b> (ECY por encima de 2,5): las aportaciones a la indexación (con puntuación de 40 o más, se adelanta la siguiente) y '
                           'ANTIFRÁGIL pasa al S&amp;P 500 en 6 meses.</li>'
-                          '<li><b>Bolsa cara</b> (1,5–2,5): los 100 € a ANTIFRÁGIL; el S&amp;P 500 se mantiene.</li>'
-                          '<li><b>Bolsa muy cara</b> (por debajo de 1,5): los 100 € a ANTIFRÁGIL y el S&amp;P 500 pasa a ANTIFRÁGIL en 6 meses.</li></ul>'
+                          '<li><b>Bolsa cara</b> (1,5–2,5): las aportaciones a ANTIFRÁGIL; el S&amp;P 500 se mantiene.</li>'
+                          '<li><b>Bolsa muy cara</b> (por debajo de 1,5): las aportaciones a ANTIFRÁGIL y el S&amp;P 500 pasa a ANTIFRÁGIL en 6 meses.</li></ul>'
                           '<p>Con la cartera vendida por un aviso de venta, la valoración no cuenta hasta terminar la recompra.</p>'))
     filas_p.append(fila_p("Medio", "Liquidez", {1: "verde", 0: "ambar", -1: "rojo"}.get(vc, "gris"), ind3_v.lower(),
                           "Entorno favorable (suma puntos si es favorable)", "ind-3"))
@@ -3851,12 +3852,12 @@ def main():
     if ecy is None:
         c_idx = "valoración sin dato"
     elif dca_si:
-        c_idx = "bolsa barata: los 100 € al S&P 500 y ANTIFRÁGIL pasa al S&P 500 (1/6 al mes)"
+        c_idx = "bolsa barata: las aportaciones a la indexación y ANTIFRÁGIL pasa al S&P 500 (1/6 al mes)"
     elif ecy < 1.5:
-        c_idx = "bolsa muy cara: los 100 € a ANTIFRÁGIL y el S&P 500 pasa a ANTIFRÁGIL (1/6 al mes)"
+        c_idx = "bolsa muy cara: las aportaciones a ANTIFRÁGIL y el S&P 500 pasa a ANTIFRÁGIL (1/6 al mes)"
     else:
-        c_idx = "bolsa cara: los 100 € a ANTIFRÁGIL; el S&P 500 se mantiene"
-    partes_c = [c_idx, f"aportación extra: {'SÍ (bolsa barata y puntuación de 40 o más)' if extra_si else 'no'}"]
+        c_idx = "bolsa cara: las aportaciones a ANTIFRÁGIL; el S&P 500 se mantiene"
+    partes_c = [c_idx, f"adelantar la siguiente aportación: {'SÍ (bolsa barata y puntuación de 40 o más)' if extra_si else 'no'}"]
     if dca_si and punt >= 50:
         partes_c.append("CHOLLAZO: vender la mitad de Gamma Global (a la indexación)")
     if extremo:
@@ -4016,15 +4017,7 @@ def main():
     _ecy_t = (fmt(ecy, 2) + _cape_p) if ecy is not None else "sin dato"
     _sahm_t = fmt(sahm_v, 2) if sahm_v is not None else "sin dato"
     _d40_t = (f"{abs(dist40):.1f}".replace(".", ",") + " % " + ("por encima" if dist40 >= 0 else "por debajo")) if dist40 is not None else "sin dato"
-    EST_HOY = [("Aportación del mes (100 €)",
-                f"al S&P 500. Bolsa barata (ECY {_ecy_t}, por encima de 2,5): el dinero nuevo va al S&P 500." if dca_si else
-                f"a ANTIFRÁGIL, enteros al bloque que menos pese (el bloque fijo, Tercio y Gamma Global, no recibe nada). "
-                + (f"Bolsa muy cara (ECY {_ecy_t}, por debajo de 1,5)" if (ecy is not None and ecy < 1.5) else f"Bolsa cara (ECY {_ecy_t}, entre 1,5 y 2,5)")
-                + ": el dinero nuevo va a ANTIFRÁGIL."),
-               ("Aportación extra (otros 100 €)",
-                f"SÍ, al S&P 500: bolsa barata (ECY {_ecy_t}) y señal de compra (puntuación {punt})." if extra_si else
-                f"no: solo se hace con bolsa barata (ECY por encima de 2,5) y señal de compra (puntuación de 40 o más); ahora ECY {_ecy_t} y "
-                f"puntuación {punt}. Este mes se aportan solo los 100 € normales."),
+    EST_HOY = dudas.aportacion_hoy(HOY, ecy, _ecy_t, punt, extra_si) + [
                ("Paso de ANTIFRÁGIL al S&P 500",
                 "SÍ, el tramo de este mes: pasar al S&P 500 1/6 de lo que había en ANTIFRÁGIL el mes en que empezó el paso "
                 "(si empieza este mes, 1/6 de lo que hay ahora; en total, 6 meses; menos de 1.001 €: este mes nada y se acumula al siguiente). El bloque fijo se queda." if dca_si else
@@ -4085,7 +4078,7 @@ def main():
                   + (f"barato si un cierre de mes queda por debajo de {fmt(dxy_r['umbral_barato'], 2)} (5 % bajo la media)" if _caro else
                      f"caro si un cierre de mes queda por encima de {fmt(dxy_r['umbral_caro'], 2)} (5 % sobre la media)")
                   + f". Último dato ({dxy_r['fecha_hoy']:%d-%m-%Y}): {fmt(dxy_r['hoy'], 2)} ({_sg2(dxy_r['dist_hoy'])} sobre esa media). Solo cuenta para el dinero "
-                  "que entre en la indexación (aportaciones, extra, sextos y recompras); lo ya invertido no se rota. Fuente: "
+                  "que entre en la indexación (aportaciones, sextos y recompras); lo ya invertido no se rota. Fuente: "
                   + (DXY_INFO.get("fuente") or (f"copia guardada hoy ({COPIAS['DXY (índice del dólar)']:%d-%m-%Y %H:%M}), porque ninguna fuente responde ahora"
                                                 if "DXY (índice del dólar)" in COPIAS else "—")) + ".")
     EST_HOY.append(("Fondo del dinero nuevo de indexación (regla del dólar)", _dxy_t))
@@ -4096,13 +4089,13 @@ def main():
                 EST_HOY[k_] = (a_, txt_)
     _NO_DEC = "NO SE PUEDE DECIDIR HOY: falta {}. No hagas este movimiento hasta que vuelva el dato (ver el detector de fallos)."
     if ecy is None:
-        for n_ in ("Aportación del mes", "Aportación extra", "Paso de ANTIFRÁGIL al S&P 500", "Paso del S&P 500 a ANTIFRÁGIL",
+        for n_ in ("Adelantar la siguiente", "Paso de ANTIFRÁGIL al S&P 500", "Paso del S&P 500 a ANTIFRÁGIL",
                    "Venta de Gamma Global", "Recuperar Gamma Global", "Tope de Tercio"):
             _fijar(n_, _NO_DEC.format("el ECY (valoración de Shiller)"))
     if compra is None:
         _txt_c = f"saber si hay señal de compra (puntuación {punt} sin {falta_c}, que podrían llevarla hasta {punt_max})"
         if dca_si:
-            _fijar("Aportación extra", _NO_DEC.format(_txt_c))
+            _fijar("Adelantar la siguiente", _NO_DEC.format(_txt_c))
         _fijar("Recompra del S&P 500", _NO_DEC.format(_txt_c) + " Solo afecta si vendiste por un aviso de venta.")
     if dca_si and punt < 50 and punt_max >= 50:
         _fijar("Venta de Gamma Global", _NO_DEC.format(f"saber si la puntuación llega a 50 (ahora {punt} sin {falta_c}, que podrían llevarla hasta {punt_max})"))
@@ -4118,7 +4111,7 @@ def main():
                 EST_HOY[k_] = (a_, f"{b_} {nota_}")
     _cop_ecy, _cop_sahm = COPIAS.get("CAPE / ECY (Shiller)"), COPIAS.get(FRED_SERIES.get("SAHMREALTIME", "Regla de Sahm"))
     if ecy is not None and _cop_ecy is not None:
-        for n_ in ("Aportación del mes", "Aportación extra", "Paso de ANTIFRÁGIL al S&P 500", "Paso del S&P 500 a ANTIFRÁGIL"):
+        for n_ in ("Aportación de 1.000 €", "Adelantar la siguiente", "Paso de ANTIFRÁGIL al S&P 500", "Paso del S&P 500 a ANTIFRÁGIL"):
             _anotar(n_, f"OJO: ECY de la copia guardada el {_cop_ecy:%d-%m-%Y} (hoy no se pudo descargar); compruébalo en la fuente antes de mover dinero.")
     if aviso_v is not None and _cop_sahm is not None:
         _anotar("Venta del S&P 500", f"OJO: regla de Sahm de la copia guardada el {_cop_sahm:%d-%m-%Y} (hoy no se pudo descargar).")
@@ -4131,9 +4124,9 @@ def main():
                       + "; ".join(f"{n_} ({f_})" + (f" — OJO: {d_}" if d_ else "") for n_, (f_, d_) in SEGUNDAS_USADAS.items()) + ".")
     est_html = ('<details class="p-estr"><summary><b>ESTRATEGIA</b> <span class="nota">· reglas fijadas y qué toca este mes (pulsa para desplegar)</span>'
                 + i("estrategia") + '</summary>'
-                '<ol><li>Bolsa barata (ECY por encima de 2,5): los 100 € al S&amp;P 500 (con señal de compra, otros 100 €) y ANTIFRÁGIL pasa '
+                '<ol><li>Bolsa barata (ECY por encima de 2,5): las aportaciones a la indexación (con señal de compra, se adelanta la siguiente) y ANTIFRÁGIL pasa '
                 'al S&amp;P 500 poco a poco, en 6 meses.</li>'
-                '<li>Bolsa cara (ECY 1,5–2,5): los 100 € de cada mes, a ANTIFRÁGIL; el S&amp;P 500 se mantiene.</li>'
+                '<li>Bolsa cara (ECY 1,5–2,5): las aportaciones, a ANTIFRÁGIL; el S&amp;P 500 se mantiene.</li>'
                 '<li>Bolsa muy cara (ECY por debajo de 1,5): además, <b>paso del S&amp;P 500 a ANTIFRÁGIL</b>, solo por valoración: de 1/6 en 1/6, un tramo al mes durante 6 meses.</li>'
                 '<li><b>Señal de venta del S&amp;P 500</b> (aviso de venta: regla de Sahm de 0,5 o más y S&amp;P 500 bajo su media de 40 semanas; con cualquier valoración): '
                 'se vende toda la indexación (S&amp;P 500 y ACWI) en 2 movimientos de 1/2 (el segundo, 4 semanas después, si el aviso sigue); lo vendido, a ANTIFRÁGIL. ANTIFRÁGIL y el bloque fijo no se venden.</li>'
@@ -4143,6 +4136,7 @@ def main():
                 'Si Tercio llega al 20 % del total, se vende hasta el 10 % (a la indexación con bolsa barata; a ANTIFRÁGIL con bolsa cara). '
                 'Solo con un <b>chollazo</b> (ECY por encima de 2,5 y puntuación de 50 o más) se vende Gamma Global, en dos mitades, a la indexación; '
                 'se recupera en sextos desde la indexación solo con el ECY por debajo de 2,0.</li></ol>'
+                '<p><b>' + e(dudas.APORTACIONES) + '.</b></p>'
                 '<p class="nota">Detalle y justificación: desplegable «INSTRUCCIONES» de la cabecera.</p>'
                 '<table class="p-tabla"><tr><th>Qué toca este mes</th><th></th></tr>' +
                 "".join(f'<tr><td>{e(a_)}</td><td><b>{e(b_)}</b></td></tr>' for a_, b_ in EST_HOY) + '</table></details>')
@@ -4198,18 +4192,28 @@ def main():
         + '</div>'
         + '<p><b>Regla general:</b> ningún movimiento de menos de 1.001 €. Si un tramo sale por menos, ese mes queda sin efecto y el tramo se acumula: se '
         'mueve junto con el siguiente cuando sumen esa cifra. Ejemplo: con 4.800 € en el S&amp;P 500, el sexto es 800 €; ese mes nada y el '
-        'siguiente, 1.600 €. Las aportaciones mensuales no cuentan como movimiento. La valoración se mira el '
+        'siguiente, 1.600 €. Las aportaciones no cuentan como movimiento. La valoración se mira el '
         'primer viernes de cada mes; el aviso de venta y la señal de compra, cada viernes.</p>'
+        '<div class="hoy dos"><p><b>APORTACIONES: 1.000 € EN MARZO Y 1.000 € EN OCTUBRE</b> (Pablo, 22-12-2026)</p><ol>'
+        '<li><b>Cuándo:</b> el primer viernes de marzo y el primer viernes de octubre.</li>'
+        '<li><b>Bolsa barata</b> (ECY por encima de 2,5): enteros a la indexación, al fondo que diga la regla del dólar (punto 7).</li>'
+        '<li><b>Bolsa cara o muy cara</b> (ECY de 2,5 o menos): enteros al bloque de ANTIFRÁGIL que menos pese (punto 6).</li>'
+        '<li><b>Indexación vendida</b> por el aviso de venta: a ANTIFRÁGIL, con cualquier ECY.</li>'
+        '<li><b>Adelanto:</b> si un primer viernes de mes hay bolsa barata y puntuación de 40 o más, se adelanta la siguiente aportación a ese día y en su '
+        'fecha normal ya no se hace. Solo una adelantada cada vez.</li></ol>'
+        '<p class="nota">Sustituye a los 100 € al mes y a los 100 € extra. Por qué esos meses: el primer viernes de marzo y el de octubre el S&amp;P 500 (SPY, 1993–2026) estaba '
+        'de media un 1,2 % por debajo de su media centrada de 12 meses (margen de error ±0,6 puntos): ventaja pequeña y poco segura; en el oro no se ve. '
+        'Los resultados históricos de más abajo se calcularon con 100 € al mes.</p></div>'
         '<p><b>1 · BOLSA BARATA</b> (ECY por encima de 2,5)</p><ol>'
-        '<li>Los 100 € del mes, al S&amp;P 500.</li>'
-        '<li>Con señal de compra (puntuación de 40 o más): otros 100 € al S&amp;P 500 ese mes.</li>'
+        '<li>Las aportaciones, a la indexación (regla del dólar, punto 7).</li>'
+        '<li>Con señal de compra (puntuación de 40 o más): se adelanta la siguiente aportación.</li>'
         '<li>ANTIFRÁGIL pasa al S&amp;P 500 en 6 meses: se toma lo que había en ANTIFRÁGIL el mes en que empieza el paso y, ese mismo mes y '
         'los siguientes, se pasa 1/6 de esa cantidad hasta vaciarlo (el último tramo, todo lo que quede). El bloque fijo se queda como está.</li>'
         '<li>Con puntuación de 50 o más, además, chollazo: venta de Gamma Global (punto 0).</li>'
         '<li>Si un mes el ECY vuelve a 2,5 o menos, el paso se pausa (lo ya pasado no se deshace) y se sigue cuando vuelva a superarlo.</li></ol>'
         '<p><b>2 · BOLSA CARA</b> (ECY entre 1,5 y 2,5)</p><ol>'
         '<li>Lo que ya esté en el S&amp;P 500 se queda.</li>'
-        '<li>Los 100 € de cada mes, a ANTIFRÁGIL, enteros al bloque que menos pese (punto 6). Sin aportación extra aunque haya señal de compra.</li>'
+        '<li>Las aportaciones, a ANTIFRÁGIL, enteras al bloque que menos pese (punto 6). No se adelantan aunque haya señal de compra.</li>'
         '<li>El bloque fijo no recibe nada: se mantiene.</li>'
         '<li>Si vendiste Gamma Global en un chollazo: se recupera su 10 % desde la indexación en sextos, pero solo con el ECY por debajo de 2,0 (punto 0).</li></ol>'
         '<p><b>3 · BOLSA MUY CARA: PASO DEL S&amp;P 500 A ANTIFRÁGIL</b> (solo por valoración: ECY por debajo de 1,5; de 1/6 en 1/6, un tramo al mes)</p><ol>'
@@ -4225,7 +4229,7 @@ def main():
         '<li>Si no: vender la MITAD de la indexación (S&amp;P 500 y ACWI). Lo vendido, a ANTIFRÁGIL, con la regla de reparto (punto 6); si Gamma Global está por debajo de su 10 % tras un chollazo, primero lo completa.</li>'
         '<li>4 semanas después, si el aviso sigue activo: vender la otra mitad, igual. Si ya no está activo, la segunda mitad no se vende.</li>'
         '<li>ANTIFRÁGIL NO se vende. El bloque fijo (Tercio y Gamma Global) NO se vende.</li>'
-        '<li>Mientras la indexación esté vendida, los 100 € de cada mes van igual: a ANTIFRÁGIL, al bloque que menos pese, y la valoración no cuenta.</li></ol>'
+        '<li>Mientras la indexación esté vendida, las aportaciones van a ANTIFRÁGIL, al bloque que menos pese, y la valoración no cuenta.</li></ol>'
         '<p><b>5 · RECOMPRA</b> (con la cartera vendida: primera semana con puntuación de 40 o más y sin aviso de venta)</p><ol>'
         '<li><b>Compra S&amp;P hasta 33 %:</b> un tercio de todo lo que no está en el S&amp;P 500 (ANTIFRÁGIL y lo vendido) pasa al S&amp;P 500.</li>'
         '<li><b>Compra S&amp;P hasta 66 %:</b> 4 semanas después, otro tercio (la mitad de lo que quede fuera).</li>'
@@ -4236,7 +4240,7 @@ def main():
         '<li>Terminada la recompra, se vuelve a seguir la valoración (puntos 1, 2 y 3).</li></ol>'
         '<p><b>6 · REPARTO DENTRO DE ANTIFRÁGIL</b> (' + e(dudas.COMPOSICION) + '. '
         'Peso de un bloque = su valor entre el total de ANTIFRÁGIL)</p><ol>'
-        '<li>Los 100 € del mes: enteros al bloque que menos pese.</li>'
+        '<li>Cada aportación de 1.000 €: entera al bloque que menos pese.</li>'
         '<li>Lo que entra de golpe (tramo del S&amp;P 500 o lo vendido con el aviso): primero a los bloques que pesan menos del 25 %, empezando por el que '
         'menos pese, hasta dejarlos en el 25 %; si sobra, 25 % a cada bloque.</li>'
         '<li>Lo que sale (paso al S&amp;P 500 o recompra): primero de lo que sobra en los bloques que pesan más del 25 %, empezando por el que más pese; '
@@ -4248,7 +4252,7 @@ def main():
         'con la regla, el oro acaba en el 28 % en vez del 31 % y Global Allocation en el 19 % en vez del 18 %: coste casi nulo y pesos más cerca del 25 %.</p>'
         '<p><b>7 · A QUÉ FONDO VA EL DINERO DE INDEXACIÓN: REGLA DEL DÓLAR</b> (desde el 20-12-2026; se mira el primer viernes de cada mes con el último '
         'cierre de mes del DXY, el índice del dólar)</p><ol>'
-        '<li>Donde estas instrucciones dicen que el dinero va «al S&amp;P 500» (aportaciones, aportación extra, sextos y recompras), va al fondo que diga '
+        '<li>Donde estas instrucciones dicen que el dinero va «al S&amp;P 500» (aportaciones, sextos y recompras), va al fondo que diga '
         'el dólar. Las señales (ECY, aviso de venta y puntuación de compra) se siguen calculando con el S&amp;P 500. El paso por valoración y la venta por '
         'el aviso afectan a toda la indexación (S&amp;P 500 y ACWI).</li>'
         '<li><b>Dólar caro</b> (cierre de mes del DXY un 5 % o más por encima de su media de 10 años, 120 cierres de mes): al ACWI: <b>L&amp;G MSCI ACWI IMI Equity Index Fund, clase I EUR Acc, sin cubrir '
@@ -4331,7 +4335,7 @@ def main():
                  f'<h3 class="p-bloque">{tit_b}</h3>' + (f'<p class="nota">{e(txt_b)}</p>' if txt_b else '')
                  + '<table class="p-tabla"><tr><th>Plazo</th><th>Señal</th><th>Puntos</th><th>Hoy</th><th>Si se cumple</th></tr>'
                  + "".join(f for f, n_, _, _ in filas_p if BLOQUE_P.get(n_, 1) == nb) + '</table>'
-                 for nb, tit_b, txt_b in ((1, "1 · Señal de compra: lo que puntúa", "Suman la puntuación de compra sobre 100. Con 40 o más: aportación extra (solo con bolsa barata), no vender con el aviso y recompra tras una venta."),
+                 for nb, tit_b, txt_b in ((1, "1 · Señal de compra: lo que puntúa", "Suman la puntuación de compra sobre 100. Con 40 o más: adelantar la siguiente aportación (solo con bolsa barata), no vender con el aviso y recompra tras una venta."),
                                           (2, "2 · Contexto", "No puntúan: la valoración decide cada mes dónde va el dinero; la capitulación a corto, "
                                                               "rebotes en la parte especulativa."),
                                           (3, "3 · Señal de venta", "Con el aviso, se vende la indexación (S&P 500 y ACWI) en dos mitades; el bloque fijo (Tercio y Gamma Global) no. Si coincide con una señal de compra, no se vende."))))
@@ -4743,8 +4747,8 @@ def main():
             R.append(f"- {nom} ({plazo}) = {v}: {a_}" + (" [" + "; ".join(f"{k}: {x}" for k, x in det) + "]" if det else ""))
     R.append(f"Puntuación de compra: {punt}/100" + (f" (INCOMPLETA: sin dato de {falta_c}; podría llegar a {punt_max})" if PUNT_FALTA else "")
              + f". Valoración: {c_idx}. {TRAMO_PUNT(punt)}")
-    R.append("INSTRUCCIONES (Pablo, 10-12-2026; ANTIFRÁGIL y su reparto, 14-12-2026), todo progresivo: cada mes 100 €. ECY > 2,5: al S&P 500, y ANTIFRÁGIL (" + dudas.COMPOSICION + ") pasa al S&P 500 en 6 meses (cada mes, empezando por el primero, 1/6 de lo que había ese primer mes; pausa si el ECY baja de nuevo). ECY ≤ 2,5: a ANTIFRÁGIL; el bloque fijo no recibe "
-             "nada. ECY < 1,5: además, el S&P 500 pasa a ANTIFRÁGIL en 6 meses. Extra de 100 € al S&P 500 con ECY > 2,5 y puntuación ≥ 40. "
+    R.append("INSTRUCCIONES (Pablo, 10-12-2026; ANTIFRÁGIL y su reparto, 14-12-2026), todo progresivo. " + dudas.APORTACIONES + ". ECY > 2,5: aportaciones a la indexación, y ANTIFRÁGIL (" + dudas.COMPOSICION + ") pasa al S&P 500 en 6 meses (cada mes, empezando por el primero, 1/6 de lo que había ese primer mes; pausa si el ECY baja de nuevo). ECY ≤ 2,5: aportaciones a ANTIFRÁGIL; el bloque fijo no recibe "
+             "nada. ECY < 1,5: además, el S&P 500 pasa a ANTIFRÁGIL en 6 meses. "
              "Aviso de venta (Sahm ≥ 0,5 y S&P 500 bajo su media de 40 semanas, salvo puntuación ≥ 40): vender la mitad de la indexación "
              "(a ANTIFRÁGIL) y la otra mitad si sigue el aviso 4 semanas después; ANTIFRÁGIL y el bloque fijo no se venden. " + dudas.REPARTO + " "
              "Recompra: compra S&P hasta 33 %, 66 % y 100 % (0, 4 y 8 semanas) desde la primera semana con puntuación ≥ 40 sin aviso. Ningún movimiento de menos de 1.001 €: ese mes queda sin efecto y se acumula al siguiente.")
@@ -4757,7 +4761,7 @@ def main():
         R.append(TXT_COPIAS)
     if dudas_pregs:
         R.append("Dudas de hoy (desplegable «DUDAS DE HOY»): " + " · ".join(dudas_pregs))
-    # (la aportación del mes y la extra ya van en «Qué toca este mes», con el mismo estado que la web: una sola fuente)
+    # (la aportación y su adelanto ya van en «Qué toca este mes», con el mismo estado que la web: una sola fuente)
     if tend:
         R.append(f"Tendencia por motor (último cierre semanal de {mes_ref:%m-%Y}: {f_mes_real:%d-%m-%Y}; media de 10 meses + momentum 12 meses): alcista "
                  + (", ".join(x["t"] for x in en_t) or "ninguno") + " · mixta " + (", ".join(x["t"] for x in medias) or "ninguno")

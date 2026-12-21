@@ -16,12 +16,19 @@ PESOS = (("Global Allocation", 1 / 4), ("DBMFE", 1 / 4), ("market neutral (GEAR 
 # Regla de reparto dentro de ANTIFRÁGIL (Pablo, 14-12-2026). Comprobada en sonda/retro_cartera20.py (rama pruebas-amplitud).
 REPARTO = ("Regla de reparto de ANTIFRÁGIL (" + COMPOSICION + "; "
            "peso de un bloque = su valor entre el total de ANTIFRÁGIL): "
-           "1) los 100 € del mes, enteros al bloque que menos pese; "
+           "1) cada aportación de 1.000 €, entera al bloque que menos pese; "
            "2) lo que entra de golpe (tramo del S&P 500 o lo vendido con el aviso), primero a los bloques que pesan menos del 25 %, empezando por "
            "el que menos pese, hasta dejarlos en el 25 %; si sobra, 25 % a cada bloque; "
            "3) lo que sale (paso al S&P 500 o recompra), primero de lo que sobra en los bloques que pesan más del 25 %, empezando por el que más "
            "pese; si hace falta más, de cada bloque en proporción a lo que tenga; "
            "4) nunca se vende un bloque solo para cuadrar los pesos. El mínimo de 1.001 € cuenta para el total del movimiento, no para cada bloque.")
+# APORTACIONES (Pablo, 22-12-2026): 1.000 € dos veces al año, en vez de 100 € al mes y 100 € extra. Única fuente: web, INSTRUCCIONES, DUDAS y resumen.
+MESES_APORTACION = (3, 10)
+APORTACIONES = ("APORTACIONES: 1.000 € el primer viernes de marzo y otros 1.000 € el primer viernes de octubre. Destino: con bolsa barata (ECY por encima "
+                "de 2,5), enteros a la indexación (al fondo que diga la regla del dólar); con bolsa cara o muy cara, enteros al bloque de ANTIFRÁGIL que "
+                "menos pese; con la indexación vendida por el aviso de venta, siempre a ANTIFRÁGIL. ADELANTO: si un primer viernes de mes hay bolsa barata "
+                "y puntuación de compra de 40 o más, se adelanta la siguiente aportación a ese día, y en su fecha normal ya no se hace (solo una "
+                "adelantada cada vez). Las aportaciones no cuentan para el mínimo de 1.001 €")
 REPARTO_CORTO = "con la regla de reparto (primero al bloque que menos pese)"
 # BLOQUE FIJO (Pablo, 21-12-2026): Tercio Capital A 10 % + Gamma Global 10 %. Única fuente del texto: web, INSTRUCCIONES, DUDAS y resumen.
 FIJO = ("BLOQUE FIJO (20 % de la cartera, fuera de las reglas de valoración y de venta): Tercio Capital A (ES0174115040) el 10 % y "
@@ -56,6 +63,40 @@ def _eur(x):
 def _primer_viernes(y, m):
     d = pd.Timestamp(year=y, month=m, day=1)
     return d + pd.Timedelta(days=(4 - d.weekday()) % 7)
+
+
+def proxima_aportacion(hoy, despues=False):
+    """Primer viernes de marzo u octubre: el de hoy o el siguiente (despues=True: siempre posterior a hoy)."""
+    hoy = pd.Timestamp(hoy).normalize()
+    f = [_primer_viernes(y, m) for y in (hoy.year, hoy.year + 1) for m in MESES_APORTACION]
+    return next(d for d in f if (d > hoy if despues else d >= hoy))
+
+
+def aportacion_hoy(hoy, ecy, ecy_t, punt, extra_si):
+    """Las dos filas de «ESTE MES» sobre aportaciones: [(nombre, qué toca), ...]. Con ecy=None, el destino no se decide."""
+    hoy = pd.Timestamp(hoy).normalize()
+    toca = hoy.month in MESES_APORTACION
+    pv = _primer_viernes(hoy.year, hoy.month)
+    if ecy is None:
+        destino = "destino sin decidir: falta el ECY (valoración de Shiller)"
+    elif ecy > 2.5:
+        destino = (f"enteros a la indexación, al fondo que diga la regla del dólar (bolsa barata: ECY {ecy_t}, por encima de 2,5); si la tienes vendida "
+                   "por un aviso de venta, a ANTIFRÁGIL")
+    else:
+        destino = ("enteros al bloque de ANTIFRÁGIL que menos pese ("
+                   + (f"bolsa muy cara: ECY {ecy_t}, por debajo de 1,5" if ecy < 1.5 else f"bolsa cara: ECY {ecy_t}, entre 1,5 y 2,5")
+                   + "). El bloque fijo (Tercio y Gamma Global) no recibe nada")
+    if toca and ecy is None:
+        t1 = f"NO SE PUEDE DECIDIR HOY: toca aportar este mes (primer viernes: {_f(pv)}), pero falta el ECY. Espera a que vuelva el dato (ver el detector de fallos)."
+    elif toca:
+        t1 = f"SÍ, este mes (primer viernes: {_f(pv)}), si no la adelantaste ni la has hecho ya: {destino}."
+    else:
+        t1 = f"no: la próxima es el {_f(proxima_aportacion(hoy))}. Con los datos de hoy iría: {destino}."
+    sig = proxima_aportacion(max(hoy, pv), despues=True) if toca else proxima_aportacion(hoy)
+    t2 = (f"SÍ, el primer viernes de mes: bolsa barata (ECY {ecy_t}) y señal de compra (puntuación {punt}). Adelanta los 1.000 € del {_f(sig)}, a la "
+          "indexación; en esa fecha ya no se aporta. Si ya la adelantaste, no adelantes otra." if extra_si else
+          f"no: solo con bolsa barata (ECY por encima de 2,5) y puntuación de 40 o más; ahora ECY {ecy_t} y puntuación {punt}.")
+    return [("Aportación de 1.000 € (primer viernes de marzo y de octubre)", t1), ("Adelantar la siguiente aportación", t2)]
 
 
 def _reparto(total):
@@ -171,7 +212,7 @@ def construir(hoy, ecy, fecha_ecy, sh, punt, aviso_v, sahm_v, sahm_s, dist40, sp
     # --- Calendario
     if pv == hoy:
         D.append(("¿Hago hoy lo de «ESTE MES»?",
-                  "Sí: hoy es el primer viernes del mes, el día de revisar la valoración y hacer la aportación y el tramo del mes."))
+                  "Sí: hoy es el primer viernes del mes, el día de revisar la valoración, hacer el tramo del mes y, en marzo y octubre, la aportación de 1.000 €."))
     elif pv < hoy:
         D.append((f"El primer viernes de este mes fue el {_f(pv)}: si no lo hice, ¿lo hago ahora?",
                   "Las reglas dicen el primer viernes; la comprobación histórica lo hace la primera semana del mes. Si se te pasó, lo más "
@@ -199,14 +240,14 @@ def construir(hoy, ecy, fecha_ecy, sh, punt, aviso_v, sahm_v, sahm_s, dist40, sp
         D.append(("¿Y si el mes que viene el ECY sube a 1,5 o más?",
                   "El paso se pausa: lo ya pasado no se deshace, y se sigue cuando vuelva a bajar de 1,5. Con el ECY entre 1,5 y 2,5 el S&P 500 "
                   "que quede se mantiene."))
-        D.append(("¿Sigo aportando algo al S&P 500?", "No: los 100 € de cada mes van a ANTIFRÁGIL, enteros al bloque que menos pese. El bloque fijo (Tercio y Gamma Global) tampoco recibe nada."))
+        D.append(("¿Sigo aportando algo al S&P 500?", "No: con la bolsa muy cara, la aportación de marzo y la de octubre (1.000 € cada una) van a ANTIFRÁGIL, enteras al bloque que menos pese. El bloque fijo (Tercio y Gamma Global) tampoco recibe nada."))
         D.append(("Vendí Gamma Global en un chollazo y aún no está en su 10 %: ¿qué hago con el paso a ANTIFRÁGIL?",
                   "Lo que salga de la indexación (sextos por valoración o venta por el aviso) rellena primero Gamma Global hasta su 10 % del "
                   "total; el resto, a ANTIFRÁGIL. Si no vendiste Gamma Global, esto no te afecta."))
     elif cod == 1:
         D.append(("¿Vendo algo del S&P 500?",
                   f"No. Con la bolsa cara (ECY {ecy_t}, entre 1,5 y 2,5) el S&P 500 se mantiene; solo se vende con el aviso de venta."))
-        D.append(("¿Dónde van los 100 € del mes?", "A ANTIFRÁGIL, enteros al bloque que menos pese (Global Allocation, DBMFE, market neutral o ETF de oro). El bloque fijo (Tercio y Gamma Global) no recibe nada."))
+        D.append(("¿Dónde van los 1.000 € de marzo y de octubre?", "A ANTIFRÁGIL, enteros al bloque que menos pese (Global Allocation, DBMFE, market neutral o ETF de oro). El bloque fijo (Tercio y Gamma Global) no recibe nada."))
         D.append(("Estaba pasando dinero entre el S&P 500 y ANTIFRÁGIL: ¿sigo?",
                   "No: con la bolsa cara los dos pasos se pausan. Lo ya pasado no se deshace."))
     elif cod == 2:
@@ -214,11 +255,11 @@ def construir(hoy, ecy, fecha_ecy, sh, punt, aviso_v, sahm_v, sahm_s, dist40, sp
                   "Se toma lo que había en ANTIFRÁGIL (todas sus partes) el mes en que empieza el paso y, ese mismo mes y los "
                   "siguientes, se pasa 1/6 de esa cantidad hasta vaciarlo, mientras siga la bolsa barata. El bloque fijo (Tercio y Gamma Global) no entra en este paso. Si un tramo sale por "
                   "menos de 1.001 €, ese mes queda sin efecto y se acumula al siguiente."))
-        D.append(("¿Toca aportación extra?",
-                  ("Sí: bolsa barata y señal de compra (puntuación " + str(punt) + "): otros 100 € al S&P 500.") if punt >= 40 else
-                  ("No: la puntuación es " + str(punt) + " y hace falta 40 o más. Solo los 100 € normales, al S&P 500.")))
+        D.append(("¿Adelanto la siguiente aportación?",
+                  ("Sí, el primer viernes de mes: bolsa barata y señal de compra (puntuación " + str(punt) + "). Los 1.000 €, a la indexación; en su fecha normal ya no se aporta. Solo una adelantada cada vez.") if punt >= 40 else
+                  ("No: la puntuación es " + str(punt) + " y hace falta 40 o más. Se aporta en su fecha.")))
         D.append(("¿Y si el mes que viene el ECY baja a 2,5 o menos?",
-                  "El paso se pausa (lo ya pasado no se deshace) y los 100 € vuelven a ir a ANTIFRÁGIL."))
+                  "El paso se pausa (lo ya pasado no se deshace) y las aportaciones vuelven a ir a ANTIFRÁGIL."))
     if ecy is not None:
         for umbral in (1.5, 2.5):
             if abs(ecy - umbral) <= 0.2:
@@ -256,8 +297,8 @@ def construir(hoy, ecy, fecha_ecy, sh, punt, aviso_v, sahm_v, sahm_s, dist40, sp
                   + (f" Ejemplo: si vendiste la primera mitad la semana del {_f(r_av[0])}, la segunda tocaría la del "
                      f"{_f(r_av[0] + pd.Timedelta(weeks=4))}." if r_av else "")))
         D.append(("¿Vendo también ANTIFRÁGIL?", "No: ANTIFRÁGIL no se vende nunca con el aviso."))
-        D.append(("¿Qué hago con los 100 € de cada mes mientras la indexación está vendida?",
-                  "A ANTIFRÁGIL, enteros al bloque que menos pese. Mientras estén vendidos la valoración no cuenta: ni aportación al S&P 500 ni pasos entre el "
+        D.append(("¿Qué hago con las aportaciones de marzo y octubre mientras la indexación está vendida?",
+                  "A ANTIFRÁGIL, enteras al bloque que menos pese. Mientras estén vendidos la valoración no cuenta: ni aportación al S&P 500 ni pasos entre el "
                   "S&P 500 y ANTIFRÁGIL."))
 
     # --- Compra
@@ -274,7 +315,7 @@ def construir(hoy, ecy, fecha_ecy, sh, punt, aviso_v, sahm_v, sahm_s, dist40, sp
         if cod in (0, 1):
             D.append(("Hay señal de compra pero la bolsa está cara: ¿compro S&P 500?",
                       "Según las INSTRUCCIONES, no: con la bolsa cara o muy cara la señal de compra solo sirve para no vender con el aviso y para "
-                      "recomprar después de una venta. La aportación extra solo se hace con bolsa barata."))
+                      "recomprar después de una venta. La aportación solo se adelanta con bolsa barata."))
 
     # --- Gamma Global (bloque fijo; Pablo, 21-12-2026)
     if cod == 2 and punt >= 50:
@@ -323,10 +364,11 @@ def construir(hoy, ecy, fecha_ecy, sh, punt, aviso_v, sahm_v, sahm_s, dist40, sp
     D.append(("¿Reajusto Tercio o Gamma Global al 10 % si se apartan?", "No. El 10 % es el tamaño inicial: cada uno sube o baja con su valor y no se "
               "hacen movimientos para cuadrarlo. Excepciones: Tercio al llegar al 20 % (vuelve al 10 %) y recuperar Gamma Global tras un chollazo."))
     D.append(("¿Cómo reparto el dinero dentro de ANTIFRÁGIL?", REPARTO))
+    D.append(("¿Cuándo aporto y dónde?", APORTACIONES + ". Próxima fecha: " + _f(proxima_aportacion(hoy)) + "."))
     D.append(("¿Vendo oro (o el bloque que más haya subido) para volver al 25 %?",
               "No. Nunca se vende un bloque solo para cuadrar los pesos: se corrige con lo que entra (va primero al bloque que menos pesa) y "
               "con lo que sale (sale primero del que más pesa)."))
-    D.append(("¿Las aportaciones de 100 € cuentan para el mínimo de 1.001 €?", "No: el mínimo es solo para los movimientos entre fondos."))
+    D.append(("¿Las aportaciones de 1.000 € cuentan para el mínimo de 1.001 €?", "No: el mínimo es solo para los movimientos entre fondos."))
 
     # --- Texto para Claude
     ctx = [f"Hola Claude. Tengo dudas sobre mi estrategia de cartera (proyecto NOTION / diagnosticador). Datos de la web a {_f(hoy)}:",
