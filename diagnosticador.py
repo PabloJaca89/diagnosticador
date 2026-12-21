@@ -478,6 +478,7 @@ B100_SEMANAS = 260          # historia máxima de la vista en base 100 (5 años)
 EXCLUIR_TOP = {"Alternativos"}      # coberturas y estrategias: fuera de la tendencia por motor
 MOTOR_INICIAL = "SPY"             # único motor marcado de inicio en la vista en base 100
 TERCIO_CLAVE, TERCIO_COLOR = "TERCIO", "#d81b60"   # Tercio Capital A en la vista en base 100 (marcado de inicio)
+REF_EUR = "€STR"                                  # referencia de liquidez de la vista en base 100 en euros
 DESC = {
     "ACWI": "iShares MSCI ACWI: bolsa mundial, países desarrollados y emergentes.",
     "SPY": "SPDR S&P 500: las 500 mayores empresas de EE. UU., ponderadas por tamaño.",
@@ -3151,10 +3152,50 @@ def main():
                 if len(v_):
                     w_ = (w_ / v_.iloc[0] * 100).round(2)
                     ser[TERCIO_CLAVE] = [None if pd.isna(a) else float(a) for a in w_.values]
-        b100 = {"f": fechas_b, "s": ser, "ref": REFERENCIA, "prov": con_prov,
+        # Misma vista en euros (botón «En euros», Pablo 21-12-2026): cada precio en dólares dividido por el cambio euro-dólar del BCE de ese
+        # día (o el último publicado); Tercio, en su euro original; referencia: liquidez en euros (€STR, antes EONIA) en vez de las letras.
+        ser_e = {}
+        if fx_d is not None and len(fx_d):
+            fechas_r = list(idx)
+            if con_prov:
+                fechas_r[-1] = pd.Timestamp(PROV[REFERENCIA][0])
+            fx_i = fx_d.reindex(fx_d.index.union(pd.DatetimeIndex(fechas_r))).ffill().reindex(pd.DatetimeIndex(fechas_r))
+            fx_i.index = idx
+            for t in [m["t"] for m in motores]:
+                s = extendida(t) if (t in W and W[t] is not None) else None
+                if s is None:
+                    continue
+                s = (s.reindex(idx) / fx_i)
+                v = s.dropna()
+                if v.empty:
+                    continue
+                s = (s / v.iloc[0] * 100).round(2)
+                ser_e[t] = [None if pd.isna(a) else float(a) for a in s.values]
+            if TERCIO_CLAVE in ser and tercio is not None:
+                w_ = semanal(tercio)
+                if w_ is not None and len(w_):
+                    w_ = w_.reindex(idx)
+                    if con_prov and tercio.index[-1] > ULTIMO_VIERNES:
+                        w_.iloc[-1] = float(tercio.iloc[-1])
+                    v_ = w_.dropna()
+                    if len(v_):
+                        w_ = (w_ / v_.iloc[0] * 100).round(2)
+                        ser_e[TERCIO_CLAVE] = [None if pd.isna(a) else float(a) for a in w_.values]
+            if caja_eur is not None and len(caja_eur):
+                c_ = caja_eur.reindex(caja_eur.index.union(pd.DatetimeIndex(fechas_r))).ffill().reindex(pd.DatetimeIndex(fechas_r))
+                c_.index = idx
+                v_ = c_.dropna()
+                if len(v_):
+                    c_ = (c_ / v_.iloc[0] * 100).round(2)
+                    ser_e[REF_EUR] = [None if pd.isna(a) else float(a) for a in c_.values]
+            if REF_EUR not in ser_e:
+                ser_e = {}               # sin la referencia en euros, el botón no se ofrece
+        b100 = {"f": fechas_b, "s": ser, "ref": REFERENCIA, "prov": con_prov, "se": ser_e, "refe": REF_EUR,
                 "c": {**{m["t"]: COLOR_GRUPO.get(GRUPO.get(m["t"], ""), "#555") for m in motores}, TERCIO_CLAVE: TERCIO_COLOR},
                 "n": {**{m["t"]: m["nombre"] for m in motores}, REFERENCIA: "Letras del Tesoro",
-                      TERCIO_CLAVE: "Tercio Capital A (tu fondo; valor liquidativo en euros pasado a dólares)"}}
+                      TERCIO_CLAVE: "Tercio Capital A (tu fondo; valor liquidativo en euros pasado a dólares)",
+                      REF_EUR: "Liquidez en euros (€STR; antes de 10-2019, EONIA)"},
+                "ne": {TERCIO_CLAVE: "Tercio Capital A (tu fondo; valor liquidativo en euros)"}}
 
     # Liquidez neta de la Fed (millones de $)
     liq_w = None
@@ -3600,10 +3641,18 @@ def main():
     if b100 and motores:
         H.append(f'<h3>Evolución en base 100{i("base100")}</h3>')
         H.append('<div class="vista">Periodo <select id="b100-per"><option value="24">24 semanas</option>'
-                 '<option value="52" selected>1 año</option><option value="156">3 años</option><option value="260">5 años</option></select></div>')
-        H.append('<p class="nota">Cuánto vale hoy lo que valía 100 al inicio del periodo (dividendos incluidos, en dólares). '
+                 '<option value="52" selected>1 año</option><option value="156">3 años</option><option value="260">5 años</option></select>'
+                 + (' · Moneda <span class="moneda"><label><input type="radio" name="b100-mon" value="usd" checked> Dólares</label> '
+                    '<label><input type="radio" name="b100-mon" value="eur"> <b>En euros</b></label></span>' if b100.get("se") else
+                    ' · <span class="nota">Vista en euros no disponible hoy (falta el cambio del BCE o el €STR).</span>')
+                 + '</div>')
+        H.append('<p class="nota" id="b100-nota-usd">Cuánto vale hoy lo que valía 100 al inicio del periodo (dividendos incluidos, en dólares). '
                  'Línea negra discontinua: letras del Tesoro (BIL). Escala logarítmica. Marca o desmarca motores o grupos enteros. '
-                 '<b>TERCIO</b> (rosa): Tercio Capital A, tu fondo (no es un motor), pasado a dólares para compararlo; sus datos empiezan el 21-03-2022.</p>')
+                 '<b>TERCIO</b> (rosa): Tercio Capital A, tu fondo (no es un motor), pasado a dólares para compararlo; sus datos empiezan el 21-03-2022.</p>'
+                 '<p class="nota" id="b100-nota-eur" hidden>En euros: lo que ha ganado o perdido un inversor en euros que no cubre la divisa (dividendos '
+                 'incluidos). Cada precio en dólares se pasa a euros con el cambio de referencia del BCE de ese día (o el último publicado); TERCIO, '
+                 'con su valor liquidativo en euros. Línea negra discontinua: liquidez en euros (€STR; antes de 10-2019, EONIA), en vez de las letras '
+                 'del Tesoro. FXE (euro) queda casi plano: es el euro medido en euros. Escala logarítmica.</p>')
         grupos_presentes = [g for g in COLOR_GRUPO if any(GRUPO.get(m["t"]) == g for m in motores)]
         H.append('<div class="leyenda">' + "".join(
             f'<label><input type="checkbox" class="fg" value="{e(g)}"> <span class="chip" style="background:{COLOR_GRUPO[g]}"></span>{e(g)}</label>'
@@ -4969,16 +5018,18 @@ window.addEventListener('scroll',function(){var t0=document.getElementById('tip'
  function pctTxt(v){var p=v-100;return (p>=0?'+':'−')+num(Math.abs(p),1)+'\u00a0%';}
  function fch(iso,dia){var p=iso.split('-');return dia?(p[2]+'-'+p[1]+'-'+p[0]):(p[1]+'-'+p[0]);}
  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
- function visibles(){var v=[];document.querySelectorAll('.fm').forEach(function(c){if(c.checked&&D.s[c.value])v.push(c.value);});return v;}
+ var MON='usd';function S(){return MON==='eur'?D.se:D.s;}function REF(){return MON==='eur'?D.refe:D.ref;}
+ function NOM(t){return (MON==='eur'&&D.ne&&D.ne[t])||D.n[t]||'';}
+ function visibles(){var v=[],s=S();document.querySelectorAll('.fm').forEach(function(c){if(c.checked&&s[c.value])v.push(c.value);});return v;}
  function dibujar(){if(caja.hidden)return;
   if(!D||!D.f||D.f.length<2){graf.innerHTML='<p class="nota">Sin datos suficientes.</p>';rank.innerHTML='';return;}
   var N=parseInt(per.value,10)||24,F=D.f.slice(-(N+1)),n=F.length;
-  var tks=visibles();if(D.s[D.ref])tks.push(D.ref);
-  var L=[];tks.forEach(function(t){var a=D.s[t].slice(-(N+1)),b=null,i0=0;
+  var SS=S(),RR=REF(),tks=visibles();if(SS[RR])tks.push(RR);
+  var L=[];tks.forEach(function(t){var a=SS[t].slice(-(N+1)),b=null,i0=0;
    for(var i=0;i<a.length;i++){if(a[i]!=null){b=a[i];i0=i;break;}}if(b==null)return;
    var v=a.map(function(x){return x==null?null:x/b*100;}),fin=null;
    for(var j=v.length-1;j>=0;j--){if(v[j]!=null){fin=v[j];break;}}
-   L.push({t:t,v:v,i0:i0,fin:fin,ref:t===D.ref});});
+   L.push({t:t,v:v,i0:i0,fin:fin,ref:t===RR});});
   var lo=100,hi=100;L.forEach(function(l){l.v.forEach(function(x){if(x!=null){if(x<lo)lo=x;if(x>hi)hi=x;}});});
   var ll=Math.log(lo),lh=Math.log(hi),pad=(lh-ll)*0.06||0.02;ll-=pad;lh+=pad;
   var W=760,H=430,ml=44,mr=114,mt=12,mb=28;
@@ -5007,7 +5058,7 @@ window.addEventListener('scroll',function(){var t0=document.getElementById('tip'
   L.sort(function(a,b){return (a.ref?1:0)-(b.ref?1:0);});
   L.forEach(function(l){var d='',pen=false;l.v.forEach(function(x,i){if(x==null){pen=false;return;}
     d+=(pen?'L':'M')+X(i).toFixed(1)+','+Y(x).toFixed(1);pen=true;});
-   var col=l.ref?'#1b2a3a':(D.c[l.t]||'#555'),nom=D.n[l.t]||l.t,ye=Y(l.fin),yl=pos[l.t];
+   var col=l.ref?'#1b2a3a':(D.c[l.t]||'#555'),nom=NOM(l.t)||l.t,ye=Y(l.fin),yl=pos[l.t];
    var tip=l.t+' · '+nom+': '+pctTxt(l.fin)+' en el periodo'+(l.i0>0?' (sus datos empiezan más tarde)':'')+'.'+(l.ref?' Referencia de liquidez.':'');
    o.push('<g class="serie'+(l.ref?' ref':'')+'"'+(l.ref?'':' data-k="'+esc(l.t)+'"')+' data-tip="'+esc(tip)+'">');
    o.push('<path class="l" d="'+d+'" fill="none" stroke="'+col+'" stroke-width="'+(l.ref?2.2:1.5)+'"'+(l.ref?' stroke-dasharray="6 4"':' stroke-opacity="0.85"')+'/>');
@@ -5018,10 +5069,11 @@ window.addEventListener('scroll',function(){var t0=document.getElementById('tip'
   var refFin=null;L.forEach(function(l){if(l.ref)refFin=l.fin;});
   var R=L.slice().sort(function(a,b){return b.fin-a.fin;});
   rank.innerHTML='<p class="nota">Rentabilidad en el periodo (<span class="fd">'+fch(F[0],true)+'</span> → <span class="fd">'+fch(F[n-1],true)+
-   '</span>'+(D.prov?', último dato provisional de la semana en curso':'')+'), de mayor a menor. Verde: mejor que las letras del Tesoro; rojo: peor.</p><ol>'+R.map(function(l){
+   '</span>'+(D.prov?', último dato provisional de la semana en curso':'')+(MON==='eur'?', en euros':', en dólares')+'), de mayor a menor. Verde: mejor que '+(MON==='eur'?'la liquidez en euros':'las letras del Tesoro')+'; rojo: peor.</p><ol>'+R.map(function(l){
    var col=l.ref?'#1b2a3a':(D.c[l.t]||'#555'),cls=l.ref||refFin==null?'':(l.fin>=refFin?'mas':'menos');
-   return '<li'+(l.ref?' class="ref"':'')+'><span class="chip" style="background:'+col+'"></span><b>'+esc(l.t)+'</b> '+esc(D.n[l.t]||'')+
+   return '<li'+(l.ref?' class="ref"':'')+'><span class="chip" style="background:'+col+'"></span><b>'+esc(l.t)+'</b> '+esc(NOM(l.t))+
     ' <span class="v '+cls+'">'+pctTxt(l.fin)+'</span></li>';}).join('')+'</ol>';
+  var nu=document.getElementById('b100-nota-usd'),ne=document.getElementById('b100-nota-eur');if(nu&&ne){nu.hidden=MON==='eur';ne.hidden=MON!=='eur';}
 }
  function vista(v){var b=v==='b100';
   document.querySelectorAll('.solo-mapa').forEach(function(x){x.hidden=b;});
@@ -5029,6 +5081,9 @@ window.addEventListener('scroll',function(){var t0=document.getElementById('tip'
   var p=document.querySelector('.vista .periodo');if(p)p.hidden=!b;if(b)dibujar();}
  document.querySelectorAll('input[name="vista-motores"]').forEach(function(r){r.addEventListener('change',function(){if(r.checked)vista(r.value);});});
  per.addEventListener('change',dibujar);
+ document.querySelectorAll('input[name="b100-mon"]').forEach(function(r){r.addEventListener('change',function(){if(r.checked){MON=r.value;
+  try{localStorage.setItem('b100-mon',MON);}catch(e){}dibujar();}});});
+ try{var m0=localStorage.getItem('b100-mon');if(m0==='eur'&&D&&D.se&&D.se[D.refe]){MON='eur';var rr=document.querySelector('input[name="b100-mon"][value="eur"]');if(rr)rr.checked=true;}}catch(e){}
  var pend=false;document.querySelectorAll('.fm').forEach(function(c){c.addEventListener('change',function(){if(pend)return;pend=true;
   requestAnimationFrame(function(){pend=false;dibujar();});});});
  var r0=document.querySelector('input[name="vista-motores"]:checked');if(r0&&r0.value==='b100')vista('b100');
