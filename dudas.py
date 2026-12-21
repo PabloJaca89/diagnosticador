@@ -24,12 +24,15 @@ REPARTO = ("Regla de reparto de ANTIFRÁGIL (" + COMPOSICION + "; "
            "4) nunca se vende un bloque solo para cuadrar los pesos. El mínimo de 1.001 € cuenta para el total del movimiento, no para cada bloque.")
 REPARTO_CORTO = "con la regla de reparto (primero al bloque que menos pese)"
 # BLOQUE FIJO (Pablo, 21-12-2026): Tercio Capital A 10 % + Gamma Global 10 %. Única fuente del texto: web, INSTRUCCIONES, DUDAS y resumen.
-FIJO = ("BLOQUE FIJO (20 % de la cartera, fuera de las reglas de valoración y de venta): Tercio Capital A (ES0174115040) al menos el 10 % y "
+FIJO = ("BLOQUE FIJO (20 % de la cartera, fuera de las reglas de valoración y de venta): Tercio Capital A (ES0174115040) el 10 % y "
         "Gamma Global FI A (ES0140794001) el 10 %. El 10 % es el tamaño inicial: no se reajusta, cada uno sube o baja con su valor. Ninguno recibe "
-        "aportaciones, ninguno se vende con el aviso de venta ni se mueve con el ECY. Tercio no se vende nunca (salvo una circunstancia personal). "
-        "Gamma Global solo se vende con un CHOLLAZO EN BOLSA (ECY por encima de 2,5 y puntuación de compra de 50 o más): la mitad esa semana y la otra "
-        "mitad 4 semanas después si sigue el ECY en 2,5 o más y la puntuación en 40 o más; lo vendido va a la indexación. Después, cuando la bolsa "
-        "vuelva a estar cara (ECY de 2,5 o menos), se recupera el 10 % de Gamma Global pasando dinero de la indexación en sextos")
+        "aportaciones, ninguno se vende con el aviso de venta ni se mueve con el ECY. TOPE DE TERCIO: si llega al 20 % del total (ha doblado), se "
+        "vende hasta volver al 10 %, de una vez; lo vendido va a la indexación con bolsa barata (ECY por encima de 2,5) y a ANTIFRÁGIL con bolsa cara o muy "
+        "cara. CLÁUSULA DEL GESTOR: si sale el gestor, cambia la gestora o el fondo cambia de estilo, Tercio deja el bloque fijo y se traspasa entero, en "
+        "sextos, con ese mismo destino. Gamma Global solo se vende con un CHOLLAZO EN BOLSA (ECY por encima de 2,5 y puntuación de compra de 50 o más): la "
+        "mitad esa semana y la otra mitad 4 semanas después si sigue el ECY en 2,5 o más y la puntuación en 40 o más; lo vendido va a la indexación. "
+        "Se recupera solo con el ECY por debajo de 2,0 (punto medio de la bolsa cara, margen para no vender y recomprar con oscilaciones cerca de 2,5), "
+        "pasando dinero de la indexación en sextos; con el ECY entre 2,0 y 2,5 no se vende ni se recupera Gamma Global")
 FIJO_CORTO = "bloque fijo (Tercio Capital A ≥ 10 % + Gamma Global 10 %): no se vende con el aviso ni se mueve con el ECY"
 
 
@@ -286,11 +289,15 @@ def construir(hoy, ecy, fecha_ecy, sh, punt, aviso_v, sahm_v, sahm_s, dist40, sp
     elif cod == 2:
         D.append(("¿Vendo Gamma Global ahora que la bolsa está barata?",
                   f"No: además de la bolsa barata hace falta puntuación de compra de 50 o más (ahora {punt}). Gamma Global se queda."))
-    else:
+    elif ecy is not None and ecy < 2.0:
         D.append(("Vendí Gamma Global en un chollazo: ¿cómo lo recupero?",
-                  "Con la bolsa cara o muy cara (ECY de 2,5 o menos, como ahora), pasando dinero de la indexación a Gamma Global en sextos: se toma lo "
-                  "que falta para que Gamma Global sea el 10 % del total el mes en que empieza y, ese mes y los siguientes, se pasa 1/6 de esa "
-                  "cantidad. Se pausa si el ECY vuelve a superar 2,5. Mínimo 1.001 € por movimiento. Si no vendiste Gamma Global, no hay nada que hacer."))
+                  f"Ahora toca (ECY {ecy_t}, por debajo de 2,0): pasando dinero de la indexación a Gamma Global en sextos. Se toma lo que falta para "
+                  "que Gamma Global sea el 10 % del total el mes en que empieza y, ese mes y los siguientes, se pasa 1/6 de esa cantidad. Se pausa si "
+                  "el ECY sube a 2,0 o más. Mínimo 1.001 € por movimiento. Si no vendiste Gamma Global, no hay nada que hacer."))
+    else:
+        D.append(("Vendí Gamma Global en un chollazo: ¿lo recupero ya?",
+                  f"Todavía no: con el ECY entre 2,0 y 2,5 (ahora {ecy_t}) no se vende ni se recupera Gamma Global. Es el margen para no vender y "
+                  "recomprar cuando el ECY oscila cerca de 2,5. Se recupera cuando baje de 2,0."))
 
     # --- Siempre
     if faltan:      # con datos que faltan, las dudas que dependen de ellos no se responden (no se responde con un supuesto)
@@ -302,12 +309,19 @@ def construir(hoy, ecy, fecha_ecy, sh, punt, aviso_v, sahm_v, sahm_s, dist40, sp
               "ANTIFRÁGIL " + REPARTO_CORTO + ". La venta es solo por la señal de venta (regla de Sahm de 0,5 o más y S&P 500 bajo su media de 40 semanas, a "
               "la vez): se vende toda la indexación (S&P 500 y ACWI) en 2 movimientos de 1/2, separados 4 semanas, y va a ANTIFRÁGIL, " + REPARTO_CORTO + ". "
               "El bloque fijo (Tercio y Gamma Global) no se toca en ninguno de los dos."))
-    D.append(("¿Y Tercio?", "Está en el bloque fijo: al menos el 10 % de la cartera, sin aportaciones, y no se vende nunca, ni con el aviso de venta "
-                           "(salvo una circunstancia personal). El Tercio que haya por encima de esa parte: primero completa el 10 % inicial de Gamma "
-                           "Global y lo que sobre pasa a ANTIFRÁGIL en sextos, una sola vez."))
+    D.append(("¿Y Tercio?", "Está en el bloque fijo: empieza en el 10 % de la cartera, sin aportaciones, y no se vende con el aviso de venta. El Tercio "
+                           "que haya hoy por encima de ese 10 %: primero completa el 10 % inicial de Gamma Global y lo que sobre pasa a ANTIFRÁGIL en "
+                           "sextos, una sola vez."))
+    D.append(("Tercio ya pesa el 20 % o más del total: ¿qué hago?",
+              "Venderlo hasta que vuelva a ser el 10 %, de una vez (traspaso, sin impuestos). Lo vendido: con bolsa barata (ECY por encima de 2,5), "
+              "a la indexación (al fondo que diga la regla del dólar); con bolsa cara o muy cara, a ANTIFRÁGIL " + REPARTO_CORTO + ". "
+              "Ejemplo: cartera de 100.000 € con Tercio en 20.000 €: se venden 10.000 €. Se revisa el primer viernes de cada mes."))
+    D.append(("¿Y si sale el gestor de Tercio o cambia el fondo?",
+              "Cláusula del gestor: si sale el gestor, cambia la gestora o el fondo cambia de estilo, Tercio deja el bloque fijo y se traspasa entero, "
+              "en sextos (1/6 al mes), a la indexación con bolsa barata o a ANTIFRÁGIL con bolsa cara."))
     D.append(("¿Y Gamma Global?", FIJO + "."))
     D.append(("¿Reajusto Tercio o Gamma Global al 10 % si se apartan?", "No. El 10 % es el tamaño inicial: cada uno sube o baja con su valor y no se "
-              "hacen movimientos para cuadrarlo. La única excepción es recuperar Gamma Global después de venderlo en un chollazo."))
+              "hacen movimientos para cuadrarlo. Excepciones: Tercio al llegar al 20 % (vuelve al 10 %) y recuperar Gamma Global tras un chollazo."))
     D.append(("¿Cómo reparto el dinero dentro de ANTIFRÁGIL?", REPARTO))
     D.append(("¿Vendo oro (o el bloque que más haya subido) para volver al 25 %?",
               "No. Nunca se vende un bloque solo para cuadrar los pesos: se corrige con lo que entra (va primero al bloque que menos pesa) y "

@@ -39,7 +39,7 @@ pasa al S&amp;P 500 en 6 meses.</li>
 <li><b>Bolsa cara</b> (ECY entre 1,5 y 2,5): los 100 € a ANTIFRÁGIL; el S&amp;P 500 se mantiene.</li>
 <li><b>Bolsa muy cara</b> (ECY por debajo de 1,5): los 100 € a ANTIFRÁGIL y el S&amp;P 500 pasa a ANTIFRÁGIL en 6 meses.</li>
 <li><b>Aviso de venta</b> (salvo con puntuación de 40 o más): la indexación (S&amp;P 500 y ACWI) se vende en dos mitades; lo vendido, a ANTIFRÁGIL.</li>
-<li><b>Bloque fijo</b> (21-12-2026): Tercio Capital A (al menos el 10 %) y Gamma Global (10 %). No se vende con el aviso ni se mueve con el ECY. Gamma Global solo se vende con un <b>chollazo</b> (ECY por encima de 2,5 y puntuación de 50 o más), en dos mitades, a la indexación; se recupera en sextos desde la indexación cuando la bolsa vuelve a estar cara.</li>
+<li><b>Bloque fijo</b> (21-12-2026): Tercio Capital A (10 %) y Gamma Global (10 %). No se vende con el aviso ni se mueve con el ECY. Si Tercio llega al 20 % del total, se vende hasta el 10 %. Gamma Global solo se vende con un <b>chollazo</b> (ECY por encima de 2,5 y puntuación de 50 o más), en dos mitades, a la indexación; se recupera en sextos desde la indexación solo con el ECY por debajo de 2,0.</li>
 <li><b>Dentro de ANTIFRÁGIL</b> (""" + dudas.COMPOSICION + """): lo que entra va primero al bloque que menos pesa y lo que sale, primero del que más pesa; nunca se vende un bloque solo para cuadrar los pesos.</li>
 <li><b>Recompra</b> tras una venta: en tercios, desde la primera semana con puntuación de 40 o más sin aviso.</li></ul>
 <p>Los pasos de 6 meses: se toma lo que había el mes en que empieza el paso y, ese mismo mes y los siguientes, se pasa 1/6 de esa cantidad. Ningún
@@ -4063,9 +4063,14 @@ def main():
                     f"no: solo con bolsa barata (ECY por encima de 2,5; ahora {_ecy_t}) y puntuación de 50 o más. Gamma Global se queda."))
     EST_HOY.append(("Recuperar Gamma Global (solo si lo vendiste en un chollazo)",
                     "no: con la bolsa barata no se recupera; si estaba en marcha, se pausa." if dca_si else
+                    f"no: solo con el ECY por debajo de 2,0 (ahora {_ecy_t}); entre 2,0 y 2,5 es el margen: ni se vende ni se recupera. Si estaba en marcha, se pausa." if (ecy is not None and ecy >= 2.0) else
                     "SÍ, si vendiste Gamma Global en un chollazo y aún no está en su 10 % del total: pasar de la indexación a Gamma Global 1/6 de "
                     "lo que le faltaba para el 10 % el mes en que empezó (si empieza este mes, 1/6 de lo que falta ahora); menos de 1.001 €: este "
                     "mes nada y se acumula al siguiente. Si no lo vendiste, no hay nada que hacer."))
+    EST_HOY.append(("Tope de Tercio (si pesa el 20 % o más del total)",
+                    "La web no conoce tu cartera: compruébalo tú. Si Tercio pesa el 20 % o más del total, venderlo hasta el 10 %, de una vez, y "
+                    + ("a la indexación (bolsa barata)." if dca_si else "a ANTIFRÁGIL, primero al bloque que menos pese (bolsa cara o muy cara).")
+                    + " Si pesa menos, nada."))
     # Regla del dólar (Pablo, 20-12-2026): a qué fondo va el dinero nuevo de indexación
     def _sg2(x_):
         return ("+" if x_ >= 0 else "−") + fmt(abs(x_) * 100, 1) + " %"
@@ -4092,7 +4097,7 @@ def main():
     _NO_DEC = "NO SE PUEDE DECIDIR HOY: falta {}. No hagas este movimiento hasta que vuelva el dato (ver el detector de fallos)."
     if ecy is None:
         for n_ in ("Aportación del mes", "Aportación extra", "Paso de ANTIFRÁGIL al S&P 500", "Paso del S&P 500 a ANTIFRÁGIL",
-                   "Venta de Gamma Global", "Recuperar Gamma Global"):
+                   "Venta de Gamma Global", "Recuperar Gamma Global", "Tope de Tercio"):
             _fijar(n_, _NO_DEC.format("el ECY (valoración de Shiller)"))
     if compra is None:
         _txt_c = f"saber si hay señal de compra (puntuación {punt} sin {falta_c}, que podrían llevarla hasta {punt_max})"
@@ -4134,9 +4139,10 @@ def main():
                 'se vende toda la indexación (S&amp;P 500 y ACWI) en 2 movimientos de 1/2 (el segundo, 4 semanas después, si el aviso sigue); lo vendido, a ANTIFRÁGIL. ANTIFRÁGIL y el bloque fijo no se venden.</li>'
                 '<li>Recompra tras una venta: compra S&amp;P hasta 33 %, hasta 66 % (4 semanas) y hasta 100 % (8 semanas), desde la primera semana con puntuación de 40 o más.</li>'
                 '<li>Dentro de ANTIFRÁGIL (' + e(dudas.COMPOSICION) + '): lo que entra, primero al bloque que menos pesa; lo que sale, primero del que más pesa; nunca se vende un bloque solo para cuadrar los pesos.</li>'
-                '<li><b>Bloque fijo (20 %): Tercio Capital A (al menos el 10 %) + Gamma Global (10 %).</b> Fuera de estas reglas: no recibe aportaciones, no se vende con el aviso ni se mueve con el ECY. '
+                '<li><b>Bloque fijo (20 %): Tercio Capital A (10 %) + Gamma Global (10 %).</b> Fuera de estas reglas: no recibe aportaciones, no se vende con el aviso ni se mueve con el ECY. '
+                'Si Tercio llega al 20 % del total, se vende hasta el 10 % (a la indexación con bolsa barata; a ANTIFRÁGIL con bolsa cara). '
                 'Solo con un <b>chollazo</b> (ECY por encima de 2,5 y puntuación de 50 o más) se vende Gamma Global, en dos mitades, a la indexación; '
-                'se recupera en sextos desde la indexación cuando la bolsa vuelve a estar cara.</li></ol>'
+                'se recupera en sextos desde la indexación solo con el ECY por debajo de 2,0.</li></ol>'
                 '<p class="nota">Detalle y justificación: desplegable «INSTRUCCIONES» de la cabecera.</p>'
                 '<table class="p-tabla"><tr><th>Qué toca este mes</th><th></th></tr>' +
                 "".join(f'<tr><td>{e(a_)}</td><td><b>{e(b_)}</b></td></tr>' for a_, b_ in EST_HOY) + '</table></details>')
@@ -4155,23 +4161,30 @@ def main():
         + (f'<p class="nota"><b>{e(TXT_COPIAS)}</b> Ver el detector de fallos.</p>' if TXT_COPIAS else '') + '</div>'
         '<p><b>COMPOSICIÓN DE ANTIFRÁGIL:</b> ' + e(dudas.COMPOSICION) + '.</p>'
         '<div class="hoy dos"><p><b>0 · BLOQUE FIJO: 20 % QUE NO SE MUEVE</b> (Pablo, 21-12-2026)</p><ol>'
-        '<li><b>Tercio Capital A</b> (ES0174115040): al menos el 10 % del total. No se vende nunca, ni con el aviso de venta (salvo una circunstancia personal). '
-        'El Tercio que haya por encima de esa parte: primero completa el 10 % inicial de Gamma Global; lo que sobre pasa a ANTIFRÁGIL en sextos, una sola vez.</li>'
+        '<li><b>Tercio Capital A</b> (ES0174115040): empieza en el 10 % del total. No se vende con el aviso de venta. '
+        'El Tercio que haya hoy por encima de ese 10 %: primero completa el 10 % inicial de Gamma Global; lo que sobre pasa a ANTIFRÁGIL en sextos, una sola vez.</li>'
+        '<li><b>Tope de Tercio</b> (primer viernes de cada mes): si Tercio llega al <b>20 % del total</b> (ha doblado), se vende hasta volver al <b>10 %</b>, de una vez '
+        '(traspaso, sin impuestos). Lo vendido: con bolsa barata (ECY por encima de 2,5), a la indexación (regla del dólar, punto 7); con bolsa cara o muy cara, a '
+        'ANTIFRÁGIL (punto 6). Ejemplo: cartera de 100.000 € con Tercio en 20.000 €: se venden 10.000 €.</li>'
+        '<li><b>Cláusula del gestor:</b> si sale el gestor, cambia la gestora o el fondo cambia de estilo, Tercio deja el bloque fijo y se traspasa entero, en '
+        'sextos, con el mismo destino que el tope.</li>'
         '<li><b>Gamma Global FI A</b> (ES0140794001; renta fija a corto plazo con enfoque value): el 10 % del total.</li>'
         '<li>El 10 % es el <b>tamaño inicial</b>: no se reajusta; cada uno sube o baja con su valor. Ninguno recibe aportaciones, ninguno se mueve con el ECY '
-        'ni se vende con el aviso de venta, y ninguno entra en los pasos, las ventas ni las recompras de los puntos 1 a 5.</li>'
+        'ni se vende con el aviso de venta, y ninguno entra en los pasos, las ventas ni las recompras de los puntos 1 a 5. Excepciones: el tope de Tercio y el chollazo de Gamma Global.</li>'
         '<li><b>Única excepción: CHOLLAZO EN BOLSA</b> (ECY por encima de 2,5 y puntuación de compra de 50 o más, mirado cada viernes): vender la '
         '<b>mitad de Gamma Global</b> y pasarla a la indexación (al fondo que diga la regla del dólar, punto 7). La <b>otra mitad, 4 semanas después</b>, si '
-        'entonces el ECY sigue en 2,5 o más y la puntuación en 40 o más; si no, la segunda mitad no se vende. Tercio no se vende nunca.</li>'
-        '<li><b>Recuperar Gamma Global</b> después de un chollazo: cuando la bolsa vuelva a estar cara (ECY de 2,5 o menos, primer viernes del mes), se toma '
+        'entonces el ECY sigue en 2,5 o más y la puntuación en 40 o más; si no, la segunda mitad no se vende. Tercio no se vende en el chollazo.</li>'
+        '<li><b>Recuperar Gamma Global</b> después de un chollazo: solo con el <b>ECY por debajo de 2,0</b> (primer viernes del mes), se toma '
         'lo que le falta para el 10 % del total ese mes y, ese mes y los siguientes, se pasa 1/6 de esa cantidad de la indexación a Gamma Global. Se pausa si '
-        'el ECY vuelve a superar 2,5. Mínimo 1.001 € por movimiento (si no llega, se acumula al mes siguiente).</li>'
+        'el ECY sube a 2,0 o más. Mínimo 1.001 € por movimiento (si no llega, se acumula al mes siguiente).</li>'
+        '<li><b>Margen entre 2,0 y 2,5:</b> ahí Gamma Global ni se vende ni se recupera. Se vende por encima de 2,5 y se recupera por debajo de 2,0 (punto medio de la '
+        'bolsa cara): así, si el ECY oscila cerca de 2,5, no se vende y se recompra lo mismo una y otra vez.</li>'
         '<li>Mientras Gamma Global esté por debajo de su 10 % tras un chollazo, todo lo que salga de la indexación (sextos por bolsa muy cara o venta por '
         'el aviso) completa primero Gamma Global; el resto, a ANTIFRÁGIL.</li></ol>'
         '<p class="nota">Sin comprobación histórica: Gamma Global existe desde abril de 2021 y no ha pasado ninguna crisis de impagos.</p></div>'
         '<p><b>Qué es cada cosa.</b> <b>ECY</b>: rentabilidad del S&amp;P 500 frente al bono a 10 años con el CAPE de Shiller (cuanto más bajo, '
         'más cara la bolsa). <b>Puntuación de compra</b>: 0–100, suma de las señales de compra activas de esta web. <b>ANTIFRÁGIL</b> (desde el 14-12-2026): ' + e(dudas.COMPOSICION) + ' (el oro, sin cubrir divisa): es donde va el dinero mientras la bolsa está cara y lo vendido con la señal de venta. '
-        '<b>Bloque fijo</b> (21-12-2026): <b>Tercio Capital A</b> (stock picking deep value; al menos el 10 %) y <b>Gamma Global</b> (renta fija a corto plazo con enfoque value; 10 %): '
+        '<b>Bloque fijo</b> (21-12-2026): <b>Tercio Capital A</b> (stock picking deep value; 10 %) y <b>Gamma Global</b> (renta fija a corto plazo con enfoque value; 10 %): '
         'ver el punto 0 (los satélites van aparte y no siguen estas reglas). <b>Letras</b>: letras del Tesoro o fondo monetario (ya no forman parte de ANTIFRÁGIL; se usan solo en las comparaciones).</p>'
         '<div class="hoy dos"><p><b>DOS MOVIMIENTOS DISTINTOS: NO CONFUNDIRLOS</b></p>'
         + _tabla(("", "Paso del S&amp;P 500 a ANTIFRÁGIL", "Venta del S&amp;P 500 (señal de venta)"), (
@@ -4198,7 +4211,7 @@ def main():
         '<li>Lo que ya esté en el S&amp;P 500 se queda.</li>'
         '<li>Los 100 € de cada mes, a ANTIFRÁGIL, enteros al bloque que menos pese (punto 6). Sin aportación extra aunque haya señal de compra.</li>'
         '<li>El bloque fijo no recibe nada: se mantiene.</li>'
-        '<li>Si vendiste Gamma Global en un chollazo: se recupera su 10 % desde la indexación en sextos (punto 0).</li></ol>'
+        '<li>Si vendiste Gamma Global en un chollazo: se recupera su 10 % desde la indexación en sextos, pero solo con el ECY por debajo de 2,0 (punto 0).</li></ol>'
         '<p><b>3 · BOLSA MUY CARA: PASO DEL S&amp;P 500 A ANTIFRÁGIL</b> (solo por valoración: ECY por debajo de 1,5; de 1/6 en 1/6, un tramo al mes)</p><ol>'
         '<li>Las aportaciones, como con la bolsa cara: a ANTIFRÁGIL.</li>'
         '<li>Además, el S&amp;P 500 pasa a ANTIFRÁGIL (con la regla de reparto, punto 6) en 6 meses: se toma lo que había en el S&amp;P 500 el mes en que '
