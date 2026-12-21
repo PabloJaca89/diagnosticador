@@ -23,6 +23,14 @@ REPARTO = ("Regla de reparto de ANTIFRÁGIL (" + COMPOSICION + "; "
            "pese; si hace falta más, de cada bloque en proporción a lo que tenga; "
            "4) nunca se vende un bloque solo para cuadrar los pesos. El mínimo de 1.001 € cuenta para el total del movimiento, no para cada bloque.")
 REPARTO_CORTO = "con la regla de reparto (primero al bloque que menos pese)"
+# BLOQUE FIJO (Pablo, 21-12-2026): Tercio Capital A 10 % + Gamma Global 10 %. Única fuente del texto: web, INSTRUCCIONES, DUDAS y resumen.
+FIJO = ("BLOQUE FIJO (20 % de la cartera, fuera de las reglas de valoración y de venta): Tercio Capital A (ES0174115040) al menos el 10 % y "
+        "Gamma Global FI A (ES0140794001) el 10 %. El 10 % es el tamaño inicial: no se reajusta, cada uno sube o baja con su valor. Ninguno recibe "
+        "aportaciones, ninguno se vende con el aviso de venta ni se mueve con el ECY. Tercio no se vende nunca (salvo una circunstancia personal). "
+        "Gamma Global solo se vende con un CHOLLAZO EN BOLSA (ECY por encima de 2,5 y puntuación de compra de 50 o más): la mitad esa semana y la otra "
+        "mitad 4 semanas después si sigue el ECY en 2,5 o más y la puntuación en 40 o más; lo vendido va a la indexación. Después, cuando la bolsa "
+        "vuelva a estar cara (ECY de 2,5 o menos), se recupera el 10 % de Gamma Global pasando dinero de la indexación en sextos")
+FIJO_CORTO = "bloque fijo (Tercio Capital A ≥ 10 % + Gamma Global 10 %): no se vende con el aviso ni se mueve con el ECY"
 
 
 def _e(t):
@@ -188,17 +196,20 @@ def construir(hoy, ecy, fecha_ecy, sh, punt, aviso_v, sahm_v, sahm_s, dist40, sp
         D.append(("¿Y si el mes que viene el ECY sube a 1,5 o más?",
                   "El paso se pausa: lo ya pasado no se deshace, y se sigue cuando vuelva a bajar de 1,5. Con el ECY entre 1,5 y 2,5 el S&P 500 "
                   "que quede se mantiene."))
-        D.append(("¿Sigo aportando algo al S&P 500?", "No: los 100 € de cada mes van a ANTIFRÁGIL, enteros al bloque que menos pese. Tercio tampoco recibe nada."))
+        D.append(("¿Sigo aportando algo al S&P 500?", "No: los 100 € de cada mes van a ANTIFRÁGIL, enteros al bloque que menos pese. El bloque fijo (Tercio y Gamma Global) tampoco recibe nada."))
+        D.append(("Vendí Gamma Global en un chollazo y aún no está en su 10 %: ¿qué hago con el paso a ANTIFRÁGIL?",
+                  "Lo que salga de la indexación (sextos por valoración o venta por el aviso) rellena primero Gamma Global hasta su 10 % del "
+                  "total; el resto, a ANTIFRÁGIL. Si no vendiste Gamma Global, esto no te afecta."))
     elif cod == 1:
         D.append(("¿Vendo algo del S&P 500?",
                   f"No. Con la bolsa cara (ECY {ecy_t}, entre 1,5 y 2,5) el S&P 500 se mantiene; solo se vende con el aviso de venta."))
-        D.append(("¿Dónde van los 100 € del mes?", "A ANTIFRÁGIL, enteros al bloque que menos pese (Global Allocation, DBMFE, market neutral o ETF de oro). Tercio no recibe nada."))
+        D.append(("¿Dónde van los 100 € del mes?", "A ANTIFRÁGIL, enteros al bloque que menos pese (Global Allocation, DBMFE, market neutral o ETF de oro). El bloque fijo (Tercio y Gamma Global) no recibe nada."))
         D.append(("Estaba pasando dinero entre el S&P 500 y ANTIFRÁGIL: ¿sigo?",
                   "No: con la bolsa cara los dos pasos se pausan. Lo ya pasado no se deshace."))
     elif cod == 2:
         D.append(("¿Cuánto paso este mes de ANTIFRÁGIL al S&P 500?",
                   "Se toma lo que había en ANTIFRÁGIL (todas sus partes) el mes en que empieza el paso y, ese mismo mes y los "
-                  "siguientes, se pasa 1/6 de esa cantidad hasta vaciarlo, mientras siga la bolsa barata. Tercio no se toca. Si un tramo sale por "
+                  "siguientes, se pasa 1/6 de esa cantidad hasta vaciarlo, mientras siga la bolsa barata. El bloque fijo (Tercio y Gamma Global) no entra en este paso. Si un tramo sale por "
                   "menos de 1.001 €, ese mes queda sin efecto y se acumula al siguiente."))
         D.append(("¿Toca aportación extra?",
                   ("Sí: bolsa barata y señal de compra (puntuación " + str(punt) + "): otros 100 € al S&P 500.") if punt >= 40 else
@@ -233,14 +244,16 @@ def construir(hoy, ecy, fecha_ecy, sh, punt, aviso_v, sahm_v, sahm_s, dist40, sp
     else:
         desde = (f" El aviso está activo desde la semana del {_f(r_av[0])} ({r_av[1]} semana" + ("s" if r_av[1] != 1 else "") + ").") if r_av else ""
         D.append(("¿Vendo ya?",
-                  "Sí, si aún no has vendido la primera mitad: la mitad del S&P 500 y la mitad de Tercio, y lo vendido a ANTIFRÁGIL, " + REPARTO_CORTO + "."
+                  "Sí, si aún no has vendido la primera mitad: la mitad de la indexación (S&P 500 y ACWI), y lo vendido a ANTIFRÁGIL, " + REPARTO_CORTO + "."
+                  " Tercio y Gamma Global (bloque fijo) NO se venden. Si vendiste Gamma Global en un chollazo y aún no está en su 10 %, lo"
+                  " vendido completa primero Gamma Global."
                   " El mínimo de 1.001 € cuenta para el total vendido." + desde))
         D.append(("¿Cuándo vendo la otra mitad?",
                   "4 semanas después de vender la primera, si el aviso sigue activo ese día. Si ya no está activo, la segunda mitad no se vende."
                   + (f" Ejemplo: si vendiste la primera mitad la semana del {_f(r_av[0])}, la segunda tocaría la del "
                      f"{_f(r_av[0] + pd.Timedelta(weeks=4))}." if r_av else "")))
         D.append(("¿Vendo también ANTIFRÁGIL?", "No: ANTIFRÁGIL no se vende nunca con el aviso."))
-        D.append(("¿Qué hago con los 100 € de cada mes mientras el S&P 500 y Tercio están vendidos?",
+        D.append(("¿Qué hago con los 100 € de cada mes mientras la indexación está vendida?",
                   "A ANTIFRÁGIL, enteros al bloque que menos pese. Mientras estén vendidos la valoración no cuenta: ni aportación al S&P 500 ni pasos entre el "
                   "S&P 500 y ANTIFRÁGIL."))
 
@@ -253,12 +266,31 @@ def construir(hoy, ecy, fecha_ecy, sh, punt, aviso_v, sahm_v, sahm_s, dist40, sp
                        f"66 % la del {_f(ini + pd.Timedelta(weeks=4))}; hasta 100 % la del {_f(ini + pd.Timedelta(weeks=8))}. Si en la semana de "
                        "un tramo hay aviso de venta, ese tramo espera. Si no vendiste, esto no te afecta.")))
         D.append(("¿Qué significa «Compra S&P hasta 33 %»?",
-                  "Que un tercio de todo lo que está fuera del S&P 500 (ANTIFRÁGIL y lo vendido) pasa al S&P 500. Tercio no "
+                  "Que un tercio de todo lo que está fuera del S&P 500 (ANTIFRÁGIL y lo vendido) pasa al S&P 500. El bloque fijo (Tercio y Gamma Global) no "
                   "entra. Ejemplo: con 30.000 € fuera, 10.000 €; a las 4 semanas, otros 10.000 €; a las 8, el resto."))
         if cod in (0, 1):
             D.append(("Hay señal de compra pero la bolsa está cara: ¿compro S&P 500?",
                       "Según las INSTRUCCIONES, no: con la bolsa cara o muy cara la señal de compra solo sirve para no vender con el aviso y para "
                       "recomprar después de una venta. La aportación extra solo se hace con bolsa barata."))
+
+    # --- Gamma Global (bloque fijo; Pablo, 21-12-2026)
+    if cod == 2 and punt >= 50:
+        D.append(("¿Vendo Gamma Global?",
+                  f"Sí: hay chollazo en bolsa (ECY {ecy_t}, por encima de 2,5, y puntuación {punt}, de 50 o más). Si aún no lo has hecho, vende la MITAD de "
+                  "Gamma Global y pásala a la indexación (al fondo que diga la regla del dólar). La otra mitad, 4 semanas después, si entonces el ECY "
+                  "sigue en 2,5 o más y la puntuación en 40 o más."))
+    elif cod == 2 and punt >= 40:
+        D.append(("¿Toca vender Gamma Global?",
+                  f"La primera mitad, no: hace falta puntuación de 50 o más (ahora {punt}). Si ya vendiste la primera mitad hace 4 semanas o más, "
+                  "la segunda sí: el ECY sigue por encima de 2,5 y la puntuación en 40 o más."))
+    elif cod == 2:
+        D.append(("¿Vendo Gamma Global ahora que la bolsa está barata?",
+                  f"No: además de la bolsa barata hace falta puntuación de compra de 50 o más (ahora {punt}). Gamma Global se queda."))
+    else:
+        D.append(("Vendí Gamma Global en un chollazo: ¿cómo lo recupero?",
+                  "Con la bolsa cara o muy cara (ECY de 2,5 o menos, como ahora), pasando dinero de la indexación a Gamma Global en sextos: se toma lo "
+                  "que falta para que Gamma Global sea el 10 % del total el mes en que empieza y, ese mes y los siguientes, se pasa 1/6 de esa "
+                  "cantidad. Se pausa si el ECY vuelve a superar 2,5. Mínimo 1.001 € por movimiento. Si no vendiste Gamma Global, no hay nada que hacer."))
 
     # --- Siempre
     if faltan:      # con datos que faltan, las dudas que dependen de ellos no se responden (no se responde con un supuesto)
@@ -268,9 +300,14 @@ def construir(hoy, ecy, fecha_ecy, sh, punt, aviso_v, sahm_v, sahm_s, dist40, sp
     D.append(("¿Es lo mismo pasar el S&P 500 a ANTIFRÁGIL que venderlo?",
               "No. El paso a ANTIFRÁGIL es solo por valoración (ECY por debajo de 1,5): de 1/6 en 1/6, un tramo al mes, solo el S&P 500, y va a "
               "ANTIFRÁGIL " + REPARTO_CORTO + ". La venta es solo por la señal de venta (regla de Sahm de 0,5 o más y S&P 500 bajo su media de 40 semanas, a "
-              "la vez): se vende todo el S&P 500 y Tercio en 2 movimientos de 1/2, separados 4 semanas, y va a ANTIFRÁGIL, " + REPARTO_CORTO + "."))
-    D.append(("¿Y Tercio?", "No recibe aportaciones ni se amplía nunca. Solo se vende con el aviso de venta, junto con el S&P 500, y lo vendido "
-                           "no vuelve a Tercio."))
+              "la vez): se vende toda la indexación (S&P 500 y ACWI) en 2 movimientos de 1/2, separados 4 semanas, y va a ANTIFRÁGIL, " + REPARTO_CORTO + ". "
+              "El bloque fijo (Tercio y Gamma Global) no se toca en ninguno de los dos."))
+    D.append(("¿Y Tercio?", "Está en el bloque fijo: al menos el 10 % de la cartera, sin aportaciones, y no se vende nunca, ni con el aviso de venta "
+                           "(salvo una circunstancia personal). El Tercio que haya por encima de esa parte: primero completa el 10 % inicial de Gamma "
+                           "Global y lo que sobre pasa a ANTIFRÁGIL en sextos, una sola vez."))
+    D.append(("¿Y Gamma Global?", FIJO + "."))
+    D.append(("¿Reajusto Tercio o Gamma Global al 10 % si se apartan?", "No. El 10 % es el tamaño inicial: cada uno sube o baja con su valor y no se "
+              "hacen movimientos para cuadrarlo. La única excepción es recuperar Gamma Global después de venderlo en un chollazo."))
     D.append(("¿Cómo reparto el dinero dentro de ANTIFRÁGIL?", REPARTO))
     D.append(("¿Vendo oro (o el bloque que más haya subido) para volver al 25 %?",
               "No. Nunca se vende un bloque solo para cuadrar los pesos: se corrige con lo que entra (va primero al bloque que menos pesa) y "
@@ -287,7 +324,7 @@ def construir(hoy, ecy, fecha_ecy, sh, punt, aviso_v, sahm_v, sahm_s, dist40, sp
            f"- Próxima revisión mensual (primer viernes): {_f(prox)}.",
            "- Qué toca este mes según la web:"] + [f"  · {a}: {b}" for a, b in est_hoy]
     ctx += ["Dudas que me surgen (con la respuesta de la web):"] + [f"{k}. {p} → {r}" for k, (p, r) in enumerate(D, 1)]
-    ctx += ["", "Mi situación: S&P 500 ___ € · Tercio ___ € · ANTIFRÁGIL ___ € · ¿He hecho ya algún tramo, venta o recompra? ___",
+    ctx += ["", "Mi situación: indexación ___ € · Tercio ___ € · Gamma Global ___ € · ANTIFRÁGIL ___ € · ¿He hecho ya algún tramo, venta o recompra? ___",
             "Mi duda: ___"]
     texto = "\n".join(ctx)
 
