@@ -19,6 +19,7 @@ import numpy as np
 import pandas as pd
 import requests
 
+import grabadora          # primero: graba o repite las consultas (ver grabadora.py)
 import bloques
 import dudas
 import recompras
@@ -435,13 +436,14 @@ CARPETA_DATOS = "datos"
 UA = {"User-Agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 "
                     "(KHTML, like Gecko) Chrome/124.0 Safari/537.36"}
 
-AHORA = pd.Timestamp.now(tz="UTC").tz_convert(None)
-AHORA_MADRID = pd.Timestamp.now(tz="UTC").tz_convert("Europe/Madrid").tz_localize(None)   # hora peninsular real (invierno y verano)
+_INI = grabadora.ahora()       # al rehacer la web sin consultas, la hora de la actualización grabada
+AHORA = _INI.tz_convert(None)
+AHORA_MADRID = _INI.tz_convert("Europe/Madrid").tz_localize(None)   # hora peninsular real (invierno y verano)
 HOY = AHORA.normalize()
 # Datos completos hasta ayer; última semana cerrada = último viernes <= ayer
 _REF = HOY - pd.Timedelta(days=1)
 ULTIMO_VIERNES = _REF - pd.Timedelta(days=(_REF.weekday() - 4) % 7)
-_NY = pd.Timestamp.now(tz="America/New_York")
+_NY = _INI.tz_convert("America/New_York")
 HOY_NY = _NY.tz_localize(None).normalize()
 # Sesión de hoy en EE. UU. ya cerrada (la actualización diaria es a partir de las 06:17 de España: 00:17 en Nueva York, sesión anterior cerrada)
 SESION_CERRADA = _NY.weekday() < 5 and (_NY.hour, _NY.minute) >= (16, 20)
@@ -590,7 +592,7 @@ def _apuntar(host, nbytes=0):
     c = CONSULTAS.setdefault(host, {"n": 0, "bytes": 0, "t": []})
     c["n"] += 1
     c["bytes"] += int(nbytes or 0)
-    c["t"].append(time.time())
+    c["t"].append(grabadora.hora())
 FECHAS = {}    # fuente -> última fecha disponible
 
 
@@ -719,7 +721,7 @@ def seguro(nombre, fn, *a, **k):
     antes = {k_: dict(v_) for k_, v_ in bloques.META.items()} if con_copia else {}
     t0 = time.time()
     try:
-        if time.time() > LIMITE_DESCARGAS:
+        if grabadora.vencido(LIMITE_DESCARGAS, nombre):
             raise RuntimeError("sin tiempo")
         if PRUEBA_SIN and any(p_ in nombre.lower() for p_ in PRUEBA_SIN):
             raise RuntimeError("PRUEBA: descarga anulada a propósito")
@@ -849,7 +851,7 @@ CUPOS = {"api.tiingo.com": ("Tiingo (plan gratuito)", "https://www.tiingo.com/ab
 def consumo_fuentes():
     """Estimación del cupo que queda en cada fuente con las consultas que registra la propia web (datos/consultas.csv) y las de hoy."""
     ruta = os.path.join(CARPETA_DATOS, "consultas.csv")
-    hoy_utc = pd.Timestamp.now(tz="UTC").tz_convert(None).normalize()
+    hoy_utc = grabadora.ahora().tz_convert(None).normalize()
     cols = ["fecha", "servidor", "peticiones", "bytes"]
     viejo = pd.read_csv(ruta) if os.path.exists(ruta) else pd.DataFrame(columns=cols)
     nuevo = pd.DataFrame([{"fecha": f"{hoy_utc:%Y-%m-%d}", "servidor": h, "peticiones": c["n"], "bytes": c["bytes"]} for h, c in CONSULTAS.items()],
@@ -1268,7 +1270,7 @@ def msci_semanal(ticker):
     def niveles(variante):
         r = get("https://app2.msci.com/products/service/index/indexmaster/getLevelDataForGraph",
                 params={"currency_symbol": "USD", "index_variant": variante, "start_date": "19970101",
-                        "end_date": f"{pd.Timestamp.today():%Y%m%d}", "data_frequency": "DAILY", "index_codes": codigo}, timeout=(10, 60))
+                        "end_date": f"{grabadora.ahora():%Y%m%d}", "data_frequency": "DAILY", "index_codes": codigo}, timeout=(10, 60))
         lv = r.json()["indexes"]["INDEX_LEVELS"]
         s = pd.Series({pd.to_datetime(str(x["calc_date"]), format="%Y%m%d"): float(x["level_eod"]) for x in lv}).sort_index()
         if len(s) < 100:
@@ -1288,7 +1290,7 @@ def tiingo(ticker, frecuencia="weekly", desde="1990-01-01"):
     if not clave:
         raise RuntimeError("falta la clave de Tiingo")
     if "api.tiingo.com" not in SERVIDOR_CAIDO:
-        TIINGO_USO.append(pd.Timestamp.now(tz="UTC").tz_convert(None))
+        TIINGO_USO.append(grabadora.ahora().tz_convert(None))
         TIINGO_SIMBOLOS.add(str(ticker).upper())
     r = get(f"https://api.tiingo.com/tiingo/daily/{ticker}/prices",
             params={"startDate": desde, "resampleFreq": frecuencia, "token": clave}, intentos=1)
@@ -1360,7 +1362,7 @@ def iex_ultimos():
     clave = os.environ.get("TIINGO_API_KEY", "").strip()
     if not clave:
         raise RuntimeError("falta la clave de Tiingo")
-    TIINGO_USO.append(pd.Timestamp.now(tz="UTC").tz_convert(None))
+    TIINGO_USO.append(grabadora.ahora().tz_convert(None))
     queremos = {t.upper() for t, _ in MOTORES if t not in MSCI_MOTORES} | {REFERENCIA}   # los de MSCI son niveles de índice, no precios de fondo
     TIINGO_SIMBOLOS.update(queremos)
     # Solo los valores que hacen falta (antes se pedían todos los de la bolsa y se agotaban los datos del mes)
@@ -1631,7 +1633,7 @@ def actualizar_putcall():
     fallos = 0
     limite = min(time.time() + 180, LIMITE_DESCARGAS)   # como mucho 3 minutos por ejecución
     for d in reversed(pendientes):
-        if time.time() > limite:
+        if grabadora.vencido(limite, f"putcall {d:%Y-%m-%d}"):
             break
         try:
             fila = putcall_dia(d)
@@ -1773,7 +1775,7 @@ def actualizar_vx():
     filas, fallos = [], 0
     limite = min(time.time() + 150, LIMITE_DESCARGAS)
     for d in reversed(pendientes):
-        if time.time() > limite:
+        if grabadora.vencido(limite, f"vx {d:%Y-%m-%d}"):
             break
         try:
             curva = vx_dia(d)
@@ -3303,7 +3305,7 @@ def main():
                                f"desde el {_ini_liq:%d-%m-%Y}") if bloques.FASE_LIQ else None
     bloques.calcular(DB, fr, W, sh, move)
     H = []
-    H.append(CABECERA.replace("{{FECHA}}", f"{AHORA_MADRID:%d-%m-%Y %H:%M}")
+    H.append(CABECERA.replace("{{FECHA}}", f"{AHORA_MADRID:%d-%m-%Y %H:%M}").replace("{{REHECHA}}", grabadora.nota())
              .replace("</style>", bloques.CSS + "</style>"))
     H.append("<!--RESUMEN_TEXTO-->")
 
@@ -5026,7 +5028,7 @@ svg.historico{max-width:760px;width:100%;background:var(--panel);border-radius:8
 <script>try{var t=localStorage.getItem('tema');if(t){document.documentElement.className='tema-'+t;}}catch(e){}</script>
 </head><body>
 <header><h1>Diagnosticador de mercados</h1>
-<span class="fecha">Actualizado <span class="fd">{{FECHA}}</span> (hora peninsular)</span>
+<span class="fecha">Actualizado <span class="fd">{{FECHA}}</span> (hora peninsular){{REHECHA}}</span>
 <label class="apariencia">Apariencia
 <select id="tema"><option value="azul">Azul suave</option><option value="gris">Gris claro</option><option value="arena">Arena</option><option value="blanco">Blanco</option></select></label>
 <!--INSTRUCCIONES-->
@@ -5155,3 +5157,4 @@ window.addEventListener('scroll',function(){var t0=document.getElementById('tip'
 
 if __name__ == "__main__":
     main()
+    grabadora.cerrar(_INI)

@@ -1,0 +1,82 @@
+name: Rehacer la web sin consultas
+
+# Al subir un cambio de textos o de reglas, la web se rehace con lo que descargó la última actualización diaria: 0 CONSULTAS (la red está
+# cortada para el programa, ver grabadora.py). La fecha y hora de los datos no cambian. Si no hay grabación de la web publicada, o el
+# cambio necesita un dato que no se descargó, no se publica nada: sale con la próxima actualización diaria.
+on:
+  push:
+    branches: [main]
+    paths: [diagnosticador.py, bloques.py, dudas.py, recompras.py, grabadora.py, .github/workflows/rehacer.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# La misma cola que la actualización diaria: nunca a la vez.
+concurrency:
+  group: actualizar
+  cancel-in-progress: false
+
+jobs:
+  rehacer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
+
+      - name: Recuperar lo descargado
+        uses: actions/cache/restore@v4
+        with:
+          path: grabacion
+          key: grabacion-ninguna
+          restore-keys: grabacion-
+
+      - name: Comprobar que es lo descargado para la web publicada
+        id: ver
+        run: |
+          python3 - <<'PY'
+          import datetime, json, os, re
+          try:
+              ini = json.load(open("grabacion/meta.json"))["inicio"]
+              gen = int(re.search(r'data-gen="(\d+)"', open("docs/index.html", encoding="utf-8").read()).group(1))
+              ok = abs(datetime.datetime.fromisoformat(ini).timestamp() * 1000 - gen) < 1000
+              txt = f"Descargado: {ini} · " + ("coincide con la web publicada." if ok else "NO coincide con la web publicada.")
+          except Exception as ex:
+              ok, txt = False, f"No hay grabación utilizable ({ex})."
+          print(txt + ("" if ok else " El cambio saldrá con la próxima actualización diaria."))
+          open(os.environ["GITHUB_OUTPUT"], "a").write(f"seguir={'si' if ok else 'no'}\n")
+          PY
+
+      - uses: actions/setup-python@v5
+        if: steps.ver.outputs.seguir == 'si'
+        with:
+          python-version: "3.12"
+
+      - name: Instalar librerías
+        if: steps.ver.outputs.seguir == 'si'
+        run: pip install pandas numpy requests xlrd openpyxl pypdf
+
+      # Sin las claves de verdad: aunque algo se escapara, no podría consultar Tiingo ni FRED
+      - name: Rehacer la web
+        if: steps.ver.outputs.seguir == 'si'
+        env:
+          REHACER: "1"
+          PYTHONHASHSEED: "0"
+          TIINGO_API_KEY: sin-consultas
+          FRED_API_KEY: sin-consultas
+        run: python diagnosticador.py
+
+      # Solo se publica la carpeta docs: los históricos (datos/) ya los guardó la actualización diaria
+      - name: Publicar
+        if: steps.ver.outputs.seguir == 'si'
+        run: |
+          if [ -s rehacer_faltan.txt ]; then
+            echo "::notice::El cambio necesita datos que no se descargaron: saldrá con la próxima actualización diaria."; cat rehacer_faltan.txt; exit 0
+          fi
+          git checkout -- datos; git clean -fdq datos
+          git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
+          git add docs
+          git commit -m "Web rehecha sin consultas (textos y reglas)" || { echo "Sin cambios"; exit 0; }
+          git pull --rebase -X theirs origin main && git push

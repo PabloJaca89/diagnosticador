@@ -113,6 +113,9 @@ jobs:
           PRUEBA_SIN_COPIA: ${{ github.event.inputs.prueba_sin_copia }}
           PRUEBA_COPIA_DIAS: ${{ github.event.inputs.prueba_copia_dias }}
           PRUEBA_SIN_SEGUNDA: ${{ github.event.inputs.prueba_sin_segunda }}
+          # Se guarda lo descargado para poder rehacer la web sin consultas (rehacer.yml); en las pruebas, no
+          GRABAR: ${{ (github.event.inputs.prueba_sin || github.event.inputs.prueba_sin_copia || github.event.inputs.prueba_copia_dias || github.event.inputs.prueba_sin_segunda) && '0' || '1' }}
+          PYTHONHASHSEED: "0"
         run: python diagnosticador.py
 
       - name: Guardar copias
@@ -133,6 +136,15 @@ jobs:
           git commit -m "Actualización $(TZ=Europe/Madrid date +%Y-%m-%d)" || echo "Sin cambios"
           git pull --rebase -X theirs origin main
           git push
+
+      # Después de publicar: si esto falla, la web ya está actualizada
+      - name: Guardar lo descargado (para rehacer la web sin consultas)
+        if: steps.hora.outputs.seguir == 'si' && hashFiles('grabacion/meta.json') != ''
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: grabacion
+          key: grabacion-${{ github.run_id }}
 
       - name: Mostrar el resultado de la prueba
         if: steps.hora.outputs.seguir == 'si' && github.event.inputs.prueba_sin != ''
