@@ -477,6 +477,7 @@ COLOR_GRUPO = {"Renta variable": "#2f6fdb", "Factores": "#8e44ad", "Renta fija":
 B100_SEMANAS = 260          # historia máxima de la vista en base 100 (5 años)
 EXCLUIR_TOP = {"Alternativos"}      # coberturas y estrategias: fuera de la tendencia por motor
 MOTOR_INICIAL = "SPY"             # único motor marcado de inicio en la vista en base 100
+TERCIO_CLAVE, TERCIO_COLOR = "TERCIO", "#d81b60"   # Tercio Capital A en la vista en base 100 (marcado de inicio)
 DESC = {
     "ACWI": "iShares MSCI ACWI: bolsa mundial, países desarrollados y emergentes.",
     "SPY": "SPDR S&P 500: las 500 mayores empresas de EE. UU., ponderadas por tamaño.",
@@ -2173,6 +2174,86 @@ def texto_mundial(cm, em, largo=True):
     return f"mundo, solo informativo (no mueve ninguna regla): {cab} ({ctx}; dato de {cm['fecha']:%m-%Y}, Siblis Research)"
 
 
+# ===== TERCIO CAPITAL CLASE A (ES0174115040) EN LA VISTA EN BASE 100 (Pablo, 21-12-2026): solo para verlo junto a los motores; no es
+# motor ni entra en ninguna regla. Fuente: Yahoo Finance (0P0001OR4G.F, valor liquidativo diario en euros, desde el 21-03-2022; el mismo
+# servidor que el respaldo de precios). Comprobación: quefondos (VDOS) publica el último valor liquidativo con su fecha; si ese día está en
+# Yahoo, tienen que coincidir (0,5 %). Segunda fuente: si Yahoo falla, el valor de quefondos se añade al histórico propio (datos/tercio_a.csv),
+# siempre que no tenga más de 10 días. En la vista se pasa a dólares con el cambio del BCE, como los motores.
+TERCIO_ISIN, TERCIO_YAHOO = "ES0174115040", "0P0001OR4G.F"
+TERCIO_QUEFONDOS = "https://www.quefondos.com/es/fondos/ficha/index.html?isin=" + TERCIO_ISIN
+TERCIO_INFO = {}
+
+
+def _tercio_yahoo(rango):
+    r = get(f"https://query1.finance.yahoo.com/v8/finance/chart/{TERCIO_YAHOO}", params={"range": rango, "interval": "1d"},
+            intentos=2, cabeceras={"User-Agent": "Mozilla/5.0"}, timeout=(10, 60))
+    res = r.json()["chart"]["result"][0]
+    meta = res.get("meta") or {}
+    if meta.get("currency") != "EUR" or "TERCIO CAPITAL A" not in str(meta.get("longName", "")).upper():
+        raise RuntimeError(f"no es el fondo esperado ({meta.get('longName')}, {meta.get('currency')})")
+    idx = pd.to_datetime(res["timestamp"], unit="s", utc=True).tz_convert("Europe/Madrid").tz_localize(None).normalize()
+    s = pd.Series(res["indicators"]["quote"][0]["close"], index=idx, dtype=float).dropna()
+    s = s[~s.index.duplicated(keep="last")]
+    return s[(s > 0) & (s.index <= HOY)]
+
+
+def leer_quefondos(pagina):
+    t = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", pagina)))
+    if TERCIO_ISIN not in t or "TERCIO CAPITAL A" not in t.upper():
+        raise RuntimeError("no es la ficha del fondo esperado")
+    m = re.search(r"Valor liquidativo:\s*([\d.]+,\d+)\s*EUR.{0,200}?Fecha:\s*(\d{2}/\d{2}/\d{4})", t)
+    if not m:
+        raise RuntimeError("formato no reconocido (valor liquidativo)")
+    return pd.Timestamp(dt.datetime.strptime(m.group(2), "%d/%m/%Y")), float(m.group(1).replace(".", "").replace(",", "."))
+
+
+def descargar_tercio():
+    h = leer_hist("tercio_a.csv")
+    viejo = h["vl"].dropna() if "vl" in h else pd.Series(dtype=float)
+    f_viejo = h["fuente"].reindex(viejo.index) if "fuente" in h else pd.Series("", index=viejo.index)
+    completo = bool(len(viejo)) and viejo.index[0] <= pd.Timestamp("2022-04-30") and (HOY - viejo.index[-1]).days < 60
+    qf = None
+    try:
+        if PRUEBA_SIN and "tercio_quefondos" in PRUEBA_SIN:
+            raise RuntimeError("PRUEBA: fuente anulada a propósito")
+        qf = leer_quefondos(get(TERCIO_QUEFONDOS, cabeceras={"User-Agent": "Mozilla/5.0"}).text)
+    except Exception as ex:  # noqa
+        TERCIO_INFO["aviso_qf"] = str(ex)[:90]
+    fallo = ""
+    try:
+        if PRUEBA_SIN and "tercio_yahoo" in PRUEBA_SIN:
+            raise RuntimeError("PRUEBA: fuente anulada a propósito")
+        nuevo = _tercio_yahoo("3mo" if completo else "max")
+        if len(nuevo) < (5 if completo else 600):
+            raise RuntimeError(f"pocos datos ({len(nuevo)} días)")
+        if (HOY - nuevo.index[-1]).days > 10:
+            raise RuntimeError(f"su último dato es del {nuevo.index[-1]:%d-%m-%Y}: desfasado")
+        com = viejo.index.intersection(nuevo.index)
+        if len(com) >= 3 and float((nuevo[com] / viejo[com] - 1).abs().max()) > 0.01:
+            raise RuntimeError("no cuadra con el histórico guardado (más del 1 % de diferencia)")
+        if qf is not None and qf[0] in nuevo.index and abs(nuevo[qf[0]] / qf[1] - 1) > 0.005:
+            raise RuntimeError(f"no cuadra con quefondos el {qf[0]:%d-%m-%Y} ({nuevo[qf[0]]:.4f} frente a {qf[1]:.4f})")
+        fuente, corto = f"Yahoo Finance ({TERCIO_YAHOO})", "Yahoo"
+        TERCIO_INFO["comprobado"] = (f"coincide con quefondos el {qf[0]:%d-%m-%Y}" if qf is not None and qf[0] in nuevo.index
+                                     else "sin comprobar hoy con quefondos")
+    except Exception as ex:  # noqa
+        fallo = str(ex)[:120]
+        if qf is None or not completo or (HOY - qf[0]).days > 10:
+            raise RuntimeError(f"Yahoo: {fallo}; quefondos: {TERCIO_INFO.get('aviso_qf', 'sin dato al día o sin histórico')}")
+        if abs(qf[1] / float(viejo.iloc[-1]) - 1) > 0.15:
+            raise RuntimeError(f"Yahoo: {fallo}; quefondos: {qf[1]:.4f} no cuadra con el último guardado ({float(viejo.iloc[-1]):.4f})")
+        nuevo = pd.Series([qf[1]], index=[qf[0]])
+        fuente, corto = "quefondos (VDOS), último valor liquidativo", "quefondos"
+        AVISOS.append(("Tercio Capital A (valor liquidativo)", f"no se pudo descargar de Yahoo ({fallo[:90]}); se usa la segunda fuente: "
+                       f"quefondos, valor del {qf[0]:%d-%m-%Y}", "segunda"))
+    s = pd.concat([viejo[~viejo.index.isin(nuevo.index)], nuevo]).sort_index()
+    f_ = pd.concat([f_viejo[~f_viejo.index.isin(nuevo.index)], pd.Series(corto, index=nuevo.index)]).sort_index()
+    if not PRUEBA_SIN:
+        guardar_hist("tercio_a.csv", pd.DataFrame({"vl": s.round(6), "fuente": f_}))
+    TERCIO_INFO.update(fuente=fuente, fallo=fallo)
+    return s
+
+
 def dxy_regla(s):
     """Estado de la regla del dólar con los cierres de mes ya terminados (como en la comprobación) y el dato del último día."""
     if s is None or len(s) < 300:
@@ -2818,6 +2899,7 @@ def main():
     dxy = seguro("DXY (índice del dólar)", descargar_dxy)
     dxy_r = dxy_regla(dxy)
     cm = seguro("CAPE mundial (Siblis Research)", cape_mundial)      # solo informativo (Pablo, 21-12-2026)
+    tercio = seguro("Tercio Capital A (valor liquidativo)", descargar_tercio)   # solo para la vista en base 100 (Pablo, 21-12-2026)
     # --- Bloques ampliados (ronda 13) y estado de cada dato
     bloques.iniciar(globals())
     for n, s_ in cb.items():
@@ -2827,6 +2909,10 @@ def main():
         bloques.meta_simple("DXY", DXY_INFO.get("fuente", "CNBC"), dxy.index[-1], "D", publicacion="Índice del dólar (DXY)",
                             url="https://www.cnbc.com/quotes/.DXY", valor_estado="SEGUNDA FUENTE" if DXY_INFO.get("fallos") else "",
                             origen=["DXY (índice del dólar)"])
+    if tercio is not None:
+        bloques.meta_simple("TERCIO", TERCIO_INFO.get("fuente", "Yahoo Finance"), tercio.index[-1], "W",
+                            publicacion="Tercio Capital A (ES0174115040), valor liquidativo", url=TERCIO_QUEFONDOS,
+                            valor_estado="SEGUNDA FUENTE" if TERCIO_INFO.get("fallo") else "", origen=["Tercio Capital A (valor liquidativo)"])
     if cm is not None:
         bloques.meta_simple("SIBLIS:CAPE", "Siblis Research", cm["fecha"], "M", publicacion="CAPE mundial (World CAPE ratio)",
                             url=SIBLIS_CAPE_URL, origen=["CAPE mundial (Siblis Research)"])
@@ -3051,9 +3137,24 @@ def main():
         fechas_b = [f"{d:%Y-%m-%d}" for d in idx]
         if con_prov:
             fechas_b[-1] = f"{PROV[REFERENCIA][0]:%Y-%m-%d}"
+        # Tercio Capital A: valor liquidativo en euros pasado a dólares con el cambio del BCE (como los motores, en dólares)
+        fx_d = eur_d.get("usd") if isinstance(eur_d, dict) else None
+        if tercio is not None and fx_d is not None and len(tercio) and len(fx_d):
+            fx_t = fx_d.reindex(fx_d.index.union(tercio.index)).ffill().reindex(tercio.index)
+            t_usd = (tercio * fx_t).dropna()
+            w_ = semanal(t_usd)
+            if w_ is not None and len(w_):
+                w_ = w_.reindex(idx)
+                if con_prov and t_usd.index[-1] > ULTIMO_VIERNES:
+                    w_.iloc[-1] = float(t_usd.iloc[-1])
+                v_ = w_.dropna()
+                if len(v_):
+                    w_ = (w_ / v_.iloc[0] * 100).round(2)
+                    ser[TERCIO_CLAVE] = [None if pd.isna(a) else float(a) for a in w_.values]
         b100 = {"f": fechas_b, "s": ser, "ref": REFERENCIA, "prov": con_prov,
-                "c": {m["t"]: COLOR_GRUPO.get(GRUPO.get(m["t"], ""), "#555") for m in motores},
-                "n": {**{m["t"]: m["nombre"] for m in motores}, REFERENCIA: "Letras del Tesoro"}}
+                "c": {**{m["t"]: COLOR_GRUPO.get(GRUPO.get(m["t"], ""), "#555") for m in motores}, TERCIO_CLAVE: TERCIO_COLOR},
+                "n": {**{m["t"]: m["nombre"] for m in motores}, REFERENCIA: "Letras del Tesoro",
+                      TERCIO_CLAVE: "Tercio Capital A (tu fondo; valor liquidativo en euros pasado a dólares)"}}
 
     # Liquidez neta de la Fed (millones de $)
     liq_w = None
@@ -3501,14 +3602,22 @@ def main():
         H.append('<div class="vista">Periodo <select id="b100-per"><option value="24">24 semanas</option>'
                  '<option value="52" selected>1 año</option><option value="156">3 años</option><option value="260">5 años</option></select></div>')
         H.append('<p class="nota">Cuánto vale hoy lo que valía 100 al inicio del periodo (dividendos incluidos, en dólares). '
-                 'Línea negra discontinua: letras del Tesoro (BIL). Escala logarítmica. Marca o desmarca motores o grupos enteros.</p>')
+                 'Línea negra discontinua: letras del Tesoro (BIL). Escala logarítmica. Marca o desmarca motores o grupos enteros. '
+                 '<b>TERCIO</b> (rosa): Tercio Capital A, tu fondo (no es un motor), pasado a dólares para compararlo; sus datos empiezan el 21-03-2022.</p>')
         grupos_presentes = [g for g in COLOR_GRUPO if any(GRUPO.get(m["t"]) == g for m in motores)]
         H.append('<div class="leyenda">' + "".join(
             f'<label><input type="checkbox" class="fg" value="{e(g)}"> <span class="chip" style="background:{COLOR_GRUPO[g]}"></span>{e(g)}</label>'
             for g in grupos_presentes) + '</div>')
         H.append('<div class="filtros">' + "".join(
             f'<label data-tip="{e(m["t"] + " · " + DESC.get(m["t"], ""))}"><input type="checkbox" class="fm" value="{m["t"]}" '
-            f'data-g="{e(GRUPO.get(m["t"], ""))}"{" checked" if m["t"] == MOTOR_INICIAL else ""}> {e(m["t"])}</label>' for m in motores) + '</div>')
+            f'data-g="{e(GRUPO.get(m["t"], ""))}"{" checked" if m["t"] == MOTOR_INICIAL else ""}> {e(m["t"])}</label>' for m in motores)
+                 + (f'<label class="tercio" data-tip="Tercio Capital A (ES0174115040) · tu fondo, no es un motor: valor liquidativo diario en euros '
+                    f'(fuente: {e(TERCIO_INFO.get("fuente", "Yahoo Finance"))}) pasado a dólares con el cambio del BCE para compararlo con los motores. '
+                    f'Datos desde el 21-03-2022."><input type="checkbox" class="fm" value="{TERCIO_CLAVE}" checked> '
+                    f'<span class="chip" style="background:{TERCIO_COLOR}"></span><b>TERCIO</b></label>' if TERCIO_CLAVE in b100["s"] else "")
+                 + '</div>')
+        if TERCIO_CLAVE not in b100["s"]:
+            H.append('<p class="nota">Tercio Capital A: sin dato hoy (ver el detector de fallos).</p>')
         H.append('<div id="b100"><div class="b100-graf"></div><div class="b100-rank"></div></div>')
 
     _i1 = len(H)
