@@ -9,8 +9,12 @@ on:
     - cron: "17 4-16 * * *"
   workflow_dispatch:
     inputs:
+      forzar:
+        description: "1 = actualizar aunque la de hoy ya esté hecha (GASTA CONSULTAS; obligatorio también para las pruebas)"
+        required: false
+        default: ""
       programada:
-        description: "1 = cuenta como la actualización diaria (para un disparador externo a las 06:17): no se repite si ya se hizo hoy"
+        description: "Ya no hace falta: todo lanzamiento a mano cuenta como la actualización diaria"
         required: false
         default: ""
       prueba_sin:
@@ -43,7 +47,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
+      # Siempre la última versión de la rama: si esta ejecución ha esperado a otra, tiene que ver que la de hoy ya está hecha.
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref_name }}
 
       - name: Comprobar si toca actualizar
         id: hora
@@ -53,17 +60,21 @@ jobs:
           # para no gastar consultas de Tiingo, Yahoo, FRED... en reintentos.
           FD=ninguna; EST=; N=0; [ -f docs/programada.txt ] && read FD EST N < docs/programada.txt
           echo "Hora en Madrid: $(TZ=Europe/Madrid date +%H:%M) · evento: ${{ github.event_name }} · última programada: $FD $EST $N"
-          if [ "${{ github.event_name }}" = "schedule" ] || [ "${{ github.event.inputs.programada }}" = "1" ]; then
-            if [ "$FD" = "$HOY" ] && { [ "$EST" = "hecha" ] || [ "${N:-0}" -ge 2 ]; }; then
-              echo "seguir=no" >> "$GITHUB_OUTPUT"; echo "No toca: la de hoy ya está hecha (o ya van 2 intentos)."
-            elif [ "$H" -lt 6 ]; then
-              echo "seguir=no" >> "$GITHUB_OUTPUT"; echo "No toca: antes de las 06:00 de Madrid."
-            else
-              [ "$FD" = "$HOY" ] && N=$(( ${N:-0} + 1 )) || N=1
-              echo "seguir=si" >> "$GITHUB_OUTPUT"; echo "programada=si" >> "$GITHUB_OUTPUT"; echo "intento=$N" >> "$GITHUB_OUTPUT"
-            fi
+          # FRENO (Pablo, 22-12-2026): UNA actualización al día, sea automática o a mano. Lo que sobra se para aquí, sin descargar nada.
+          # Los cambios de textos o de reglas NO se lanzan a mano: salen con la actualización diaria.
+          FORZAR="${{ github.event.inputs.forzar }}"; PRUEBA="${{ github.event.inputs.prueba_sin }}${{ github.event.inputs.prueba_sin_copia }}${{ github.event.inputs.prueba_copia_dias }}${{ github.event.inputs.prueba_sin_segunda }}"
+          [ "$FD" = "$HOY" ] && N=$(( ${N:-0} + 1 )) || N=1
+          if [ "$FORZAR" = "1" ]; then
+            echo "seguir=si" >> "$GITHUB_OUTPUT"; echo "Forzada a mano."
+            if [ -z "$PRUEBA" ] && [ "$H" -ge 6 ]; then echo "programada=si" >> "$GITHUB_OUTPUT"; echo "intento=$N" >> "$GITHUB_OUTPUT"; fi
+          elif [ -n "$PRUEBA" ]; then
+            echo "seguir=no" >> "$GITHUB_OUTPUT"; echo "No se hace: las pruebas gastan consultas y necesitan forzar=1."
+          elif [ "$FD" = "$HOY" ] && { [ "$EST" = "hecha" ] || [ "$N" -gt 2 ]; }; then
+            echo "seguir=no" >> "$GITHUB_OUTPUT"; echo "No toca: la de hoy ya está hecha (o ya van 2 intentos)."
+          elif [ "$H" -lt 6 ]; then
+            echo "seguir=no" >> "$GITHUB_OUTPUT"; echo "No toca: antes de las 06:00 de Madrid."
           else
-            echo "seguir=si" >> "$GITHUB_OUTPUT"
+            echo "seguir=si" >> "$GITHUB_OUTPUT"; echo "programada=si" >> "$GITHUB_OUTPUT"; echo "intento=$N" >> "$GITHUB_OUTPUT"
           fi
 
       # Se apunta el intento ANTES de descargar nada: si la ejecución falla, el siguiente intento lo sabe (máximo 2 al día).
