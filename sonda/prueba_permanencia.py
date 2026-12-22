@@ -1,6 +1,6 @@
 """Prueba sin consultas: rehace la web con las copias de la última actualización (0 consultas a Tiingo, FRED, Yahoo…; solo un archivo público de GitHub)."""
 import os, sys, pickle, re, html, glob, shutil
-os.environ["PRUEBA_COPIA_DIAS"] = "-1"
+os.environ["PRUEBA_COPIA_DIAS"] = os.environ.get("DIAS", "-1")
 sys.path.insert(0, ".")
 import pandas as pd, requests, time
 CASO = sys.argv[1]
