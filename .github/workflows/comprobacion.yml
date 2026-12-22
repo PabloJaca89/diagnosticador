@@ -52,23 +52,31 @@ jobs:
         with:
           python-version: "3.12"
 
+      # Solo se usa el último programa que ha pasado todas las pruebas, como en actualizar.yml
+      - name: Traer el programa comprobado
+        if: steps.hoy.outputs.seguir == 'si'
+        run: |
+          C=$(python3 -c "import json; print(json.load(open('pruebas/comprobado.json'))['commit'])")
+          for n in 1 2 3; do git fetch -q --depth=1 origin "$C" && break; sleep 10; done
+          rm -rf ../programa; git worktree prune; git worktree add -q --detach ../programa "$C"
+
       - name: Instalar librerías
         if: steps.hoy.outputs.seguir == 'si'
-        run: pip install -r requirements.txt
+        run: pip install -r ../programa/requirements.txt
 
       - name: Abrir el archivo privado
         if: steps.hoy.outputs.seguir == 'si'
         env:
           TIINGO_API_KEY: ${{ secrets.TIINGO_API_KEY }}
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
-        run: python archivo.py abrir
+        run: python ../programa/archivo.py abrir
 
       - name: Comprobar
         if: steps.hoy.outputs.seguir == 'si'
         env:
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
           TIINGO_API_KEY: ""
-        run: python comprobacion.py
+        run: python ../programa/comprobacion.py
 
       - name: Publicar el resultado
         if: steps.hoy.outputs.seguir == 'si'

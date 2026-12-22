@@ -4,6 +4,7 @@ de actualizar.yml tal como están escritos, en una copia del repositorio que no 
   1. Un día normal: se publica, con la libreta de órdenes, usando el programa comprobado y sin subir nada privado.
   2. Con un cambio sin comprobar en main (aquí, roto a propósito): se usa el último comprobado y la web lo dice.
   3. Un día en que el programa se para entero: la web queda como estaba, con el aviso rojo arriba.
+  4. La comprobación histórica que se lanza a mano (comprobacion.yml).
 """
 import json
 import os
@@ -63,8 +64,9 @@ class Trabajo:
 
 def dia(caso):
     """Ejecuta el día. Devuelve los fallos."""
-    with open(os.path.join(RAIZ, ".github", "workflows", "actualizar.yml"), encoding="utf-8") as f:
-        pasos = yaml.safe_load(f)["jobs"]["actualizar"]["steps"]
+    a_mano = caso == "comprobación histórica"
+    with open(os.path.join(RAIZ, ".github", "workflows", "comprobacion.yml" if a_mano else "actualizar.yml"), encoding="utf-8") as f:
+        pasos = next(iter(yaml.safe_load(f)["jobs"].values()))["steps"]
     mal = []
     with tempfile.TemporaryDirectory() as d:
         o, w = os.path.join(d, "origen.git"), os.path.join(d, "t", "repo")
@@ -92,6 +94,8 @@ def dia(caso):
                 f.write("raise SystemExit(3)\n")
         with open(os.path.join(w, "docs", "programada.txt"), "w") as f:
             f.write("2000-01-01 hecha\n")
+        with open(os.path.join(w, "docs", "comprobacion.json"), "w") as f:
+            f.write('{"hecha": "2000-01-01 00:00"}')
         for x in ("estrategia.json", "estrategia_copia.json"):
             if os.path.exists(os.path.join(w, "datos", x)):
                 os.remove(os.path.join(w, "datos", x))
@@ -110,7 +114,13 @@ def dia(caso):
         g("git fetch -q origin")
         idx, txt, prog = (g(f"git show origin/main:docs/{x}") for x in ("index.html", "resumen.txt", "programada.txt"))
         subidos = g(f"git diff --name-only {bueno} origin/main").splitlines()
-        if caso == "programa que se para":
+        if a_mano:
+            hecha = json.loads(g("git show origin/main:docs/comprobacion.json"))["hecha"][:4]
+            if t.mal or hecha == "2000":
+                mal.append("no se ha hecho: " + " · ".join(t.log[-4:]))
+            if [x for x in subidos if not x.startswith("docs/comprobacion.") and x != "pruebas/comprobado.json"]:
+                mal.append(f"ha subido lo que no debía: {subidos}")
+        elif caso == "programa que se para":
             if not t.mal:
                 mal.append("el programa se ha parado y el trabajo dice que ha ido bien")
             if "HA FALLADO" not in idx or "HA FALLADO" not in txt:
@@ -143,7 +153,7 @@ def dia(caso):
 
 if __name__ == "__main__":
     peor = 0
-    for c in ("día normal", "cambio sin comprobar", "programa que se para"):
+    for c in ("día normal", "cambio sin comprobar", "programa que se para", "comprobación histórica"):
         try:
             m = dia(c)
         except Exception as ex:  # noqa

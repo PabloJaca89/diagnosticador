@@ -33,20 +33,17 @@ if not d:
     mal.append("no está actualizar.yml")
 else:
     y, t = d
-    nombres = [s.get("name", "") for s in pasos(y)]
     if y.get(True, y.get("on"))["schedule"] != [{"cron": "17 4-16 * * *"}]:
         mal.append("actualizar.yml: ha cambiado el horario")
     if y["concurrency"]["group"] != "actualizar":
         mal.append("actualizar.yml: ha cambiado la cola")
-    try:
-        if nombres.index("Traer el programa comprobado") > nombres.index("Ejecutar diagnosticador"):
-            raise ValueError
-    except ValueError:
-        mal.append("actualizar.yml: no trae el programa comprobado antes de ejecutarlo")
-    for s in pasos(y):
+for n in ("actualizar.yml", "comprobacion.yml"):
+    traido = False
+    for s in pasos(F[n][0]) if n in F else ():
+        traido = traido or s.get("name") == "Traer el programa comprobado"
         for x in re.findall(r"^\s*(?:run: )?python3? (\S+\.py)", s.get("run", ""), re.M):
-            if not x.startswith("../programa/"):
-                mal.append(f"actualizar.yml: ejecuta {x}, que puede no estar comprobado")
+            if not x.startswith("../programa/") or not traido:
+                mal.append(f"{n}: ejecuta {x}, que puede no estar comprobado")
 p = F.get("comprobar-y-publicar.yml")
 if not p or not {"ordenes", "web", "fallos"} <= set(p[0]["jobs"]["publicar"]["needs"]):
     mal.append("comprobar-y-publicar.yml: publicar no espera a todas las pruebas")

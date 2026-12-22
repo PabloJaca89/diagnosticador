@@ -23,6 +23,7 @@ import types
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [AQUI, os.path.dirname(AQUI)]
+import anotar  # noqa
 import seguidor  # noqa
 import simulacion as Z  # noqa
 
@@ -205,7 +206,7 @@ def casos(g):
 
 
 def libreta(g):
-    """Se rehace, se guarda, se daña y se recupera."""
+    """Se rehace, se guarda, se corrige, se daña y se recupera."""
     v, e, p, a = historia(random.Random(5), 120)
     mal, lib = [], g.libreta_nueva(False)
     with tempfile.TemporaryDirectory() as d:
@@ -221,6 +222,9 @@ def libreta(g):
             g.guardar_libreta(ruta, lib)
             if g.leer_libreta(ruta) != (lib, None) or t and json.load(open(copia, encoding="utf-8")) != anterior:
                 mal.append("lo guardado no es lo leído")
+        l3 = anotar.anotar(lib, ["indexacion", "no"], "2010-01-01")       # lo que dice el autor se añade y se rehace igual
+        if g.rehacer(l3) != l3["estado"] or l3["estado"]["indexacion"] is not False or l3["entradas"][:-1] != lib["entradas"]:
+            mal.append("una corrección del autor no se guarda bien")
         bien = open(ruta, encoding="utf-8").read()
         for que, txt in (("vacía", ""), ("cortada", bien[:len(bien) // 2]), ("con la venta borrada", json.dumps({**lib, "estado": {**lib["estado"], "venta": {"fase": "recompra"}}})),
                          ("sin una entrada", json.dumps({**lib, "entradas": lib["entradas"][:-1]}))):
