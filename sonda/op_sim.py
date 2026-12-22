@@ -6,6 +6,7 @@ from op_datos import S, R, semw, SH, FR, dg, D
 import zipfile
 
 COSTE = 0.001
+AP = {}
 BL = ("D", "A", "GA", "O")
 RR = {"I": (R["SP"] - 0.002 / 52).values, "T": (R["TS"]).values, "G": R["L"].values,
       "D": (R["D"] - 0.00363 / 52).values, "A": (R["A"] - 0.00363 / 52).values, "GA": (R["G"] - 0.00363 / 52).values, "O": (R["O"] - 0.00363 / 52).values,
@@ -151,7 +152,7 @@ def sim(ini, **k):
             elif c["adelanto"] and barata and verde and not adelantada and not fuera and t > i0:
                 ap = adelantada = True
             if ap:
-                a = c["aporte"]; flujos.append((w, a))
+                a = c["aporte"]; flujos.append((w, a)); AP[w] = bool(barata and not fuera)
                 if barata and not fuera: x["I"] += a * (1 - COSTE)
                 else: mete(a, True)
                 ops.append((w, "aportación", a))
