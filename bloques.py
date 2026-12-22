@@ -1567,9 +1567,6 @@ def b_estres(ofr, move, eur, cb, precios, fr=None):
     if move is not None and len(move) > 200:
         graf += (f'<p class="nota">MOVE, cierres diarios desde {fd(format(move.index[0], "%m-%Y"))}: media {fmt(float(move.mean()), 1)}, máximo {fmt(float(move.max()), 1)} '
                  f'({fd(format(move.idxmax(), "%d-%m-%Y"))}). Línea discontinua: umbral de 98.</p>' + svg_multi([("MOVE", PALETA[3], move)], ref=98))
-    if am is not None:
-        graf += ('<p class="nota">Amplitud: % de sectores del S&amp;P 500 por encima de su media de 40 semanas.</p>'
-                 + svg_multi([("Sectores sobre su media", PALETA[0], am)], ref=50, unidad=" %"))
     h = (f'<p>{e(aporta + debajo)}</p>' if aporta or debajo else '') + CAB_TABLA + "".join(filas) + '</table>' + graf
     txt = [f"Estrés y volatilidad [{et}]: {texto} ({txt_meta('OFR:FSI')})"]
     return _bloque("b-estres", "Estrés y volatilidad", et, linea, h, "OFR:FSI", txt, info="estres")

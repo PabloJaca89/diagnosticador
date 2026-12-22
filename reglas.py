@@ -74,8 +74,7 @@ REGLAS = [
         "**Indexación:** los fondos del S&P 500 y del ACWI, juntos. Las reglas la tratan como un solo bloque.",
         f"**ANTIFRÁGIL:** {COMPOSICION}.",
         f"**Bloque fijo:** {TERCIO} y {GAMMA}. Empiezan en el {FIJO} % del total cada uno.",
-        f"**ECY:** ventaja de la bolsa de EE. UU. sobre el bono a 10 años, según el CAPE de Shiller. Por encima de {_B}, bolsa barata; de {_MC} a {_B}, cara; "
-        f"por debajo de {_MC}, muy cara.",
+        "**ECY:** ventaja que ofrece la bolsa de EE. UU. sobre el bono a 10 años, según el CAPE de Shiller. Dice si la bolsa está barata, cara o muy cara (punto 2).",
         f"**Puntuación de compra:** de 0 a 100; suma las señales de suelo que se cumplen. Con {COMPRA} o más hay señal de compra.",
         f"**Aviso de venta:** regla de Sahm en {u(SAHM)} o más y S&P 500 por debajo de su media de 40 semanas al cierre del viernes, las dos cosas a la vez. "
         "Con señal de compra queda anulado."]),
@@ -138,7 +137,7 @@ PASADO = [("1998", 12.2, -30.5, 8.8, -64.2), ("2003", 13.0, -30.4, 10.6, -51.1),
 PASADO_NOTAS = [
     "En euros y hasta el 04-12-2026, con 10.000 € al empezar, todo en el bloque fijo y ANTIFRÁGIL, y las aportaciones de marzo y octubre.",
     "**La ventaja sale de dos crisis**, 2000–02 y 2008. Empezando después, comprar y mantener el S&P 500 rindió más, con una caída parecida.",
-    "**En una caída rápida no protege:** la peor es la de marzo de 2020, con todo en la indexación.",
+    "**En una caída rápida no protege:** la peor es la de marzo de 2020, con lo de ANTIFRÁGIL ya en la indexación.",
     "**De 1960 a 1997**, años que no se usaron para elegir las reglas, rindieron un 9,1 % anual frente al 11,6 % del S&P 500, con la misma peor caída (−39 %; en dólares, con datos mensuales).",
     "**Hay partes aproximadas:** Tercio, con un índice de pequeñas empresas baratas; Gamma Global, con letras; Global Allocation, con letras hasta 2018; GEAR, AQR y "
     "DBMFE, con índices equivalentes en los años sin datos reales. No es una garantía."]
@@ -428,8 +427,8 @@ h1{font-size:1.5em;margin:0 0 2px}h2{font-size:1.08em;margin:14px 0 4px;color:#1
 p{margin:4px 0}ul{margin:4px 0;padding-left:21px}li{margin:2.5px 0}a{color:var(--a)}.n{color:var(--s);font-size:.9em}
 .c{background:var(--f);border-left:4px solid var(--a);border-radius:6px;padding:7px 11px;margin:8px 0}
 table{border-collapse:collapse;width:100%;font-size:.94em}th,td{border-bottom:1px solid var(--b);padding:4px 7px;text-align:left;vertical-align:top}th{color:var(--s);font-weight:600}td.p{text-align:right;font-weight:700;white-space:nowrap}
-.tb{overflow-x:auto}
-@media print{@page{size:A4;margin:11mm 12mm}body{font-size:9.7pt;line-height:1.27;padding:0;max-width:none}h1{font-size:14pt}h2{margin:7px 0 2px;break-after:avoid}li,tr{break-inside:avoid}li{margin:1.5px 0}a{color:inherit}}
+.tb{overflow-x:auto}.fuentes td:nth-child(1){width:19%}.fuentes td:nth-child(2){width:40%}.puntos td:nth-child(1){width:32%}
+@media print{@page{size:A4;margin:10mm 12mm}body{font-size:9.7pt;line-height:1.27;padding:0;max-width:none}h1{font-size:14pt}h2{margin:7px 0 2px;break-after:avoid}li,tr{break-inside:avoid}li{margin:1.5px 0}p,ul{margin:3px 0}th,td{padding:2.5px 6px}a{color:inherit}}
 @media(max-width:600px){.fuentes tr{display:block;border-bottom:1px solid var(--b);padding:5px 0}.fuentes tr:first-child{display:none}.fuentes td{display:block;border:0;padding:1px 0}}"""
 
 
@@ -453,9 +452,10 @@ def manual_html(umbral_salidas=None, dolar=None):
     for tit, puntos in REGLAS:
         if tit.startswith("1 "):                 # el punto 1 habla de la web: aquí sobra lo del sábado
             puntos = puntos[:2]
+        puntos = [x for x in puntos if not x.startswith("Ejemplo")]
         s.append(f"<h2>{_html(tit)}</h2>\n<ul>" + "".join(f"<li>{_html(p)}</li>" for p in puntos) + "</ul>")
     s.append('<h2>La puntuación de compra, a mano</h2>\n<p>Suma los puntos de cada señal que se cumpla. Las series están en <a href="https://fred.stlouisfed.org/">fred.stlouisfed.org</a>, '
-             'buscando el código. «Reciente» = se ha cumplido en alguna de las últimas 13 semanas.</p>\n<div class="tb"><table><tr><th>Señal</th><th>Se cumple si…</th><th>Puntos</th></tr>'
+             'buscando el código. «Reciente» = se ha cumplido en alguna de las últimas 13 semanas.</p>\n<div class="tb"><table class="puntos"><tr><th>Señal</th><th>Se cumple si…</th><th>Puntos</th></tr>'
              + "".join(f'<tr><td>{_html(k)}</td><td>{_html(_MANUAL_PUNTOS[k].format(umbral=um))}</td><td class="p">{p}</td></tr>' for k, p in PESOS.items()) + '</table></div>')
     cap = PESOS["Capitulación a largo"]
     s.append(f'<p>Si te salen entre {COMPRA - cap} y {COMPRA - 1}, la capitulación podría llevarte a {COMPRA}: no lo des por seguro en ningún sentido y espera.</p>')

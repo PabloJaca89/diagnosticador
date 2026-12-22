@@ -101,18 +101,6 @@
    "eficacia": 3.7455816663429897,
    "r12_activa": 0.10700400627198248,
    "peso_hoy": 4
-  },
-  {
-   "clave": "rsi_sobreventa",
-   "nombre": "RSI semanal en sobreventa",
-   "peso": 0,
-   "desde": "1998",
-   "semanas": 114,
-   "ideal_activa": 0.5,
-   "ideal_base": 0.5446494464944649,
-   "eficacia": -4.4649446494464895,
-   "r12_activa": 0.18330406449081457,
-   "peso_hoy": 0
   }
  ],
  "franjas": [
