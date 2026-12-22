@@ -34,7 +34,7 @@ if CASO in ("github", "propio"):
         g.shiller_github = lambda: (_ for _ in ()).throw(RuntimeError("prueba"))
         ff = g.fred
         g.fred = lambda s: real["GS10"].dropna() if s == "DGS10" else ff(s)
-g.main()
+g.main(); g.grabadora.cerrar(g._INI)
 t = open("docs/index.html", encoding="utf-8").read()
 r = open("docs/resumen.txt", encoding="utf-8").read()
 v = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", re.sub(r"(?is)<(script|style)\b.*?</\1>", " ", t))))
