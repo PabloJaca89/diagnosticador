@@ -19,12 +19,17 @@ C = {
  "sin_precio": {"sin": "precio spy"},
  "sin_dxy": {"sin": "dxy (índice"},
  "aviso_vendida": {"sahm": 0.6, "venta": {"fase": "vendida", "primera": "2026-11-27", "segunda": "2026-12-25", "hecha": None, "anulada": False}},
+ "roto": {"rompe": ["reglas.que_toca", "svg_medidor", "bloques.b_credito", "resumen_amplitud", "bloques.estado_html"]},
+ "roto2": {"rompe": ["detector_fallos", "reglas.leer_estado", "estacionalidad", "dxy_regla", "puerta_comun"]},
  "recompra": {"ecy": 1.8, "venta": {"fase": "recompra", "tramos": ["2026-11-27", "2026-12-25", "2027-01-22"], "hechos": 1, "ultimo": "2026-11-27"}},
 }[CASO]
 if C.get("sin"):
     os.environ["PRUEBA_SIN"], os.environ["PRUEBA_SIN_COPIA"], os.environ["PRUEBA_SIN_SEGUNDA"] = C["sin"], "1", "" if "ecy_" in C["sin"] else "1"
 sys.path.insert(0, ".")
 import diagnosticador as g
+for r_ in C.get("rompe", ()):
+    def _roto(*a, _n=r_, **k): raise ValueError("fallo provocado en " + _n)
+    m_, n_ = (r_.split(".") if "." in r_ else (None, r_)); setattr(getattr(g, m_) if m_ else g, n_, _roto)
 if "ecy" in C:
     _sh = g.shiller
     def shiller():
