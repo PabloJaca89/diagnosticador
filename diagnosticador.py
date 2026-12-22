@@ -1018,7 +1018,7 @@ def detector_fallos(precios):
     if not filas:
         html_ = (f'<div class="detector ok"><h2>Detector de fallos{i("detector")}</h2>{js}<p><b>✔ Todo en orden:</b> {n_rev} fuentes y series '
                  f'comprobadas; ninguna ha fallado ni llega con retraso. {e(t_prog)}</p></div>')
-        return html_, f"DETECTOR DE FALLOS: todo en orden ({n_rev} fuentes y series comprobadas). {t_prog}"
+        return html_, f"DETECTOR DE FALLOS: todo en orden ({n_rev} fuentes y series comprobadas).\n{t_prog.upper()}"
     ETQ_G = {0: "fallo", 1: "copia", 2: "retraso"}
     cuerpo = "".join(
         f'<tr class="{ETQ_G[g]}"><td><b>{e(d)}</b></td><td>{e(q)}' + (f'<div class="nota">{e(det)}</div>' if det else "") + '</td><td>'
@@ -1034,7 +1034,7 @@ def detector_fallos(precios):
                                          f"{n_r} con retraso anómalo" if n_r else "") if t_)
     html_ = (f'<div class="detector mal"><h2>Detector de fallos{i("detector")}</h2>{js}<p><b>⚠ {e(resumen)}</b>, de {n_rev} fuentes y series comprobadas. {e(t_prog)}</p>'
              '<table class="det-t"><tr><th>Dato</th><th>Qué pasa</th><th>Fuente</th></tr>' + cuerpo + '</table></div>')
-    return html_, f"DETECTOR DE FALLOS: {resumen}. " + "; ".join(f"{d}: {q}" + (f" ({det})" if g == 2 or "CÁLCULOS" in q else "") for g, d, q, det, _ in filas) + "."
+    return html_, f"DETECTOR DE FALLOS: {resumen}. " + "; ".join(f"{d}: {q}" + (f" ({det})" if g == 2 or "CÁLCULOS" in q else "") for g, d, q, det, _ in filas) + f".\n{t_prog.upper()}"
 
 
 def resumen_amplitud(amp, spy_d):
