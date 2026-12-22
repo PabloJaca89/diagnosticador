@@ -9,6 +9,9 @@ jobs:
   probar:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      matrix:
+        que: [op_capit]
     steps:
       - uses: actions/checkout@v6
       - uses: actions/cache/restore@v5
@@ -28,5 +31,5 @@ jobs:
           FRED_API_KEY: sin-consultas
         run: |
           echo "=====INICIO====="
-          python sonda/op_tabla.py 2>&1 | tail -120
+          python sonda/${{ matrix.que }}.py 2>&1 | tail -140
           echo "=====FIN====="
