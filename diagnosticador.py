@@ -754,7 +754,7 @@ def pct(s, valor=None):
     return float((s <= v).mean() * 100)
 
 
-DESDE_SENT = "1993-01-01"      # los percentiles de la capitulación a largo se miden desde aquí: es como se comprobaron los puntos (comprobacion.py usa esta misma función)
+DESDE_SENT = "1881-01-01"      # los percentiles de la capitulación a largo se miden desde aquí: es como se comprobaron los puntos (comprobacion.py usa esta misma función)
 
 
 def sentimiento_largo(ecy_m, vix_s, spy_s):

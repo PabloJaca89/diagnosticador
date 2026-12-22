@@ -364,7 +364,7 @@ def avanzar(est, viernes, aviso, compra, punt, ecy, punt_max=None):
             m["fechas"] = dict.fromkeys(m["falta"], hoy)
             if situacion(ecy) != m["situacion"] or est["venta"]["fase"] != "normal" or vende:       # entretanto ha cambiado todo: este mes ya no
                 m["falta"] = []
-        if "adelanto" in m["falta"] and compra:
+        if "adelanto" in m["falta"]:
             m["aportacion"], est["adelantada"] = "adelanto", f"{proxima_aportacion(v):%Y-%m-%d}"
             apunta(f"aportación del {f(est['adelantada'])}, adelantada")
         if "paso" in m["falta"] and not compra:
