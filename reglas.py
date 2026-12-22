@@ -282,7 +282,7 @@ def _paso(sit):
 
 def _sin_aviso(sahm_t, d40_t):
     """Por qué no hay aviso de venta: qué le falta."""
-    sp = f"el S&P 500 está un {d40_t} de su media de 40 semanas"
+    sp = f"el S&P 500 está un {d40_t} de su media de 40 semanas" if "por " in d40_t else "falta la distancia del S&P 500 a su media de 40 semanas"
     try:
         sahm = float(sahm_t.replace("−", "-").replace(",", "."))
     except ValueError:

@@ -84,10 +84,12 @@ jobs:
           git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
           echo "$(TZ=Europe/Madrid date +%Y-%m-%d) intento ${{ steps.hora.outputs.intento }}" > docs/programada.txt
           git add docs/programada.txt; git commit -m "Intento de actualización ${{ steps.hora.outputs.intento }}"
-          git pull --rebase origin main && git push
+          for n in 1 2 3; do git pull --rebase origin main && git push && exit 0; sleep 10; done; exit 1
 
+      # Un fallo en un paso que no es la web (copias, archivo privado, grabación) no impide publicarla: llevan «continue-on-error».
       # Copias guardadas de cada descarga (salvoconducto si una fuente falla). Viven en la caché de GitHub, no en el repositorio.
       - name: Recuperar copias guardadas
+        continue-on-error: true
         if: steps.hora.outputs.seguir == 'si'
         uses: actions/cache/restore@v5
         with:
@@ -97,6 +99,7 @@ jobs:
 
       # Archivo privado (precios de los fondos y series que deciden): caché de GitHub y, si falta, la copia cifrada del repositorio (archivo.py)
       - name: Recuperar el archivo privado
+        continue-on-error: true
         if: steps.hora.outputs.seguir == 'si'
         uses: actions/cache/restore@v5
         with:
@@ -111,9 +114,10 @@ jobs:
 
       - name: Instalar librerías
         if: steps.hora.outputs.seguir == 'si'
-        run: pip install -r requirements.txt
+        run: for n in 1 2 3; do pip install -r requirements.txt && exit 0; sleep 20; done; exit 1
 
       - name: Abrir el archivo privado
+        continue-on-error: true
         if: steps.hora.outputs.seguir == 'si'
         env:
           TIINGO_API_KEY: ${{ secrets.TIINGO_API_KEY }}
@@ -132,9 +136,11 @@ jobs:
           # Se guarda lo descargado para poder rehacer la web sin consultas (rehacer.yml); en las pruebas, no
           GRABAR: ${{ (github.event.inputs.prueba_sin || github.event.inputs.prueba_sin_copia || github.event.inputs.prueba_copia_dias || github.event.inputs.prueba_sin_segunda) && '0' || '1' }}
           PYTHONHASHSEED: "0"
+        timeout-minutes: 30
         run: python diagnosticador.py
 
       - name: Guardar copias
+        continue-on-error: true
         if: steps.hora.outputs.seguir == 'si' && github.event.inputs.prueba_sin == ''
         uses: actions/cache/save@v5
         with:
@@ -142,6 +148,7 @@ jobs:
           key: copias-${{ github.run_id }}
 
       - name: Copia cifrada del mes y retirada de lo que no debe ser público
+        continue-on-error: true
         if: steps.hora.outputs.seguir == 'si' && github.event.inputs.prueba_sin == ''
         env:
           TIINGO_API_KEY: ${{ secrets.TIINGO_API_KEY }}
@@ -149,6 +156,7 @@ jobs:
         run: python archivo.py cerrar
 
       - name: Guardar el archivo privado
+        continue-on-error: true
         if: steps.hora.outputs.seguir == 'si' && github.event.inputs.prueba_sin == ''
         uses: actions/cache/save@v5
         with:
@@ -156,16 +164,28 @@ jobs:
           key: privado-${{ github.run_id }}
 
       - name: Guardar resultados
+        id: publicar
         if: steps.hora.outputs.seguir == 'si' && github.event.inputs.prueba_sin == ''
         run: |
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
           if [ "${{ steps.hora.outputs.programada }}" = "si" ]; then echo "$(TZ=Europe/Madrid date +%Y-%m-%d) hecha" > docs/programada.txt; fi
           git add docs
-          if [ -d datos ]; then git add -A datos; fi
+          if [ -d datos ]; then git add -A datos ':!datos/precios_tiingo.csv' ':!datos/hy.csv'; fi      # nunca los precios
           git commit -m "Actualización $(TZ=Europe/Madrid date +%Y-%m-%d)" || echo "Sin cambios"
-          git pull --rebase -X theirs origin main
-          git push
+          for n in 1 2 3; do git pull --rebase -X theirs origin main && git push && exit 0; sleep 10; done; exit 1
+
+      # Último recurso: si algo ha parado la actualización entera, la web lo dice arriba (parada.py). La siguiente que salga bien quita el aviso.
+      - name: Avisar en la web de que hoy no se ha actualizado
+        if: (failure() || cancelled()) && steps.hora.outputs.programada == 'si' && steps.publicar.outcome != 'success'
+        run: |
+          git rebase --abort 2>/dev/null || true
+          git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
+          for n in 1 2 3; do
+            git fetch origin main && git reset -q --hard origin/main && python3 parada.py poner && git add docs/index.html docs/resumen.txt \
+              && git commit -qm "La actualización de hoy ha fallado: aviso en la web" && git push && exit 0
+            sleep 10
+          done; exit 1
 
       # Después de publicar: si esto falla, la web ya está actualizada
       - name: Guardar lo descargado (para rehacer la web sin consultas)

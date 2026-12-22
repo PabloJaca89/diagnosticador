@@ -9,6 +9,10 @@ jobs:
   probar:
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        caso: [base, aviso, aviso_dudoso_barata, chollazo, recompra, sin_precio]
     steps:
       - uses: actions/checkout@v6
       - uses: actions/cache/restore@v5
@@ -23,17 +27,12 @@ jobs:
       - name: Fallos
         env:
           REHACER: "1"
+          PREPARA: sonda/esc.py
           PYTHONHASHSEED: "0"
           OMP_NUM_THREADS: "1"
           OPENBLAS_NUM_THREADS: "1"
           TIINGO_API_KEY: sin-consultas
           FRED_API_KEY: sin-consultas
         run: |
-          python prueba_fallos.py > /tmp/f.log 2>&1 || echo "código $?"
-          echo "=====INICIO====="; sed -n "/^RESULTADO/,\$p" /tmp/f.log | head -80; [ -s fallos.json ] || tail -20 /tmp/f.log | cut -c1-400
-          python - <<'PY'
-          import json
-          for r in json.load(open("fallos.json")):
-              print(json.dumps(r, ensure_ascii=False))
-          PY
-          echo "=====FIN====="
+          python prueba_fallos.py ${{ matrix.caso }} > /tmp/f.log 2>&1 || echo "código $?"
+          echo "### ${{ matrix.caso }}"; sed -n "/^RESULTADO/,\$p" /tmp/f.log | head -80; [ -s fallos.json ] || tail -20 /tmp/f.log | cut -c1-400

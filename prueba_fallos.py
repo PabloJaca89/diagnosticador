@@ -9,6 +9,8 @@ import ast, json, os, re, shutil, sys, time
 os.environ.setdefault("REHACER", "1")
 sys.path.insert(0, ".")
 BASE = os.getcwd()
+if os.environ.get("PREPARA"):              # situación simulada (rama prueba-supervision, sonda/esc.py)
+    exec(open(os.environ["PREPARA"], encoding="utf-8").read().split("\ng.main()")[0])
 import diagnosticador as g
 FN = os.environ.get("FN", "main")
 src = open("diagnosticador.py", encoding="utf-8").read(); arbol = ast.parse(src)
@@ -23,7 +25,7 @@ def baja(cuerpo):
         for h in getattr(s, "handlers", []) or []: baja(h.body)
 baja(prin.body)
 # Instrucciones que no pueden fallar por un dato: cabeceras, valores por defecto y montaje de textos ya hechos. El resto tiene que ir dentro de un «parte».
-SEGURAS = {"parte", "intento", "completa", "tarjeta_rota", "detector_minimo", "len", "bool", "min", "max", "sum", "e", "i", "fd", "con_fechas", "format", "append", "extend", "update", "join", "get",
+SEGURAS = {"list", "parte", "intento", "completa", "tarjeta_rota", "detector_minimo", "len", "bool", "min", "max", "sum", "e", "i", "fd", "con_fechas", "format", "append", "extend", "update", "join", "get",
            "replace", "index", "rindex", "upper", "fromkeys", "path", "makedirs", "globals", "iniciar", "nota", "DataFrame", "Timestamp", "Timedelta", "open", "write", "items", "situacion", "sort"}
 nodos = {}
 for x in ast.walk(prin):
@@ -54,7 +56,7 @@ def traza(fr, ev, arg):
             if os.path.isdir(c): shutil.copytree(c, f"{d}/{c}")
         os.symlink(f"{BASE}/grabacion", f"{d}/grabacion"); os.chdir(d)
         for f_ in ("docs/index.html", "docs/resumen.txt"):
-            if os.path.exists(f_): os.utime(f_, (1, 1))
+            if os.path.exists(f_) and os.path.getmtime(f_) < t0: os.utime(f_, (1, 1))
         fd = os.open("salida.log", os.O_WRONLY | os.O_CREAT); os.dup2(fd, 1); os.dup2(fd, 2)
         global SOY; SOY = l
         raise RuntimeError("error provocado")
@@ -83,12 +85,13 @@ recoge(True)
 L = src.split("\n"); R = []
 def leer(t):
     return {"punt": (re.findall(r"^PUNTUACIÓN DE COMPRA: [^.]*", t, re.M) or [""])[0], "toca": [x[:140] for x in re.search(r"QUÉ TOCA AHORA.*?(?=\nPUNTU|\n  · sin dato)", t, re.S).group(0).split("\n")]}
+estado = lambda x: re.split(r"\.(?: |$)", x, maxsplit=1)[0]           # «Venta por el aviso: SÍ»
 b = leer(open("docs/resumen.txt", encoding="utf-8").read())
 for l in sorted(hechas):
     f_ = f"/tmp/fallos/{l}.json"
     r = json.load(open(f_)) if os.path.exists(f_) else {"l": l, "ok": False, "err": "sin resultado"}
     r["src"], r["arriesgada"] = L[l - 1].strip()[:110], arriesgada(l)
-    r["orden"] = [x for x in (r.get("toca") or []) [1:] if x not in b["toca"]]
+    r["orden"] = [x for x in (r.get("toca") or [])[1:] if estado(x) not in {estado(y) for y in b["toca"]}]      # cambia qué hacer, no solo la explicación
     R.append(r)
 paran = [r for r in R if not r["ok"] and r["arriesgada"]]
 callan = [r for r in R if r["ok"] and not r["dicho"]]
