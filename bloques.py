@@ -41,7 +41,7 @@ def iniciar(ctx):
 
 
 META = {}        # clave -> estado del dato
-BLOQUES = []     # bloques calculados (para la web, el resumen en texto y datos.json)
+BLOQUES = []     # bloques calculados (para la web y el resumen en texto)
 FRED_DOC = "https://fred.stlouisfed.org/series/"
 PALETA = ["#2f6fdb", "#c0392b", "#1f9d55", "#a0672a", "#7b3fa0", "#1b2a3a", "#e67e22"]
 
@@ -1156,7 +1156,7 @@ def _bloque(id_, titulo, etiqueta, linea, html_, meta, txt=None, info=None, colo
         html_ = f'<p class="nota"><b>Por qué esta etiqueta:</b> {e(pq_txt)}</p>' + html_
     if sin:
         html_ = f'<p class="nota" style="color:#c0392b"><b>Sin comprobar:</b> {e(", ".join(sin))} no tiene cifra que la respalde.</p>' + html_
-    txt = list(txt or []) + ([f"  (Por qué esta etiqueta: {pq_txt})"] if pq_txt else []) + \
+    txt = list(txt or []) + ([f"  (Regla de la etiqueta: {'; '.join(q[0] + ': ' + q[2] for q in por_que)})"] if por_que else []) + \
         ([f"  (SIN COMPROBAR: {', '.join(sin)} no tiene cifra que la respalde)"] if sin else [])
     dudosos = []
     for c in dict.fromkeys([meta] + USADAS):
@@ -1203,8 +1203,15 @@ def b_credito(nv, fr):
                           f'{sg(ultimo(ld) - hace(ld, 364), 1, " p.p.")} <span class="nota">en un año</span>', p_txt(ld),
                           "FRED:DPSACBW027SBOG", info="h8_ld"))
     m2 = cpi = None
+    graf_m2 = ""
     if "M2SL" in fr:
-        m2 = ultimo(interanual(mensual(fr["M2SL"]), 12))
+        m2_y = interanual(mensual(fr["M2SL"]), 12)
+        m2, m08 = ultimo(m2_y), m2_y[m2_y.index >= "2008-01-01"]
+        filas.append(fila("Dinero (M2)", sg(m2) + ' <span class="nota">interanual</span>', f'{sg(m2 - float(m2_y.iloc[-7]), 1, " p.p.")} <span class="nota">en 6 meses</span>',
+                          p_txt(m2_y), "FRED:M2SL", info="Masa monetaria M2 (crecimiento interanual, %)"))
+        graf_m2 = (f'<p class="nota">M2, crecimiento interanual desde 2008. Línea discontinua: su media, {fmt(float(m08.mean()), 1, " %")} (desde 1971, '
+                   f'{fmt(float(m2_y[m2_y.index >= "1971-01-01"].mean()), 1, " %")}; desde {m2_y.index[0].year}, {fmt(float(m2_y.mean()), 1, " %")}).</p>'
+                   + svg_multi([("M2", PALETA[3], m08)], ref=float(m08.mean()), unidad=" %"))
     if "CPIAUCSL" in fr:
         cpi = ultimo(interanual(mensual(fr["CPIAUCSL"]), 12))
     y_t, a_t, serie_t = yo["TOTLL"]
@@ -1238,11 +1245,11 @@ def b_credito(nv, fr):
                       ("CRE", PALETA[3], yo.get("CREACBW027SBOG", (0, 0, None))[2]),
                       ("Consumo", PALETA[2], yo.get("CLSACBW027SBOG", (0, 0, None))[2])],
                      ref=0, unidad=" %", desde="2008-01-01")
-    h = ((f'<p>Crédito real (descontado el IPC) {sg(real)}. Dinero (M2) {sg(m2)}: {comp}.</p>' if m2 is not None and real is not None else '')
+    h = ((f'<p>Descontado el IPC, los préstamos crecen un {fmt(real, 1, " %")}' + (f'; {comp}' if comp else '') + '.</p>' if real is not None else '')
          + CAB_TABLA + "".join(filas) + '</table>'
          + '<p class="nota">Crecimiento interanual de los préstamos desde 2008 (bancos comerciales de EE. UU., semanal, desestacionalizado). '
            'Los saltos de 2010 (cambio contable de las tarjetas titulizadas) y 2020 (préstamos PPP) son de la serie, no de la economía.</p>'
-         + graf)
+         + graf + graf_m2)
     txt.append(f"Crédito bancario H.8 [{et}]: {texto} ({txt_meta('FRED:TOTLL')})")
     return _bloque("b-credito", "Crédito bancario (H.8)", et, linea, h, "FRED:TOTLL", txt, info="h8")
 
@@ -1342,8 +1349,8 @@ def b_privada(precios):
             alertas.append(f"{a} se queda atrás")
     if not filas:
         return None
-    et = "DEUDA PRIVADA: " + ("TENSIÓN" if len(alertas) >= 2 else "VIGILAR" if alertas else "SIN ALERTAS")
-    prueba("DEUDA PRIVADA", "; ".join(partes), "alerta: BIZD 5 % peor que HYG en 26 semanas o 15 % bajo su máximo de 52; JBBB 2 % peor que JAAA en 26 semanas; una, vigilar; dos, tensión")
+    et = "TENSIÓN EN DEUDA PRIVADA" if len(alertas) >= 2 else "VIGILAR LA DEUDA PRIVADA" if alertas else "SIN ALERTAS EN DEUDA PRIVADA"
+    prueba(et, "; ".join(partes), "alerta: BIZD 5 % peor que HYG en 26 semanas o 15 % bajo su máximo de 52; JBBB 2 % peor que JAAA en 26 semanas; una, vigilar; dos, tensión")
     h = ('<table class="bloque-t"><tr><th>Aproximación con fondos cotizados</th><th>26 semanas</th><th>52 semanas</th><th>El primero, desde su máximo de 52 semanas</th>'
          '<th>Fecha del dato</th></tr>' + "".join(filas) + '</table>')
     return _bloque("b-privada", "Deuda privada y CLO", et, "; ".join(alertas) or "deuda privada sin alertas", h, "TIINGO", [f"Deuda privada y CLO [{et}]: {'; '.join(partes)}."], info="cre")
@@ -1557,6 +1564,9 @@ def b_estres(ofr, move, eur, cb, precios, fr=None):
     if ofr is not None:
         graf = ('<p class="nota">Índice de estrés financiero OFR desde 2000 (0 = nivel medio; positivo = más estrés de lo normal).</p>'
                 + svg_multi([("OFR FSI", PALETA[1], ofr["OFR FSI"])], ref=0))
+    if move is not None and len(move) > 200:
+        graf += (f'<p class="nota">MOVE, cierres diarios desde {fd(format(move.index[0], "%m-%Y"))}: media {fmt(float(move.mean()), 1)}, máximo {fmt(float(move.max()), 1)} '
+                 f'({fd(format(move.idxmax(), "%d-%m-%Y"))}). Línea discontinua: umbral de 98.</p>' + svg_multi([("MOVE", PALETA[3], move)], ref=98))
     if am is not None:
         graf += ('<p class="nota">Amplitud: % de sectores del S&amp;P 500 por encima de su media de 40 semanas.</p>'
                  + svg_multi([("Sectores sobre su media", PALETA[0], am)], ref=50, unidad=" %"))
@@ -1630,8 +1640,7 @@ def b_empleo(nv, fr):
     graf = svg_multi([("Empleo temporal, interanual", PALETA[3], interanual(nv["TEMPHELPS"], 12) if "TEMPHELPS" in nv else None)],
                      ref=0, unidad=" %", desde="2000-01-01")
     h = (CAB_TABLA + "".join(filas) + '</table><p class="nota">Las empresas recortan '
-         'horas y trabajo temporal antes de despedir plantilla fija: suelen girar antes que el paro. Criterio (descriptivo): horas '
-         '−0,3 h en un año, empleo temporal −3 % interanual o Sahm ≥ 0,5 cuentan como señal de debilidad.</p>' + graf)
+         'horas y trabajo temporal antes de despedir plantilla fija: suelen girar antes que el paro.</p>' + graf)
     txt = [f"Mercado laboral adelantado [{et}]: {texto} ({txt_meta('FRED:TEMPHELPS')})"]
     return _bloque("b-empleo", "Empleo (señales adelantadas)", et, "; ".join(partes[:2]), h, "FRED:TEMPHELPS", txt, info="empleo")
 
@@ -1932,9 +1941,8 @@ def b_subastas(df):
             + svg_multi(graf_s, desde="2015-01-01"))
     h_ = ('<table class="bloque-t"><tr><th>Plazo</th><th>Última subasta</th><th>Rentabilidad adjudicada</th>'
           '<th>Cobertura</th><th>Inversores indirectos (extranjeros y fondos)</th><th>Creadores de mercado</th><th>Lectura</th></tr>'
-          + "".join(filas) + '</table><p class="nota">Criterio (descriptivo): débil si la cobertura queda 0,10 o más por debajo de la media de '
-          'las 12 subastas anteriores del mismo plazo y los creadores de mercado se quedan 3 puntos o más por encima de su media (tienen que '
-          'absorber lo que no quieren otros); fuerte al revés. Reparto sobre lo adjudicado en pujas competitivas.</p>' + graf)
+          + "".join(filas) + '</table><p class="nota">Medias de las 12 subastas anteriores del mismo plazo. Los creadores de mercado absorben lo que no quieren otros. '
+          'Reparto sobre lo adjudicado en pujas competitivas.</p>' + graf)
     txt = [f"Subastas del Tesoro [{et}]: {texto} ({txt_meta('TESORO:SUBASTAS')})"]
     return _bloque("b-subastas", "Demanda en las subastas del Tesoro", et, linea, h_, "TESORO:SUBASTAS", txt, info="subastas")
 
@@ -2015,8 +2023,6 @@ residencial y los depósitos.</p>
 <p><b>Cómo se mide.</b> Crecimiento interanual (52 semanas) y anualizado de las últimas 13 semanas: si el segundo está por encima del primero,
 el crédito acelera. «Real» = crecimiento de los préstamos menos la inflación (IPC). Se compara con el crecimiento de la masa monetaria M2
 para ver si la creación de dinero se traduce en financiación a la economía.</p>
-<p><b>Etiqueta (criterio).</b> Contracción: préstamos totales cayendo en las dos medidas · contracción reciente: cayendo a 13 semanas ·
-frenando / acelerando: el ritmo a 13 semanas difiere en más de 1,5 puntos del interanual · si no, crecimiento estable.</p>
 <p><b>Cuidado.</b> Las series en niveles tienen saltos contables (2010: tarjetas titulizadas que vuelven al balance; 2020: préstamos PPP).
 Los percentiles son orientativos.</p>""" + _NI,
         [("Reserva Federal: H.8", "https://www.federalreserve.gov/releases/h8/"),
@@ -2031,10 +2037,7 @@ falta de demanda); subiendo: el crédito crece más que los depósitos.</p>""" +
 <p><b>Cómo se lee.</b> Porcentaje neto = % de bancos que endurecen sus criterios menos % que los relajan (en demanda: % que ve más demanda
 menos % que ve menos). Por encima de 0, endurecimiento; por debajo, relajación.</p>
 <p><b>Por qué importa.</b> El endurecimiento del crédito anticipa la caída de los préstamos y de la actividad, y los impagos llegan después
-(Lown y Morgan, 2006; Bassett, Chosak, Driscoll y Zakrajšek, 2014).</p>
-<p><b>Etiqueta (criterio).</b> Nivel (media de grandes y pequeñas empresas): 20 % o más, endurecimiento fuerte; más de 5 %,
-endurecimiento moderado; entre −5 % y 5 %, endurecimiento neto cerca de 0; por debajo, relajando. Aparte, «cambios fuertes» si alguna serie de
-criterios o de demanda se mueve 15 p.p. o más frente a la encuesta anterior (se dice cuál).</p>""" + _NI,
+(Lown y Morgan, 2006; Bassett, Chosak, Driscoll y Zakrajšek, 2014).</p>""" + _NI,
         [("Reserva Federal: SLOOS", "https://www.federalreserve.gov/data/sloos.htm"),
          ("Lown y Morgan (2006), Journal of Money, Credit and Banking", "https://doi.org/10.1353/mcb.2006.0086"),
          ("Bassett et al. (2014), Journal of Monetary Economics", "https://doi.org/10.1016/j.jmoneco.2013.12.005")]),
@@ -2059,8 +2062,6 @@ no es un diferencial ni un dato de impagos.</p>""", []),
 (BPA) del trimestre en curso desde su inicio, BPA esperado a 12 meses frente al precio, margen neto, empresas que dan previsiones positivas y
 PER sobre beneficios esperados. Además, beneficios de la contabilidad nacional (BEA) y beneficios publicados frente al precio (Shiller).</p>
 <p><b>Por qué importa.</b> Distingue si la bolsa sube porque mejoran los beneficios o porque se paga más por ellos (expansión del PER).</p>
-<p><b>Etiqueta (criterio).</b> Revisiones al alza: el BPA del trimestre ha subido desde su inicio · mejor que la media: ha bajado menos que
-la media de 5 años (lo normal es que baje) · a la baja: peor que esa media.</p>
 <p><b>Cuidado.</b> Son estimaciones de analistas; el histórico propio se construye con los informes semanales guardados.</p>""" + _NI,
         [("FactSet: Earnings Insight", "https://insight.factset.com/topic/earnings"),
          ("BEA: beneficios empresariales", "https://www.bea.gov/data/income-saving/corporate-profits")]),
@@ -2087,9 +2088,7 @@ trimestral) y su peso sobre el PIB, una medida amplia de márgenes que no depend
         [("Datos de Shiller", "https://shillerdata.com/")]),
     "estres": ("Estrés y volatilidad", """
 <p>Índice de estrés financiero de la OFR (Tesoro de EE. UU.), volatilidad de los tipos (MOVE), volatilidad de las divisas y amplitud de las
-subidas por sectores.</p>
-<p><b>Etiqueta (criterio).</b> Alertas: OFR por encima de 0, MOVE por encima de 98, volatilidad de divisas en su 10 % más alto, menos de la
-mitad de los sectores sobre su media de 40 semanas. La etiqueta dice cuántas alertas hay (no mide el VIX, que se ve aparte). Además, <b>pero subiendo</b> si el diferencial high yield sube 100 p.b. o más en 13 semanas o el OFR sube 0,75 o más en 13 semanas.</p>""" + _NI,
+subidas por sectores.</p>""" + _NI,
         [("OFR: Financial Stress Index", "https://www.financialresearch.gov/financial-stress-index/")]),
     "ofr": ("Índice de estrés financiero de la OFR", """
 <p>Índice diario de la Oficina de Investigación Financiera del Tesoro de EE. UU., construido con 33 variables de mercado (diferenciales de
@@ -2143,8 +2142,7 @@ llevaron los inversores indirectos (bancos centrales y fondos, a menudo extranje
     "inflacion": ("Inflación subyacente de EE. UU.", """
 <p>PCE subyacente (sin alimentos ni energía; la medida que vigila la Reserva Federal), «supercore» (servicios sin energía ni vivienda, la parte
 más ligada a los salarios), IPC general e IPC de servicios sin alquileres. Interanual y anualizado a 3 y 6 meses: si el ritmo de 3 meses
-supera al interanual, la inflación reacelera.</p>
-<p><b>Etiqueta (criterio).</b> Reacelera / se modera: PCE subyacente anualizado a 3 meses 0,3 puntos por encima / por debajo del interanual.</p>""" + _NI,
+supera al interanual, la inflación reacelera.</p>""" + _NI,
         [("BEA: índice de precios PCE", "https://www.bea.gov/data/personal-consumption-expenditures-price-index"),
          ("BLS: IPC", "https://www.bls.gov/cpi/")]),
     "empleo": ("Señales adelantadas del empleo", """
@@ -2154,8 +2152,7 @@ Las empresas suelen recortar horas y temporales antes de despedir plantilla fija
     "prima_plazo": ("Prima por plazo", """
 <p><b>Qué es.</b> Rentabilidad extra que exige el inversor por tener un bono a 10 años en lugar de ir renovando letras a corto plazo.
 Estimación diaria del modelo de Kim y Wright (Reserva Federal). Alta o subiendo: más miedo a la inflación, a la oferta de deuda o a la
-política fiscal.</p>
-<p><b>Etiqueta (criterio).</b> Prima alta: por encima de su percentil 80 desde 1990 · subiendo: +0,25 puntos o más en 13 semanas.</p>""" + _NI,
+política fiscal.</p>""" + _NI,
         [("Kim y Wright (2005), FEDS 2005-33", "https://www.federalreserve.gov/pubs/feds/2005/200533/200533abs.html"),
          ("FRED: THREEFYTP10", FRED_DOC + "THREEFYTP10")]),
     "emision": ("Emisión neta de deuda del Tesoro", """
@@ -2164,9 +2161,7 @@ mercado. En % del último PIB nominal anual disponible.</p>""",
         [("Tesoro de EE. UU.: Debt to the Penny", "https://fiscaldata.treasury.gov/datasets/debt-to-the-penny/")]),
     "europa": ("Contexto europeo", """
 <p>Primas de riesgo de Italia, España y Francia frente a Alemania, Bund frente a Treasury, EUR/USD, tipo real europeo, inflación subyacente de
-la zona euro y encuesta de préstamos bancarios del BCE.</p>
-<p><b>Etiqueta (criterio).</b> Tensión en la prima de riesgo de un país (se nombra cuál): la de Italia, España o Francia en su 10 % más alto desde
-2010 o con una subida de 30 p.b. o más en 3 meses. Si no, «primas de riesgo sin tensión».</p>""" + _NI,
+la zona euro y encuesta de préstamos bancarios del BCE.</p>""" + _NI,
         [("BCE: encuesta de préstamos bancarios", "https://www.ecb.europa.eu/stats/ecb_surveys/bank_lending_survey/html/index.en.html"),
          ("Eurostat: IPCA", "https://ec.europa.eu/eurostat/web/hicp")]),
     "eur_spread": ("Diferenciales soberanos", """
@@ -2239,10 +2234,8 @@ def texto_resumen():
     for b in BLOQUES:
         o.extend(b["txt"])
     pend = [k for k, m in META.items() if m.get("estado") == "PENDIENTE"]
-    prov = [k for k, m in META.items() if m.get("valor_estado") == "PROVISIONAL"]
-    rev = [k for k, m in META.items() if m.get("valor_estado") == "REVISADO"]
-    o.append("ESTADO DE LOS DATOS: " + f"{len(META)} series; pendientes: {', '.join(pend) if pend else 'ninguna'}; "
-             f"provisionales: {', '.join(prov) if prov else 'ninguna'}; revisadas: {', '.join(rev) if rev else 'ninguna'}.")
+    cuantas = lambda est: sum(1 for m in META.values() if m.get("valor_estado") == est)
+    o.append(f"ESTADO DE LOS DATOS: {len(META)} series; pendientes: {', '.join(pend) if pend else 'ninguna'}; {cuantas('PROVISIONAL')} provisionales y {cuantas('REVISADO')} revisadas.")
     return o
 
 
@@ -2314,19 +2307,19 @@ def calcular(D, fr, precios, sh, move):
             ERRORES.append((f"Bloque {nom}", f"{type(ex).__name__}: {str(ex)[:150]}"))
     # Bloques que hablan de lo mismo, en uno solo: el primero da el título; cada parte conserva su etiqueta y su tabla
     _unir("Crédito bancario: cuánto se presta y qué lo frena", ("b-credito", "b-transmision", "b-sloos"),
-          ("Préstamos y depósitos (H.8)", "Por tipo de préstamo: oferta y demanda", "Encuesta a los bancos (SLOOS)"), en_etiqueta=2)
+          ("Préstamos y depósitos (H.8)", "Por tipo de préstamo: oferta y demanda", "Encuesta a los bancos (SLOOS)"), ("EN CONJUNTO, ", "POR TIPOS, "))
     _unir("Riesgo de crédito: morosidad y deuda privada", ("b-riesgo", "b-privada"), ("Morosidad por tipo de préstamo", "Deuda privada y CLO"))
     _unir("Tesoro: prima por plazo, emisión y subastas", ("b-tesoro", "b-subastas"), ("Prima por plazo y emisión", "Demanda en las subastas"))
 
 
-def _unir(titulo, ids, apartados, en_etiqueta=9):
-    """Junta varios bloques en el sitio del primero. en_etiqueta: cuántas etiquetas van en el resumen del bloque (el resto, en su apartado)."""
+def _unir(titulo, ids, apartados, prefijos=None):
+    """Junta varios bloques en el sitio del primero. prefijos: texto delante de cada etiqueta en el resumen del bloque (las que no tengan, solo en su apartado)."""
     bs = [b for x in ids for b in BLOQUES if b["id"] == x]
     if len(bs) < 2:
         return
     nom = dict(zip(ids, apartados))
     pos = BLOQUES.index(bs[0])
-    nuevo = {**bs[0], "titulo": titulo, "etiqueta": " · ".join(b["etiqueta"] for b in bs[:en_etiqueta]),
+    nuevo = {**bs[0], "titulo": titulo, "etiqueta": " · ".join(p_ + b["etiqueta"] for p_, b in zip(prefijos or [""] * len(bs), bs)),
              "linea": "; ".join(minus(b["linea"]) if k else b["linea"] for k, b in enumerate(bs) if k == 0 or b["id"] != "b-transmision"),
              "html": "".join(f'<h3>{e(nom[b["id"]])}{i(b["info"]) if k and b.get("info") else ""} <span class="v">{e(b["etiqueta"])}</span></h3>{b["html"]}' for k, b in enumerate(bs)),
              "txt": [t for b in bs for t in b["txt"]]}
@@ -2342,9 +2335,7 @@ def b_liquidez(fr, nv, tga_d):
         return None
     bal, tga = fr["WALCL"] / 1000, fr["WTREGEN"] / 1000                  # miles de millones de $
     rrp = fr["RRPONTSYD"]
-    df = pd.DataFrame({"bal": bal, "tga": tga}).dropna()
-    df["rrp"] = rrp.reindex(df.index, method="ffill")
-    df = df.dropna()
+    df = pd.concat([semanal(bal), semanal(tga), semanal(rrp)], axis=1, keys=["bal", "tga", "rrp"]).ffill().dropna()      # como la señal de la puntuación
     df["liq"] = df["bal"] - df["tga"] - df["rrp"]
     u = df.iloc[-1]
 
@@ -2431,7 +2422,7 @@ def b_liquidez(fr, nv, tga_d):
                  'por las reservas, señal de que las reservas empiezan a escasear.</p>'
                  + svg_multi([("SOFR − IORB", PALETA[1], dif)], ref=0))
     h = ((f'<p>{e(colchon)}</p>' if colchon else '') + CAB_TABLA + "".join(filas) + '</table>'
-         + '<p class="nota">Miles de millones de dólares desde 2019 (balance de la Fed y TGA del miércoles; repo inverso diario).</p>' + graf + graf2)
+         + '<p class="nota">Miles de millones de dólares desde 2019, con cierres de viernes (balance y TGA, del miércoles).</p>' + graf + graf2)
     txt = [f"Liquidez efectiva [{et}]: {texto} ({txt_meta('FRED:WALCL')}; TGA diaria: {txt_meta('TESORO:TGA')})"]
     return _bloque("b-liquidez", "Liquidez efectiva (TGA, reservas y repo inverso)", et, linea, h, "FRED:WALCL", txt, info="liquidez")
 
@@ -2508,7 +2499,8 @@ def b_transmision(nv):
           "SIN RESTRICCIÓN DE OFERTA")
     prueba(et.split(" EN ")[0] if (restr or freno) else et, "; ".join(ev_t[x] for x in (restr or freno)) if (restr or freno) else
            "ningún tipo con 10 % o más de bancos que endurecen y crédito frenándose, ni demanda de −10 o menos con crédito frenándose",
-           "restricción de oferta: 10 % o más endurecen y el crédito se frena; menos demanda: demanda −10 o menos y el crédito se frena")
+           "restricción de oferta: endurece un 10 % neto o más y el crédito se frena (13 semanas por debajo del interanual); menos demanda: demanda neta de −10 % o menos y "
+           "el crédito se frena; si endurecen o cae la demanda, pero el crédito no se frena, se dice tal cual; transmisión fluida: ni endurecen ni cae la demanda; si no, neutral")
     linea = "; ".join(t_ for t_ in (
         f"restricción de oferta en: {', '.join(restr)}" if restr else "",
         f"se desacelera con menos demanda en: {', '.join(freno)}" if freno else "",
@@ -2524,11 +2516,7 @@ def b_transmision(nv):
                             ref=0, unidad=" %", desde="1990-01-01"))
     h = ((f'<p>{e(adel)}</p>' if adel else '') + '<table class="bloque-t"><tr><th>Tipo de crédito</th><th>Bancos que endurecen (neto, SLOOS)</th>'
          '<th>Demanda (neto, SLOOS)</th><th>Préstamos, interanual (H.8)</th><th>Préstamos, anualizado 13 sem.</th><th>Lectura</th>'
-         '<th>Fecha (encuesta · préstamos)</th></tr>' + "".join(filas) + '</table>'
-         + '<p class="nota">Criterio (descriptivo): restricción de oferta si el neto que endurece es del 10 % o más y el crédito se frena (13 semanas '
-           'por debajo del interanual); si endurecen un 10 % o más pero el crédito acelera, se dice tal cual; se desacelera con menos demanda si la '
-           'demanda neta es −10 % o menos y el crédito se frena; transmisión fluida si no se endurece y la demanda no cae; demanda débil si cae pero '
-           'el crédito no se frena; si no, neutral. Con varias series SLOOS se usa su media.</p>' + graf)
+         '<th>Fecha (encuesta · préstamos)</th></tr>' + "".join(filas) + '</table>' + graf)
     txt = [f"Transmisión del crédito (H.8 + SLOOS) [{et}]: {texto} (encuesta: {txt_meta('FRED:DRTSCILM')}; préstamos: {txt_meta('FRED:TOTCI')})"]
     return _bloque("b-transmision", "Transmisión del crédito (H.8 + SLOOS)", et, linea, h, "FRED:DRTSCILM", txt, info="transmision")
 
@@ -2620,10 +2608,7 @@ def b_riesgo(nv, hh):
                              ("Hipotecas", PALETA[0], ng.get("MORTGAGE"))], unidad=" %"))
     h = ((f'<p>{e(extra.strip())}</p>' if extra else '') + '<table class="bloque-t"><tr><th>Tipo de préstamo</th><th>Morosidad</th><th>Entradas en morosidad grave (Fed NY)</th>'
          '<th>Fallidos (anualizado)</th><th>Crédito, interanual (H.8)</th><th>Bancos que endurecen (SLOOS)</th><th>Lectura</th><th>Fecha del dato</th></tr>'
-         + "".join(filas) + '</table>'
-         + '<p class="nota">Criterio (descriptivo): riesgo acumulándose si la morosidad sube más del umbral en un año (tarjetas 0,15 p.p., hipotecas 0,10, '
-           'inmobiliario comercial 0,20, empresas 0,10; entradas en morosidad grave de la Fed de Nueva York 0,25) y a la vez el crédito de ese tipo crece más '
-           'de un 5 % interanual; empeora si sube sin crecer tanto el crédito; nivel alto si está en su 20 % más alto sin empeorar.</p>' + graf)
+         + "".join(filas) + '</table>' + graf)
     txt = [f"Mapa de riesgo de crédito [{et}]: {texto}"]
     return _bloque("b-riesgo", "Mapa de riesgo de crédito (morosidad y solvencia)", et, linea, h, "FRED:DRCCLACBS", txt, info="riesgo_mapa")
 
@@ -2634,9 +2619,6 @@ INFO_BLOQUES.update({
 La TGA y el repo inverso son dinero aparcado en la Fed que no circula: cuando suben, retiran liquidez del sistema; cuando bajan, la devuelven.</p>
 <p><b>Datos.</b> Balance y TGA: miércoles de cada semana (H.4.1, publicado el jueves). Repo inverso: diario (Fed de Nueva York). TGA diaria: Daily
 Treasury Statement del Tesoro (más reciente; con ella se estima la liquidez neta de hoy).</p>
-<p><b>Etiqueta (criterio).</b> Liquidez neta <b>por encima</b> o <b>por debajo de su mediana</b> desde 2003 (percentil 50);
-<b>subiendo</b> o <b>bajando</b> solo si ha cambiado más de 100.000 millones de $ en 13 semanas; si no, <b>estable</b>. «Reservas justas»: reservas sobre activos de los
-bancos a menos de 1 punto del nivel de septiembre de 2019. «Dinero a un día tenso»: SOFR por encima del IORB (media de 20 sesiones positiva y al menos 10 de 20 sesiones por encima), aunque el nivel de reservas no esté cerca del de 2019.</p>
 <p><b>Cuidado.</b> La relación entre esta liquidez y la bolsa es una heurística popular desde 2020 con poca evidencia académica.</p>""" + _NI,
         [("Reserva Federal: H.4.1", "https://www.federalreserve.gov/releases/h41/"),
          ("Fed de Nueva York: repo inverso", "https://www.newyorkfed.org/markets/desk-operations/reverse-repo"),

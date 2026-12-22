@@ -102,7 +102,7 @@ REGLAS = [
         "Al terminar, vuelve a mandar el ECY. Si no tenías indexación que vender, no hay recompra: manda el ECY en cuanto se va el aviso."]),
     ("5 · Aportaciones", [
         f"**{_A} €** el primer viernes de {_MES[MESES[0]]} y **{_A} €** el primer viernes de {_MES[MESES[1]]}.",
-        "Con bolsa barata, a la indexación. Si no, o con la indexación vendida, enteros al bloque de ANTIFRÁGIL que menos pese.",
+        "Con bolsa barata, a la indexación. Si no, o con aviso de venta o la indexación vendida, enteros al bloque de ANTIFRÁGIL que menos pese.",
         f"**Adelanto:** si un primer viernes de mes hay bolsa barata y {COMPRA} puntos o más, se adelanta la siguiente aportación y en su fecha ya no se hace. "
         "Solo una cada vez."]),
     ("6 · Reparto dentro de ANTIFRÁGIL", [
@@ -133,13 +133,13 @@ REGLAS = [
 
 # Resultado de estas mismas reglas en el pasado (simulación del 22-12-2026, datos hasta el 04-12-2026; en euros, semana a semana, 10.000 € al empezar
 # y 1.000 € en marzo y en octubre; 0,1 % de coste por movimiento). (inicio, reglas: % anual, peor caída; S&P 500 sin vender: % anual, peor caída)
-PASADO = [("1998", 12.2, -30.5, 8.8, -64.2), ("2003", 13.0, -30.4, 10.7, -51.1), ("2009", 13.9, -30.0, 15.6, -30.8),
-          ("2012", 13.5, -29.7, 15.3, -30.8), ("2015", 11.4, -28.9, 13.8, -30.8)]
+PASADO = [("1998", 12.2, -30.5, 8.8, -64.2), ("2003", 13.0, -30.4, 10.6, -51.1), ("2009", 13.9, -30.0, 15.6, -30.8),
+          ("2012", 13.5, -29.7, 15.3, -30.8), ("2015", 11.3, -28.9, 13.8, -30.8)]
 PASADO_NOTAS = [
     "En euros y hasta el 04-12-2026, con 10.000 € al empezar, todo en el bloque fijo y ANTIFRÁGIL, y las aportaciones de marzo y octubre.",
     "**La ventaja sale de dos crisis**, 2000–02 y 2008. Empezando después, comprar y mantener el S&P 500 rindió más, con una caída parecida.",
     "**En una caída rápida no protege:** la peor es la de marzo de 2020, con todo en la indexación.",
-    "**De 1960 a 1997**, años que no se usaron para elegir las reglas, rindieron un 9,1 % anual frente al 11,6 % del S&P 500, con la misma peor caída (−39 %).",
+    "**De 1960 a 1997**, años que no se usaron para elegir las reglas, rindieron un 9,1 % anual frente al 11,6 % del S&P 500, con la misma peor caída (−39 %; en dólares, con datos mensuales).",
     "**Hay partes aproximadas:** Tercio, con un índice de pequeñas empresas baratas; Gamma Global, con letras; Global Allocation, con letras hasta 2018; GEAR, AQR y "
     "DBMFE, con índices equivalentes en los años sin datos reales. No es una garantía."]
 
@@ -278,6 +278,20 @@ def _paso(sit):
     return {"bolsa barata": f"1/{PARTES} de ANTIFRÁGIL a la indexación", "bolsa muy cara": f"1/{PARTES} de la indexación a ANTIFRÁGIL"}.get(sit)
 
 
+def _sin_aviso(sahm_t, d40_t):
+    """Por qué no hay aviso de venta: qué le falta."""
+    sp = f"el S&P 500 está un {d40_t} de su media de 40 semanas"
+    try:
+        sahm = float(sahm_t.replace("−", "-").replace(",", "."))
+    except ValueError:
+        return f"No hay aviso: {sp}."
+    if sahm >= SAHM:
+        return f"No hay aviso: la regla de Sahm ya está en {sahm_t}, pero {sp}."
+    if "por debajo" in d40_t:
+        return f"No hay aviso: {sp}, pero la regla de Sahm está en {sahm_t} y salta con {u(SAHM)}."
+    return f"No hay aviso: la regla de Sahm está en {sahm_t} y salta con {u(SAHM)}" + (f"; además, {sp}." if "por encima" in d40_t else ".")
+
+
 def que_toca(hoy, viernes, ecy, punt, punt_max, compra, falta_c, aviso, falta_av, sahm_t, d40_t, dolar, est, capitulacion=False):
     """Lo que toca con los datos de hoy: [(qué, estado, explicación)]. Solo salen las filas que hoy pueden aplicarse.
     viernes: el último cerrado. compra y aviso: True, False o None (no se puede saber). dolar: 'caro', 'barato' o None. est: leer_estado/avanzar."""
@@ -310,7 +324,7 @@ def que_toca(hoy, viernes, ecy, punt, punt_max, compra, falta_c, aviso, falta_av
     elif aviso:
         fo.append((t, NO, f"Hay aviso, pero lo anula la señal de compra ({punt} puntos)."))
     else:
-        fo.append((t, NO, f"No hay aviso: Sahm {sahm_t} (salta con {u(SAHM)}) y S&P 500 {d40_t} de su media de 40 semanas. Hacen falta las dos cosas."))
+        fo.append((t, NO, _sin_aviso(sahm_t, d40_t)))
 
     # Recompra (solo si hubo venta)
     t = "Recompra"
@@ -385,8 +399,9 @@ def que_toca(hoy, viernes, ecy, punt, punt_max, compra, falta_c, aviso, falta_av
         fo.append((t, FALTA, falta(f"saber si hay chollazo ({podria})")))
 
     # Tercio, parte especulativa y fondo
-    fo.append(("Tope de Tercio", MIRA, f"Si pesa el {TOPE_TERCIO} % o más del total, véndelo hasta el {FIJO} %, "
-               + ("pero espera a que vuelva el ECY para saber a dónde." if ecy is None and not fuera and not vende else "a la indexación." if entra else "a ANTIFRÁGIL.")))
+    if 0 <= (hoy - pv).days <= 7:                    # se mira el primer viernes de cada mes; el resto del mes lo recuerda la nota de la web
+        fo.append(("Tope de Tercio", MIRA, f"Si pesa el {TOPE_TERCIO} % o más del total, véndelo hasta el {FIJO} %, "
+                   + ("pero espera a que vuelva el ECY para saber a dónde." if ecy is None and not fuera and not vende else "a la indexación." if entra else "a ANTIFRÁGIL.")))
     if capitulacion:
         fo.append(("Parte especulativa", SI, "Señal de rebote de 1 a 3 meses (capitulación a corto)."))
     if any("a la indexación" in x[2] and x[1] != NO for x in fo):

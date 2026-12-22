@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
 """
 DIAGNOSTICADOR DE MERCADOS
-Genera docs/index.html con tres pestañas: Diagnosticador · Opciones · Calendario.
-Se ejecuta cada día desde GitHub Actions. Necesita el secreto TIINGO_API_KEY.
+Descarga los datos, calcula las señales y genera docs/index.html (pestañas: Diagnosticador · Datos de apoyo · Opciones · Calendario).
+Las reglas de la estrategia y sus textos están en reglas.py. Se ejecuta una vez al día desde GitHub Actions (claves TIINGO_API_KEY y FRED_API_KEY).
 """
 
 import os
@@ -59,7 +59,8 @@ Las dos, posición completa; una, la mitad; ninguna, a liquidez. Se revisa una v
          ("Datos de Shiller", "https://shillerdata.com/"), ("Siblis Research: CAPE mundial", "https://siblisresearch.com/data/world-cape-ratio/")]),
     "ind_tact": ("Capitulación a corto", """
 <p>Para la parte especulativa de la cartera (rebotes de 1 a 3 meses): salta con 6 o más de 8 indicios de pánico el mismo día. No cuenta para la estrategia.</p>
-<p><b>Comprobación:</b> 14 avisos desde 1997: +5,6 % a un mes y +10,6 % a tres (en un periodo cualquiera, +1,4 % y +3,7 %); a un año, 4 de 14 en negativo.</p>""", []),
+<p><b>Comprobación:</b> 14 avisos desde 1997: +5,6 % a un mes y +10,6 % a tres (en un periodo cualquiera, +1,4 % y +3,7 %); a un año, 4 de 14 en negativo.</p>
+<p class="nota">Datos: cierres diarios del S&amp;P 500 (fondo SPY, sin ajustar) y del VIX (Cboe).</p>""", []),
     "base100": ("Evolución en base 100", """
 <p>Cada línea muestra en cuánto se ha convertido lo que valía 100 al inicio del periodo elegido, con los dividendos reinvertidos. Todas parten del mismo punto, así que se comparan directamente.</p>
 <ul><li><b>Línea negra discontinua:</b> las letras del Tesoro (BIL), la referencia de liquidez. Lo que queda por debajo lo ha hecho peor que tener el dinero en liquidez.</li>
@@ -69,7 +70,7 @@ Las dos, posición completa; una, la mitad; ninguna, a liquidez. Se revisa una v
 <p><b>Moneda.</b> En dólares, o en euros sin cubrir la divisa: cada precio se pasa con el cambio del BCE de ese día y la referencia pasa a ser la liquidez en euros (€STR; antes de 10-2019, EONIA).</p>""", []),
     "variables": ("Variables", """
 <p><b>Percentil histórico:</b> qué parte de toda su historia, desde el año indicado, queda por debajo del valor actual (100 = máximo; 50 = lo normal).</p>
-<p><b>Cambio reciente:</b> en 13 semanas (4 en el VIX) o, si el dato es mensual, en 6 meses.</p>""", []),
+<p><b>Cambio reciente:</b> en 13 semanas.</p>""", []),
     # ---------------- Variables macro ----------------
     "Estrés de crédito: diferencial Baa − Tesoro 10 años (puntos)": ("Diferencial de crédito Baa − Tesoro a 10 años", """
 <p><b>Qué es.</b> La diferencia entre lo que rinden los bonos de empresas con calificación <b>Baa</b> de Moody's y lo que rinde el <b>bono del Tesoro de EE. UU. a 10 años</b> (no la letra a corto plazo).</p>
@@ -260,7 +261,7 @@ el fondo SPY (sin dividendos) desde su cierre más alto de las últimas 252 sesi
 # CURVAS DE FUTUROS (contango / backwardation)
 # ----------------------------------------------------------------------------
 CME_LIQ = "https://www.cmegroup.com/markets/"
-_CAP_FUENTE = "<p class='nota'>Datos: cierres diarios del S&amp;P 500 (fondo SPY, precio sin ajustar; de Tiingo o, si no da servicio, de Yahoo Finance: el detector de fallos dice cuál se ha usado) y del VIX (Cboe). Es uno de los 8 indicios de la capitulación a corto: la señal salta cuando se cumplen 6 o más el mismo día.</p>"
+_CAP_FUENTE = ""
 INFO["cap_0"] = ("VIX de 30 o más", "<p>El VIX mide cuánto esperan que se mueva el S&amp;P 500 en los próximos 30 días, según los precios de las opciones. "
     "En calma suele estar entre 12 y 20; <b>30 o más</b> indica miedo fuerte. Se cumple si el último cierre del VIX es de 30 o más.</p>" + _CAP_FUENTE, [])
 INFO["cap_1"] = ("VIX disparado frente a su media", "<p>Compara el VIX de hoy con su media de las últimas 50 sesiones (unos 2,5 meses). Se cumple si "
@@ -800,10 +801,8 @@ def consumo_fuentes():
         ag = next((x for x in suyas if _agotado(h_, x[1])), None)
         x = ag or min(suyas, key=lambda y: y[3])
         resumen.append((h_, x[1] if ag else f"{x[1]}: {x[2]}", "AGOTADO (lo dice la propia fuente)" if ag else fmt(x[3], 0, " %")))
-    html_ = ('<div class="detector ok"><h2>Cupo que queda en las fuentes</h2><table class="det-t"><tr><th>Fuente</th><th>Límite más apurado</th><th>Queda</th></tr>'
-             + "".join(f'<tr><td><a href="{e(CUPOS[h_][1])}" target="_blank" rel="noopener">{e(CUPOS[h_][0])}</a></td><td>{e(t_)}</td><td><b>{e(q_)}</b></td></tr>'
-                       for h_, t_, q_ in resumen)
-             + '</table><p class="nota">Estimado con las consultas de la propia web. Las demás fuentes no publican ningún límite.</p></div>')
+    html_ = ('<p class="nota"><b>Cupo que queda en las fuentes</b> (estimación propia; las demás no publican ningún límite): '
+             + " · ".join(f'<a href="{e(CUPOS[h_][1])}" target="_blank" rel="noopener">{e(CUPOS[h_][0])}</a>, <b>{e(q_)}</b> ({e(t_)})' for h_, t_, q_ in resumen) + '.</p>')
     return html_, "CUPO QUE QUEDA EN LAS FUENTES (estimación propia): " + "; ".join(f"{CUPOS[h_][0]}, {t_}: queda {q_}" for h_, t_, q_ in resumen) + "."
 
 
@@ -869,6 +868,10 @@ def detector_fallos(precios):
         filas.append((1, f"Precios de {len(ts)} fondos ({'Yahoo Finance en lugar de Tiingo' if tipo == 'respaldo' else 'copia guardada' if tipo == 'copia' else 'sin dato'})",
                       EST_AVISO.get(tipo, tipo), motivo + (f": {', '.join(ts)}" if len(ts) <= 10 else ""), "https://www.tiingo.com/"))
         cuenta[tipo if tipo in EST_AVISO else "otro"] += 1
+    if any(t_ == "respaldo" for _, t_ in precios_copia):           # la misma caída de Tiingo: una sola fila
+        sem_ = [x for x in filas if x[1] == "Precios de la semana en curso"]
+        filas = [x for x in filas if x not in sem_]
+        cuenta["respaldo"] -= len(sem_)
     for k, m in bloques.META.items():
         fr_ = str(m.get("frecuencia") or "D")[:1]
         tope = TOPE_DIAS.get(fr_, 75)
@@ -1018,7 +1021,7 @@ def fd(t):
 
 def con_fechas(t):
     """Escapa un texto y envuelve en estilo de fecha las fechas dd-mm-aaaa, dd-mm y mm-aaaa que contenga."""
-    return re.sub(r"(?<![\d,.])(\d{2}-\d{2}-\d{4}|\d{2}-\d{4}|\d{2}-\d{2})(?![\d,.])",
+    return re.sub(r"(?<![\d,.\-])(\d{2}-\d{2}-\d{4}|\d{2}-\d{4}|\d{2}-\d{2})(?!-?\d|[.,]\d)",
                   lambda mo: f'<span class="fd">{mo.group(1)}</span>', e(t))
 
 
@@ -3212,15 +3215,6 @@ def main():
             add(variable_macro(nom, semanal(cb[n]), "s", 13))
     if "RSP" in W and "SPY" in W and W["RSP"] is not None and W["SPY"] is not None:
         add(variable_macro("Equiponderado / capitalización (RSP/SPY)", (W["RSP"] / W["SPY"]).dropna(), "s", 13, "pct"))
-    move_w = semanal(move) if move is not None else None
-    if move_w is not None:
-        add(variable_macro("Volatilidad de los tipos (MOVE)", move_w, "s", 13))
-    m2_yoy = None
-    if "M2SL" in fr:
-        m2_m = mensual(fr["M2SL"])
-        m2_g = m2_m.resample("MS").last()
-        m2_yoy = ((m2_g / m2_g.shift(12) - 1) * 100).dropna()
-        add(variable_macro("Masa monetaria M2 (crecimiento interanual, %)", m2_yoy, "m", 6))
 
     # --- Sentimiento con ECY y capitulación (decisión 22-11-2026)
     p_calma = p_dist = p_ecy = None
@@ -3398,7 +3392,7 @@ def main():
               + ((sh.attrs.get("ecy_como") or "Calculado por esta web con los datos de Shiller (su archivo no trae hoy la columna del ECY), ") if sh is not None and sh.attrs.get("ecy_propio")
                  else "Cifra publicada por Shiller (shillerdata.com), ") + "mensual."),
              ("Mundo: solo consulta", "CAPE de Siblis Research (3.000 empresas de países desarrollados y emergentes, EE. UU. incluido; a fin de mes). ECY con el mismo tipo real que usa Shiller"
-              + (f" ({fmt(em['real'], 2, ' %')})" if em is not None else "") + ", para poder compararlos. Los tramos 1,5 y 2,5 solo se han comprobado con el S&P 500."
+              + (f" ({fmt(em['real'], 2, ' %')} en {cm['fecha']:%m-%Y})" if em is not None else "") + ", para poder compararlos. Los tramos 1,5 y 2,5 solo se han comprobado con el S&P 500."
               + (f" Mediana del CAPE mundial desde 1980: {fmt(cm['mediana'], 1)}" + (f"; máximo {fmt(cm['alto'][0], 1)} ({_mes_en(cm['alto'][1])}); mínimo {fmt(cm['bajo'][0], 1)} ({_mes_en(cm['bajo'][1])})"
                  if cm.get("alto") and cm.get("bajo") else "") + "." if cm is not None else "")
               + (f" En esa misma ventana, el CAPE del S&P 500 está en el percentil {fmt(em['pct_sp_1980'], 0)}." if em is not None and em.get("pct_sp_1980") is not None else ""))]
@@ -3413,7 +3407,7 @@ def main():
     sc = bool(cap_c and cap_c["n"] >= 6)
     card_c = f'<div class="ind" id="ind-6"><div class="t"><b>Capitulación a corto</b> <span class="nota">· parte especulativa, rebotes de 1 a 3 meses</span>{i("ind_tact")}</div>'
     if cap_c:
-        card_c += (f'<div class="v"><span class="etq {"verde" if sc else "rojo"}">{"SEÑAL DE REBOTE" if sc else "SIN SEÑAL"}</span></div>'
+        card_c += (f'<div class="v"><span class="etq {"verde" if sc else "gris"}">{"SEÑAL DE REBOTE" if sc else "SIN SEÑAL"}</span></div>'
                    f'<div class="medidor">{svg_medidor(cap_c["n"], 0, 8, [(6, ROJO), (8, VERDE)], marcas=[6], fmt_marca=lambda x: "6", izq="quieto", der="comprar")}</div>'
                    '<ul class="checks">' + "".join(
                        f'<li class="{"on" if ok else ""}"><span class="cb">{"✔" if ok else ""}</span><span class="cn">{e(nombre)}{i("cap_" + str(k_))}</span><span class="cv">{valor}</span></li>'
@@ -3421,17 +3415,17 @@ def main():
                    + f'</ul><div class="nota">{cap_c["n"]} de 8 indicios de pánico con el cierre del {fd(format(cap_c["fecha"], "%d-%m-%Y"))}; la señal salta con 6 el mismo día.</div>')
     else:
         card_c += '<div class="v"><span class="etq gris">SIN DATO</span></div>'
-    if amp_r:
-        card_c += (f'<div class="amp"><div class="t"><b>Amplitud del S&amp;P 500</b> <span class="nota">· solo consulta</span>{i("amplitud_sp")}</div><table>'
-                   f'<tr><td>Valores sobre su media de 50 sesiones</td><td><b>{fmt(amp_r["m50"], 1, " %")}</b></td></tr>'
-                   f'<tr><td>Valores sobre su media de 200 sesiones</td><td>{fmt(amp_r["m200"], 1, " %")}</td></tr>'
-                   f'<tr><td>S&amp;P 500 desde su máximo de 12 meses</td><td>{e(_con_signo(amp_r["caida"], 1)) if amp_r["caida"] is not None else "—"}</td></tr>'
-                   f'</table><div class="nota">{e(amp_r["lect"])} Cierre del {fd(format(amp_r["fecha"], "%d-%m-%Y"))}; fuente: {e(amp_r["fuente"])}.</div>')
-        if len(amp_r["hist"]) >= 10:
-            card_c += (svg_linea(amp_r["hist"], ref=AMPLITUD_SUELO) + f'<div class="nota">Media de 50 sesiones desde el {fd(format(amp_r["desde"], "%d-%m-%Y"))}; '
-                       f'línea discontinua, {AMPLITUD_SUELO} %.</div>')
-        card_c += '</div>'
     card_c += '</div>'
+    # --- Amplitud del S&P 500 (solo consulta)
+    card_a = ""
+    if amp_r:
+        card_a = (f'<div class="ind" id="ind-7"><div class="t"><b>Amplitud del S&amp;P 500</b> <span class="nota">· solo consulta</span>{i("amplitud_sp")}</div><table class="val">'
+                  f'<tr><td>Valores sobre su media de 50 sesiones</td><td><b>{fmt(amp_r["m50"], 1, " %")}</b></td></tr>'
+                  f'<tr><td>Valores sobre su media de 200 sesiones</td><td>{fmt(amp_r["m200"], 1, " %")}</td></tr>'
+                  f'<tr><td>S&amp;P 500 desde su máximo de 12 meses</td><td>{e(_con_signo(amp_r["caida"], 1)) if amp_r["caida"] is not None else "—"}</td></tr>'
+                  f'</table><div class="nota">{e(amp_r["lect"])} Cierre del {fd(format(amp_r["fecha"], "%d-%m-%Y"))}; fuente: {e(amp_r["fuente"])}.</div>'
+                  + (svg_linea(amp_r["hist"], ref=AMPLITUD_SUELO) + f'<div class="nota">Media de 50 sesiones desde el {fd(format(amp_r["desde"], "%d-%m-%Y"))}; línea discontinua, '
+                     f'{AMPLITUD_SUELO} %.</div>' if len(amp_r["hist"]) >= 10 else "") + '</div>')
 
     _i0 = len(H)
     # Consulta: tendencia por motor
@@ -3449,12 +3443,12 @@ def main():
         H.append(f'<p><span class="etq verde">{len(en_t)} ALCISTA</span> <span class="etq ambar">{len(medias)} MIXTA</span> <span class="etq rojo">{len(fuera)} BAJISTA</span> '
                  + (f'<span class="nota">En euros: {n_eur[0]} alcista, {n_eur[1]} mixta y {n_eur[2]} bajista. ' if sum(n_eur) else '<span class="nota">')
                  + 'Solo consulta: la estrategia no la usa.</span></p>')
-        H.append('<details class="detalle"><summary>Cómo se lee</summary><div class="explica-tabla"><p>Cada tipo de inversión se mide con un fondo y dos preguntas, con el último cierre semanal '
+        H.append(f'<details class="detalle"><summary>Ver los {len(tend)} tipos de inversión</summary><div class="explica-tabla"><p>Cada tipo de inversión se mide con un fondo y dos preguntas, con el último cierre semanal '
                  f'del mes ({fd(format(mes_ref, "%m-%Y"))}: viernes {fd(format(f_mes_real, "%d-%m-%Y"))}):</p><ol>'
                  '<li>¿Está por encima de su precio medio de los últimos 10 meses?</li>'
                  f'<li>¿Ha ganado en un año más que la liquidez (letras del Tesoro, {fmt(liq12, 1, " %")})?</li></ol>'
                  '<p>Dos sí, <b class="si">ALCISTA</b>: posición completa. Uno, <b class="medias">MIXTA</b>: la mitad. Ninguno, <b class="no">BAJISTA</b>: a liquidez. Se mira una vez al mes. El '
-                 'avance repite la primera pregunta con el último viernes. En euros es lo mismo con el precio pasado a euros, sin cubrir la divisa.</p></div></details>')
+                 'avance repite la primera pregunta con el último viernes. En euros es lo mismo con el precio pasado a euros, sin cubrir la divisa.</p></div>')
         COL = {"ALCISTA": "si", "MIXTA": "medias", "BAJISTA": "no"}
         H.append('<table class="ord"><tr><th>Tipo de inversión</th><th>Fondo que la mide</th><th>Resultado (en dólares)</th>'
                  '<th>1 · Frente a su media de 10 meses</th><th>Avance '
@@ -3468,7 +3462,7 @@ def main():
                      f'<td>{_con_signo(x["ahora"])}</td><td>{_con_signo(x["mom"])} {"✔" if x["mom_ok"] else "✘" if x["mom_ok"] is False else ""}</td>'
                      f'<td>{"—" if ee is None else f"<b class={COL[ee]}>{ee}</b>"}</td><td>{_con_signo(x["dist_eur"])}</td>'
                      f'<td>{_con_signo(x["mom_eur"])}</td></tr>')
-        H.append('</table>')
+        H.append('</table></details>')
 
     # Evolución en base 100 de los motores (comparar rendimiento y tendencia entre ellos)
     if b100 and motores:
@@ -3653,8 +3647,8 @@ def main():
         if previas:
             ref_foto = previas[-1]
             for n_, (c_, _, z_) in foto.items():
-                v0 = fotos[ref_foto].get(n_)
-                if v0 is None:
+                v0 = next((fotos[k][n_] for k in reversed(previas[-10:]) if n_ in fotos[k] and fotos[k][n_][0] != "gris"), None)
+                if v0 is None or c_ == "gris":             # un dato que faltó ese día, o que falta hoy, no es un cambio de la señal
                     continue
                 if v0[0] != c_:
                     cambios.append(f"{n_}: {_pal(n_, v0[0])} → {_pal(n_, c_)}")
@@ -3739,7 +3733,7 @@ def main():
         n_t = f"{n_v} {'cierre registrado' if n_v == 1 else 'cierres registrados'} desde el {ini_v:%d-%m-%Y}"
         VIVO_TXT.append(f"REGISTRO DE ACIERTOS EN VIVO (lo que decía la web cada día frente a lo que hizo después el S&P 500 con dividendos): {n_t}."
                         + ("" if hay_v else f" Los primeros resultados, a partir del {prox_v:%d-%m-%Y}."))
-        VIVO_HTML = f'<h2>Registro de aciertos en vivo{i("vivo")}</h2><p class="nota">{con_fechas(n_t)}. '
+        VIVO_HTML = f'<p><b>En vivo</b>{i("vivo")}: {con_fechas(n_t)}. '
         if not hay_v:
             VIVO_HTML += f'Los primeros resultados, a partir del {fd(format(prox_v, "%d-%m-%Y"))}.</p>'
         else:
@@ -3753,7 +3747,7 @@ def main():
                               for c_ in cs_) + "</tr>" for nom_, n_g, cs_ in con_res) + '</table>')
     except Exception as ex_:
         VIVO_TXT = [f"REGISTRO DE ACIERTOS EN VIVO: no se pudo actualizar hoy ({str(ex_)[:120]})."]
-        VIVO_HTML = f'<h2>Registro de aciertos en vivo</h2><p class="nota">No se pudo actualizar hoy ({e(str(ex_)[:120])}).</p>'
+        VIVO_HTML = f'<p><b>En vivo:</b> no se pudo actualizar hoy ({e(str(ex_)[:120])}).</p>'
         AVISOS.append(("Registro de aciertos en vivo", f"no se pudo actualizar: {str(ex_)[:80]}", "SIN ACTUALIZAR"))
 
     # ===== ÚLTIMA COMPROBACIÓN HISTÓRICA (la hace a mano el botón «Repetir la comprobación»: workflow comprobacion.yml)
@@ -3764,18 +3758,18 @@ def main():
         res_ = ("ATENCIÓN: " + " ".join(cj_["avisos"])) if cj_.get("avisos") else "todo en orden: ninguna señal que suma puntos ha dejado de funcionar."
         COMP_TXT.append(f"ÚLTIMA COMPROBACIÓN HISTÓRICA DE LAS SEÑALES: hecha el {cj_['hecha_txt']}, con datos hasta el cierre del "
                         f"{cj_['datos_hasta_txt']}: {res_} Detalle: https://pablojaca89.github.io/diagnosticador/comprobacion.html")
-        COMP_HTML = (f'<p>Última: <b>{e(cj_["hecha_txt"])}</b>, con datos hasta el cierre del {e(cj_["datos_hasta_txt"])}: '
+        COMP_HTML = (f'{con_fechas(cj_["hecha_txt"])}, con datos hasta el cierre del {con_fechas(cj_["datos_hasta_txt"])}: '
                      f'<span class="{"det-web mal" if cj_.get("avisos") else "det-web bien"}">{e(res_)}</span> '
-                     f'<a href="comprobacion.html">Ver la comprobación</a>.</p>')
+                     '<a href="comprobacion.html">Ver la comprobación</a>.')
     except FileNotFoundError:
         COMP_TXT.append("ÚLTIMA COMPROBACIÓN HISTÓRICA DE LAS SEÑALES: todavía no se ha hecho ninguna con el botón.")
-        COMP_HTML = '<p>Todavía no se ha hecho ninguna con el botón.</p>'
+        COMP_HTML = 'todavía no se ha hecho ninguna con el botón.'
     except Exception as ex_:
         COMP_TXT.append(f"ÚLTIMA COMPROBACIÓN HISTÓRICA DE LAS SEÑALES: no se pudo leer ({str(ex_)[:80]}).")
-        COMP_HTML = f'<p>No se pudo leer la última comprobación ({e(str(ex_)[:80])}).</p>'
-    COMP_HTML = (f'<h2>Comprobación histórica de las señales{i("comprobacion")}</h2>' + COMP_HTML
-                 + f'<p class="nota"><a href="{URL_COMP}" target="_blank" rel="noopener"><b>Repetir la comprobación</b></a>: en GitHub, con la sesión iniciada, '
-                 'pulsa dos veces «Run workflow». Tarda de 5 a 15 minutos y se puede hacer una vez al día.</p>')
+        COMP_HTML = f'no se pudo leer la última ({e(str(ex_)[:80])}).'
+    COMP_HTML = (f'<h2>¿Siguen funcionando las señales?</h2><p><b>Comprobación histórica</b>{i("comprobacion")}: ' + COMP_HTML
+                 + f' <a href="{URL_COMP}" target="_blank" rel="noopener">Repetirla</a> <span class="nota">(en GitHub, con la sesión iniciada, pulsa dos veces «Run workflow»; tarda de 5 a '
+                 '15 minutos y se puede hacer una vez al día).</span></p>' + VIVO_HTML)
     # ===== QUÉ TOCA AHORA: las reglas y sus textos están en reglas.py; aquí solo se le dan los datos de hoy
     ruta_est = os.path.join(CARPETA_DATOS, "estrategia.json")
     ESTADO = reglas.avanzar(reglas.leer_estado(ruta_est), ULTIMO_VIERNES, aviso_v, compra, punt, ecy)
@@ -3794,7 +3788,8 @@ def main():
     H.append('<div class="hoy toca"><h2 class="primero">Qué toca ahora</h2><p>' + " ".join(f'<span class="etq {c_}">{e(t_)}</span>' for t_, c_ in CHIPS) + '</p>'
              '<table class="p-tabla toca-t">' + "".join(f'<tr class="t-{CLS_T.get(b_, "mira")}"><td>{e(a_)}</td><td><b>{e(b_)}</b></td><td>{con_fechas(c_)}</td></tr>' for a_, b_, c_ in TOCA) + '</table>'
              + (f'<p class="nota"><b>OJO.</b> {e("; ".join(OJO))}.</p>' if OJO else '')
-             + '<p class="nota">El cierre de cada viernes sale aquí el sábado. Las reglas, en INSTRUCCIONES.</p></div>')
+             + '<p class="nota">El cierre de cada viernes sale aquí el sábado. El primer viernes de cada mes, mira también si Tercio llega al '
+             f'{reglas.TOPE_TERCIO} % del total (punto 8). Las reglas, en INSTRUCCIONES.</p></div>')
     try:
         dudas_html, dudas_pregs = dudas.construir(HOY, ecy, (fmt(ecy, 2) + _cape_p) if ecy is not None else "sin dato", fecha_ecy, sh, punt, compra, aviso_v, sahm_v, _sahm_t, _d40_t,
                                                   TOCA, ESTADO, faltan=[x for x, f_ in (("el ECY de Shiller", ecy is None), (f"para el aviso de venta, {falta_av}", aviso_v is None),
@@ -3813,13 +3808,12 @@ def main():
     H.append(f'<div class="panel-s"><div class="p-punt"><div class="p-punt-n {col_pt}">{punt}<span>/100</span></div>'
              f'<div><b>Puntuación de compra</b>{i("puntuacion")}<br><span class="nota">{e(TRAMO_PUNT(punt))}</span>'
              + (f'<br><b>Incompleta:</b> sin dato de {e(falta_c)} (podría llegar a {punt_max}).' if PUNT_FALTA else '') + '</div></div>'
-             + _tabla_p(F_COMPRA, True) + '<h3 class="p-bloque">Contexto</h3>' + _tabla_p(F_CONTEXTO, False) + '<h3 class="p-bloque">Venta</h3>' + _tabla_p(F_VENTA, False)
+             + _tabla_p(F_COMPRA, True) + '<h3 class="p-bloque">Las otras señales que deciden</h3>' + _tabla_p(F_VENTA + [x for x in F_CONTEXTO if x["nombre"] == "Dólar (DXY)"], False)
              + (f'<p class="nota p-cambios"><b>Cambios desde el {fd(format(pd.Timestamp(ref_foto), "%d-%m-%Y"))}:</b> ' + (e(" · ".join(cambios)) if cambios else "ninguno de estado")
                 + (f'. En cifras: {e(" · ".join(cambios_cifra))}' if cambios_cifra else '') + '.</p>' if ref_foto else '')
              + '<p class="nota">✔ se cumple · ✘ no se cumple · ? sin dato. Pulsa una fila con ⓘ para ver qué mide y qué se comprobó.</p></div>')
-    H.append('<div class="inds">' + card_v + card_c + '</div>')
+    H.append('<div class="inds">' + card_v + card_c + card_a + '</div>')
     H.extend(D_TEND)
-    H.append(VIVO_HTML)
     H.append(COMP_HTML)
     H.append("<!--DETECTOR-->")
     H.append('</section>')
@@ -3828,8 +3822,7 @@ def main():
     H.append(bloques.detalle_html())
 
     VAR_META = {"Estrés de crédito: diferencial Baa − Tesoro 10 años (puntos)": "FRED:BAA10Y", "Cobre / oro": "TIINGO", "Dispersión (DSPX)": "CBOE:DSPX",
-                "Correlación implícita (COR3M)": "CBOE:COR3M", "Equiponderado / capitalización (RSP/SPY)": "TIINGO", "Volatilidad de los tipos (MOVE)": "CNBC:MOVE",
-                "Masa monetaria M2 (crecimiento interanual, %)": "FRED:M2SL"}
+                "Correlación implícita (COR3M)": "CBOE:COR3M", "Equiponderado / capitalización (RSP/SPY)": "TIINGO"}
     VAR_META.update({FRED_SERIES[k]: "FRED:" + k for k in ("NFCI", "T10Y3M", "DFII10", "T10YIE")})
     H.append(f'<h2>Variables{i("variables")}</h2><table class="ord"><tr><th>Variable</th><th>Valor</th><th>Fecha del dato</th>'
              f'<th>Publicado</th><th>Estado{i("estado_datos")}</th><th>Percentil histórico</th><th>Cambio reciente</th></tr>')
@@ -3844,23 +3837,8 @@ def main():
                  f'<td>{fd(format(f_dato, "%m-%Y" if v["frecuencia"] == "m" else "%d-%m-%Y"))}</td>'
                  f'<td>{fd(bloques.f_pub(bloques.META.get(VAR_META.get(v["nombre"]), {})))}</td>'
                  f'<td>{bloques.chips(bloques.META.get(VAR_META.get(v["nombre"])))}</td>'
-                 f'<td>{fmt(v["nivel"], 0)} <span class="nota">desde {fd(v["desde"])}</span></td><td>{fmt(v["impulso"], 2, unidad)} ({per})</td></tr>')
+                 f'<td>{fmt(v["nivel"], 0)} <span class="nota">desde {fd(v["desde"])}</span></td><td>{"+" if round(v["impulso"], 2) > 0 else ""}{fmt(v["impulso"], 2, unidad)} ({per})</td></tr>')
     H.append('</table>')
-    if move is not None and len(move) > 200:
-        mx_f = move.idxmax()
-        H.append(f'<h2>Volatilidad de los tipos del Tesoro (MOVE){i("Volatilidad de los tipos (MOVE)")}</h2>'
-                 f'<p class="nota">Cierres diarios desde {fd(format(move.index[0], "%m-%Y"))}. Media {fmt(float(move.mean()), 1)}; máximo {fmt(float(move.max()), 1)} '
-                 f'({fd(format(mx_f, "%d-%m-%Y"))}). Línea discontinua: umbral de 98.</p>')
-        H.append(svg_historico(move, 98, "umbral 98"))
-    if m2_yoy is not None and len(m2_yoy.loc["2008":]) > 24:
-        m08 = m2_yoy.loc["2008":]
-        mm = float(m08.mean())
-        m71 = float(m2_yoy.loc["1971":].mean())
-        mtot = float(m2_yoy.mean())
-        H.append(f'<h2>Masa monetaria M2, crecimiento interanual{i("Masa monetaria M2 (crecimiento interanual, %)")}</h2>'
-                 f'<p class="nota">Media desde 2008, {fmt(mm, 1, " %")} (línea discontinua; percentil {fmt(pct(m08), 0)}); desde 1971, {fmt(m71, 1, " %")}; '
-                 f'desde {fd(m2_yoy.index[0].year)}, {fmt(mtot, 1, " %")}.</p>')
-        H.append(svg_historico(m08, mm, f"media {fmt(mm, 1)} %"))
     if curvas_mp:
         H.append(f'<h2>Curvas de futuros de materias primas{i("curvas_mp")}</h2>'
                  '<table><tr><th>Materia</th><th>1.<sup>er</sup> vencimiento</th><th>A unos 12 meses</th><th>Diferencia</th>'
@@ -3887,105 +3865,76 @@ def main():
         H.append('<p class="nota">Precio de cada vencimiento frente al primero, en %. Por encima de la línea discontinua, contango; por debajo, backwardation.</p>')
     H.append('</section>')
 
-    # ===== INFORME DE LA GAMMA (mismo texto en la web y en resumen.txt)
-    DIAS_ES = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
-
-    def _dia(t_):
-        return f"{DIAS_ES[t_.weekday()]} {t_:%d-%m-%Y}"
-
-    def _bn_txt(v_):
-        return ("+" if v_ > 0 else "") + fmt(v_, 1) + " mil M$"
-
-    def _efecto(v_):
-        return "amplifican los movimientos de la bolsa" if v_ < 0 else "amortiguan los movimientos de la bolsa"
-
+    # ===== GAMMA: qué se sabe hoy (mismas cifras en la web y en resumen.txt)
     def informe_gamma():
-        L_ = []
-        leida = f"{_dia(AHORA_MADRID)} a las {AHORA_MADRID:%H:%M} (hora peninsular)"
-        L_.append("Qué es: cuánto compran o venden los creadores de mercado (los que venden opciones) para cubrirse por cada 1 % que se mueve el "
-                  "S&P 500. NEGATIVA = sus coberturas amplifican los movimientos (subidas y bajadas más bruscas); POSITIVA = los amortiguan.")
-        L_.append(f"Validez: todas las cifras de abajo son del CIERRE de la sesión de EE. UU. que se indica, no de hoy durante la sesión. "
-                  f"La web las leyó el {leida} y no cambian hasta la próxima actualización (cada mañana desde las 6:00). "
-                  "La gamma puede cambiar muchísimo de un día para otro: una cifra de ayer puede no valer hoy.")
-        sg_sq = sg_il = None
+        """(filas de la tabla: fuente, cierre, gamma, percentil, sesión anterior · notas). Cada cifra, con el cierre al que se refiere."""
+        bn = lambda v_: ("+" if v_ > 0 else "") + fmt(v_, 1)
+        signo = lambda v_: "POSITIVA" if v_ > 0 else "NEGATIVA"
+        fs_, L_, sg_sq, sg_il = [], [], None, None
         if sq_ok:
             gx_ = sq["gex"].dropna() / 1e9
-            v_, f_ = float(gx_.iloc[-1]), gx_.index[-1]
+            v_ = float(gx_.iloc[-1])
             sg_sq = 1 if v_ > 0 else -1
-            t_ = (f"Fuente principal (SqueezeMetrics), cierre del {_dia(f_)}: {'POSITIVA' if v_ > 0 else 'NEGATIVA'}, {_bn_txt(v_)} por 1 % → "
-                  f"los creadores de mercado {_efecto(v_)}. Frente a su historia desde 2011 está en el percentil {fmt(pct(gx_), 0)} "
-                  f"(0 = la más negativa, 50 = lo normal, 100 = la más positiva).")
-            if len(gx_) > 1:
-                v0_ = float(gx_.iloc[-2])
-                t_ += (f" Sesión anterior ({_dia(gx_.index[-2])}): {_bn_txt(v0_)}, percentil {fmt(pct(gx_.iloc[:-1]), 0)}.")
-            L_.append(t_)
+            fs_.append(("SqueezeMetrics", f"{gx_.index[-1]:%d-%m-%Y}", f"{signo(v_)}, {bn(v_)}", f"{fmt(pct(gx_), 0)} desde {gx_.index[0].year}",
+                        f"{bn(float(gx_.iloc[-2]))}, percentil {fmt(pct(gx_.iloc[:-1]), 0)}" if len(gx_) > 1 else "—"))
         elif sq_sf:
             sg_sq = int(sq["signo_sf"].iloc[-1])
-            L_.append(f"Fuente principal (SqueezeMetrics): SIN DATO HOY. Solo se sabe el signo por la segunda fuente (SquawkFlow, cálculo del "
-                      f"{_dia(sq.index[-1])} antes de la apertura con las posiciones del cierre anterior): {'POSITIVA' if sg_sq > 0 else 'NEGATIVA'}. "
-                      "Sin cifra ni comparación con su historia.")
+            fs_.append(("SquawkFlow (SqueezeMetrics, sin dato hoy)", f"{sq.index[-1]:%d-%m-%Y}, antes de la apertura", f"{signo(sg_sq)} (solo el signo)", "—", "—"))
         else:
-            L_.append("Fuente principal (SqueezeMetrics): SIN DATO HOY (ni de su segunda fuente).")
+            fs_.append(("SqueezeMetrics", "—", "SIN DATO HOY", "—", "—"))
         if ilv:
             v_ = ilv["gex_bn"]
             sg_il = 1 if v_ > 0 else -1
-            p_ = ilv["pct1a"]
-            t_ = (f"Segunda opinión (I ♡ VOL), cierre del {_dia(ilv['fecha'])}: {'NEGATIVA' if v_ < 0 else 'POSITIVA'}, {_bn_txt(v_)} por 1 % "
-                  f"(su método da cifras mucho mayores: no se puede comparar con la de SqueezeMetrics) → {_efecto(v_)}. "
-                  f"Frente al último año está en el percentil {p_}: "
-                  + (f"más negativa que el {100 - p_} % de las sesiones." if v_ < 0 else f"más alta que el {p_} % de las sesiones."))
-            if ilv.get("previo") is not None:
-                f0_ = ilv_hist.index[ilv_hist.index < ilv["fecha"]]
-                t_ += (f" Sesión anterior: {_bn_txt(ilv['previo'])}"
-                       + (f", percentil {int(ilv_hist.loc[f0_[-1], 'pct1a'])}" if len(f0_) and f0_[-1] >= ilv["fecha"] - pd.Timedelta(days=4)
-                          and pd.notna(ilv_hist.loc[f0_[-1], "pct1a"]) else "") + ".")
+            f0_ = ilv_hist.index[ilv_hist.index < ilv["fecha"]]
+            p0_ = ilv_hist.loc[f0_[-1], "pct1a"] if len(f0_) and f0_[-1] >= ilv["fecha"] - pd.Timedelta(days=4) else None
+            fs_.append(("I ♡ VOL", f"{ilv['fecha']:%d-%m-%Y}", f"{signo(v_)}, {bn(v_)}", f"{ilv['pct1a']} del último año",
+                        (bn(ilv["previo"]) + (f", percentil {int(p0_)}" if p0_ is not None and pd.notna(p0_) else "")) if ilv.get("previo") is not None else "—"))
+        else:
+            fs_.append(("I ♡ VOL", "—", "SIN DATO HOY", "—", "—"))
+        hay = [x for x in (sg_sq, sg_il) if x is not None]
+        efecto = {1: "positiva: los creadores de mercado, al cubrirse, amortiguan los movimientos de la bolsa", -1: "negativa: los creadores de mercado, al cubrirse, amplifican los movimientos de la bolsa"}
+        if len(set(hay)) == 1:
+            L_.append(("Las dos coinciden: gamma " if len(hay) == 2 else "Gamma ") + efecto[hay[0]] + ".")
+        elif hay:
+            L_.append("No coinciden en el signo: cada una supone de forma distinta qué opciones tienen los creadores de mercado y ninguna es «la buena». Lo más útil es el percentil de cada una.")
+        if ilv:
+            v_, d7_, d30_ = ilv["gex_bn"], ilv.get("d7"), ilv.get("d30")
+            t_ = []
             if ilv.get("racha"):
-                t_ += f" Lleva {ilv['racha'][1]} sesiones seguidas {'negativa' if ilv['racha'][0] == 'negative' else 'positiva'}."
-            L_.append(t_)
-            d7_, d30_ = ilv.get("d7"), ilv.get("d30")
-            if d7_ is not None and d30_ is not None and v_:
-                def _parte(d_, plazo_):
-                    if (d_ < 0) == (v_ < 0) and abs(d_) <= abs(v_):
-                        return f"lo que vence en {plazo_} suma {_bn_txt(d_)}, el {fmt(100 * d_ / v_, 0)} % del total"
-                    return f"lo que vence en {plazo_} suma {_bn_txt(d_)} ({'signo contrario al total' if (d_ < 0) != (v_ < 0) else 'más que el total'})"
-                t_ = f"Vencimientos (I ♡ VOL): {_parte(d7_, 'los próximos 7 días')}; {_parte(d30_, 'los próximos 30 días')}."
-                if v_ < 0 and (d7_ < 0) and abs(d7_) >= 0.3 * abs(v_):
-                    t_ += " Una parte grande de la gamma negativa desaparece en días: después pesará menos."
-                elif v_ < 0 and d7_ >= 0:
-                    t_ += " La gamma negativa está en vencimientos más lejanos: no desaparece en los próximos días."
-                L_.append(t_)
+                n_ = ilv["racha"][1]
+                t_.append(f"lleva {n_} {'sesión' if n_ == 1 else 'sesiones seguidas'} {'negativa' if ilv['racha'][0] == 'negative' else 'positiva'}")
+            if d7_ is not None and d30_ is not None:
+                t_.append(f"lo que vence en 7 días suma {bn(d7_)} y en 30 días, {bn(d30_)}")
+            if ilv.get("spx") and ilv.get("flip"):
+                d_ = 100 * (ilv["spx"] / ilv["flip"] - 1)
+                t_.append(f"cambia de signo en {fmt(ilv['flip'], 0)} puntos del S&P 500 (el cierre, {fmt(ilv['spx'], 0)}, quedó "
+                          + ("justo en ese nivel" if abs(d_) < 0.1 else f"un {fmt(abs(d_), 1)} % {'por debajo' if d_ < 0 else 'por encima'}") + ")")
+            if t_:
+                L_.append("I ♡ VOL: " + "; ".join(t_) + ".")
+            if v_ < 0 and d7_ is not None and d7_ < 0 and abs(d7_) >= 0.3 * abs(v_):
+                L_.append("Una parte grande de la gamma negativa vence en 7 días: después pesará menos.")
             # Vencimiento mensual que liquida a la apertura de la sesión siguiente (tercer viernes): I ♡ VOL ya no lo cuenta
             sig_ = ilv["fecha"] + pd.offsets.BDay(1)
             if sig_.weekday() == 4 and 15 <= sig_.day <= 21:
-                L_.append(f"OJO: esta cifra de I ♡ VOL ya NO cuenta el vencimiento mensual de opciones del S&P 500 que se liquida a la apertura del "
-                          f"{_dia(sig_)} (así lo explica la propia fuente en sus análisis). Contándolo, la gamma del cierre del {_dia(ilv['fecha'])} "
-                          "era más negativa. Lo que se ve es, en la práctica, cómo queda tras ese vencimiento.")
-            if ilv.get("spx") and ilv.get("flip"):
-                d_ = 100 * (ilv["spx"] / ilv["flip"] - 1)
-                L_.append(f"Nivel de cambio de signo (I ♡ VOL): {fmt(ilv['flip'], 0)} puntos del S&P 500 (por encima, gamma positiva; por debajo, "
-                          f"negativa). El cierre ({fmt(ilv['spx'], 0)}) quedó un {fmt(abs(d_), 1)} % {'por debajo' if d_ < 0 else 'por encima'}.")
-        else:
-            L_.append("Segunda opinión (I ♡ VOL): SIN DATO HOY.")
-        if sg_sq is not None and sg_il is not None:
-            if sg_sq == sg_il:
-                L_.append(f"Las dos fuentes coinciden: gamma {'negativa' if sg_sq < 0 else 'positiva'}.")
-            else:
-                L_.append("Las dos fuentes NO coinciden en el signo. Es posible: cada una supone de forma distinta qué opciones tienen los "
-                          "creadores de mercado y ninguna es «la buena». Lo más útil es ver dónde está cada una frente a su propia historia (percentil).")
-        L_.append("Lo que la web NO sabe: las estimaciones de los bancos (Morgan Stanley, Goldman Sachs, JPMorgan…) no son públicas; si un "
-                  "analista cita una, su cifra y su fecha pueden no coincidir con estas. Tampoco hay datos de la sesión en curso.")
-        L_.append("Uso: solo consulta. En la comprobación histórica la gamma no sirvió como señal y no cambia ninguna decisión de la web.")
-        return L_
+                L_.append(f"OJO: la cifra de I ♡ VOL ya no cuenta el vencimiento mensual que se liquida a la apertura del {sig_:%d-%m-%Y} (así lo explica la propia fuente). Contándolo, la gamma "
+                          "de ese cierre era más negativa.")
+        L_.append("Son cifras de ese cierre, no de hoy: de un día a otro pueden cambiar muchísimo. Cada fuente usa su método, así que no se comparan entre sí ni con las de los bancos "
+                  "(Morgan Stanley, Goldman Sachs, JPMorgan…), que no son públicas.")
+        L_.append("Solo consulta: en la comprobación histórica no sirvió como señal.")
+        return fs_, L_
     try:
-        GAMMA_INF = informe_gamma()
-    except Exception as ex_:
-        GAMMA_INF = [f"No se pudo preparar el informe de la gamma hoy ({type(ex_).__name__}: {ex_}). Ver las tarjetas de abajo."]
+        GAMMA_F, GAMMA_L = informe_gamma()
+    except Exception as ex_:  # noqa
+        GAMMA_F, GAMMA_L = [], [f"No se pudo preparar hoy ({type(ex_).__name__}: {ex_})."]
 
     # ===== PESTAÑA 2: OPCIONES
+    _sf = lambda t_: t_.replace("SquawkFlow", '<a href="https://squawkflow.com" target="_blank" rel="noopener">SquawkFlow</a>')      # enlace obligatorio por su licencia
     H.append('<section id="t2" class="pest">')
-    H.append(f'<h2 class="primero">Gamma de los creadores de mercado: qué se sabe hoy{i("gamma")}</h2><ul class="gamma-inf">'
-             + "".join(f"<li>{con_fechas(x_)}</li>" for x_ in GAMMA_INF).replace(
-                 "SquawkFlow", '<a href="https://squawkflow.com" target="_blank" rel="noopener">SquawkFlow</a>') + '</ul>')      # enlace obligatorio por su licencia
+    H.append(f'<h2 class="primero">Gamma de los creadores de mercado{i("gamma")}</h2>'
+             + ('<table><tr><th>Fuente</th><th>Cierre del</th><th>Gamma, mil M$ por cada 1 % que se mueve el S&amp;P 500</th><th>Percentil</th><th>Sesión anterior</th></tr>'
+                + "".join(f'<tr><td>{_sf(e(a_))}</td><td>{con_fechas(b_)}</td><td><b>{e(c_)}</b></td><td>{e(d_)}</td><td>{e(e_)}</td></tr>' for a_, b_, c_, d_, e_ in GAMMA_F)
+                + '</table>' if GAMMA_F else '')
+             + '<ul class="gamma-inf">' + "".join(f"<li>{con_fechas(x_)}</li>" for x_ in GAMMA_L) + '</ul>')
     if sq_ok:
         H.append(svg_linea((sq["gex"].dropna() / 1e9).iloc[-250:], ref=0, color="#7a3fd1"))
         H.append('<p class="nota">SqueezeMetrics, mil M$ por cada 1 % de movimiento, último año.</p>')
@@ -4095,16 +4044,17 @@ def main():
         H.append(f'<tr><td>{fd(dias_sem[d.weekday()] + " " + format(d, "%d-%m-%Y"))}</td><td>{con_fechas(t)}</td>'
                  f'<td><span class="tipo">{e(c)}</span>{i(c)}</td></tr>')
     H.append('</table>')
+    _i1 = len(H)
     if "meses" in est:
         nm = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"]
-        H.append(f'<h2>Estacionalidad del S&amp;P 500 (desde {fd(est["desde"])}){i("estacionalidad")}</h2>'
+        H.append(f'<h3>Estacionalidad del S&amp;P 500 (desde {fd(est["desde"])}){i("estacionalidad")}</h3>'
                  '<table><tr><th>Mes</th><th>Media</th><th>Mediana</th><th>% meses positivos</th></tr>')
         for mes, fila in est["meses"].iterrows():
             marca = ' class="hoy"' if mes in (HOY.month, HOY.month % 12 + 1) else ""
             H.append(f'<tr{marca}><td>{nm[mes - 1]}</td><td>{fmt(fila["media"], 2, " %")}</td>'
                      f'<td>{fmt(fila["mediana"], 2, " %")}</td><td>{fmt(fila["positivos"], 0, " %")}</td></tr>')
         H.append('</table>')
-        H.append(f'<h2>Ciclo presidencial (rentabilidad anual){i("ciclo")}</h2><table><tr><th>Año del ciclo</th><th>Media</th><th>Mediana</th><th>% años positivos</th></tr>')
+        H.append(f'<h3>Ciclo presidencial (rentabilidad anual){i("ciclo")}</h3><table><tr><th>Año del ciclo</th><th>Media</th><th>Mediana</th><th>% años positivos</th></tr>')
         for nom, me, md, po in est["ciclo"]:
             marca = ' class="hoy"' if nom == est["anio_actual"] else ""
             H.append(f'<tr{marca}><td>{nom}</td><td>{fmt(me, 1, " %")}</td><td>{fmt(md, 1, " %")}</td><td>{fmt(po, 0, " %")}</td></tr>')
@@ -4112,6 +4062,8 @@ def main():
     if "cambio_mes" in est:
         a, b, desde = est["cambio_mes"]
         H.append(f'<p class="nota">Cambio de mes (último día + 3 primeros, desde {fd(desde)}): media diaria {fmt(a, 3, " %")} frente a {fmt(b, 3, " %")} el resto de días.{i("cambio_mes")}</p>')
+    if len(H) > _i1:
+        H[_i1:] = ['<details class="detalle"><summary>Estacionalidad y ciclo presidencial (curiosidad: no deciden nada)</summary>' + "".join(H[_i1:]) + '</details>']
     H.append('</section>')
 
     # ===== Estado de las fuentes
@@ -4125,7 +4077,7 @@ def main():
         cupo_html, cupo_txt = consumo_fuentes()
     except Exception as ex_cu:  # noqa
         cupo_html, cupo_txt = "", f"CUPO QUE QUEDA EN LAS FUENTES: no se pudo calcular ({str(ex_cu)[:80]})"
-    H[H.index("<!--DETECTOR-->")] = det_html + cupo_html
+    H[H.index("<!--DETECTOR-->")] = det_html[:det_html.rindex("</div>")] + cupo_html + "</div>"
 
     # ===== Resumen en texto (para lectura automática)
     _que = lambda x_: {"✔": "SE CUMPLE", "✘": "no se cumple", "?": "SIN DATO"}.get(x_["txt"][0], "") + (": " if x_["txt"][0] != "●" else "") + x_["txt"][2:]
@@ -4154,14 +4106,12 @@ def main():
                  + " · mixta " + (", ".join(x["t"] for x in medias_eur) or "ninguno")
                  + " · bajista " + (", ".join(x["t"] for x in tend if x["est_eur"] == "BAJISTA") or "ninguno"))
     if vx_txt:
-        R.append(f"Curva VIX={vx_txt}")
+        R.append(f"Curva de futuros del VIX: {vx_txt}")
     if curvas_mp:
-        R.append("Curvas materias: " + "; ".join(f"{cl}={c['res']['estado']} ({fmt(c['res']['dif'], 1)} % a {c['res']['meses']} meses)"
-                                                for cl, c in curvas_mp.items()))
-    if move is not None:
-        R.append(f"MOVE={fmt(float(move.iloc[-1]), 1)} ({move.index[-1]:%d-%m-%Y})")
-    R.append("GAMMA DE LOS CREADORES DE MERCADO — QUÉ SE SABE HOY (para quien lea este resumen, persona o IA: usar solo estas cifras y su fecha)")
-    R.extend("  · " + x_ for x_ in GAMMA_INF)
+        R.append("Curvas de futuros de materias primas: " + "; ".join(f"{c['nombre']}, {c['res']['estado']} ({_con_signo(c['res']['dif'])} a {c['res']['meses']} meses)"
+                                                                       for c in curvas_mp.values()))
+    R.append("GAMMA DE LOS CREADORES DE MERCADO (mil M$ por cada 1 % que se mueve el S&P 500; usar solo estas cifras y su fecha)")
+    R += [f"  · {a_}, cierre del {b_}: {c_}; percentil {d_}; sesión anterior, {e_}" for a_, b_, c_, d_, e_ in GAMMA_F] + [f"  · {x_}" for x_ in GAMMA_L]
     if sq_ok:
         R.append(f"DIX (SqueezeMetrics, {sq.index[-1]:%d-%m-%Y}) {fmt(100 * sq['dix'].iloc[-1], 1, ' %')}")
     R.append("Blackout de recompras (estimado empresa por empresa): " + (texto_blackout(bk) if bk else "sin datos (no se pudieron obtener las fechas de resultados)"))

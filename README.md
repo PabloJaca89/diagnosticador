@@ -7,14 +7,15 @@ Web personal del autor. Una vez al día descarga datos públicos, calcula unas p
 ## Cómo funciona
 | Archivo | Qué hace |
 |---|---|
-| `diagnosticador.py` | Programa principal: descargas, señales, reglas, textos y página |
-| `bloques.py` | Panorama por bloques (crédito, inflación, empleo, Europa…), solo descriptivo |
-| `dudas.py` | Textos únicos de las reglas (aportaciones, bloque fijo, reparto) y «Dudas de hoy» |
+| `reglas.py` | **Las reglas de la estrategia, en un solo sitio**: umbrales, puntos, INSTRUCCIONES, «Qué toca ahora» y plan manual. Para cambiar una regla, solo aquí |
+| `diagnosticador.py` | Programa principal: descargas, señales, tarjetas y página |
+| `bloques.py` | Datos de apoyo por bloques (crédito, inflación, empleo, Europa…): no deciden nada |
+| `dudas.py` | «Dudas de hoy»: solo las que pueden surgir con los datos de ese día |
 | `recompras.py` | Blackout de recompras |
 | `archivo.py` | Archivo propio y privado de los datos que deciden, con copia mensual cifrada |
 | `grabadora.py` | Rehacer la web sin consultas al cambiar textos o reglas |
 | `comprobacion.py` | Comprobación histórica de las señales (a mano, desde Actions) |
-| `datos/` | Históricos propios, públicos · `docs/` es la web publicada |
+| `datos/` | Históricos propios, públicos (`estrategia.json`: en qué punto están la venta, la recompra y el chollazo) · `docs/` es la web publicada |
 
 Automatizaciones (`.github/workflows/`): `actualizar.yml`, una al día desde las 06:00 de Madrid; `rehacer.yml`, al subir código, con 0 consultas; `comprobacion.yml`, a mano.
 
@@ -59,7 +60,7 @@ Si se cambia una clave en Tiingo o FRED, basta con actualizar el secreto en GitH
 1. `diagnosticador.py`: fechas de la Fed (`FOMC`, hasta 01-2028) y del IPC (`IPC_EEUU`, hasta 12-2027).
 2. `requirements.txt`, versión de Python y de las acciones de GitHub: subirlas y probar antes en una rama.
 3. Detector de fallos: fuentes que lleven tiempo caídas. Arreglarlas, cambiarlas o quitarlas.
-4. Textos fijos y `docs/manual.html`: que sigan coincidiendo con las reglas y con el umbral de salidas de fondos.
+4. `reglas.py`: fechas y cifras de «Qué habría pasado». `docs/manual.html` se rehace solo cada día con esas reglas.
 5. Que los fondos sigan existiendo, con el mismo gestor y los mismos gastos.
 6. Repetir la comprobación histórica.
 
