@@ -2,7 +2,7 @@ name: Prueba fallos (0 consultas)
 on:
   push:
     branches: [prueba-supervision]
-    paths: ["sonda/fallos*", ".github/workflows/prueba-fallos.yml"]
+    paths: ["prueba_fallos.py", "sonda/fallos*", ".github/workflows/prueba-fallos.yml"]
 permissions:
   contents: read
 jobs:
@@ -29,8 +29,8 @@ jobs:
           TIINGO_API_KEY: sin-consultas
           FRED_API_KEY: sin-consultas
         run: |
-          python sonda/fallos.py > /tmp/f.log 2>&1 || true
-          echo "=====INICIO====="; tail -1 /tmp/f.log
+          python prueba_fallos.py > /tmp/f.log 2>&1; echo "código $?"
+          echo "=====INICIO====="; sed -n "/^RESULTADO/,\$p" /tmp/f.log | head -80; [ -s fallos.json ] || tail -20 /tmp/f.log
           python - <<'PY'
           import json
           for r in json.load(open("fallos.json")):

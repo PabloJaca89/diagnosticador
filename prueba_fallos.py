@@ -1,7 +1,11 @@
-"""Prueba sin consultas: ¿puede un error en UN sitio dejar la web sin publicar?
-Rehace la web con lo grabado y, en CADA instrucción del programa principal, provoca un error (en una copia del proceso) y mira si la web sale igual.
-Uso: python sonda/fallos.py [CASO]   Escribe fallos.json: instrucción -> resultado. Nunca enseña precios."""
-import ast, json, os, re, shutil, sys, time, html
+"""PRUEBA: ¿puede un error en UN sitio dejar la web sin publicar, o cambiar una orden sin decirlo? (22-12-2026)
+
+Rehace la web con lo que descargó la última actualización (0 consultas) y, en CADA instrucción del programa principal, provoca un error en una copia del
+proceso. En todas, la web tiene que salir igual, decir qué parte ha fallado y no dar ninguna orden distinta: o la misma, o «no se puede decidir».
+La lanza sola .github/workflows/prueba-fallos.yml al subir código a main. A mano: REHACER=1 python prueba_fallos.py (con la carpeta grabacion/).
+No enseña precios. Termina con error si algo no cumple.
+"""
+import ast, json, os, re, shutil, sys, time
 os.environ.setdefault("REHACER", "1")
 sys.path.insert(0, ".")
 BASE = os.getcwd()
@@ -18,6 +22,17 @@ def baja(cuerpo):
         for c in ("body", "orelse", "finalbody"): baja(getattr(s, c, []) or [])
         for h in getattr(s, "handlers", []) or []: baja(h.body)
 baja(prin.body)
+# Instrucciones que no pueden fallar por un dato: cabeceras, valores por defecto y montaje de textos ya hechos. El resto tiene que ir dentro de un «parte».
+SEGURAS = {"parte", "intento", "completa", "tarjeta_rota", "detector_minimo", "len", "bool", "min", "max", "sum", "e", "i", "fd", "con_fechas", "format", "append", "extend", "update", "join", "get",
+           "replace", "index", "rindex", "upper", "fromkeys", "path", "makedirs", "globals", "iniciar", "nota", "DataFrame", "Timestamp", "Timedelta", "open", "write", "items", "situacion", "sort"}
+nodos = {}
+for x in ast.walk(prin):
+    if isinstance(x, ast.stmt): nodos.setdefault(x.lineno, x)
+def arriesgada(l):
+    x = nodos[l]
+    if isinstance(x, (ast.FunctionDef, ast.Try)): return False
+    y = [z.context_expr for z in x.items] if isinstance(x, ast.With) else [x.iter] if isinstance(x, ast.For) else [x.test] if isinstance(x, (ast.If, ast.While)) else [x]
+    return any(isinstance(c, ast.Call) and (getattr(c.func, "id", None) or getattr(c.func, "attr", "")) not in SEGURAS for z in y for c in ast.walk(z))
 hechas, hijos, t0 = set(), {}, time.time()
 os.makedirs("/tmp/fallos", exist_ok=True)
 MAX = int(os.environ.get("HIJOS", "5"))
@@ -44,7 +59,7 @@ def traza(fr, ev, arg):
         global SOY; SOY = l
         raise RuntimeError("error provocado")
     return local
-SOY = None
+SOY, BASE_TXT = None, ""
 sys.settrace(traza)
 err = ""
 try:
@@ -60,16 +75,28 @@ if SOY is not None:
         r["hueco"] = (re.findall(r"^COMPROBACIÓN AUTOMÁTICA:.*", t, re.M) or [""])[0][:300]
         r["punt"] = (re.findall(r"^PUNTUACIÓN DE COMPRA: [^.]*", t, re.M) or [""])[0]
         r["toca"] = [x[:140] for x in re.search(r"QUÉ TOCA AHORA.*?(?=\nPUNTU)", t, re.S).group(0).split("\n")] if "QUÉ TOCA AHORA" in t and "\nPUNTU" in t else None
-        r["det"] = [x[:200] for x in re.findall(r"[^;.]*provocado[^;.]*", t)][:4]
-        r["lineas"] = t.count("\n")
+        r["dicho"] = bool(re.search(r"sin calcular|no se pudo|no se pudieron|error provocado|NO SE PUDO", t)) or t != BASE_TXT and bool(g.AVISOS)
     json.dump(r, open(f"/tmp/fallos/{SOY}.json", "w"), ensure_ascii=False)
     os.chdir("/"); shutil.rmtree(f"/tmp/fallos/{SOY}", ignore_errors=True)
     os._exit(0)
 recoge(True)
 L = src.split("\n"); R = []
+def leer(t):
+    return {"punt": (re.findall(r"^PUNTUACIÓN DE COMPRA: [^.]*", t, re.M) or [""])[0], "toca": [x[:140] for x in re.search(r"QUÉ TOCA AHORA.*?(?=\nPUNTU|\n  · sin dato)", t, re.S).group(0).split("\n")]}
+b = leer(open("docs/resumen.txt", encoding="utf-8").read())
 for l in sorted(hechas):
     f_ = f"/tmp/fallos/{l}.json"
     r = json.load(open(f_)) if os.path.exists(f_) else {"l": l, "ok": False, "err": "sin resultado"}
-    r["src"] = L[l - 1].strip()[:110]; R.append(r)
+    r["src"], r["arriesgada"] = L[l - 1].strip()[:110], arriesgada(l)
+    r["orden"] = [x for x in (r.get("toca") or []) [1:] if x not in b["toca"]]
+    R.append(r)
+paran = [r for r in R if not r["ok"] and r["arriesgada"]]
+callan = [r for r in R if r["ok"] and not r["dicho"]]
+cambian = [r for r in R if r["ok"] and any(not re.search(r"NO SE PUEDE DECIDIR|OJO", x) for x in r["orden"])]
 json.dump(R, open("fallos.json", "w"), ensure_ascii=False)
-print(f"base: {err or 'bien'} · {len(R)} instrucciones · la web NO sale en {sum(not r['ok'] for r in R)} · {time.time() - t0:.0f} s")
+print(f"RESULTADO: base {err or 'bien'} · {len(R)} instrucciones · sin web por un dato: {len(paran)} (de montaje, sin riesgo: {sum(not r['ok'] for r in R) - len(paran)}) · "
+      f"fallo no dicho: {len(callan)} · orden distinta: {len(cambian)} · {time.time() - t0:.0f} s")
+for tit, rs in (("SIN WEB", paran), ("NO DICHO", callan), ("ORDEN DISTINTA", cambian)):
+    for r in rs:
+        print(f"{tit} · línea {r['l']}: {r['src'][:90]} · {r['err'][:120]} {' / '.join(r['orden'])[:400] if rs is cambian else ''}")
+sys.exit(1 if err or paran or cambian or callan else 0)

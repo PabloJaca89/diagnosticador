@@ -3024,7 +3024,7 @@ def main():
         if sh is not None:
             bloques.meta_simple("SHILLER", "Robert Shiller", sh["CAPE"].dropna().index[-1], "M", origen=["CAPE / ECY (Shiller)"], publicacion="CAPE y ECY",
                                 url="https://shillerdata.com/")
-    fondos_p = [t for t in precios if t not in MSCI_MOTORES]
+    fondos_p = [t for t in precios if t not in MSCI_MOTORES and len(precios[t])]
     with parte("Estado de los precios"):
         if fondos_p:
             cuenta_f = {}
@@ -4426,9 +4426,10 @@ def main():
     if PRUEBA_SIN:
         with open("prueba_problemas.txt", "w", encoding="utf-8") as f_p:
             f_p.write("\n".join(probl))
-    print("\n".join(R))
-    for n, m in ERRORES:
-        print("FALLO", n, m)
+    with parte("Registro de la ejecución"):       # la web ya está escrita
+        print("\n".join(R))
+        for n, m in ERRORES + PARTES_ROTAS:
+            print("FALLO", n, m)
 
 
 _HUECOS = [(r"\bNone\b", "«None»"), (r"\bnan\b|\bNaN\b", "«nan»"), (r"\binf\b", "«inf»"), (r"dato de sin fecha", "«dato de sin fecha»"),
