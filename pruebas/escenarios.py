@@ -71,7 +71,7 @@ def prepara(caso):
 
     def corta(nombre, a, x):
         """Lo que se sabía ese día: cada dato, desde que se publica."""
-        if not isinstance(getattr(x, "index", None), pd.DatetimeIndex):
+        if not isinstance(getattr(x, "index", None), pd.DatetimeIndex) or a[:1] == ("CPIAUCSL",):      # el IPC solo pasa el umbral de 2018 a dinero de cada fecha
             return x
         s = x.sort_index()
         i = s.index

@@ -70,5 +70,25 @@ for i in INI:
     for cap in (10000.0, 100000.0):
         n, mal, hecho = P.seguir(reglas, v, [float(q) for q in S["ecy"].values[k:]], [int(q) for q in punt_n[k:]], [bool(q) for q in ((S["sahm"] >= 0.5) & S["bajo40"]).values[k:]], cap, 1, r=[{q: RD[q][t] for q in RD} for t in range(k, len(sem))])
         print("WEB", i[:4], f"{cap:.0f} €: órdenes {n}, distintas de la simulación {len(mal)}")
+# --- lo que dice la fila «Aviso de venta»: todo en el S&P 500 (dólares, con dividendos), vender con el aviso y recomprar con 40 puntos
+us = o.adj.reindex(S.index).ffill().pct_change().fillna(0).values; av = (((S["sahm"] >= 0.5) & S["bajo40"]).values) & (punt_n < 40)
+let = (o.csv1("DTB3").resample("W-FRI").last().ffill().reindex(S.index).ffill() / 5200).values
+def solo(ini, partes_v, partes_r, r, liquido, coste=0.001):
+    k = next(j for j, w in enumerate(sem) if w >= pd.Timestamp(ini)); x, y, venta, compra, modo, ser = 1.0, 0.0, [], [], "dentro", []
+    for t in range(k, len(sem)):
+        if t > k: x *= 1 + r[t]; y *= 1 + liquido[t]
+        if modo != "fuera" and av[t]: modo, venta, compra = "fuera", [(t + 4 * q, partes_v - q) for q in range(partes_v)], []
+        if modo == "fuera" and punt_n[t] >= 40: modo, venta, compra = "dentro", [], [(t + 4 * q, partes_r - q) for q in range(partes_r)]
+        if venta and t >= venta[0][0]:
+            m = x / venta.pop(0)[1]
+            if av[t] or len(venta) == partes_v - 1: x -= m; y += m * (1 - coste)
+        if compra and t >= compra[0][0]: m = y / compra.pop(0)[1]; y -= m; x += m * (1 - coste)
+        ser.append(x + y)
+    z = pd.Series(ser); an = (sem[-1] - sem[k]).days / 365.25; return f"{100 * (z.iloc[-1] / z.iloc[0]) ** (1 / an) - 100:.2f} {100 * (z / z.cummax() - 1).min():.1f}"
+cero = np.zeros(len(sem)); eur, le = RD["index"], RD["gamma"]
+for ini in ("1998-01-02", "2012-01-06"):
+    nunca = lambda r: (lambda z: f"{100 * z.iloc[-1] ** (365.25 / (z.index[-1] - z.index[0]).days) - 100:.2f} {100 * (z / z.cummax() - 1).min():.1f}")(pd.Series(1 + r, index=S.index)[ini:].cumprod().pipe(lambda q: q / q.iloc[0]))
+    print("AVISO", ini[:4], "dólares: sin vender", nunca(us), "· de golpe, 0 %", solo(ini, 1, 1, us, cero), "· de golpe, letras", solo(ini, 1, 1, us, let), "· mitades y tercios, letras", solo(ini, 2, 3, us, let),
+          "| euros: sin vender", nunca(eur), "· de golpe, letras", solo(ini, 1, 1, eur, le), "· mitades y tercios", solo(ini, 2, 3, eur, le))
 z, r, v = corre("1998-01-02", punt_n)
 print("ÓRDENES 1998:", [(f"{d:%d-%m-%Y}", q) for d, h in zip(v, r["hechos"]) for q, _ in h if not q.startswith("aportación")])

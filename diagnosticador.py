@@ -4550,10 +4550,10 @@ b.si{color:#1f7a45}b.no{color:#b03a2e}b.medias{color:#b7791f}
 .tk{border-bottom:1px dotted currentColor;cursor:help}
 .chip{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:baseline}
 /* desplegables de la cabecera */
-details.instr{flex-basis:100%;background:var(--panel);border:1px solid var(--b);border-radius:8px;padding:6px 12px}
+details.instr{flex-basis:100%;min-width:0;max-width:100%;box-sizing:border-box;background:var(--panel);border:1px solid var(--b);border-radius:8px;padding:6px 12px}
 details.instr>summary{cursor:pointer;font-weight:700;letter-spacing:.04em}
 details.instr h4{margin:12px 0 3px;font-size:1em}details.instr ul{margin:3px 0 6px;padding-left:20px}details.instr li{margin:3px 0}
-details.instr table{margin:6px 0}
+details.instr table{margin:6px 0;display:block;max-width:100%;overflow-x:auto}@media(max-width:600px){details.instr table{font-size:.8em}details.instr td,details.instr th{padding:4px 5px}}
 /* qué toca ahora y panel de señales */
 .toca{background:var(--panel);border:1px solid var(--b);border-left:5px solid var(--acento);border-radius:12px;padding:8px 14px 6px;margin:6px 0 12px}.toca p{margin:4px 0 8px}
 .p-tabla{display:table;width:100%;table-layout:auto;border-collapse:collapse;background:none}.p-tabla td,.p-tabla th{white-space:normal;padding:5px 6px;border-bottom:1px solid var(--b);text-align:left;vertical-align:top}

@@ -132,15 +132,16 @@ REGLAS = [
         "Si falta un dato, no se mueve nada hasta tenerlo."]),
 ]
 
-# Resultado de estas mismas reglas en el pasado (simulación del 22-12-2026, datos hasta el 04-12-2026; en euros, semana a semana, 10.000 € al empezar
+# Resultado de estas mismas reglas en el pasado (pruebas/simulacion.py, 22-12-2026, datos hasta el 04-12-2026; en euros, semana a semana, 10.000 € al empezar
 # y 1.000 € en marzo y en octubre; 0,1 % de coste por movimiento). (inicio, reglas: % anual, peor caída; S&P 500 sin vender: % anual, peor caída)
-PASADO = [("1998", 12.2, -30.5, 8.8, -64.2), ("2003", 13.0, -30.4, 10.6, -51.1), ("2009", 13.9, -30.0, 15.6, -30.8),
-          ("2012", 13.5, -29.7, 15.3, -30.8), ("2015", 11.3, -28.9, 13.8, -30.8)]
+# Siguiendo al pie de la letra las órdenes de la web sale lo mismo. Si cambia una regla, pruebas/prueba_ordenes.py obliga a repetir esta tabla.
+PASADO = [("1998", 11.9, -29.8, 8.8, -64.2), ("2003", 12.7, -29.8, 10.6, -51.1), ("2009", 13.8, -29.8, 15.6, -30.8),
+          ("2012", 13.5, -29.6, 15.3, -30.8), ("2015", 11.3, -29.0, 13.8, -30.8)]
 PASADO_NOTAS = [
     "En euros y hasta el 04-12-2026, con 10.000 € al empezar, todo en el bloque fijo y ANTIFRÁGIL, y las aportaciones de marzo y octubre.",
     "**La ventaja sale de dos crisis**, 2000–02 y 2008. Empezando después, comprar y mantener el S&P 500 rindió más, con una caída parecida.",
     "**En una caída rápida no protege:** la peor es la de marzo de 2020, con lo de ANTIFRÁGIL ya en la indexación.",
-    "**De 1960 a 1997**, años que no se usaron para elegir las reglas, rindieron un 9,1 % anual frente al 11,6 % del S&P 500, con la misma peor caída (−39 %; en dólares, con datos mensuales).",
+    "**De 1960 a 1997**, años que no se usaron para elegir las reglas, la versión anterior (sin bloque fijo) rindió un 9,1 % anual frente al 11,6 % del S&P 500, con la misma peor caída (−39 %; en dólares, con datos mensuales).",
     "**Hay partes aproximadas:** Tercio, con un índice de pequeñas empresas baratas; Gamma Global, con letras; Global Allocation, con letras hasta 2018; GEAR, AQR y "
     "DBMFE, con índices equivalentes en los años sin datos reales. No es una garantía."]
 
@@ -153,8 +154,8 @@ def instrucciones_html():
     s = []
     for tit, puntos in REGLAS:
         s.append(f"<h4>{_html(tit)}</h4><ul>" + "".join(f"<li>{_html(p)}</li>" for p in puntos) + "</ul>")
-    s.append('<h4>Qué habría pasado</h4><table><tr><th>Empezando en</th><th>Estas reglas</th><th>Peor caída</th><th>S&amp;P 500 sin vender</th><th>Peor caída</th></tr>'
-             + "".join(f"<tr><td>{a}</td><td><b>{n(b, 1)} % anual</b></td><td>{n(c, 1)} %</td><td>{n(d, 1)} % anual</td><td>{n(e_, 1)} %</td></tr>"
+    s.append('<h4>Qué habría pasado</h4><table><tr><th>Empezando en</th><th>Estas reglas, al año</th><th>Peor caída</th><th>S&amp;P 500 sin vender, al año</th><th>Peor caída</th></tr>'
+             + "".join(f"<tr><td>{a}</td><td><b>{n(b, 1)} %</b></td><td>{n(c, 1)} %</td><td>{n(d, 1)} %</td><td>{n(e_, 1)} %</td></tr>"
                        for a, b, c, d, e_ in PASADO) + "</table>")
     s.append("<ul>" + "".join(f"<li>{_html(p)}</li>" for p in PASADO_NOTAS) + "</ul>")
     return ('<details class="instr"><summary>INSTRUCCIONES</summary>' + "".join(s)
