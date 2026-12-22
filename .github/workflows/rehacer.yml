@@ -6,7 +6,7 @@ name: Rehacer la web sin consultas
 on:
   push:
     branches: [main]
-    paths: [diagnosticador.py, bloques.py, dudas.py, recompras.py, grabadora.py, archivo.py, .github/workflows/rehacer.yml]
+    paths: [diagnosticador.py, reglas.py, bloques.py, dudas.py, recompras.py, grabadora.py, archivo.py, .github/workflows/rehacer.yml]
   workflow_dispatch:
 
 permissions:

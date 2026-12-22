@@ -1,0 +1,465 @@
+"""REGLAS DE LA ESTRATEGIA (22-12-2026): el ÚNICO sitio donde están escritas.
+
+De aquí salen «QUÉ TOCA AHORA», INSTRUCCIONES, DUDAS DE HOY, el resumen en texto y el plan manual (docs/manual.html se rehace solo).
+Para cambiar una regla se cambia aquí, y en ningún otro archivo: los umbrales son las constantes de abajo y los textos las usan.
+
+Las reglas son las que se comprobaron con la historia (sonda/op_sim.py de la rama prueba-supervision; antes, sonda/retro_cartera20.py de
+pruebas-amplitud). También guarda en qué punto está la estrategia (datos/estrategia.json): si hubo aviso, cuándo toca la segunda mitad, qué
+tercio de la recompra va… Así la web da la orden que toca, y no todas las posibles.
+"""
+import html
+import json
+import os
+import re
+
+import pandas as pd
+from dateutil.easter import easter
+
+FECHA_REGLAS = "22-12-2026"
+
+# ---------------------------------------------------------------- umbrales
+ECY_BARATA, ECY_MUY_CARA, ECY_GAMMA = 2.5, 1.5, 2.0
+COMPRA, CHOLLAZO = 40, 50                # puntos
+SAHM = 0.5
+PARTES, ESPERA = 6, 4                    # sextos del paso por valoración; semanas entre mitades (venta) y tercios (recompra)
+MINIMO = 1001
+APORTACION, MESES = 1000, (3, 10)
+FIJO, TOPE_TERCIO = 10, 20               # % del total
+DOLAR = 0.05                             # distancia a la media de 10 años
+
+# Señales que puntúan: nombre en el panel -> puntos (peso según su eficacia, 1998–2026)
+PESOS = {"Salidas de fondos (Fed)": 29, "Estrés de crédito extremo": 14, "Precio cerca de su media de 200 semanas": 14,
+         "Crédito girando a la baja desde un pico": 12, "Liquidez": 12, "Capitulación a largo": 10, "VIX vuelve a contango": 5,
+         "Confirmación (S&P 500 sobre su media de 40 sem.)": 4}
+
+# ---------------------------------------------------------------- fondos
+FONDO_ACWI = "L&G MSCI ACWI IMI Equity Index Fund, clase I EUR Acc, sin cubrir (IE0003PI5332)"
+FONDO_SP = "iShares US Equity Index, clase S (IE000N4ZYX28)"
+TERCIO, GAMMA = "Tercio Capital A (ES0174115040)", "Gamma Global FI A (ES0140794001)"
+COMPOSICION = ("4 bloques del 25 %: Global Allocation R FI (fondo macro, contrarian), DBMFE (CTA: sigue tendencias), market neutral (Jupiter Merian "
+               "GEAR EUR y AQR Style Premia UCITS EUR acc, 12,5 % cada uno) y oro físico en euros (ETC)")
+
+_MES = {3: "marzo", 10: "octubre"}
+
+
+# ---------------------------------------------------------------- formato
+def n(x, dec=2):
+    """Número con coma decimal, punto de miles y signo menos tipográfico."""
+    s = f"{abs(x):,.{dec}f}".replace(",", "X").replace(".", ",").replace("X", ".")
+    return ("−" if round(x, dec) < 0 else "") + s
+
+
+def u(x):
+    """Umbral sin decimales sobrantes: 2,5 · 2."""
+    return f"{x:g}".replace(".", ",")
+
+
+def f(d):
+    return f"{pd.Timestamp(d):%d-%m-%Y}"
+
+
+def _html(t):
+    return re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", html.escape(str(t), quote=False))
+
+
+def _txt(t):
+    return str(t).replace("**", "")
+
+
+# ---------------------------------------------------------------- textos de las reglas
+_B, _MC, _G, _E = u(ECY_BARATA), u(ECY_MUY_CARA), u(ECY_GAMMA), ESPERA
+_A = n(APORTACION, 0)
+REGLAS = [
+    ("Qué es cada cosa", [
+        "**Indexación:** los fondos del S&P 500 y del ACWI, juntos. Las reglas la tratan como un solo bloque.",
+        f"**ANTIFRÁGIL:** {COMPOSICION}.",
+        f"**Bloque fijo:** {TERCIO} y {GAMMA}. Empiezan en el {FIJO} % del total cada uno.",
+        "**ECY:** ventaja que ofrece la bolsa de EE. UU. sobre el bono a 10 años, según el CAPE de Shiller. Dice si la bolsa está barata, cara o muy cara (punto 2).",
+        f"**Puntuación de compra:** de 0 a 100; suma las señales de suelo que se cumplen. Con {COMPRA} o más hay señal de compra.",
+        f"**Aviso de venta:** regla de Sahm en {u(SAHM)} o más y S&P 500 por debajo de su media de 40 semanas al cierre del viernes, las dos cosas a la vez. "
+        "Con señal de compra queda anulado."]),
+    ("1 · Cuándo se mira", [
+        "**Cada viernes:** el aviso de venta y la puntuación de compra (puntos 3, 4 y 8).",
+        "**El primer viernes de cada mes:** el ECY, el dólar y el peso de Tercio (puntos 2, 5, 7 y 8).",
+        "La web enseña el cierre de un viernes el sábado (y el dato de paro de EE. UU., el sábado del primer viernes): decide con esa actualización y da las "
+        "órdenes el lunes. Moverse una o dos semanas después no empeoró el resultado de 1998 a 2026."]),
+    ("2 · Cada mes: dónde va el dinero", [
+        f"**Bolsa barata** (ECY por encima de {_B}): ANTIFRÁGIL pasa a la indexación, 1/{PARTES} al mes.",
+        f"**Bolsa cara** (de {_MC} a {_B}): todo se queda como está.",
+        f"**Bolsa muy cara** (por debajo de {_MC}): la indexación pasa a ANTIFRÁGIL, 1/{PARTES} al mes.",
+        "**Cuánto es un sexto:** la sexta parte de lo que había el mes en que empezó el paso, todos los meses lo mismo; el sexto mes, todo lo que quede. Si el "
+        "ECY sale de su tramo, el paso se pausa y lo ya pasado no se deshace.",
+        "Con la indexación vendida por un aviso, o con una recompra en marcha, el ECY no cuenta."]),
+    ("3 · Venta por el aviso", [
+        "Con aviso de venta, **vende la mitad de la indexación** y pásala a ANTIFRÁGIL, con cualquier ECY.",
+        f"**{_E} semanas después**, si sigue el aviso, vende la otra mitad. Si no sigue, esa mitad se queda, y ya no se vende nada más hasta haber recomprado.",
+        "Mientras haya aviso no entra dinero en la indexación. ANTIFRÁGIL y el bloque fijo no se venden."]),
+    ("4 · Recompra, solo después de una venta", [
+        f"Empieza la primera semana con {COMPRA} puntos o más.",
+        f"Pasa a la indexación **un tercio de ANTIFRÁGIL** (que ya incluye lo vendido); a las {_E} semanas, otro tercio; a las {2 * _E}, el resto.",
+        f"Si entre medias vuelve el aviso (con menos de {COMPRA} puntos), la recompra se anula y se vende como en el punto 3.",
+        "Al terminar, vuelve a mandar el ECY. Si no tenías indexación que vender, no hay recompra: manda el ECY en cuanto se va el aviso."]),
+    ("5 · Aportaciones", [
+        f"**{_A} €** el primer viernes de {_MES[MESES[0]]} y **{_A} €** el primer viernes de {_MES[MESES[1]]}.",
+        "Con bolsa barata, a la indexación. Si no, o con aviso de venta o la indexación vendida, enteros al bloque de ANTIFRÁGIL que menos pese.",
+        f"**Adelanto:** si un primer viernes de mes hay bolsa barata y {COMPRA} puntos o más, se adelanta la siguiente aportación y en su fecha ya no se hace. "
+        "Solo una cada vez."]),
+    ("6 · Reparto dentro de ANTIFRÁGIL", [
+        "**Lo que entra de golpe** completa primero los bloques por debajo del 25 %, empezando por el que menos pese; lo que sobre, a partes iguales.",
+        "**Lo que sale** se toma primero de lo que sobra en los bloques por encima del 25 %, empezando por el que más pese; si hace falta más, de todos en "
+        "proporción.",
+        "Nunca se vende un bloque solo para cuadrar pesos.",
+        "Ejemplo: hay 10.000 € (oro 3.100, Global Allocation 1.800, DBMFE 2.500, market neutral 2.600) y entran 2.000: 1.200 a Global Allocation, 500 a DBMFE "
+        "y 300 a market neutral."]),
+    ("7 · A qué fondo de indexación: regla del dólar", [
+        f"**Dólar caro** (último cierre de mes del DXY un {n(100 * DOLAR, 0)} % o más por encima de su media de 10 años): al ACWI, {FONDO_ACWI}.",
+        f"**Dólar barato** (un {n(100 * DOLAR, 0)} % o más por debajo): al S&P 500, {FONDO_SP}.",
+        "Entre medias, sigue como estaba. Solo cuenta para el dinero que entra; lo ya invertido no se cambia de fondo. Los dos están en MyInvestor."]),
+    ("8 · Bloque fijo", [
+        f"El {FIJO} % es el tamaño inicial: no se reajusta, no recibe aportaciones y no se mueve con el ECY ni con el aviso.",
+        f"**Al empezar:** el Tercio que pase del {FIJO} % completa primero el {FIJO} % de Gamma Global; lo que sobre, a ANTIFRÁGIL en sextos, una sola vez.",
+        f"**Tope de Tercio:** si llega al {TOPE_TERCIO} % del total, véndelo hasta el {FIJO} %, de una vez: a la indexación con bolsa barata; si no, a ANTIFRÁGIL.",
+        "**Si Tercio cambia** de gestor, de gestora o de estilo, sale entero, en sextos, con ese mismo destino.",
+        f"**Chollazo** (ECY por encima de {_B} y {CHOLLAZO} puntos o más): la mitad de Gamma Global a la indexación; la otra mitad, a las {_E} semanas, si el ECY "
+        f"sigue por encima de {_B} y la puntuación en {COMPRA} o más.",
+        f"**Recuperar Gamma Global:** con el ECY por debajo de {_G}, lo que le falte para el {FIJO} % sale de la indexación en sextos; se pausa con el ECY en {_G} o "
+        "más. Mientras le falte, lo que salga de la indexación lo completa primero."]),
+    ("9 · Siempre", [
+        f"Ningún movimiento de menos de {n(MINIMO, 0)} €: se deja para el mes siguiente y se suma. Cuenta el total, no cada fondo. Las aportaciones no tienen mínimo.",
+        "Nunca se vende con señal de compra.",
+        "Si falta un dato, no se mueve nada hasta tenerlo."]),
+]
+
+# Resultado de estas mismas reglas en el pasado (simulación del 22-12-2026, datos hasta el 04-12-2026; en euros, semana a semana, 10.000 € al empezar
+# y 1.000 € en marzo y en octubre; 0,1 % de coste por movimiento). (inicio, reglas: % anual, peor caída; S&P 500 sin vender: % anual, peor caída)
+PASADO = [("1998", 12.2, -30.5, 8.8, -64.2), ("2003", 13.0, -30.4, 10.6, -51.1), ("2009", 13.9, -30.0, 15.6, -30.8),
+          ("2012", 13.5, -29.7, 15.3, -30.8), ("2015", 11.3, -28.9, 13.8, -30.8)]
+PASADO_NOTAS = [
+    "En euros y hasta el 04-12-2026, con 10.000 € al empezar, todo en el bloque fijo y ANTIFRÁGIL, y las aportaciones de marzo y octubre.",
+    "**La ventaja sale de dos crisis**, 2000–02 y 2008. Empezando después, comprar y mantener el S&P 500 rindió más, con una caída parecida.",
+    "**En una caída rápida no protege:** la peor es la de marzo de 2020, con lo de ANTIFRÁGIL ya en la indexación.",
+    "**De 1960 a 1997**, años que no se usaron para elegir las reglas, rindieron un 9,1 % anual frente al 11,6 % del S&P 500, con la misma peor caída (−39 %; en dólares, con datos mensuales).",
+    "**Hay partes aproximadas:** Tercio, con un índice de pequeñas empresas baratas; Gamma Global, con letras; Global Allocation, con letras hasta 2018; GEAR, AQR y "
+    "DBMFE, con índices equivalentes en los años sin datos reales. No es una garantía."]
+
+
+def situacion(ecy):
+    return "sin dato" if ecy is None else "bolsa barata" if ecy > ECY_BARATA else "bolsa cara" if ecy >= ECY_MUY_CARA else "bolsa muy cara"
+
+
+def instrucciones_html():
+    s = []
+    for tit, puntos in REGLAS:
+        s.append(f"<h4>{_html(tit)}</h4><ul>" + "".join(f"<li>{_html(p)}</li>" for p in puntos) + "</ul>")
+    s.append('<h4>Qué habría pasado</h4><table><tr><th>Empezando en</th><th>Estas reglas</th><th>Peor caída</th><th>S&amp;P 500 sin vender</th><th>Peor caída</th></tr>'
+             + "".join(f"<tr><td>{a}</td><td><b>{n(b, 1)} % anual</b></td><td>{n(c, 1)} %</td><td>{n(d, 1)} % anual</td><td>{n(e_, 1)} %</td></tr>"
+                       for a, b, c, d, e_ in PASADO) + "</table>")
+    s.append("<ul>" + "".join(f"<li>{_html(p)}</li>" for p in PASADO_NOTAS) + "</ul>")
+    return ('<details class="instr"><summary>INSTRUCCIONES</summary>' + "".join(s)
+            + f'<p class="nota">Reglas a {FECHA_REGLAS}. En una hoja, para imprimir: <a href="manual.html">plan manual</a>.</p></details>')
+
+
+def instrucciones_txt():
+    r = [f"INSTRUCCIONES (reglas a {FECHA_REGLAS})"]
+    for tit, puntos in REGLAS:
+        r.append(tit.upper())
+        r += [f"  · {_txt(p)}" for p in puntos]
+    r.append("QUÉ HABRÍA PASADO")
+    r += [f"  · Empezando en {a}: estas reglas {n(b, 1)} % anual, peor caída {n(c, 1)} %; S&P 500 sin vender {n(d, 1)} % anual, {n(e_, 1)} %"
+          for a, b, c, d, e_ in PASADO]
+    r += [f"  · {_txt(p)}" for p in PASADO_NOTAS]
+    return r
+
+
+# ---------------------------------------------------------------- calendario
+def primer_viernes(y, m):
+    d = pd.Timestamp(year=y, month=m, day=1)
+    return d + pd.Timedelta(days=(4 - d.weekday()) % 7)
+
+
+def proxima_aportacion(hoy, despues=False):
+    """Primer viernes de marzo u octubre: el de hoy o el siguiente (despues=True: siempre posterior a hoy)."""
+    hoy = pd.Timestamp(hoy).normalize()
+    fs = [primer_viernes(y, m) for y in (hoy.year, hoy.year + 1) for m in MESES]
+    return next(d for d in fs if (d > hoy if despues else d >= hoy))
+
+
+def proxima_revision(hoy):
+    """Primer viernes del mes: el de este mes si no ha pasado; si no, el del siguiente."""
+    hoy = pd.Timestamp(hoy).normalize()
+    pv = primer_viernes(hoy.year, hoy.month)
+    s = hoy + pd.offsets.MonthBegin(1)
+    return pv if pv >= hoy else primer_viernes(s.year, s.month)
+
+
+# ---------------------------------------------------------------- en qué punto está la estrategia
+# Un paso por viernes cerrado, con las mismas reglas que la simulación. Lo que ya pasó no se reescribe aunque luego cambie un dato.
+NUEVO = {"desde": None, "semana": None, "mes": None, "venta": {"fase": "normal"}, "gamma": {"fase": "normal"}, "historial": []}
+
+
+def leer_estado(ruta):
+    try:
+        e = json.load(open(ruta, encoding="utf-8"))
+        assert e["venta"]["fase"] in ("normal", "vendida", "recompra") and e["gamma"]["fase"] in ("normal", "mitad", "vendida")
+        return e
+    except Exception:  # noqa  (no hay archivo todavía, o está dañado)
+        return json.loads(json.dumps(NUEVO))
+
+
+def avanzar(est, viernes, aviso, compra, punt, ecy):
+    """Aplica al estado el viernes que se acaba de cerrar (una sola vez por viernes). aviso y compra: True, False o None (no se puede saber)."""
+    est = json.loads(json.dumps(est))
+    v = pd.Timestamp(viernes).normalize()
+    if est["semana"] and v <= pd.Timestamp(est["semana"]):
+        return est
+    if aviso is None or compra is None and (aviso or est["venta"]["fase"] != "normal" or ecy is None or ecy > ECY_BARATA):
+        return est                                  # falta un dato que decide: ese viernes se vuelve a mirar cuando vuelva
+    mas = lambda sem: f"{v + pd.Timedelta(weeks=sem):%Y-%m-%d}"
+    hoy = f"{v:%Y-%m-%d}"
+    apunta = lambda t: est["historial"].append([hoy, t])
+    ve, ga = est["venta"], est["gamma"]
+    vende = bool(aviso and not compra)
+    # --- venta y recompra
+    if vende and ve["fase"] in ("normal", "recompra"):
+        est["venta"] = {"fase": "vendida", "primera": hoy, "segunda": mas(ESPERA), "hecha": None, "anulada": False}
+        apunta("aviso de venta: primera mitad")
+    elif ve["fase"] == "vendida" and compra:
+        est["venta"] = {"fase": "recompra", "tramos": [hoy, mas(ESPERA), mas(2 * ESPERA)], "hechos": 1, "ultimo": hoy}
+        apunta("recompra: primer tercio")
+    elif ve["fase"] == "vendida" and not ve["hecha"] and not ve["anulada"] and hoy >= ve["segunda"]:
+        if vende:
+            ve["hecha"] = hoy
+            apunta("venta: segunda mitad")
+        else:
+            ve["anulada"] = True
+            apunta("venta: la segunda mitad no se vende")
+    elif ve["fase"] == "recompra" and hoy >= ve["tramos"][ve["hechos"]]:
+        ve["hechos"] += 1
+        ve["ultimo"] = hoy
+        apunta(f"recompra: {'segundo' if ve['hechos'] == 2 else 'último'} tercio")
+        if ve["hechos"] == 3:
+            est["venta"] = {"fase": "normal", "fin": hoy}
+    # --- Gamma Global
+    if ecy is not None:
+        if ga["fase"] in ("normal", "vendida") and ecy > ECY_BARATA and punt >= CHOLLAZO and not ga.get("sin_recuperar"):
+            est["gamma"] = {"fase": "mitad", "primera": hoy, "segunda": mas(ESPERA), "sin_recuperar": True}
+            apunta("chollazo: primera mitad de Gamma Global")
+        elif ga["fase"] == "mitad" and hoy >= ga["segunda"]:
+            ok = ecy > ECY_BARATA and punt >= COMPRA
+            ga.update(fase="vendida", hecha=hoy if ok else None)
+            apunta("chollazo: segunda mitad de Gamma Global" if ok else "chollazo: la segunda mitad no se vende")
+        elif ga["fase"] == "vendida" and ecy < ECY_GAMMA:
+            ga["sin_recuperar"] = False              # ya se está recuperando: otro chollazo volvería a contar
+    if v == primer_viernes(v.year, v.month) and ecy is not None:       # lo que tocaba este mes, aunque luego cambie el ECY
+        est["mes"] = {"viernes": hoy, "situacion": situacion(ecy), "cuenta": est["venta"]["fase"] == "normal" and est["venta"].get("fin") != hoy and not aviso}
+    est["semana"] = hoy
+    est["desde"] = est["desde"] or hoy
+    est["historial"] = est["historial"][-200:]
+    return est
+
+
+def guardar_estado(ruta, est):
+    os.makedirs(os.path.dirname(ruta), exist_ok=True)
+    with open(ruta, "w", encoding="utf-8") as g:
+        json.dump(est, g, ensure_ascii=False, indent=1)
+
+
+# ---------------------------------------------------------------- qué toca ahora
+SI, FALTA, MARCHA, MIRA, NO = "SÍ", "NO SE PUEDE DECIDIR HOY", "EN MARCHA", "COMPRUÉBALO", "NO"
+
+
+def _festivo(d):
+    d = pd.Timestamp(d)
+    return (d.month, d.day) == (1, 1) or d.date() == easter(d.year) - pd.Timedelta(days=2).to_pytimedelta()
+
+
+def _paso(sit):
+    return {"bolsa barata": f"1/{PARTES} de ANTIFRÁGIL a la indexación", "bolsa muy cara": f"1/{PARTES} de la indexación a ANTIFRÁGIL"}.get(sit)
+
+
+def _sin_aviso(sahm_t, d40_t):
+    """Por qué no hay aviso de venta: qué le falta."""
+    sp = f"el S&P 500 está un {d40_t} de su media de 40 semanas"
+    try:
+        sahm = float(sahm_t.replace("−", "-").replace(",", "."))
+    except ValueError:
+        return f"No hay aviso: {sp}."
+    if sahm >= SAHM:
+        return f"No hay aviso: la regla de Sahm ya está en {sahm_t}, pero {sp}."
+    if "por debajo" in d40_t:
+        return f"No hay aviso: {sp}, pero la regla de Sahm está en {sahm_t} y salta con {u(SAHM)}."
+    return f"No hay aviso: la regla de Sahm está en {sahm_t} y salta con {u(SAHM)}" + (f"; además, {sp}." if "por encima" in d40_t else ".")
+
+
+def que_toca(hoy, viernes, ecy, punt, punt_max, compra, falta_c, aviso, falta_av, sahm_t, d40_t, dolar, est, capitulacion=False):
+    """Lo que toca con los datos de hoy: [(qué, estado, explicación)]. Solo salen las filas que hoy pueden aplicarse.
+    viernes: el último cerrado. compra y aviso: True, False o None (no se puede saber). dolar: 'caro', 'barato' o None. est: leer_estado/avanzar."""
+    hoy, v = pd.Timestamp(hoy).normalize(), f"{pd.Timestamp(viernes):%Y-%m-%d}"
+    sit, ve, ga = situacion(ecy), est["venta"], est["gamma"]
+    vende = bool(aviso is True and compra is False)
+    dudoso = aviso is None or (aviso is True and compra is None)
+    fuera = ve["fase"] != "normal" or ve.get("fin") == v
+    barata = sit == "bolsa barata"
+    entra = barata and not fuera and not vende and not dudoso          # hoy puede entrar dinero en la indexación
+    podria = f"{punt} puntos sin {falta_c}, que podrían llevarla hasta {punt_max}"
+    falta = lambda que: f"Falta {que}. Espera a que vuelva el dato."
+    fo = []
+
+    # Venta por el aviso
+    t = "Venta por el aviso"
+    if ve["fase"] == "vendida" and ve["primera"] == v:
+        fo.append((t, SI, f"Vende la mitad de la indexación y pásala a ANTIFRÁGIL (cierre del viernes {f(v)}). La otra mitad, el {f(ve['segunda'])}, si sigue el aviso."))
+    elif ve["fase"] == "vendida" and ve["hecha"] == v:
+        fo.append((t, SI, f"Vende la otra mitad de la indexación y pásala a ANTIFRÁGIL: el aviso sigue {ESPERA} semanas después."))
+    elif ve["fase"] == "vendida" and ve["hecha"]:
+        fo.append((t, MIRA, f"Tocaba vender las dos mitades el {f(ve['primera'])} y el {f(ve['hecha'])}."))
+    elif ve["fase"] == "vendida" and ve["anulada"]:
+        fo.append((t, NO, f"La primera mitad tocó el {f(ve['primera'])}. La segunda no se vende: a las {ESPERA} semanas ya no había aviso."))
+    elif ve["fase"] == "vendida":
+        fo.append((t, MARCHA, f"La primera mitad tocó el {f(ve['primera'])}. La segunda, el {f(ve['segunda'])}, solo si ese viernes sigue el aviso (ahora "
+                              f"{'sigue' if vende else 'no se puede saber' if dudoso else 'no sigue'})."))
+    elif dudoso:
+        fo.append((t, FALTA, falta(f"un dato para saber si hay aviso ({falta_av})" if aviso is None else f"saber si la señal de compra anula el aviso ({podria})")))
+    elif aviso:
+        fo.append((t, NO, f"Hay aviso, pero lo anula la señal de compra ({punt} puntos)."))
+    else:
+        fo.append((t, NO, _sin_aviso(sahm_t, d40_t)))
+
+    # Recompra (solo si hubo venta)
+    t = "Recompra"
+    if ve["fase"] == "vendida":
+        fo.append((t, FALTA, falta(f"saber si hay señal de compra ({podria})")) if compra is None else
+                  (t, NO, f"Empieza la primera semana con {COMPRA} puntos o más; ahora {punt}."))
+    elif ve["fase"] == "recompra" or ve.get("fin") == v:
+        k = ve.get("hechos", 3)
+        sig = ve["tramos"][k] if k < 3 else None
+        que = ("Pasa un tercio de ANTIFRÁGIL a la indexación.", "Pasa otro tercio a la indexación (la mitad de lo que queda en ANTIFRÁGIL).",
+               "Pasa el resto de ANTIFRÁGIL a la indexación.")[k - 1]
+        ahora = k == 3 or ve["ultimo"] == v
+        fo.append((t, SI if ahora else MARCHA, (que if ahora else f"Van {k} de 3 tercios.") + (f" El siguiente, el {f(sig)}." if sig else " Después vuelve a mandar el ECY.")))
+
+    # Paso de cada mes, según el ECY: lo que tocaba el primer viernes (si ya pasó) o lo que tocará
+    t, pv, prox_r = "Paso de cada mes", primer_viernes(hoy.year, hoy.month), proxima_revision(hoy)
+    fes = lambda d: " (festivo: la orden saldrá el siguiente día hábil)" if _festivo(d) else ""
+    foto = est.get("mes") if est.get("mes") and est["mes"]["viernes"] == f"{pv:%Y-%m-%d}" else None
+    if vende:
+        fo.append((t, NO, "Con aviso de venta, el ECY no cuenta."))
+    elif fuera:
+        fo.append((t, NO, "El ECY no cuenta hasta terminar la recompra." + ("" if ve["fase"] != "vendida" else " Si no tenías indexación que vender, sí: sigue el punto 2 de las INSTRUCCIONES.")))
+    elif ecy is None:
+        fo.append((t, FALTA, falta("el ECY de Shiller")))
+    elif dudoso and _paso(sit):
+        fo.append((t, FALTA, "Depende del aviso de venta: espera."))
+    elif hoy <= pv:
+        fo.append((t, SI, f"{sit.capitalize()}: {_paso(sit)}, el {f(pv)}{fes(pv)}." + ("" if barata else " Si no te queda indexación, nada.")) if _paso(sit) else
+                  (t, NO, "Bolsa cara: todo se queda como está. Si había un paso empezado, queda en pausa."))
+    else:
+        s_ = foto["situacion"] if foto else sit
+        que = _paso(s_) if not foto or foto["cuenta"] else None
+        sig = f" El siguiente, el {f(prox_r)}{fes(prox_r)}" + (f": con el ECY de hoy, {_paso(sit) or 'nada'}." if s_ != sit or (_paso(sit) and not que) else ".")
+        if que:
+            fo.append((t, SI if (hoy - pv).days <= 7 else MIRA, f"{s_.capitalize()}: {que}. Tocaba el {f(pv)}" + ("." if (hoy - pv).days <= 7 else "; si no lo hiciste, hazlo ahora.")
+                       + sig + ("" if s_ == "bolsa barata" else " Si no te queda indexación, nada.")))
+        else:
+            fo.append((t, NO, ("Bolsa cara: este mes todo se queda como está." if s_ == "bolsa cara" else "Este mes no toca: el primer viernes había aviso de venta o recompra.") + sig))
+
+    # Aportación
+    t, prox = f"Aportación de {_A} €", proxima_aportacion(hoy)
+    dest = "a la indexación" if entra else "al bloque de ANTIFRÁGIL que menos pese"
+    if hoy.month in MESES:
+        if (ecy is None or (barata and dudoso)) and not fuera and not vende:
+            fo.append((t, FALTA, falta("el ECY de Shiller para saber a dónde va") if ecy is None else "Depende del aviso de venta: espera."))
+        elif (hoy - pv).days <= 7:
+            fo.append((t, SI, f"{'Toca' if hoy <= pv else 'Tocaba'} el {f(pv)}, {dest}. Si ya la adelantaste, nada."))
+        else:
+            fo.append((t, MIRA, f"Tocaba el {f(pv)}, {dest}. Si no la hiciste ni la adelantaste, hazla ahora."))
+    elif entra and compra is True:
+        fo.append((t, SI, f"Adelanta la del {f(prox)}, a la indexación: bolsa barata y {punt} puntos. Si ya la adelantaste, no adelantes otra."))
+    elif entra and compra is None:
+        fo.append((t, FALTA, falta(f"saber si toca adelantarla ({podria})") + f" En su fecha, el {f(prox)}."))
+    else:
+        fo.append((t, NO, f"La próxima, el {f(prox)}." + ("" if ecy is None else f" Con la bolsa como hoy iría {dest}.")))
+
+    # Gamma Global (solo si hay o hubo un chollazo)
+    t = "Gamma Global"
+    seg = f"si el ECY sigue por encima de {_B} y la puntuación en {COMPRA} o más"
+    if ga["fase"] == "mitad" and ga["primera"] == v:
+        fo.append((t, SI, f"Chollazo: pasa la mitad a la indexación. La otra mitad, el {f(ga['segunda'])}, {seg}."))
+    elif ga["fase"] == "mitad":
+        fo.append((t, MARCHA, f"La primera mitad tocó el {f(ga['primera'])}. La segunda, el {f(ga['segunda'])}, {seg}."))
+    elif ga["fase"] == "vendida" and ga.get("hecha") == v:
+        fo.append((t, SI, "Chollazo: pasa la otra mitad a la indexación."))
+    elif ga["fase"] == "vendida" and ecy is not None and ecy < ECY_GAMMA and not fuera and not vende:
+        fo.append((t, MIRA, f"Se vendió en el chollazo del {f(ga['primera'])}. Si aún no ha vuelto a su {FIJO} %, cada primer viernes pasa de la indexación 1/{PARTES} de lo que le "
+                            "faltaba al empezar."))
+    elif ga["fase"] == "vendida":
+        fo.append((t, NO, f"Se vendió en el chollazo del {f(ga['primera'])}. Se recupera con el ECY por debajo de {_G}."))
+    elif barata and punt < CHOLLAZO <= punt_max:
+        fo.append((t, FALTA, falta(f"saber si hay chollazo ({podria})")))
+
+    # Tercio, parte especulativa y fondo
+    if 0 <= (hoy - pv).days <= 7:                    # se mira el primer viernes de cada mes; el resto del mes lo recuerda la nota de la web
+        fo.append(("Tope de Tercio", MIRA, f"Si pesa el {TOPE_TERCIO} % o más del total, véndelo hasta el {FIJO} %, "
+                   + ("pero espera a que vuelva el ECY para saber a dónde." if ecy is None and not fuera and not vende else "a la indexación." if entra else "a ANTIFRÁGIL.")))
+    if capitulacion:
+        fo.append(("Parte especulativa", SI, "Señal de rebote de 1 a 3 meses (capitulación a corto)."))
+    if any("a la indexación" in x[2] and x[1] != NO for x in fo):
+        fo.append(("Fondo de indexación", {"caro": "ACWI", "barato": "S&P 500"}.get(dolar, FALTA),
+                   f"Dólar {dolar}: {FONDO_ACWI if dolar == 'caro' else FONDO_SP}." if dolar else falta("el índice del dólar (DXY)")))
+    orden = {SI: 0, FALTA: 2, MARCHA: 3, MIRA: 4, NO: 5}
+    return sorted(fo, key=lambda x: orden.get(x[1], 1))
+
+
+# ---------------------------------------------------------------- plan manual (docs/manual.html)
+_MANUAL_PUNTOS = {
+    "Salidas de fondos (Fed)": "BOGZ1FA653064100Q + BOGZ1FA563064100Q, dividido entre 4.000: {umbral} mil M$ o menos en el último trimestre (sube con la inflación)",
+    "Estrés de crédito extremo": "BAA10Y más alto que hace 13 semanas y VIX por encima del VIX3M",
+    "Precio cerca de su media de 200 semanas": "S&P 500 a menos de un 5 % por encima, o por debajo (reciente)",
+    "Crédito girando a la baja desde un pico": "BAA10Y subió un 40 % o más sobre su mínimo de un año, ya ha bajado un 15 % desde ese pico y su media de 4 semanas "
+                                               "está bajo la de 13 (reciente)",
+    "Liquidez": "En 13 semanas sube WALCL − WTREGEN − RRPONTSYD (este último, por 1.000) y baja NFCI",
+    "Capitulación a largo": "No se puede calcular a mano: déjala en 0",
+    "VIX vuelve a contango": "Tras estar por encima del VIX3M, dos viernes seguidos por debajo de 0,95 veces (reciente)",
+    "Confirmación (S&P 500 sobre su media de 40 sem.)": "S&P 500 por encima de su media de 40 semanas"}
+_MANUAL_CSS = """:root{--t:#1b2a3a;--s:#51637a;--b:#cfd9e6;--a:#2f6fdb;--f:#eef4fb}
+*{box-sizing:border-box}body{margin:0 auto;max-width:820px;padding:18px 16px 40px;color:var(--t);background:#fff;font:15.5px/1.42 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+h1{font-size:1.5em;margin:0 0 2px}h2{font-size:1.08em;margin:14px 0 4px;color:#1f4f9e;border-bottom:1px solid var(--b);padding-bottom:3px}
+p{margin:4px 0}ul{margin:4px 0;padding-left:21px}li{margin:2.5px 0}a{color:var(--a)}.n{color:var(--s);font-size:.9em}
+.c{background:var(--f);border-left:4px solid var(--a);border-radius:6px;padding:7px 11px;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:.94em}th,td{border-bottom:1px solid var(--b);padding:4px 7px;text-align:left;vertical-align:top}th{color:var(--s);font-weight:600}td.p{text-align:right;font-weight:700;white-space:nowrap}
+.tb{overflow-x:auto}.fuentes td:nth-child(1){width:19%}.fuentes td:nth-child(2){width:40%}.puntos td:nth-child(1){width:32%}
+@media print{@page{size:A4;margin:10mm 12mm}body{font-size:9.7pt;line-height:1.27;padding:0;max-width:none}h1{font-size:14pt}h2{margin:7px 0 2px;break-after:avoid}li,tr{break-inside:avoid}li{margin:1.5px 0}p,ul{margin:3px 0}th,td{padding:2.5px 6px}a{color:inherit}}
+@media(max-width:600px){.fuentes tr{display:block;border-bottom:1px solid var(--b);padding:5px 0}.fuentes tr:first-child{display:none}.fuentes td{display:block;border:0;padding:1px 0}}"""
+
+
+def manual_html(umbral_salidas=None, dolar=None):
+    """El plan manual completo, con las mismas reglas que la web. umbral_salidas (mil M$) y dolar: los de la última actualización."""
+    fuentes = [
+        ("**ECY**", '<a href="https://shillerdata.com/">shillerdata.com</a>, archivo «ie_data», columna Excess CAPE Yield (0,0096 = 0,96)',
+         f"Más de {_B}, barata · de {_MC} a {_B}, cara · menos de {_MC}, muy cara"),
+        ("**Regla de Sahm**", '<a href="https://fred.stlouisfed.org/series/SAHMREALTIME">fred.stlouisfed.org/series/SAHMREALTIME</a>', f"Alarma con {u(SAHM)} o más"),
+        ("**S&P 500 y su media de 40 semanas**", "TradingView u otra gráfica: SPX, velas semanales, media simple de 40", "Alarma si el cierre del viernes queda por debajo"),
+        ("**Dólar (DXY)**", "La misma gráfica: DXY, velas mensuales, media simple de 120",
+         f"Último cierre de mes: {n(100 * DOLAR, 0)} % o más por encima, caro; {n(100 * DOLAR, 0)} % o más por debajo, barato; entre medias, como estaba"
+         + (f" (última lectura de la web: {dolar})" if dolar else ""))]
+    um = f"−{n(umbral_salidas, 0)}" if umbral_salidas else "−26"
+    s = ['<!DOCTYPE html>\n<html lang="es"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow, noarchive, nosnippet">'
+         '<meta name="viewport" content="width=device-width,initial-scale=1">\n<title>Plan manual del diagnosticador</title>\n<style>\n' + _MANUAL_CSS + '\n</style></head><body>',
+         f'<h1>Plan manual</h1>\n<p class="n">Para seguir la estrategia si la web del diagnosticador deja de funcionar. Reglas a {FECHA_REGLAS}. Imprímelo o guárdalo en PDF.</p>',
+         '<h2>Qué mirar</h2>\n<div class="tb"><table class="fuentes"><tr><th>Dato</th><th>Dónde</th><th>Cómo se lee</th></tr>'
+         + "".join(f"<tr><td>{_html(a)}</td><td>{b}</td><td>{_html(c)}</td></tr>" for a, b, c in fuentes) + '</table></div>',
+         '<p class="n">ECY sin Shiller: 100 ÷ CAPE − (interés del bono de EE. UU. a 10 años − inflación media anual de los últimos 10 años). El CAPE sale en multpl.com/shiller-pe.</p>']
+    for tit, puntos in REGLAS:
+        if tit.startswith("1 "):                 # el punto 1 habla de la web: aquí sobra lo del sábado
+            puntos = puntos[:2]
+        puntos = [x for x in puntos if not x.startswith("Ejemplo")]
+        s.append(f"<h2>{_html(tit)}</h2>\n<ul>" + "".join(f"<li>{_html(p)}</li>" for p in puntos) + "</ul>")
+    s.append('<h2>La puntuación de compra, a mano</h2>\n<p>Suma los puntos de cada señal que se cumpla. Las series están en <a href="https://fred.stlouisfed.org/">fred.stlouisfed.org</a>, '
+             'buscando el código. «Reciente» = se ha cumplido en alguna de las últimas 13 semanas.</p>\n<div class="tb"><table class="puntos"><tr><th>Señal</th><th>Se cumple si…</th><th>Puntos</th></tr>'
+             + "".join(f'<tr><td>{_html(k)}</td><td>{_html(_MANUAL_PUNTOS[k].format(umbral=um))}</td><td class="p">{p}</td></tr>' for k, p in PESOS.items()) + '</table></div>')
+    cap = PESOS["Capitulación a largo"]
+    s.append(f'<p>Si te salen entre {COMPRA - cap} y {COMPRA - 1}, la capitulación podría llevarte a {COMPRA}: no lo des por seguro en ningún sentido y espera.</p>')
+    s.append('<p><b>Si un fondo desaparece</b>, busca otro que haga lo mismo; las reglas no cambian.</p>')
+    s.append('<p class="n">El código, los datos guardados y la guía para reconstruir la web están en github.com/PabloJaca89/diagnosticador. Este documento recoge las reglas del autor de la web; '
+             'no es asesoramiento financiero.</p>\n</body></html>\n')
+    return "\n".join(s)

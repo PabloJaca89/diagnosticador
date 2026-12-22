@@ -4,7 +4,7 @@ Repite, con las mismas reglas que usa la web (las funciones salen de diagnostica
 (eficacia de cada señal y resultado por franjas) y la del aviso de venta (regla de Sahm en tiempo real + S&P 500 bajo su media de 40 semanas).
 No comprueba la estrategia completa de la cartera (ANTIFRÁGIL, paso progresivo): eso necesita muchos más datos.
 
-Consumo: precios del S&P 500 del propio repositorio (privado/precios_tiingo.csv: ninguna consulta a Tiingo ni a Yahoo), 12 series de FRED,
+Consumo: los precios del S&P 500 salen del archivo privado (privado/precios_tiingo.csv: ninguna consulta a Tiingo ni a Yahoo), 12 series de FRED,
 2 archivos de Cboe (VIX y VIX3M) y 1 de Shiller. Salida: docs/comprobacion.json, docs/comprobacion.html y docs/comprobacion.txt.
 """
 import importlib.util
@@ -16,6 +16,7 @@ import numpy as np
 import pandas as pd
 
 sys.path.insert(0, ".")
+import reglas  # noqa: E402
 spec = importlib.util.spec_from_file_location("dg", "diagnosticador.py")
 dg = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(dg)
@@ -41,7 +42,7 @@ def caida(x):
 
 
 def pc(x):
-    return "—" if x is None or (isinstance(x, float) and np.isnan(x)) else f"{x * 100:+.0f} %".replace(".", ",")
+    return "—" if x is None or (isinstance(x, float) and np.isnan(x)) else f"{x * 100:+.0f} %".replace(".", ",").replace("-", "−")
 
 
 # ---------------------------------------------------------------- datos
@@ -89,12 +90,11 @@ comp = []
 for w in W:
     rv = ratio_w.loc[:w]
     com = dg.puerta_comun(baa_w.loc[:w], rv if len(rv) > 40 else None)
-    pu = dg.puerta_indice(clo.loc[:w], com)
-    comp.append((bool(pu["ma200"]), bool(com["credito"]), bool(com["vix"]), bool(pu["rsi"])))
+    pu = dg.puerta_indice(clo.loc[:w])
+    comp.append((bool(pu["ma200"]), bool(com["credito"]), bool(com["vix"])))
 S["media200"] = [x[0] for x in comp]
 S["credito_giro"] = [x[1] for x in comp]
 S["vix_contango"] = [x[2] for x in comp]
-S["rsi_sobreventa"] = [x[3] for x in comp]
 S["confirmacion"] = (clo > clo.rolling(40).mean()).values
 # Liquidez favorable
 a = dg.fred("WALCL").resample("W-FRI").last()
@@ -111,7 +111,7 @@ S["estres_extremo"] = ((baa_w > baa_w.shift(13)) & (ratio_w.reindex(baa_w.index)
 sahm = dg.fred("SAHMREALTIME").dropna()
 sahm.index = pd.to_datetime(sahm.index) + pd.Timedelta(days=38)
 sahm_w = sahm.resample("W-FRI").last().ffill().reindex(W, method="ffill")
-S["aviso_venta"] = ((sahm_w >= 0.5) & (clo < clo.rolling(40).mean())).fillna(False)
+S["aviso_venta"] = ((sahm_w >= reglas.SAHM) & (clo < clo.rolling(40).mean())).fillna(False)
 
 # Resultados futuros (S&P 500 con dividendos)
 r12 = adj.shift(-52) / adj - 1
@@ -124,9 +124,8 @@ S["ideal"] = np.where(S["r36"].notna(), ((S["r12"] > 0) & (S["r36"] > 0) & (S["d
 NOMBRES = {"salidas": "Salidas de fondos (Fed)", "estres_extremo": "Estrés de crédito extremo",
            "media200": "Precio cerca de su media de 200 semanas", "credito_giro": "Crédito girando a la baja desde un pico",
            "liquidez": "Liquidez", "cap_largo": "Capitulación a largo", "vix_contango": "VIX vuelve a contango",
-           "confirmacion": "Confirmación (S&P 500 sobre su media de 40 sem.)", "rsi_sobreventa": "RSI semanal en sobreventa"}
-PESOS = {"salidas": 29, "estres_extremo": 14, "media200": 14, "credito_giro": 12, "liquidez": 12, "cap_largo": 10,
-         "vix_contango": 5, "confirmacion": 4, "rsi_sobreventa": 0}
+           "confirmacion": "Confirmación (S&P 500 sobre su media de 40 sem.)"}
+PESOS = {k: reglas.PESOS[n] for k, n in NOMBRES.items()}          # los mismos puntos que usa la web
 DESDE = {k: "1998-01-02" for k in PESOS}
 DESDE.update({"vix_contango": "2009-10-01", "estres_extremo": "2009-10-01", "liquidez": str(liq_desde.date())})
 S["compra"] = sum(S[k].astype(float) * p for k, p in PESOS.items())
@@ -177,7 +176,7 @@ ini = av & ~av.shift(1, fill_value=False)
 for w in S.index[ini]:
     fin = av[w:][~av[w:]].index
     fin = fin[0] if len(fin) else None
-    con_compra = bool(S.loc[w, "compra"] >= 40)
+    con_compra = bool(S.loc[w, "compra"] >= reglas.COMPRA)
     r12w = S.loc[w, "r12"]
     epis.append({"inicio": f"{w:%d-%m-%Y}", "fin": f"{fin:%d-%m-%Y}" if fin is not None else "sigue",
                  "semanas": int(av[w:fin].sum()) if fin is not None else int(av[w:].sum()),
