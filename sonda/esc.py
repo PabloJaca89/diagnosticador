@@ -11,13 +11,15 @@ C = {
  "aviso_dudoso_barata": {"sahm": 0.6, "ecy": 3.0, "sin": "fed z.1", "puerta": True},
  "barata": {"ecy": 3.0},
  "barata40": {"ecy": 3.0, "puerta": True},
- "chollazo": {"ecy": 3.0, "puerta": True, "flujos": -60},
+ "chollazo": {"ecy": 3.0, "puerta": True, "flujos": -200},
  "cara": {"ecy": 1.8},
  "cara22": {"ecy": 2.2},
  "sin_ecy": {"sin": "shiller,ecy_github,ecy_propio"},
  "sin_sahm": {"sin": "sahm"},
  "sin_precio": {"sin": "precio spy"},
  "sin_dxy": {"sin": "dxy (índice"},
+ "aviso_vendida": {"sahm": 0.6, "venta": {"fase": "vendida", "primera": "2026-11-27", "segunda": "2026-12-25", "hecha": None, "anulada": False}},
+ "recompra": {"ecy": 1.8, "venta": {"fase": "recompra", "tramos": ["2026-11-27", "2026-12-25", "2027-01-22"], "hechos": 1, "ultimo": "2026-11-27"}},
 }[CASO]
 if C.get("sin"):
     os.environ["PRUEBA_SIN"], os.environ["PRUEBA_SIN_COPIA"], os.environ["PRUEBA_SIN_SEGUNDA"] = C["sin"], "1", "" if "ecy_" in C["sin"] else "1"
@@ -33,7 +35,7 @@ if "sahm" in C or "flujos" in C:
     def fred(sid):
         s = _fr(sid).copy()
         if sid == "SAHMREALTIME" and "sahm" in C: s.iloc[-1] = C["sahm"]
-        if sid == "BOGZ1FA653064100Q" and "flujos" in C: s.iloc[-1] = C["flujos"] * 4000
+        if sid in ("BOGZ1FA653064100Q", "BOGZ1FA563064100Q") and "flujos" in C: s.iloc[-1] = C["flujos"] * 4000
         return s
     g.fred = fred
 if C.get("puerta"):
@@ -41,7 +43,7 @@ if C.get("puerta"):
     def pc(*a, **k):
         r = _pc(*a, **k); r["credito"] = True; r["vix"] = True; return r
     def pi(*a, **k):
-        r = _pi(*a, **k); r["ma200"] = True; r["rsi"] = True; return r
+        r = _pi(*a, **k); r["ma200"] = True; return r
     g.puerta_comun, g.puerta_indice = pc, pi
     if "aviso" not in CASO:                      # además, liquidez favorable y confirmación no: 14+12+5 = 31; se sube con flujos o liquidez
         pass
@@ -51,7 +53,12 @@ if C.get("puerta"):
         if sid == "NFCI": s.iloc[-1] = s.iloc[-20:].min() - 1
         return s
     g.fred = fred2
+if "venta" in C:
+    import reglas
+    est = json.loads(json.dumps(reglas.NUEVO)); est["venta"] = C["venta"]; est["semana"] = "2026-12-11"; est["desde"] = "2026-11-27"
+    os.makedirs("datos", exist_ok=True); json.dump(est, open("datos/estrategia.json", "w"))
 g.main()
 g.grabadora.cerrar(g._INI)
 os.makedirs("salida", exist_ok=True)
-shutil.copy("docs/index.html", f"salida/{CASO}.html"); shutil.copy("docs/resumen.txt", f"salida/{CASO}.txt")
+shutil.copy("docs/index.html", f"salida/{CASO}.html"); shutil.copy("docs/resumen.txt", f"salida/{CASO}.txt"); shutil.copy("docs/manual.html", f"salida/{CASO}_manual.html")
+if os.path.exists("datos/estrategia.json"): shutil.copy("datos/estrategia.json", f"salida/{CASO}_estado.json")

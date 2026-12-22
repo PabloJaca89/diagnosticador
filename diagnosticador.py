@@ -12,6 +12,7 @@ import json
 import math
 import time
 import html
+import unicodedata
 import zipfile
 import datetime as dt
 
@@ -24,6 +25,7 @@ import archivo             # archivo propio y privado de los datos que deciden (
 import bloques
 import dudas
 import recompras
+import reglas
 
 
 # ----------------------------------------------------------------------------
@@ -34,125 +36,41 @@ import recompras
 FRED = "https://fred.stlouisfed.org/series/"
 
 INFO = {
-    "estrategia": ("Estrategia fijada", """
-<p>Decidida el 10-12-2026 tras comprobarla con datos de 1998 a 2026, en euros. Todo progresivo:</p>
-<ul><li><b>Bolsa barata</b> (ECY por encima de 2,5): las aportaciones a la indexación (con puntuación de compra de 40 o más, se adelanta la siguiente) y ANTIFRÁGIL
-pasa al S&amp;P 500 en 6 meses.</li>
-<li><b>Aportaciones</b> (22-12-2026): 1.000 € el primer viernes de marzo y otros 1.000 € el de octubre.</li>
-<li><b>Bolsa cara</b> (ECY entre 1,5 y 2,5): las aportaciones a ANTIFRÁGIL; el S&amp;P 500 se mantiene.</li>
-<li><b>Bolsa muy cara</b> (ECY por debajo de 1,5): las aportaciones a ANTIFRÁGIL y el S&amp;P 500 pasa a ANTIFRÁGIL en 6 meses.</li>
-<li><b>Aviso de venta</b> (salvo con puntuación de 40 o más): la indexación (S&amp;P 500 y ACWI) se vende en dos mitades; lo vendido, a ANTIFRÁGIL.</li>
-<li><b>Bloque fijo</b> (21-12-2026): Tercio Capital A (10 %) y Gamma Global (10 %). No se vende con el aviso ni se mueve con el ECY. Si Tercio llega al 20 % del total, se vende hasta el 10 %. Gamma Global solo se vende con un <b>chollazo</b> (ECY por encima de 2,5 y puntuación de 50 o más), en dos mitades, a la indexación; se recupera en sextos desde la indexación solo con el ECY por debajo de 2,0.</li>
-<li><b>Dentro de ANTIFRÁGIL</b> (""" + dudas.COMPOSICION + """): lo que entra va primero al bloque que menos pesa y lo que sale, primero del que más pesa; nunca se vende un bloque solo para cuadrar los pesos.</li>
-<li><b>Recompra</b> tras una venta: en tercios, desde la primera semana con puntuación de 40 o más sin aviso.</li></ul>
-<p>Los pasos de 6 meses: se toma lo que había el mes en que empieza el paso y, ese mismo mes y los siguientes, se pasa 1/6 de esa cantidad. Ningún
-movimiento de menos de 1.001 €: ese mes queda sin efecto y el tramo se acumula al siguiente. El bloque fijo no recibe aportaciones ni se reajusta; los satélites van aparte.</p>
-<p>Reglas completas, resultados y cautelas en el desplegable «INSTRUCCIONES» de la cabecera; dudas del día en «DUDAS DE HOY».</p>
-<p>La web no sabe si estás dentro o fuera: «Recompra» solo aplica si vendiste.</p>""",
-                   [("Sahm, «Direct Stimulus Payments to Individuals» (2019)", "https://www.hamiltonproject.org/assets/files/Sahm_web_20190506.pdf"),
-                    ("Regla de Sahm en tiempo real (FRED SAHMREALTIME)", "https://fred.stlouisfed.org/series/SAHMREALTIME")]),
     "puntuacion": ("Puntuación de compra (sobre 100)", """
-<p>Suma de los puntos de las señales de compra que están activas. Cada señal pesa según su <b>eficacia</b>: cuánto subía, cuando estaba activa,
-la probabilidad de un <b>resultado ideal</b> (S&amp;P 500 más alto a 12 meses y a 3 años, sin caídas de más del 10 % en los 12 meses siguientes),
-frente a una semana cualquiera (1998–2026). La antigua «entrada» se ha separado en sus 4 señales para que compitan con las demás.</p>
-<ul><li>Salidas de fondos (Fed): <b>29</b> (eficacia +25,8 puntos)</li><li>Estrés de crédito extremo: <b>14</b> (+12,5; desde 2009)</li>
-<li>Precio cerca de su media de 200 semanas: <b>14</b> (+12,0)</li><li>Crédito girando a la baja desde un pico: <b>12</b> (+10,8)</li>
-<li>Liquidez favorable: <b>12</b> (+10,5; desde 2003)</li><li>Capitulación a largo: <b>10</b> (+9,1)</li>
-<li>VIX vuelve a contango: <b>5</b> (+4,4; desde 2009)</li><li>Confirmación de tendencia: <b>4</b> (+3,7)</li>
-<li>RSI semanal en sobreventa: <b>0</b> (−4,4: grandes subidas después, pero la mitad de las veces con otra caída de más del 10 % antes)</li></ul>
-<p>La capitulación a corto (rebotes de 1–3 meses) va aparte.</p>
-<p><b>Para qué sirve en la estrategia:</b> con 40 o más, se adelanta la siguiente aportación (solo con bolsa barata), no se vende aunque haya aviso de venta y, si se había vendido, empieza la recompra. Con 50 o más y bolsa barata (ECY por encima de 2,5): chollazo, se vende la mitad de Gamma Global (a la indexación). Por debajo de 40 no cambia nada.</p>
-<p><b>Colores y resultado histórico por franja</b> (resultado ideal · S&amp;P 500 a 12 meses · semanas): <b>rojo</b> 0–19 → 43 %, +7 % (832;
-con 0 puntos exactos, 22 % y −1 %); <b>gris</b> 20–29 → 68 %, +11 % (243); <b>amarillo</b> 30–39 → 62 %, +13 % (142; más rentabilidad y menos años
-negativos que el gris, pero más caídas por el camino); <b>verde</b> 40–59 → 88 %, +22 % (92); <b>verde intenso</b> 60 o más → 100 %, +22 % y +40 % a
-3 años (44).
-Máximo histórico: 86 (junio de 2020), con 8 de las 9 señales a la vez.</p>
-<p><b>Cuidado:</b> los pesos se fijaron con los mismos años con los que se comprueban, así que en el futuro es probable que funcione algo peor que
-estas cifras. Las puntuaciones altas tienen pocos casos.</p>""", []),
-    "decision": ("Decisión", """
-<p>Pocos indicadores, cada uno comprobado con la historia (detalle de cada comprobación en el proyecto, documento
-«diagnosticador-comprobacion-historica»). Criterio: lo que no muestra una diferencia clara con datos, o no se puede obtener gratis con fiabilidad y
-una actualización aprovechable, queda fuera.</p>
-<ul><li><b>Puntuación de compra (sobre 100):</b> suma de las señales de suelo activas, cada una con su peso según su eficacia. En la estrategia
-solo cuenta llegar a 40: adelantar la siguiente aportación con bolsa barata, no vender con el aviso de venta y recompra tras una venta.</li>
-<li><b>Largo plazo · Valoración (ECY):</b> decide cada mes dónde va el dinero: bolsa barata (por encima de 2,5), al S&amp;P 500; cara (1,5–2,5), a
-ANTIFRÁGIL; muy cara (por debajo de 1,5), a ANTIFRÁGIL y el S&amp;P 500 también pasa a ANTIFRÁGIL.</li>
-<li><b>Señal de venta · Aviso de venta:</b> regla de Sahm de 0,5 o más y S&amp;P 500 bajo su media de 40 semanas: la indexación se vende en dos mitades (el bloque fijo, Tercio y Gamma Global, no).</li>
-<li><b>Medio plazo · Tendencia por motor:</b> filtro de 10 meses y momentum a 12 meses, revisión mensual.</li>
-<li><b>Medio plazo · Liquidez:</b> liquidez neta de la Fed y condiciones financieras de Chicago.</li>
-<li><b>Medio plazo · Crédito:</b> solo el estrés extremo, como señal de compra.</li>
-<li><b>Corto plazo · Táctico:</b> capitulación a corto para la parte especulativa.</li></ul>
-<p><b>Retirado por no superar la comprobación:</b> condiciones de indexación, mapa de rotación, fases y TOP 3, convicción (salvo liquidez), régimen y
-mapa macro, veto por crédito, crédito frente a su media de 40 semanas, high yield como señal, amplitud a corto, gamma propia, entradas de otros índices
-(sin comprobar), apalancamiento de los inversores (sin relación clara con los techos) y estimaciones gratuitas de flujos (SPY, fondos monetarios).</p>
-<p><b>Límites de la comprobación:</b> en dólares, con los fondos elegidos en 2026, sin costes fiscales y con muestras pequeñas en las señales de
-suelo. Inclina probabilidades; no asegura.</p>""", []),
+<p>Suma los puntos de las señales de suelo que se cumplen. Cada una pesa según su <b>eficacia</b>: cuánto sube, con la señal activa, la probabilidad de un
+<b>resultado ideal</b> (S&amp;P 500 más alto a 12 meses y a 3 años, sin caídas de más del 10 % en los 12 meses siguientes) frente a una semana cualquiera (1998–2026).</p>
+<p><b>Para qué sirve:</b> con 40 o más hay señal de compra: anula el aviso de venta, pone en marcha la recompra y, con bolsa barata, adelanta la siguiente aportación.
+Con 50 o más y bolsa barata hay chollazo. Por debajo de 40 no cambia nada.</p>
+<p><b>Resultado por franja</b> (resultado ideal · S&amp;P 500 a 12 meses · semanas): <b>rojo</b>, 0–19: 43 %, +7 % (832; con 0 puntos, 22 % y −1 %); <b>gris</b>, 20–29: 68 %, +11 % (243);
+<b>amarillo</b>, 30–39: 62 %, +13 % (142); <b>verde</b>, 40–59: 88 %, +22 % (92); <b>verde intenso</b>, 60 o más: 100 %, +22 % y +40 % a 3 años (44). Máximo: 86, en junio de 2020.</p>
+<p><b>Cuidado:</b> los pesos se fijaron con los mismos años con los que se comprueban: en el futuro es probable que funcione algo peor. Las puntuaciones altas tienen pocos casos.</p>""", []),
     "ind_tend": ("Tendencia por motor", """
-<p>Dos señales por motor, con cierres de mes: 1) precio por encima de la media de sus 10 últimos cierres de mes (Faber); 2) rentabilidad de los
-últimos 12 meses mayor que la de la liquidez (momentum, Moskowitz, Ooi y Pedersen). Las dos: <b>ALCISTA</b>, posición completa; una:
-<b>MIXTA</b>, la mitad; ninguna: <b>BAJISTA</b>, a liquidez. Solo se invierte a favor de la tendencia alcista: con tendencia bajista no se vende
-en corto, se pasa a liquidez. Se revisa una vez al mes.</p>
-<p><b>Comprobación (mismos motores, 2004–2026):</b> 6,6 % anual, volatilidad 6,8 %, caída máxima −12 % (sin filtro: 8,4 %, 11,3 % y −32 %).
-2008: −3 % frente a −31 %; 2022: −3 % frente a −11 %; 2009–2019: +65 % frente a +168 %. Con una sola señal (Faber) el resultado es casi
-igual (6,8 %, −14 %), pero el término medio mueve menos la cartera (rotación anual 160 % frente a 184 %) y entra y sale por mitades.</p>""",
+<p>Dos señales con cierres de mes: precio por encima de la media de sus 10 últimos cierres (Faber) y rentabilidad de 12 meses mayor que la de la liquidez (Moskowitz, Ooi y Pedersen).
+Las dos, posición completa; una, la mitad; ninguna, a liquidez. Se revisa una vez al mes.</p>
+<p><b>Comprobación (mismos motores, 2004–2026):</b> 6,6 % anual con una caída máxima del −12 %, frente al 8,4 % y −32 % de no usarla. 2008: −3 % frente a −31 %; 2009–2019: +65 % frente a
++168 %. Protege en las caídas y cuesta rentabilidad en las subidas largas. En euros no se ha comprobado.</p>""",
         [("Faber (2007): A Quantitative Approach to Tactical Asset Allocation", "https://papers.ssrn.com/abstract=962461"),
          ("Moskowitz, Ooi y Pedersen (2012): Time series momentum", "https://papers.ssrn.com/abstract=2089463")]),
-    "ind_liq": ("Liquidez", """
-<p>Favorable si la liquidez neta de la Fed (balance − cuenta del Tesoro − repo inverso) sube en 13 semanas y las condiciones financieras de Chicago
-(NFCI) se relajan; desfavorable si ocurre lo contrario; neutral en los demás casos.</p>
-<p><b>Comprobación (2003–2026):</b> favorable → S&amp;P 500 +14,8 % el año siguiente, 7 % de años negativos; neutral → +12,3 %, 17 %;
-desfavorable → +7,6 %, 24 %. Es el único bloque de la antigua convicción que aportaba algo. Cuidado: casi todo el periodo es de compras de bonos de
-la Fed; fuera de él hay poca evidencia académica.</p>""", [("Chicago Fed: NFCI", "https://www.chicagofed.org/research/data/nfci/current-data")]),
-    "ind_cred": ("Crédito", """
-<p><b>Solo cuenta el estrés extremo, como señal de compra.</b> Se da cuando el diferencial de los bonos corporativos Baa frente al Tesoro a 10 años
-está más alto que hace 13 semanas (por cualquier cantidad) y a la vez el VIX está invertido (VIX por encima del VIX a 3 meses): crédito peor que hace un trimestre en pleno pánico. Suma 14 puntos a la puntuación de compra; por sí sola no cambia ninguna regla.</p>
-<p><b>Comprobación (2009–2026, 16 episodios, 47 semanas):</b> el S&amp;P 500 subió de media un 25,3 % al año siguiente (una semana cualquiera: 14,9 %) y
-ninguna vez acabó en pérdidas a un año; el peor caso (noviembre de 2010) quedó en −0,1 %. Pero no marca el suelo exacto: antes de girarse, el S&amp;P 500 llegó a caer
-otro 22 % (2020) y un 12–13 % (2011, 2018, 2022, 2025). El VIX a 3 meses solo existe desde septiembre de 2009, así que 2008 no se puede comprobar.</p>
-<p><b>Lo que se quitó:</b> el diferencial frente a su media de 40 semanas (1998–2026: +9,7 % al año siguiente por encima frente a +13,9 % por debajo; diferencia
-pequeña y nunca fue señal de venta), el antiguo veto por crédito (31 semanas, sin resultado) y el high yield (HYG frente a IEF, 2008–2026: no añadió nada).</p>""",
-        [("Gilchrist y Zakrajšek (2012): Credit Spreads and Business Cycle Fluctuations", "https://doi.org/10.1257/aer.102.4.1692")]),
     "ind_val": ("Valoración", """
-<p>Rentabilidad esperada a largo plazo: ECY de Shiller para EE. UU., PER esperado de Europa y emergentes frente a EE. UU. (MSCI) y rentabilidad real del
-bono de EE. UU. a 10 años (TIPS).</p>
-<p><b>Evidencia:</b> la valoración explica buena parte de la rentabilidad a 10 años, pero casi nada a 1 año, por eso no se usa para elegir el momento
-sino para decidir, cada mes, dónde va el dinero (S&amp;P 500 o ANTIFRÁGIL).</p>""",
+<p>El ECY de Shiller mide la ventaja que se espera de la bolsa de EE. UU. sobre el bono a 10 años. Decide cada mes dónde va el dinero (INSTRUCCIONES, punto 2). El dato mundial solo acompaña.</p>
+<p><b>Evidencia:</b> explica buena parte de la rentabilidad a 10 años, pero casi nada a 1 año.</p>
+<p>El PER esperado, la bolsa por regiones y la rentabilidad real del bono están en «Datos de apoyo».</p>""",
         [("Campbell y Shiller (1998): Valuation Ratios and the Long-Run Stock Market Outlook", "https://doi.org/10.3905/jpm.24.2.11"),
-         ("Datos de Shiller", "https://shillerdata.com/")]),
-    "ind_tact": ("Táctico", """
-<p>Para la parte especulativa de la cartera (rebotes de 1–3 meses): capitulación a corto, 6 o más de 8 indicios diarios de pánico en el S&amp;P 500
-y el VIX el mismo día.</p>
-<p><b>Comprobación:</b> 14 avisos desde 1997: +5,6 % a un mes y +10,6 % a tres (en un periodo cualquiera, +1,4 % y +3,7 %); a un año, 4 de 14
-negativos. La amplitud a corto (sectores sobre su media de 50 sesiones) se retiró: tras sus avisos el mercado hizo lo mismo que cualquier día. Desde el 17-12-2026 la tarjeta muestra el dato exacto (las 500 acciones) solo como consulta.</p>""", []),
-    "apoyo": ("Datos de apoyo", """
-<p>Los bloques de datos (liquidez, crédito, beneficios, valoración, estrés, inflación, empleo, Tesoro, Europa…) con sus fuentes, fechas y estado.
-Dan contexto a las señales de la pestaña principal (solo la liquidez y el crédito alimentan la puntuación de compra, con sus propias reglas). Sus etiquetas son descriptivas: ninguna se ha comprobado como señal por sí sola.</p>""", []),
-    # ---------------- DIAGNOSTICADOR: tarjetas y reglas ----------------
-
-
-    # ---------------- Mapas ----------------
+         ("Datos de Shiller", "https://shillerdata.com/"), ("Siblis Research: CAPE mundial", "https://siblisresearch.com/data/world-cape-ratio/")]),
+    "ind_tact": ("Capitulación a corto", """
+<p>Para la parte especulativa de la cartera (rebotes de 1 a 3 meses): salta con 6 o más de 8 indicios de pánico el mismo día. No cuenta para la estrategia.</p>
+<p><b>Comprobación:</b> 14 avisos desde 1997: +5,6 % a un mes y +10,6 % a tres (en un periodo cualquiera, +1,4 % y +3,7 %); a un año, 4 de 14 en negativo.</p>""", []),
     "base100": ("Evolución en base 100", """
 <p>Cada línea muestra en cuánto se ha convertido lo que valía 100 al inicio del periodo elegido, con los dividendos reinvertidos. Todas parten del mismo punto, así que se comparan directamente.</p>
 <ul><li><b>Línea negra discontinua:</b> las letras del Tesoro (BIL), la referencia de liquidez. Lo que queda por debajo lo ha hecho peor que tener el dinero en liquidez.</li>
 <li><b>Escala logarítmica:</b> la misma distancia vertical equivale al mismo porcentaje de subida o bajada, esté la línea arriba o abajo.</li>
 <li>Debajo, la rentabilidad de cada motor en el periodo, de mayor a menor.</li>
 </ul>
-<p><b>Cuidado.</b> Todo en dólares: para un inversor en euros, el efecto divisa se ve con FXE (euro).</p>""", []),
-    "nivel_macro": ("Nivel (percentil histórico)", """
-<p>Qué parte de <b>toda la historia</b> de la variable queda por debajo de su valor actual. 0 = mínimo histórico, 100 = máximo histórico, 50 = su valor típico (mediana).</p>
-<p>Cada variable empieza en un año distinto: la tabla de variables indica desde cuándo.</p>""", []),
-    "impulso_macro": ("Impulso de una variable macro", """
-<p>Cambio de la variable en las últimas 13 semanas (datos semanales y diarios) o en los últimos 6 meses (datos mensuales), en sus unidades (o en %, si se indica).</p>""", []),
+<p><b>Moneda.</b> En dólares, o en euros sin cubrir la divisa: cada precio se pasa con el cambio del BCE de ese día y la referencia pasa a ser la liquidez en euros (€STR; antes de 10-2019, EONIA).</p>""", []),
     "variables": ("Variables", """
-<p><b>Percentil histórico:</b> qué parte de toda su historia, desde el año indicado, queda por debajo del valor actual (100 = máximo histórico).</p>
-<p><b>Cambio reciente:</b> 13 semanas para los datos rápidos y 6 meses para los mensuales.</p>
-<p>⚠ = el dato lleva más tiempo del normal sin actualizarse.</p>""", []),
-
+<p><b>Percentil histórico:</b> qué parte de toda su historia, desde el año indicado, queda por debajo del valor actual (100 = máximo; 50 = lo normal).</p>
+<p><b>Cambio reciente:</b> en 13 semanas (4 en el VIX) o, si el dato es mensual, en 6 meses.</p>""", []),
     # ---------------- Variables macro ----------------
-    "Inflación (IPC interanual, %)": ("Inflación (IPC interanual)", """
-<p>Variación anual del índice de precios al consumo de EE. UU. (todos los artículos, desestacionalizado). Mensual, con unas 2 semanas de retraso.</p>
-<p><b>Lectura.</b> Lo relevante no es el nivel sino la dirección: inflación acelerando favorece activos reales (materias primas, energía); frenando favorece bonos y crecimiento.</p>""",
-        [("Serie CPIAUCSL (FRED)", FRED + "CPIAUCSL")]),
     "Estrés de crédito: diferencial Baa − Tesoro 10 años (puntos)": ("Diferencial de crédito Baa − Tesoro a 10 años", """
 <p><b>Qué es.</b> La diferencia entre lo que rinden los bonos de empresas con calificación <b>Baa</b> de Moody's y lo que rinde el <b>bono del Tesoro de EE. UU. a 10 años</b> (no la letra a corto plazo).</p>
 <ul><li><b>Baa</b> es el escalón más bajo del grado de inversión: empresas solventes, pero justo por encima del <i>high yield</i>.</li>
@@ -160,11 +78,6 @@ Dan contexto a las señales de la pestaña principal (solo la liquidez y el cré
 <li>Diario desde 1986 (aquí, cierres semanales).</li></ul>
 <p><b>Lectura.</b> Sube = el mercado exige más por prestar a empresas: miedo a impagos, suele anticipar o acompañar caídas de la bolsa. Baja = confianza. Muy bajo = complacencia. Es la serie de crédito que usan las reglas porque permite comparar con 2002, 2008, 2020 y 2022.</p>""",
         [("Serie BAA10Y (FRED)", FRED + "BAA10Y")]),
-    "Liquidez neta de la Fed (billones $)": ("Liquidez neta de la Fed", """
-<p>Balance de la Fed menos la cuenta del Tesoro en la Fed menos el repo inverso. Aproxima la liquidez que la Fed deja en el sistema financiero.</p>
-<p><b>Cuidado.</b> Es una heurística popular entre analistas desde 2020; la evidencia académica de su relación con la bolsa es escasa.</p>""",
-        [("Balance WALCL (FRED)", FRED + "WALCL"), ("Cuenta del Tesoro WTREGEN (FRED)", FRED + "WTREGEN"),
-         ("Repo inverso RRPONTSYD (FRED)", FRED + "RRPONTSYD")]),
     "Condiciones financieras (Chicago Fed)": ("Condiciones financieras (NFCI, Chicago Fed)", """
 <p>Índice semanal que resume 105 medidas de riesgo, crédito y apalancamiento. Cero es la media histórica desde 1971.</p>
 <p><b>Lectura.</b> Positivo = condiciones más tensas que la media; negativo = más holgadas que la media.</p>""",
@@ -183,10 +96,6 @@ Dan contexto a las señales de la pestaña principal (solo la liquidez y el cré
 <p>Diferencia entre el bono nominal a 10 años y el ligado a la inflación: la inflación media que descuenta el mercado para la próxima década.</p>
 <p><b>Lectura.</b> Subiendo = el mercado teme más inflación (favorece activos reales); bajando = teme desinflación o recesión.</p>""",
         [("Serie T10YIE (FRED)", FRED + "T10YIE")]),
-    "Dólar (índice amplio)": ("Dólar (índice amplio)", """
-<p>Valor del dólar frente a una cesta amplia de divisas de sus socios comerciales.</p>
-<p><b>Lectura.</b> Un dólar fuerte endurece las condiciones financieras globales y suele perjudicar a emergentes y materias primas. Para un inversor en euros, además, cambia el valor de todo lo que está en dólares.</p>""",
-        [("Serie DTWEXBGS (FRED)", FRED + "DTWEXBGS")]),
     "Cobre / oro": ("Ratio cobre / oro", """
 <p>Precio del cobre (metal industrial, sensible al crecimiento) frente al oro (refugio).</p>
 <p><b>Lectura.</b> Subiendo suele acompañar expectativas de más crecimiento y tipos más altos; bajando, de menos crecimiento o miedo.</p>
@@ -202,10 +111,6 @@ Dan contexto a las señales de la pestaña principal (solo la liquidez y el cré
 <p><b>Media desde 2008.</b> La gráfica empieza en 2008, con el inicio de las compras de bonos de la Fed (QE): desde entonces el crecimiento de M2 responde a otro régimen monetario, y la media de toda la historia (que incluye la etapa anterior a 1971, con el dólar ligado al oro) no sirve como referencia. Debajo de la gráfica se dan también, como contexto, las medias desde 1971 y desde 1960.</p>
 <p><b>Lectura.</b> Un crecimiento fuerte suele acompañar a políticas expansivas (2020–2021: más del 25&nbsp;%); un crecimiento negativo es muy raro (2023, por primera vez desde los años treinta, tras las subidas de tipos). Su relación con la bolsa y la inflación a corto plazo es débil e inestable.</p>
 <p>Solo información: no cambia ninguna regla.</p>""", [("Serie M2SL (FRED)", FRED + "M2SL")]),
-    "Estructura del VIX (VIX/VIX3M)": ("Estructura del VIX (VIX/VIX3M)", """
-<p>Volatilidad esperada a 1 mes frente a la de 3 meses.</p>
-<p><b>Lectura.</b> Por debajo de 1 (contango) es lo normal. Por encima de 1 (inversión) indica miedo agudo a corto plazo. La vuelta por debajo de 0,95 tras una inversión es una de las señales de la puntuación de compra («VIX vuelve a contango»).</p>""",
-        [("VIX3M (Macroption)", "https://www.macroption.com/vix3m/")]),
     "Dispersión (DSPX)": ("Dispersión (Cboe DSPX)", """
 <p>Mide cuánto se espera que difieran entre sí los valores del S&amp;P 500 en los próximos 30 días, a partir de opciones del índice y de opciones de sus valores. Lo publican Cboe y S&amp;P DJI desde 2023, con historia retrocalculada desde 2014.</p>
 <p><b>Lectura.</b> Alta = cada valor va por su lado, más margen para la selección. Baja = todo se mueve junto.</p>""",
@@ -216,14 +121,9 @@ Dan contexto a las señales de la pestaña principal (solo la liquidez y el cré
 <p><b>Lectura.</b> Alta = la diversificación entre acciones aporta poco y manda el índice; baja = beneficios de diversificación altos y más margen para la selección.</p>""",
         [("Cboe: correlación implícita", "https://cboe.com/us/indices/implied/"),
          ("Cboe: documento técnico", "https://cdn.cboe.com/resources/indices/documents/Implied_Correlation-WhitePaper-v1.0.5.pdf")]),
-    "Diferencial high yield (solo 3 años)": ("Diferencial high yield", """
-<p>Prima que pagan los bonos corporativos de alto rendimiento sobre el Tesoro (índice de ICE BofA).</p>
-<p><b>Lectura.</b> Es el termómetro de crédito más sensible al estrés.</p>
-<p><b>Cuidado.</b> FRED solo ofrece sus 3 últimos años, así que su percentil no es histórico: se muestra como alarma complementaria y no entra en las reglas.</p>""",
-        [("Serie BAMLH0A0HYM2 (FRED)", FRED + "BAMLH0A0HYM2")]),
     "Equiponderado / capitalización (RSP/SPY)": ("Equiponderado frente a capitalización (RSP/SPY)", """
 <p>S&amp;P 500 con todas las empresas al mismo peso frente al S&amp;P 500 normal, ponderado por tamaño.</p>
-<p><b>Lectura.</b> Subiendo = la subida se extiende a más empresas (amplitud sana). Bajando = mandan unas pocas grandes (concentración). Sustituye a las medidas de concentración, que no tienen fuente gratuita. El porcentaje de valores sobre su media de 50 y 200 sesiones se ve en la tarjeta de capitulación a corto.</p>""", []),
+<p><b>Lectura.</b> Subiendo = la subida se extiende a más empresas (amplitud sana). Bajando = mandan unas pocas grandes (concentración). El porcentaje de valores sobre su media de 50 y 200 sesiones está en la pestaña principal (Amplitud).</p>""", []),
 
     # ---------------- OPCIONES ----------------
     "gamma": ("Gamma de los creadores de mercado (SqueezeMetrics)", """
@@ -234,10 +134,11 @@ para mantener cubiertas sus posiciones. Dato diario gratuito de SqueezeMetrics (
 <p><b>Comprobación (2011–2026):</b> con la gamma negativa, la volatilidad de los 5 días siguientes fue más del doble (28 % frente a 12 %), pero el VIX
 <b>bajó</b> de media 1,9 puntos en 5 días y 4,5 en 20, y el fondo de futuros del VIX (VIXY) subió solo el 43 % de las veces. La gamma negativa
 llega cuando el susto ya ha empezado: no sirve como señal para comprar volatilidad. Solo información.</p>
-<p>Sustituye al cálculo propio anterior, que usaba un supuesto simplificado y lo contradecía Citadel Securities (el mayor creador de mercado).</p>
 <p><b>Segunda fuente.</b> Si SqueezeMetrics no responde, se muestra solo el signo (positiva o negativa) según SquawkFlow, que calcula con otro método;
-su cifra y su historia (desde julio de 2026) no permiten dar percentil.</p>""",
-        [("SqueezeMetrics: monitor de DIX y GEX", "https://squeezemetrics.com/monitor/dix"),
+su cifra y su historia (desde julio de 2026) no permiten dar percentil.</p>
+<p><b>Segunda opinión (I ♡ VOL).</b> La misma idea con otro supuesto: los creadores de mercado tienen las call compradas y las put vendidas. Lo útil es su percentil del último año; su
+cifra en dinero no se puede comparar con la de SqueezeMetrics ni con las de los bancos, que no son públicas.</p>""",
+        [("I ♡ VOL: gamma del S&amp;P 500", "https://ilovevol.app/"), ("SqueezeMetrics: monitor de DIX y GEX", "https://squeezemetrics.com/monitor/dix"),
          ("SquawkFlow: datos abiertos (segunda fuente)", "https://squawkflow.com/data"),
          ("SqueezeMetrics: informe técnico de la GEX", "https://squeezemetrics.com/download/white_paper.pdf")]),
     "vivo": ("Registro de aciertos en vivo", """
@@ -254,15 +155,6 @@ franja) y del aviso de venta (cada vez que saltó) desde 1998.</p>
 (ANTIFRÁGIL, paso progresivo).</p>
 <p><b>Para qué sirve.</b> Para ver si una señal deja de funcionar claramente. No para retocar umbrales: los pesos se fijaron mirando estos mismos
 años, y cambiarlos cada vez que algo sale un poco peor sería ajustar la web al pasado.</p>""", []),
-    "gamma2": ("Gamma: segunda opinión (I ♡ VOL)", """
-<p><b>Qué es.</b> La misma idea que la gamma de SqueezeMetrics, calculada por otra web gratuita (I ♡ VOL) con el supuesto estándar: los creadores de
-mercado tienen las opciones call compradas y las put vendidas. Dato del cierre de la víspera.</p>
-<p><b>Cómo leerla.</b> Lo útil es su posición frente al último año (percentil): cuanto más bajo, más negativa está la gamma respecto a lo normal.
-Su cifra en dinero no se puede comparar con la de SqueezeMetrics ni con la de los bancos: cada uno parte de supuestos distintos sobre qué opciones
-tienen los creadores de mercado, y las cifras llegan a diferir en decenas de miles de millones. Las estimaciones de los bancos (p. ej. Morgan Stanley)
-no son públicas.</p>
-<p>Solo consulta: no se ha comprobado como señal y no influye en ninguna decisión.</p>""",
-        [("I ♡ VOL: gamma del S&amp;P 500", "https://ilovevol.app/"), ("I ♡ VOL: histórico de la gamma", "https://ilovevol.app/gex-history")]),
     "dix": ("DIX (SqueezeMetrics)", """
 <p>Proporción de las operaciones en mercados opacos (dark pools) sobre acciones del S&amp;P 500 que son compras. Dato diario gratuito de
 SqueezeMetrics desde 2011. Solo consulta: no se ha comprobado como señal.</p>""", [("SqueezeMetrics: DIX", "https://squeezemetrics.com/monitor/dix")]),
@@ -328,7 +220,7 @@ el fondo SPY (sin dividendos) desde su cierre más alto de las últimas 252 sesi
     "estacionalidad": ("Estacionalidad mensual", """
 <p>Rentabilidad media y mediana del S&amp;P 500 en cada mes del año, y porcentaje de años en que ese mes fue positivo.</p>
 <p><b>Evidencia.</b> El efecto más estudiado es "Sell in May" (efecto Halloween): Bouman y Jacobsen (2002) hallaron mejores rentabilidades de noviembre a abril en 36 de 37 mercados. En EE. UU., otros autores atribuyen el resultado a dos meses extremos (octubre de 1987 y agosto de 1998).</p>
-<p><b>Cuidado.</b> Efectos débiles e inestables; no deben pesar más que el régimen.</p>""",
+<p><b>Cuidado.</b> Efectos débiles e inestables; no deciden nada.</p>""",
         [("Bouman y Jacobsen (2002), American Economic Review", "https://doi.org/10.1257/000282802762024683"),
          ("Crítica en Econ Journal Watch", "https://econjwatch.org/articles/stock-market-efficiency-withstands-another-challenge-solving-the-sell-in-may-buy-after-halloween-puzzle")]),
     "cambio_mes": ("Efecto cambio de mes", """
@@ -342,7 +234,7 @@ el fondo SPY (sin dividendos) desde su cierre más alto de las últimas 252 sesi
 <li><b>VIX:</b> miércoles, 30 días antes del vencimiento mensual del mes siguiente.</li></ul>""", []),
     "Cierres": ("Cierres de trimestre y de año", """
 <p>Las gestoras y los fondos de pensiones rebalancean sus carteras y "maquillan" posiciones antes de publicar resultados. Puede haber flujos grandes los últimos días, sobre todo tras trimestres con mucha diferencia entre bolsa y bonos.</p>""", []),
-    "Recompras": ("Recompras", """<p>Días en que más de la mitad del S&amp;P 500 (por capitalización) entra en blackout de recompras o sale de él, estimados empresa por empresa. Ver la tarjeta "Blackout de recompras".</p>""", []),
+    "Recompras": ("Recompras", """<p>Días en que más de la mitad del S&amp;P 500 (por capitalización) entra en blackout de recompras o sale de él, estimados empresa por empresa. Ver la tabla del principio.</p>""", []),
     "Índices": ("Reconstitución de índices Russell", """
 <p>FTSE Russell recompone sus índices de EE. UU. (Russell 1000, 2000…). Desde 2026 lo hace dos veces al año, en junio y diciembre. Genera un volumen enorme al cierre del día efectivo, sobre todo en small caps. El día de referencia fija qué empresas entran y salen.</p>""",
         [("FTSE Russell: reconstitución de diciembre de 2026", "https://www.lseg.com/en/media-centre/press-releases/ftse-russell/2026/ftse-russell-begins-december-2026-semi-annual-russell-us-indexes-reconstitution")]),
@@ -460,9 +352,9 @@ MOTORES = [
     ("DBMF", "Managed futures"), ("VIXY", "Volatilidad"),
 ]
 REFERENCIA = "BIL"
-# Se descargan en diario (mismas consultas): SPY y los 11 sectores (amplitud sobre la media de 50 sesiones)
+# Se descargan en diario (mismas consultas): SPY y los 11 sectores
 DIARIOS_TIINGO = {"SPY", "XLK", "XLF", "XLV", "XLY", "XLP", "XLE", "XLI", "XLB", "XLU", "XLRE", "XLC"}
-OTROS_TIINGO = ["CPER", "URTH", "IEMG", "SHY",
+OTROS_TIINGO = ["CPER",
                 "BIZD", "JBBB", "JAAA",                                   # crédito privado (aproximación)
                 "XLK", "XLF", "XLV", "XLY", "XLP", "XLI", "XLB", "XLU", "XLRE", "XLC"]   # amplitud por sectores (XLE ya es motor)
 
@@ -511,9 +403,6 @@ DESC = {
     "DBMF": "iMGP DBi Managed Futures: réplica de los fondos de gestión tendencial.",
     "VIXY": "ProShares VIX Short-Term Futures: futuros del VIX a corto plazo. Sube en los picos de miedo y pierde valor con el tiempo en mercados tranquilos.",
     "BIL": "SPDR 1-3 Month T-Bill: letras del Tesoro de EE. UU., la referencia de liquidez.",
-    "SHY": "iShares 1-3 Year Treasury Bond: bonos del Tesoro de EE. UU. a 1–3 años (bonos cortos).",
-    "URTH": "iShares MSCI World: bolsa de países desarrollados.",
-    "IEMG": "iShares Core MSCI Emerging Markets: emergentes de empresas grandes, medianas y pequeñas (índice IMI).",
     "CPER": "United States Copper Index Fund: futuros de cobre.",
     "BIZD": "VanEck BDC Income ETF: sociedades de desarrollo empresarial (BDC), que prestan a empresas medianas. Aproximación al crédito privado.",
     "JBBB": "Janus Henderson B-BBB CLO ETF: tramos BBB y BB de titulizaciones de préstamos apalancados (CLO).",
@@ -541,7 +430,6 @@ FRED_SERIES = {
     "WALCL": "Balance de la Fed",
     "WTREGEN": "Cuenta del Tesoro",
     "RRPONTSYD": "Repo inverso",
-    "DTWEXBGS": "Dólar (índice amplio)",
     "M2SL": "Masa monetaria M2",
 }
 
@@ -846,9 +734,9 @@ def _url_de(nombre):
 
 
 # Cupos publicados por cada fuente (solo los que la fuente publica; el resto no tiene límite publicado)
-CUPOS = {"api.tiingo.com": ("Tiingo (plan gratuito)", "https://www.tiingo.com/about/pricing"),
-         "api.stlouisfed.org": ("FRED (Reserva Federal de San Luis)", "https://fred.stlouisfed.org/docs/api/fred/"),
-         "api.bls.gov": ("BLS (API pública v1, sin clave)", "https://www.bls.gov/developers/api_faqs.htm")}
+CUPOS = {"api.tiingo.com": ("Tiingo", "https://www.tiingo.com/about/pricing"),
+         "api.stlouisfed.org": ("FRED", "https://fred.stlouisfed.org/docs/api/fred/"),
+         "api.bls.gov": ("BLS", "https://www.bls.gov/developers/api_faqs.htm")}
 
 
 def consumo_fuentes():
@@ -901,29 +789,22 @@ def consumo_fuentes():
     fila(h, "120 consultas por minuto", max_minuto(h), 120, f"como mucho {max_minuto(h)} en un minuto hoy ({int(suma(del_dia, h, 'peticiones'))} en el día)")
     h = "api.bls.gov"
     fila(h, "25 consultas al día", suma(del_dia, h, "peticiones"), 25, f"{int(suma(del_dia, h, 'peticiones'))} hoy")
-    otros = sorted((hh for hh in set(del_dia["servidor"]) if hh not in CUPOS), key=lambda x: -suma(del_dia, x, "peticiones"))
     def _agotado(h_, l_):
         """El cupo agotado que dice la fuente: el de datos al mes si habla de «bandwidth»; si no, cualquiera de sus límites."""
         if h_ not in CUPO_AGOTADO:
             return False
         return ("GB" in l_) if "bandwidth" in CUPO_AGOTADO[h_].lower() else True
-    cuerpo = "".join(
-        f'<tr><td><a href="{e(CUPOS[h_][1])}" target="_blank" rel="noopener">{e(CUPOS[h_][0])}</a></td><td>{e(l_)}</td><td>{e(us_)}</td>'
-        f'<td><b>{"AGOTADO (lo dice la fuente)" if _agotado(h_, l_) else fmt(q_, 0, " %")}</b></td></tr>'
-        for h_, l_, us_, q_ in filas)
-    agot = "; ".join(f"{h_}: {m_}" for h_, m_ in CUPO_AGOTADO.items())
-    html_ = ('<div class="detector ok"><h2>Cupo que queda en las fuentes de datos</h2>'
-             '<p class="nota">Estimación con las consultas que registra la propia web en sus actualizaciones (no cuenta pruebas hechas a mano ni '
-             'otros usos de las mismas claves). Solo las fuentes que publican un límite. Tiingo no dice cuándo renueva su cupo mensual (se toma el '
-             'mes natural) y sus datos se miden ya descomprimidos (por exceso).</p>'
-             '<table class="det-t"><tr><th>Fuente</th><th>Límite publicado</th><th>Usado</th><th>Queda</th></tr>' + cuerpo + '</table>'
-             + (f'<p><b>⚠ Cupo agotado hoy según la propia fuente:</b> {e(agot)}</p>' if agot else '')
-             + ('<p class="nota">Sin límite publicado (consultas de hoy): '
-                + e(", ".join(f"{hh} {int(suma(del_dia, hh, 'peticiones'))}" for hh in otros)) + '.</p>' if otros else '') + '</div>')
-    txt = "CUPO QUE QUEDA EN LAS FUENTES (estimación propia): " + "; ".join(
-        f"{CUPOS[h_][0]} · {l_}: usado {us_}, queda " + ("AGOTADO" if _agotado(h_, l_) else fmt(q_, 0, " %")) for h_, l_, us_, q_ in filas) \
-        + (f". AGOTADO SEGÚN LA FUENTE: {agot}" if agot else "")
-    return html_, txt
+    resumen = []         # (servidor, texto, queda)
+    for h_ in CUPOS:
+        suyas = [x for x in filas if x[0] == h_]
+        ag = next((x for x in suyas if _agotado(h_, x[1])), None)
+        x = ag or min(suyas, key=lambda y: y[3])
+        resumen.append((h_, x[1] if ag else f"{x[1]}: {x[2]}", "AGOTADO (lo dice la propia fuente)" if ag else fmt(x[3], 0, " %")))
+    html_ = ('<div class="detector ok"><h2>Cupo que queda en las fuentes</h2><table class="det-t"><tr><th>Fuente</th><th>Límite más apurado</th><th>Queda</th></tr>'
+             + "".join(f'<tr><td><a href="{e(CUPOS[h_][1])}" target="_blank" rel="noopener">{e(CUPOS[h_][0])}</a></td><td>{e(t_)}</td><td><b>{e(q_)}</b></td></tr>'
+                       for h_, t_, q_ in resumen)
+             + '</table><p class="nota">Estimado con las consultas de la propia web. Las demás fuentes no publican ningún límite.</p></div>')
+    return html_, "CUPO QUE QUEDA EN LAS FUENTES (estimación propia): " + "; ".join(f"{CUPOS[h_][0]}, {t_}: queda {q_}" for h_, t_, q_ in resumen) + "."
 
 
 # ===== FUENTES QUE LLEVAN MUCHO TIEMPO FALLANDO (22-12-2026): mensaje abajo de la página; NUNCA se oculta un dato sin decirlo.
@@ -972,10 +853,9 @@ def fallos_largos(lista, ruta=None):
 
 def detector_fallos(precios):
     """Lista clara de datos que no se han podido descargar o que llegan con un retraso anómalo, con enlace a su fuente."""
-    filas = []   # (gravedad, dato, qué pasa, último dato, lo normal, url)
+    filas = []   # (gravedad, dato, qué pasa, detalle, url)
     for n, m in ERRORES:
-        filas.append((0, n, "NO SE HA PODIDO DESCARGAR hoy" + (" (se acabó el tiempo de la actualización)" if m == "sin tiempo" else ""),
-                      "—", "—", _url_de(n), m))
+        filas.append((0, n, "NO SE HA PODIDO DESCARGAR hoy", "se acabó el tiempo de la actualización" if m == "sin tiempo" else m, _url_de(n)))
     precios_copia = {}
     cuenta = {"copia": 0, "respaldo": 0, "segunda": 0, "otro": 0}
     for a in AVISOS:
@@ -983,11 +863,11 @@ def detector_fallos(precios):
         if n.startswith("Precio ") and " " not in n[7:]:          # precios de los fondos: una sola fila por motivo
             precios_copia.setdefault((m.split(";")[0], tipo), []).append(n[7:])
         else:
-            filas.append((1, n, EST_AVISO.get(tipo, tipo), "", "", _url_de(n), m))
+            filas.append((1, n, EST_AVISO.get(tipo, tipo), m, _url_de(n)))
             cuenta[tipo if tipo in EST_AVISO else "otro"] += 1
     for (motivo, tipo), ts in precios_copia.items():
         filas.append((1, f"Precios de {len(ts)} fondos ({'Yahoo Finance en lugar de Tiingo' if tipo == 'respaldo' else 'copia guardada' if tipo == 'copia' else 'sin dato'})",
-                      EST_AVISO.get(tipo, tipo), "", "", "https://www.tiingo.com/", f"{motivo}: {', '.join(ts)}"))
+                      EST_AVISO.get(tipo, tipo), motivo + (f": {', '.join(ts)}" if len(ts) <= 10 else ""), "https://www.tiingo.com/"))
         cuenta[tipo if tipo in EST_AVISO else "otro"] += 1
     for k, m in bloques.META.items():
         fr_ = str(m.get("frecuencia") or "D")[:1]
@@ -1005,15 +885,15 @@ def detector_fallos(precios):
             if m.get("pub") is not None and fr_ != "D":
                 que += f" (el último se publicó el {pd.Timestamp(m['pub']):%d-%m-%Y})"
             filas.append((2, f"{m.get('publicacion') or k} ({m.get('fuente', '')}, {m.get('id', k)})", que,
-                          f"{bloques.f_obs(m)} (hace {dias} días)", normal, m.get("url", ""), ""))
+                          f"último dato {bloques.f_obs(m)} (hace {dias} días); {normal}", m.get("url", "")))
     for t, s_ in sorted((precios or {}).items()):
         if s_ is None or not len(s_):
             continue
         dias = (HOY - pd.Timestamp(s_.index[-1])).days
         if dias > TOPE_DIAS["W"]:
             filas.append((2, f"Precio de {t}", "RETRASO ANÓMALO: el precio no se ha actualizado",
-                          f"{pd.Timestamp(s_.index[-1]):%d-%m-%Y} (hace {dias} días)", "cierre semanal; como mucho 10 días",
-                          f"https://www.tiingo.com/{t.lower()}/overview", ""))
+                          f"último dato {pd.Timestamp(s_.index[-1]):%d-%m-%Y} (hace {dias} días); lo normal, como mucho 10",
+                          f"https://www.tiingo.com/{t.lower()}/overview"))
     filas.sort(key=lambda x: x[0])
     try:        # lo que falla hoy: sin descargar, fuente habitual caída (copia, respaldo o segunda fuente) o dato que ya no se renueva
         FALLOS_LARGOS["html"], FALLOS_LARGOS["txt"] = fallos_largos(
@@ -1025,22 +905,20 @@ def detector_fallos(precios):
     gen_ms = int(pd.Timestamp(AHORA).tz_localize("UTC").timestamp() * 1000)
     js = ('<p class="det-web" data-gen="' + str(gen_ms) + '"></p><script>(function(){var p=document.querySelector(".det-web[data-gen]");if(!p)return;'
           'var g=+p.getAttribute("data-gen");if(!(g>0))return;var h=(Date.now()-g)/36e5,f=new Date(g).toLocaleString("es-ES",{timeZone:"Europe/Madrid",'
-          'day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"});'
+          'day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit"}).replace(/\\//g,"-");'
           'if(h>28){p.className="det-web mal";p.innerHTML="<b>✘ LA WEB NO SE HA ACTUALIZADO</b> desde el "+f+" (hace "+Math.round(h)+'
           '" horas; lo normal es cada día a partir de las 06:17). Revisa la ejecución en <a href=\'https://github.com/PabloJaca89/diagnosticador/actions\''
           ' target=\'_blank\' rel=\'noopener\'>GitHub Actions</a>.";'
           'var b=document.createElement("div");b.className="det-aviso";b.innerHTML=p.innerHTML;document.body.insertBefore(b,document.body.firstChild);}'
-          'else{p.className="det-web bien";p.innerHTML="✔ Web actualizada el "+f+" (hora peninsular).";}})();</script>')
+          '})();</script>')
     if not filas:
         html_ = (f'<div class="detector ok"><h2>Detector de fallos{i("detector")}</h2>{js}<p><b>✔ Todo en orden:</b> {n_rev} fuentes y series '
-                 'comprobadas; ninguna ha fallado ni llega con retraso anómalo.</p></div>')
+                 'comprobadas; ninguna ha fallado ni llega con retraso.</p></div>')
         return html_, f"DETECTOR DE FALLOS: todo en orden ({n_rev} fuentes y series comprobadas)."
     ETQ_G = {0: "fallo", 1: "copia", 2: "retraso"}
     cuerpo = "".join(
-        f'<tr class="{ETQ_G[g]}"><td><b>{e(d)}</b></td><td>{e(q)}' + (f'<div class="nota">{e(det)}</div>' if det else "") + '</td>'
-        f'<td>{e(u) if u else "—"}</td><td>{e(nl) if nl else "—"}</td>'
-        f'<td>{f"<a href={chr(34)}{e(url)}{chr(34)} target={chr(34)}_blank{chr(34)} rel={chr(34)}noopener{chr(34)}>Ver en la fuente ↗</a>" if url else "—"}</td></tr>'
-        for g, d, q, u, nl, url, det in filas)
+        f'<tr class="{ETQ_G[g]}"><td><b>{e(d)}</b></td><td>{e(q)}' + (f'<div class="nota">{e(det)}</div>' if det else "") + '</td><td>'
+        + (f'<a href="{e(url)}" target="_blank" rel="noopener">Ver en la fuente ↗</a>' if url else "—") + '</td></tr>' for g, d, q, det, url in filas)
     n_f = sum(1 for x in filas if x[0] == 0)
     n_r = sum(1 for x in filas if x[0] == 2)
     resumen = " · ".join(t_ for t_ in (f"{n_f} sin descargar" if n_f else "",
@@ -1049,12 +927,9 @@ def detector_fallos(precios):
                                          f"{cuenta['segunda']} de su segunda fuente" if cuenta["segunda"] else "",
                                          f"{cuenta['otro']} con otros avisos" if cuenta["otro"] else "",
                                          f"{n_r} con retraso anómalo" if n_r else "") if t_)
-    html_ = (f'<div class="detector mal"><h2>Detector de fallos{i("detector")}</h2>{js}<p><b>⚠ {len(filas)} aviso(s):</b> {e(resumen)} '
-             f'(de {n_rev} fuentes y series comprobadas). Pulsa «Ver en la fuente» para comprobar si allí ya está el dato nuevo.</p>'
-             '<table class="det-t"><tr><th>Dato</th><th>Qué pasa</th><th>Último dato</th><th>Lo normal</th><th>Fuente</th></tr>'
-             + cuerpo + '</table></div>')
-    txt = "DETECTOR DE FALLOS: " + resumen + ". " + "; ".join(f"{d}: {q}" + (f", último {u}" if u and u != "—" else "") for _, d, q, u, _, _, _ in filas)
-    return html_, txt
+    html_ = (f'<div class="detector mal"><h2>Detector de fallos{i("detector")}</h2>{js}<p><b>⚠ {e(resumen)}</b>, de {n_rev} fuentes y series comprobadas.</p>'
+             '<table class="det-t"><tr><th>Dato</th><th>Qué pasa</th><th>Fuente</th></tr>' + cuerpo + '</table></div>')
+    return html_, f"DETECTOR DE FALLOS: {resumen}. " + "; ".join(f"{d}: {q}" + (f" ({det})" if g == 2 else "") for g, d, q, det, _ in filas) + "."
 
 
 def resumen_amplitud(amp, spy_d):
@@ -1128,7 +1003,8 @@ def rsi(s, n=14):
 def fmt(x, dec=2, suf=""):
     if x is None or (isinstance(x, float) and (math.isnan(x) or math.isinf(x))):
         return "—"
-    return f"{x:,.{dec}f}{suf}".replace(",", "X").replace(".", ",").replace("X", ".")
+    t = f"{abs(x):,.{dec}f}{suf}".replace(",", "X").replace(".", ",").replace("X", ".")
+    return ("−" if round(x, dec) < 0 else "") + t            # el mismo signo menos en toda la web
 
 
 def e(t):
@@ -1150,22 +1026,15 @@ def i(k):
     return f' <button class="info" data-k="{html.escape(k)}" title="¿Qué es?">ⓘ</button>' if k in INFO else ""
 
 
-def info_json():
+def info_json(usadas):
     datos = {}
-    for k, (tit, cuerpo, fuentes) in INFO.items():
+    for k, (tit, cuerpo, fuentes) in ((k_, INFO[k_]) for k_ in sorted(usadas) if k_ in INFO):
         f = ""
         if fuentes:
             f = '<p class="fuentes-info"><b>Fuentes:</b> ' + " · ".join(
                 f'<a href="{html.escape(u)}" target="_blank" rel="noopener">{html.escape(n)}</a>' for n, u in fuentes) + "</p>"
         datos[k] = {"t": tit, "h": cuerpo.strip() + f}
     return json.dumps(datos, ensure_ascii=False).replace("</", "<\\/")
-
-
-def antiguedad_ok(fecha, frecuencia):
-    if fecha is None:
-        return False
-    limite = {"d": 7, "s": 16, "m": 75}[frecuencia]
-    return (HOY - pd.Timestamp(fecha)).days <= limite
 
 
 def registrar(nombre, s):
@@ -2340,19 +2209,16 @@ def ecy_mundial(cm, sh):
             "pct_sp_1980": float((cape_sp <= v_sp).mean() * 100) if len(cape_sp) else None}
 
 
-def texto_mundial(cm, em, largo=True):
-    """«ECY mundial … (CAPE …, percentil … desde 1980 …)», siempre con su contexto."""
+def texto_mundial(cm, em):
+    """«Mundo, solo consulta: ECY … (CAPE …, percentil … desde 1980 …)», siempre con su contexto."""
     if cm is None:
-        return "mundo: sin dato (falta el CAPE mundial de Siblis Research: ver el detector de fallos)"
+        return "mundo: sin dato (falta el CAPE mundial de Siblis Research)"
     sobre = (cm["cape"] / cm["mediana"] - 1) * 100
-    ctx = (f"CAPE mundial {fmt(cm['cape'], 1)}, percentil {fmt(cm['percentil'], 0)} desde 1980 (más alto que el {fmt(cm['percentil'], 0)} % de "
-           f"los {cm['meses']} cierres de mes), {fmt(abs(sobre), 0)} % {'por encima' if sobre >= 0 else 'por debajo'} de su mediana ({fmt(cm['mediana'], 1)})")
-    if largo and cm.get("alto") and cm.get("bajo"):
-        ctx += f"; máximo {fmt(cm['alto'][0], 1)} ({_mes_en(cm['alto'][1])}), mínimo {fmt(cm['bajo'][0], 1)} ({_mes_en(cm['bajo'][1])})"
+    t = (f"mundo, solo consulta: ECY {fmt(em['ecy'], 2, ' %') if em is not None else 'sin dato'} (CAPE mundial {fmt(cm['cape'], 1)}, percentil {fmt(cm['percentil'], 0)} desde 1980, "
+         f"{fmt(abs(sobre), 0)} % {'por encima' if sobre >= 0 else 'por debajo'} de su mediana")
     if em is not None and em.get("pct_sp_1980") is not None:
-        ctx += f"; el CAPE del S&P 500 ese mes, {fmt(em['cape_sp'], 1)}, está en el percentil {fmt(em['pct_sp_1980'], 0)} desde 1980"
-    cab = f"ECY mundial {fmt(em['ecy'], 2, ' %')}" if em is not None else "ECY mundial sin dato (Shiller no tiene aún ese mes)"
-    return f"mundo, solo informativo (no mueve ninguna regla): {cab} ({ctx}; dato de {cm['fecha']:%m-%Y}, Siblis Research)"
+        t += f"; en esa misma ventana, el del S&P 500 está en el percentil {fmt(em['pct_sp_1980'], 0)}"
+    return t + f"; dato de {cm['fecha']:%m-%Y}, Siblis Research)"
 
 
 # ===== TERCIO CAPITAL CLASE A (ES0174115040) EN LA VISTA EN BASE 100 (21-12-2026): solo para verlo junto a los motores; no es
@@ -2546,39 +2412,9 @@ def cboe_cotizacion(nombre):
 # CÁLCULOS DEL DIAGNOSTICADOR
 # ----------------------------------------------------------------------------
 
-NOMBRE_FASE = {"GIRO": "GIRO A LA BAJA", "REZAGADO": "BAJISTA FRENTE A LA LIQUIDEZ"}
-
-
-def nombre_fase(f):
-    """Nombre visible de una fase (internamente se conservan las claves de las reglas)."""
-    return NOMBRE_FASE.get(f, f)
-
-
-# Etiqueta literal de la liquidez neta: nivel frente a su mediana histórica (percentil ≥ 50) y cambio en 13 semanas
 def sg_mm(x):
     """Miles de millones de $ con signo."""
     return ("+" if x >= 0 else "−") + fmt(abs(x), 0) + " mil M$"
-
-
-FASE_LIQ_TXT = {"ACELERACIÓN": "ALTA Y SUBIENDO", "MADUREZ": "ALTA, SUBIENDO CADA VEZ MENOS", "GIRO": "ALTA Y BAJANDO",
-                "ARRANQUE": "BAJA Y SUBIENDO", "REZAGADO": "BAJA Y BAJANDO", "SUELO": "BAJA, BAJANDO CADA VEZ MENOS"}
-
-
-def nombre_fase_macro(f):
-    """En las variables macro no hay liquidez de referencia: nivel e impulso bajos = tendencia bajista."""
-    return "TENDENCIA BAJISTA" if f == "REZAGADO" else nombre_fase(f)
-
-
-
-
-def fase_macro(nivel_pct, impulso, frenando3):
-    if nivel_pct >= 50 and impulso > 0:
-        return "MADUREZ" if (nivel_pct > 80 and frenando3) else "ACELERACIÓN"
-    if nivel_pct >= 50:
-        return "GIRO"
-    if impulso > 0:
-        return "ARRANQUE"
-    return "SUELO" if (nivel_pct < 20 and frenando3) else "REZAGADO"
 
 
 def variable_macro(nombre, s, frecuencia, periodos, modo="dif"):
@@ -2588,30 +2424,16 @@ def variable_macro(nombre, s, frecuencia, periodos, modo="dif"):
         return None
     sg = s.resample("MS").last() if frecuencia == "m" else s     # mensual: comparar por fechas (un mes sin dato no desplaza el cambio)
     imp = (sg / sg.shift(periodos) - 1) * 100 if modo == "pct" else sg - sg.shift(periodos)
-    imp = imp.dropna()
-    frenando3 = bool((imp.abs().diff().iloc[-3:] < 0).all())
-    acelera3 = bool((imp.abs().diff().iloc[-3:] > 0).all())
-    niv = pct(s)
-    ultimo = imp.iloc[-1]
-    fase = fase_macro(niv, ultimo, frenando3)
-    desde = s.index[-1] - pd.Timedelta(weeks=24)
-    ventana = imp[imp.index >= desde].index
-    rastro_x = [pct(s, s.loc[d]) for d in ventana]
-    rastro_y = [pct(imp, imp.loc[d]) for d in ventana]
-    return {"nombre": nombre, "valor": s.iloc[-1], "fecha": s.index[-1], "nivel": niv,
-            "impulso": ultimo, "fase": fase, "frecuencia": frecuencia,
-            "rx": rastro_x, "ry": rastro_y, "modo": modo, "periodos": periodos,
-            "fechas": list(ventana), "vals": [float(s.loc[d]) for d in ventana],
-            "frenando3": frenando3, "acelera3": acelera3, "nivel_imp": pct(imp),
-            "desde": s.index[0].year, "desde_imp": imp.index[0].year}
+    return {"nombre": nombre, "valor": s.iloc[-1], "fecha": s.index[-1], "nivel": pct(s), "impulso": imp.dropna().iloc[-1], "frecuencia": frecuencia,
+            "modo": modo, "periodos": periodos, "desde": s.index[0].year}
 
 
 V_MEMORIA = 13
 
 
 def puerta_comun(baa_w, ratio_vix_w):
-    """Condiciones comunes a todos los índices: crédito, VIX y veto."""
-    res = {"credito": None, "vix": None, "veto": False, "baa_13s": None, "ratio_vix": None}
+    """Crédito girando a la baja desde un pico y VIX de vuelta en contango (se mantienen 13 semanas)."""
+    res = {"credito": None, "vix": None, "ratio_vix": None}
     V = V_MEMORIA
     if baa_w is not None and len(baa_w) > 120:
         b = baa_w.values
@@ -2629,9 +2451,6 @@ def puerta_comun(baa_w, ratio_vix_w):
                 continue
             hits.append(bool(M >= 1.4 * previo.min() and b[k] <= 0.85 * M and sma4[k] < sma13[k]))
         res["credito"] = any(hits)
-        cond = (baa_w / baa_w.shift(13) - 1 >= 0.30) & ((baa_w - baa_w.shift(4)) > (baa_w.shift(4) - baa_w.shift(8)))
-        res["veto"] = bool(cond.iloc[-4:].any())
-        res["baa_13s"] = (baa_w.iloc[-1] / baa_w.iloc[-14] - 1) * 100
     if ratio_vix_w is not None and len(ratio_vix_w) > 40:
         r = ratio_vix_w.values
         n = len(r)
@@ -2645,26 +2464,14 @@ def puerta_comun(baa_w, ratio_vix_w):
     return res
 
 
-def puerta_indice(px_w, comun):
-    """Puntos de la entrada para un índice: su media de 200 semanas y su RSI + condiciones comunes."""
-    res = {"ma200": None, "rsi": None, "dist": None, "caida": None, "rsi_v": None, "puntos": 0, "tramo": 0}
-    V = V_MEMORIA
+def puerta_indice(px_w):
+    """Precio cerca de su media de 200 semanas (se mantiene 13 semanas) y distancia a ella."""
+    res = {"ma200": None, "dist": None}
     if px_w is not None and len(px_w) > 210:
         ma = px_w.rolling(200).mean()
-        res["ma200"] = bool((px_w <= 1.05 * ma).iloc[-V:].any())
+        res["ma200"] = bool((px_w <= 1.05 * ma).iloc[-V_MEMORIA:].any())
         res["dist"] = (px_w.iloc[-1] / ma.iloc[-1] - 1) * 100
-        res["caida"] = (1 - ma.iloc[-1] / px_w.iloc[-1]) * 100
-    if px_w is not None and len(px_w) > 30:
-        rr = rsi(px_w)
-        res["rsi"] = bool((rr.iloc[-V:] < 30).any())
-        res["rsi_v"] = float(rr.iloc[-1])
-    pts = 2 * bool(res["ma200"]) + 2 * bool(comun["credito"]) + bool(comun["vix"]) + bool(res["rsi"])
-    res["puntos"] = int(pts)
-    tramo = 3 if pts >= 6 else 2 if pts >= 4 else 1 if pts >= 2 else 0
-    res["tramo"] = tramo        # veto por crédito retirado (06-12-2026): comprobación no concluyente
     return res
-
-
 
 
 # ----------------------------------------------------------------------------
@@ -2694,7 +2501,7 @@ def ultimo_habil(anio, mes):
     return d
 
 
-def texto_blackout(bk, corto=False):
+def texto_blackout(bk):
     """Texto claro del blackout de recompras: parte del S&P 500 en blackout hoy y periodo con mayoría en blackout."""
     hoy_ = min(bk["curva"])
     sube = [d for d, x in bk["cruces"] if x == "sube"]
@@ -2706,11 +2513,7 @@ def texto_blackout(bk, corto=False):
         periodo = f"mayoría en blackout del {sube[0]:%d-%m-%Y} al {fin_[0]:%d-%m-%Y}" if fin_ else f"mayoría en blackout desde el {sube[0]:%d-%m-%Y}"
     else:
         periodo = "sin mayoría en blackout los próximos 120 días"
-    if corto:
-        return f"del S&P 500 hoy (por capitalización) · {periodo}"
-    return (f"Hoy ({hoy_:%d-%m-%Y}) está en blackout el {fmt(bk['hoy_pct'], 0, ' %')} del S&P 500 por capitalización; {periodo}. "
-            f"Cálculo con {bk['empresas']} de {bk['en_lista']} empresas: fecha de resultados de cada una (próximas 3 semanas, calendario de Nasdaq; "
-            "después, la del mismo trimestre del año anterior), en blackout desde 35 días antes hasta 2 días después.")
+    return f"Hoy ({hoy_:%d-%m-%Y}) está en blackout el {fmt(bk['hoy_pct'], 0, ' %')} del S&P 500 por capitalización; {periodo}. Estimado con {bk['empresas']} de {bk['en_lista']} empresas."
 
 
 def calendario(dias=120):
@@ -2937,7 +2740,7 @@ def main():
     # --- Descargas
     precios = {}
     # Orden por importancia: la referencia y los índices de las condiciones primero
-    primero = [REFERENCIA, "SPY", "URTH", "IEMG", "RSP", "QQQ", "VGK", "ACWI"]
+    primero = [REFERENCIA, "SPY", "RSP", "QQQ", "VGK", "ACWI"]
     orden = primero + [t for t in [m for m, _ in MOTORES] + OTROS_TIINGO if t not in primero]
     copia = copia_precios_leer()
     TIINGO_MOTIVO = []   # primer motivo del fallo de Tiingo, para explicarlo igual en todos los precios
@@ -3170,8 +2973,6 @@ def main():
             BRUTO["SPY"] = pd.concat([BRUTO["SPY"], pd.Series([v_s], index=[f_s])])
             precios["SPY"] = pd.concat([precios["SPY"], pd.Series([v_s * r_aj], index=[f_s])])
             registrar("Precio SPY", precios["SPY"])
-    spy_ult = float(BRUTO["SPY"].iloc[-1]) if "SPY" in BRUTO and len(BRUTO["SPY"]) else None
-    gm = None   # cálculo propio de la gamma retirado (06-12-2026): supuesto simplificado contradicho por Citadel Securities
 
     def squeeze_gex():
         r_ = get("https://squeezemetrics.com/monitor/static/DIX.csv", timeout=(10, 60))
@@ -3303,22 +3104,8 @@ def main():
     _cape_p = dudas.texto_cape(sh)          # «(CAPE …, percentil … · CAPE total return …, percentil …)» junto a cada ECY (13-12-2026)
     em = ecy_mundial(cm, sh)                # ECY mundial: solo informativo, acompaña al del S&P 500 (21-12-2026)
     _mundo = texto_mundial(cm, em)
-    _mundo_c = ("ECY mundial " + (fmt(em["ecy"], 2, " %") if em is not None else "sin dato")
-                + (f" (CAPE mundial {fmt(cm['cape'], 1)}, percentil {fmt(cm['percentil'], 0)} desde 1980; {cm['fecha']:%m-%Y}; solo informativo)" if cm is not None else " (solo informativo)"))
     comun = puerta_comun(baa_w, ratio_vix_w)
-    conds = []
-    if W.get("SPY") is not None and len(W["SPY"]) >= 60:          # entrada: solo el S&P 500 (el único comprobado)
-        pu_spy = puerta_indice(precio("SPY"), comun)
-        conds.append({"t": "SPY", "nombre": "S&P 500", "puntos": pu_spy["puntos"], "tramo": pu_spy["tramo"], "pu": pu_spy})
-    if ecy is None:
-        val_txt = "sin dato"
-    elif ecy < 1.5:
-        val_txt = "MUY CARA"
-    elif ecy <= 2.5:
-        val_txt = "CARA"
-    else:
-        val_txt = "BARATA"
-
+    pu_ = puerta_indice(precio("SPY") if W.get("SPY") is not None else None)      # solo el S&P 500 (el único comprobado)
     # Vista en base 100 (cierres semanales normalizados; nunca precios)
     b100 = None
     if ref_w is not None and motores:
@@ -3412,24 +3199,14 @@ def main():
         if v is not None:
             macro.append(v)
 
-    if "CPIAUCSL" in fr:
-        cpi_m = mensual(fr["CPIAUCSL"])
-        cpi_g = cpi_m.resample("MS").last()                 # por fechas: un mes sin dato no desplaza la comparación
-        add(variable_macro("Inflación (IPC interanual, %)", (cpi_g / cpi_g.shift(12) - 1).dropna() * 100, "m", 6))
     if baa_w is not None:
         add(variable_macro("Estrés de crédito: diferencial Baa − Tesoro 10 años (puntos)", baa_w, "s", 13))
-    if liq_w is not None:
-        add(variable_macro("Liquidez neta de la Fed (billones $)", liq_w, "s", 13, "pct"))
     for sid, per in (("NFCI", 13), ("T10Y3M", 13), ("DFII10", 13), ("T10YIE", 13)):
         if sid in fr:
             add(variable_macro(FRED_SERIES[sid], semanal(fr[sid]), "s", per))
-    if "DTWEXBGS" in fr:
-        add(variable_macro("Dólar (índice amplio)", semanal(fr["DTWEXBGS"]), "s", 13, "pct"))
     if "CPER" in W and "GLD" in W and W["CPER"] is not None and W["GLD"] is not None:
         cg = (W["CPER"] / W["GLD"]).dropna()
         add(variable_macro("Cobre / oro", cg, "s", 13, "pct"))
-    if ratio_vix_w is not None:
-        add(variable_macro("Estructura del VIX (VIX/VIX3M)", ratio_vix_w, "s", 4))
     for n, nom in (("DSPX", "Dispersión (DSPX)"), ("COR3M", "Correlación implícita (COR3M)")):
         if n in cb:
             add(variable_macro(nom, semanal(cb[n]), "s", 13))
@@ -3444,9 +3221,8 @@ def main():
         m2_g = m2_m.resample("MS").last()
         m2_yoy = ((m2_g / m2_g.shift(12) - 1) * 100).dropna()
         add(variable_macro("Masa monetaria M2 (crecimiento interanual, %)", m2_yoy, "m", 6))
-    mac = {v["nombre"]: v for v in macro}
 
-    # --- Sentimiento sin CAPE, sentimiento con ECY y capitulación (decisión 22-11-2026)
+    # --- Sentimiento con ECY y capitulación (decisión 22-11-2026)
     p_calma = p_dist = p_ecy = None
     if vix_w is not None and len(vix_w):
         p_calma = 100 - pct(vix_w)
@@ -3455,7 +3231,6 @@ def main():
         p_dist = pct((spy_w / spy_w.rolling(200).mean() - 1).dropna())
     if sh is not None and "ECY" in sh and sh["ECY"].notna().any():
         p_ecy = 100 - pct(sh["ECY"].dropna())
-    sent = float(np.mean([p_calma, p_dist])) if None not in (p_calma, p_dist) else None
     sent_ecy = float(np.mean([p_ecy, p_calma, p_dist])) if None not in (p_ecy, p_calma, p_dist) else None
     cap_c = None
     try:
@@ -3469,13 +3244,6 @@ def main():
     except Exception as ex:  # noqa
         AVISOS.append(("Amplitud del S&P 500", f"no se pudo calcular: {str(ex)[:80]}", "NO SE PUDO CALCULAR"))
 
-    # --- Liquidez (voto C, único bloque de la antigua convicción que se mantiene)
-    votos = {}
-    if liq_w is not None and "NFCI" in fr:
-        nf = semanal(fr["NFCI"])
-        l_sube = liq_w.iloc[-1] > liq_w.iloc[-14]
-        n_baja = nf.iloc[-1] < nf.iloc[-14]
-        votos["C · Liquidez"] = 1 if (l_sube and n_baja) else -1 if (not l_sube and not n_baja) else 0
     # --- Calendario y estacionalidad
     eventos, bk = calendario()
     est = estacionalidad(sh, precios.get("SPY"))
@@ -3483,22 +3251,6 @@ def main():
     # ------------------------------------------------------------------------
     # HTML
     # ------------------------------------------------------------------------
-    # Cierres diarios SIN ajustar de los 11 sectores (+ cierre de hoy por IEX si Tiingo aún no lo ha publicado)
-    SECT_D = {}
-    for t in bloques.SECTORES:
-        b = BRUTO.get(t)
-        if b is None or len(b) < 60 or b.index.to_series().diff().dt.days.tail(30).median() > 4:
-            continue          # sin serie diaria (p. ej. copia guardada semanal)
-        if SESION_CERRADA and ult and t in ult and ult[t][0] == HOY_NY and ult[t][0] > b.index[-1]:
-            b = pd.concat([b, pd.Series([ult[t][1]], index=[ult[t][0]])])
-        SECT_D[t] = b[b.index <= HOY]
-    bloques.SECTORES_DIARIO = SECT_D
-    _liq = mac.get("Liquidez neta de la Fed (billones $)")
-    # nivel frente a su mediana (el periodo, el de la serie de verdad, no escrito a mano); el cambio lo pone el bloque
-    _ini_liq = pd.Timestamp(liq_w.dropna().index[0]) if liq_w is not None and len(liq_w.dropna()) else None
-    bloques.FASE_LIQ = (("POR ENCIMA" if _liq["nivel"] >= 50 else "POR DEBAJO") + f" DE SU MEDIANA DESDE {_ini_liq.year}") if _liq and _ini_liq is not None else None
-    bloques.FASE_LIQ_PRUEBA = (f"{fmt(float(_liq['valor']), 3)} billones $, percentil {fmt(float(_liq['nivel']), 0)} de la serie semanal "
-                               f"desde el {_ini_liq:%d-%m-%Y}") if bloques.FASE_LIQ else None
     bloques.calcular(DB, fr, W, sh, move)
     H = []
     H.append(CABECERA.replace("{{FECHA}}", f"{AHORA_MADRID:%d-%m-%Y %H:%M}").replace("{{REHECHA}}", grabadora.nota())
@@ -3508,10 +3260,6 @@ def main():
     # ===== PESTAÑA 1: DECISIÓN (pocos indicadores, todos comprobados con la historia; ver claude/diagnosticador-comprobacion-historica.md)
     H.append('<section id="t1" class="pest activa">')
     cap_l = sent_ecy is not None and sent_ecy < 20
-    miedo = sent is not None and sent < 20
-    cond_t = {c["t"]: c for c in conds}
-    BLQ = {b["id"]: b for b in bloques.BLOQUES}
-
 
     # --- Salidas de dinero de fondos y ETF de bolsa de EE. UU. (Fed, cuentas financieras Z.1, trimestral; ~10 semanas de retraso)
     flujos = None
@@ -3541,10 +3289,8 @@ def main():
     except Exception as ex:
         print("Flujos Z.1:", ex)
         AVISOS.append(("Salidas de fondos (Fed Z.1)", f"no se pudo calcular ({str(ex)[:70]})", "SIN DATO: la señal no puntúa hoy"))
-    sal_fondos = bool(flujos and flujos["senal"])
 
     # --- 1. Entrada del S&P 500 (sus señales puntúan en el panel)
-    c_spy = cond_t.get("SPY")
     spy_pr = precio("SPY") if W.get("SPY") is not None else None
     tend_ok = bool(spy_pr is not None and len(spy_pr) > 41 and spy_pr.iloc[-1] > spy_pr.rolling(40).mean().iloc[-1])
     dist40 = (spy_pr.iloc[-1] / spy_pr.rolling(40).mean().iloc[-1] - 1) * 100 if spy_pr is not None and len(spy_pr) > 41 else None
@@ -3553,7 +3299,6 @@ def main():
     mes_actual = pd.Timestamp(HOY.year, HOY.month, 1)
     eur_d2 = DB.get("eur") or {}
     fx_w = semanal(eur_d2["usd"]) if isinstance(eur_d2, dict) and "usd" in eur_d2 else None
-    caja_m = ref_w.resample("ME").last() if ref_w is not None else None
     tend = []
     for t, nombre in MOTORES:
         if W.get(t) is None or GRUPO.get(t) in EXCLUIR_TOP:
@@ -3578,15 +3323,14 @@ def main():
             return bool(r_[3] > (cm.iloc[-1] / cm.iloc[-13] - 1) * 100)
 
         def estado(r_, m_ok):
-            if r_ is None:
+            if r_ is None or m_ok is None:            # sin una de las dos señales no hay lectura (nunca se cuenta como «no»)
                 return None
-            n = int(r_[0]) + int(bool(m_ok))
-            return {2: "ALCISTA", 1: "MIXTA", 0: "BAJISTA"}[n]
+            return {2: "ALCISTA", 1: "MIXTA", 0: "BAJISTA"}[int(r_[0]) + int(m_ok)]
         r_usd = filtro(W[t])
         r_eur = filtro((W[t] / fx_w.reindex(W[t].index).ffill()).dropna()) if fx_w is not None and t != "FXE" else None
-        if r_usd is None:
-            continue
         m_usd = mom_ok(r_usd, ref_w)
+        if estado(r_usd, m_usd) is None:
+            continue
         m_eur = mom_ok(r_eur, caja_eur)
         tend.append({"t": t, "nombre": nombre, "ok": r_usd[0], "dist": r_usd[1], "ahora": r_usd[2], "mom": r_usd[3], "mes": r_usd[4],
                      "mom_ok": m_usd, "est": estado(r_usd, m_usd),
@@ -3604,227 +3348,117 @@ def main():
     f_mes_real = (_spy_w[_spy_w.index <= mes_ref].index[-1] if (_spy_w is not None and mes_ref is not None and (_spy_w.index <= mes_ref).any())
                   else mes_ref)
     f_sem = _spy_w.index[-1] if _spy_w is not None else None
-    ind2_v = f"{len(en_t)} ALCISTA · {len(medias)} MIXTA · {len(fuera)} BAJISTA" if tend else "sin dato"
-    ind2_a = ("Cada motor: tendencia alcista, posición completa; mixta, la mitad; bajista, a liquidez. Revisar una vez al mes, con el último cierre semanal del mes."
-              + (f" En euros: {len(en_t_eur)} alcistas, {len(medias_eur)} mixtas y "
-                 f"{len([x for x in tend if x['est_eur'] == 'BAJISTA'])} bajistas de "
-                 f"{len([x for x in tend if x['est_eur'] in ('ALCISTA', 'MIXTA', 'BAJISTA')])} medidos en euros"
-                 + (" (sin medida en euros: " + ", ".join(x["t"] for x in tend if x["est_eur"] not in ("ALCISTA", "MIXTA", "BAJISTA")) + ")"
-                    if any(x["est_eur"] not in ("ALCISTA", "MIXTA", "BAJISTA") for x in tend) else "") + "."
-                 if fx_w is not None else ""))
-    ind2_ev = ("Mismos motores desde 2004, dos señales (precio sobre su media de 10 meses y momentum a 12 meses frente a la liquidez): 6,6 % anual "
-               "frente a 8,4 % sin filtro, con la volatilidad casi a la mitad (6,8 % frente a 11,3 %) y caída máxima −12 % frente a −32 % "
-               "(2008: −3 % frente a −31 %). Cuesta rentabilidad en subidas largas (2009–2019: +65 % frente a +168 %).")
-
-    # --- 3. Liquidez (liquidez neta de la Fed + condiciones financieras de Chicago)
-    vc = votos.get("C · Liquidez")
-    ind3_v = {1: "FAVORABLE", 0: "NEUTRAL", -1: "DESFAVORABLE"}.get(vc, "sin dato")
-    ind3_a = {1: "La liquidez acompaña: entorno propicio para el riesgo.", 0: "Señales mixtas: no condiciona.",
-              -1: "La liquidez se retira y las condiciones se endurecen: más cautela con el riesgo."}.get(vc, "")
-    ind3_ev = ("2003–2026: favorable → S&P 500 +14,8 % al año siguiente (7 % de años negativos); desfavorable → +7,6 % (24 %); "
-               "media +12,1 %. Ojo: periodo dominado por las compras de bonos de la Fed; poca evidencia académica fuera de él.")
-    ind3_det = []
-    if liq_w is not None:
-        ind3_det.append(("Liquidez neta de la Fed (balance − TGA − repo inverso)", f"{fmt(liq_w.iloc[-1], 3)} billones $ · "
-                         f"{'sube' if liq_w.iloc[-1] > liq_w.iloc[-14] else 'baja'} en 13 semanas "
-                         f"({sg_mm((liq_w.iloc[-1] - liq_w.iloc[-14]) * 1000)}, {fmt((liq_w.iloc[-1] / liq_w.iloc[-14] - 1) * 100, 1, ' %')}; "
-                         "cierres de viernes, como en la comprobación de la señal: por eso difiere algo del bloque de liquidez, que usa el "
-                         "repo inverso del miércoles)"))
-    if "NFCI" in fr:
+    # --- 3. Liquidez: suma puntos si, en 13 semanas, sube la liquidez de la Fed y se relajan las condiciones financieras
+    vc, txt_liq, det_liq, cif_liq = None, "sin dato: falta la liquidez de la Fed o el índice de condiciones financieras", None, None
+    if liq_w is not None and "NFCI" in fr:
         nf_ = semanal(fr["NFCI"])
-        ind3_det.append(("Condiciones financieras de Chicago (NFCI)", f"{fmt(nf_.iloc[-1], 2)} · "
-                         f"{'se relajan' if nf_.iloc[-1] < nf_.iloc[-14] else 'se endurecen'} en 13 semanas"))
-    if "b-liquidez" in BLQ:
-        ind3_det.append(("Reservas y mercado monetario", BLQ["b-liquidez"]["etiqueta"]))
+        l_sube, n_baja = bool(liq_w.iloc[-1] > liq_w.iloc[-14]), bool(nf_.iloc[-1] < nf_.iloc[-14])
+        vc = 1 if (l_sube and n_baja) else -1 if (not l_sube and not n_baja) else 0
+        cif_liq = {1: "favorable", 0: "neutral", -1: "desfavorable"}[vc]
+        txt_liq = (f"{cif_liq}: en 13 semanas, la liquidez de la Fed {'sube' if l_sube else 'baja'} y las condiciones financieras "
+                   f"{'se relajan' if n_baja else 'se endurecen'}")
+        det_liq = ('<p>Se cumple si, en 13 semanas, sube la liquidez neta de la Fed (balance − cuenta del Tesoro − repo inverso) y se relajan las condiciones '
+                   f'financieras de Chicago (NFCI). Liquidez: {fmt(liq_w.iloc[-1], 3)} billones $ ({e(sg_mm((liq_w.iloc[-1] - liq_w.iloc[-14]) * 1000))}, con cierres de '
+                   f'viernes). NFCI: {fmt(nf_.iloc[-14], 2)} → {fmt(nf_.iloc[-1], 2)}.</p>'
+                   '<p>Comprobación (2003–2026): favorable, S&amp;P 500 +14,8 % al año siguiente y 7 % de años negativos; desfavorable, +7,6 % y 24 %. Casi todo el '
+                   'periodo es de compras de bonos de la Fed: fuera de él hay poca evidencia.</p>'
+                   '<p class="nota">Fuentes: Reserva Federal (WALCL, WTREGEN, RRPONTSYD) y <a href="https://www.chicagofed.org/research/data/nfci/current-data" '
+                   'target="_blank" rel="noopener">Fed de Chicago</a>, por FRED.</p>')
 
-    # --- 4. Crédito
-    ind4_v, ind4_a, extremo, dist_baa = "sin dato", "", False, None
-    ind4_det = []
-    if baa_w is not None and len(baa_w) > 45:
-        ma40b = baa_w.rolling(40).mean()
-        empeora = bool(baa_w.iloc[-1] > ma40b.iloc[-1])
-        dist_baa = (baa_w.iloc[-1] / ma40b.iloc[-1] - 1) * 100
-        extremo = bool(baa_w.iloc[-1] > baa_w.iloc[-14] and ratio_vix_w is not None and ratio_vix_w.iloc[-1] > 1)
-        ind4_v = "ESTRÉS EXTREMO · SEÑAL DE SUELO (+14 PUNTOS)" if extremo else "SIN SEÑAL"
-        ind4_a = ("El diferencial Baa está más alto que hace 13 semanas y el VIX está invertido (pánico): señal de suelo, que suma 14 puntos a "
-                  "la puntuación de compra; por sí sola no cambia ninguna regla. El S&P 500 puede seguir cayendo antes "
-                  "de girarse (hasta un 22 % en 2020)." if extremo else
-                  "Sin estrés extremo. Fuera de ese caso, el crédito no ha marcado diferencias claras: no cambia nada.")
-        ind4_det = [("Diferencial Baa − Tesoro 10 años: ¿sube en 13 semanas?",
-                     f"{'SÍ' if baa_w.iloc[-1] > baa_w.iloc[-14] else 'no'} ({fmt(baa_w.iloc[-14], 2)} → {fmt(baa_w.iloc[-1], 2)} puntos)"),
-                    ("Estructura del VIX (VIX/VIX3M): ¿invertida, por encima de 1?",
-                     f"{'SÍ' if ratio_vix_w is not None and ratio_vix_w.iloc[-1] > 1 else 'no'} ({fmt(ratio_vix_w.iloc[-1], 2) if ratio_vix_w is not None else 'sin dato'})")]
-    ind4_ev = ("2009–2026 (no hay VIX a 3 meses antes, así que 2008 no se puede comprobar): 16 episodios de estrés extremo. El S&P 500 "
-               "subió de media un 25 % al año siguiente, frente al 15 % de una semana cualquiera, y ninguna vez acabó en pérdidas a un año "
-               "(el peor caso, noviembre de 2010, quedó plano: −0,1 %). Antes de subir, cayó un 12–13 % más en 2011, 2018, 2022 y 2025, y un "
-               "22 % en 2020. Fuera del estrés extremo, la posición del diferencial frente a su media de 40 semanas no daba una diferencia clara "
-               "(+13,9 % frente a +9,7 % a un año, 1998–2026).")
+    # --- 4. Crédito: solo puntúa el estrés extremo
+    extremo, txt_cred, det_cred, cif_cred = None, "sin dato: falta el diferencial Baa o el VIX a 3 meses", None, None
+    if baa_w is not None and len(baa_w) > 45 and ratio_vix_w is not None:
+        b_sube, v_inv = bool(baa_w.iloc[-1] > baa_w.iloc[-14]), bool(ratio_vix_w.iloc[-1] > 1)
+        extremo = b_sube and v_inv
+        cif_cred = f"Baa {fmt(baa_w.iloc[-1], 2)}; VIX/VIX3M {fmt(ratio_vix_w.iloc[-1], 2)}"
+        txt_cred = (f"en 13 semanas, el diferencial Baa {'sube' if b_sube else 'no sube'} ({fmt(baa_w.iloc[-14], 2)} → {fmt(baa_w.iloc[-1], 2)} puntos); el VIX "
+                    f"{'está' if v_inv else 'no está'} invertido (VIX/VIX3M {fmt(ratio_vix_w.iloc[-1], 2)}; hace falta más de 1)")
+        det_cred = ('<p>Se cumple si el diferencial de los bonos corporativos Baa frente al Tesoro a 10 años está más alto que hace 13 semanas y, a la vez, el VIX '
+                    'supera al VIX a 3 meses: crédito peor en pleno pánico.</p>'
+                    '<p>Comprobación (2009–2026, 16 episodios): S&amp;P 500 +25 % al año siguiente, frente al +15 % de una semana cualquiera, y nunca en pérdidas (el peor, '
+                    '−0,1 %, noviembre de 2010). Antes de subir cayó otro 22 % en 2020 y un 12–13 % en 2011, 2018, 2022 y 2025. No hay VIX a 3 meses antes de 2009.</p>'
+                    '<p class="nota">Fuentes: Moody\'s, por FRED (BAA10Y), y Cboe. Base: <a href="https://doi.org/10.1257/aer.102.4.1692" target="_blank" rel="noopener">'
+                    'Gilchrist y Zakrajšek (2012)</a>.</p>')
 
-    # --- 5. Valoración (rentabilidad esperada a 10 años)
+    # --- 5. Valoración (tarjeta con aguja: decide cada mes dónde va el dinero)
     f_ecy = f"{fecha_ecy:%m-%Y}" if fecha_ecy is not None else "sin fecha"
-    partes5 = [(f"EE. UU. {val_txt.lower()} (ECY {fmt(ecy, 2, ' %')}{_cape_p}, dato de {f_ecy}, {(sh.attrs.get('ecy_corto') if sh is not None else None) or 'Shiller'})" if ecy is not None else "EE. UU. sin dato (falta el ECY de Shiller: ver el detector de fallos)"),
-               _mundo]
-    # Otra medida que puede decir lo contrario: PER sobre beneficios esperados (FactSet). Se muestra para no ocultarla.
-    fs_ = DB.get("fs") if isinstance(DB, dict) else None
-    if fs_ is not None and len(fs_) and {"per_fwd", "per_5a", "per_10a"} <= set(fs_.columns):
-        x_ = fs_.dropna(subset=["per_fwd"])
-        if len(x_) and pd.notna(x_["per_5a"].iloc[-1]) and pd.notna(x_["per_10a"].iloc[-1]):
-            pf_, p5_, p10_ = float(x_["per_fwd"].iloc[-1]), float(x_["per_5a"].iloc[-1]), float(x_["per_10a"].iloc[-1])
-            pos_ = ("por debajo de" if pf_ < min(p5_, p10_) else "por encima de" if pf_ > max(p5_, p10_) else "entre")
-            partes5.append(("en cambio, " if pf_ < min(p5_, p10_) else "") + f"el PER sobre beneficios esperados a 12 meses (FactSet, {x_.index[-1]:%d-%m-%Y}) es {fmt(pf_, 1)}, "
-                           f"{pos_} sus medias de 5 y 10 años ({fmt(p5_, 1)} y {fmt(p10_, 1)}): mide con beneficios esperados, no con los "
-                           "de 10 años del CAPE, y no es la medida de la estrategia")
-    msci = DB.get("msci") or {}
-    u_ = msci.get("ultimo", {}) if isinstance(msci, dict) else {}
-    usa_ = u_.get("EE. UU.")
-    f_msci = None
-    for reg_ in ("Europa", "Emergentes"):
-        if usa_ and reg_ in u_:
-            f_msci = u_[reg_]["fecha"]
-            dif_ = (u_[reg_]['per_fwd'] / usa_['per_fwd'] - 1) * 100
-            partes5.append(f"bolsa de {reg_} un {fmt(abs(dif_), 0)} % más {'barata' if dif_ < 0 else 'cara'} que la de EE. UU. (por cada dólar de "
-                           f"beneficio esperado se paga {fmt(u_[reg_]['per_fwd'], 1)} frente a {fmt(usa_['per_fwd'], 1)}; MSCI, {u_[reg_]['fecha']:%d-%m-%Y}"
-                           + (f"; EE. UU., copia guardada de {usa_['fecha']:%m-%Y}" if usa_.get("copia") else "")
-                           + (f"; {reg_}, copia guardada de {u_[reg_]['fecha']:%m-%Y}" if u_[reg_].get("copia") else "") + ")")
-    real10 = fr["DFII10"].iloc[-1] if "DFII10" in fr else None
-    f_real = f"{fr['DFII10'].index[-1]:%d-%m-%Y}" if real10 is not None else ""
-    if real10 is not None:
-        partes5.append(f"bono de EE. UU. a 10 años con rentabilidad real {fmt(real10, 2, ' %')} (percentil {fmt(pct(fr['DFII10']), 0)} desde 2003; "
-                       f"dato del {f_real})")
-    ind5_v = f"BOLSA EE. UU. {val_txt}" + (" · BONOS CON RENTABILIDAD REAL ALTA" if real10 is not None and pct(fr["DFII10"]) >= 80 else "")
-    ind5_a = "Para 10 años: " + "; ".join(partes5) + "."
-    ind5_ev = ("La valoración explica buena parte de la rentabilidad a 10 años, pero no sirve para elegir el momento (Campbell y Shiller, "
-               "1998). Con un ECY entre el 1 % y el 2 %, el S&P 500 rindió de media un 4,2 % real anual los 10 años siguientes, frente al 6,7 % "
-               "histórico (AAII con datos de Shiller)."
-               + (f" Hoy el ECY ({fmt(ecy, 2, ' %')}) está fuera de ese tramo: esa cifra no describe el nivel de hoy." if ecy is not None and not (1 <= ecy <= 2) else "")
-               + " Por eso decide, cada mes, dónde va el dinero: S&P 500 o ANTIFRÁGIL.")
-    ind5_det = [("Cómo se calcula el ECY", f"1/CAPE menos la rentabilidad real del bono de EE. UU. a 10 años. CAPE = precio del S&P 500 / media de los "
-                 f"beneficios reales de los últimos 10 años ({fmt(cape, 1)} → 1/CAPE {fmt(100 / cape if cape else None, 2, ' %')}); rentabilidad real = "
-                 f"rentabilidad del bono a 10 años menos la inflación media de los 10 años anteriores. " + (sh.attrs.get("ecy_como") or "Cifra calculada por esta web con los datos de Shiller (su archivo no trae hoy la columna del ECY), " if sh is not None and sh.attrs.get("ecy_propio") else "Cifra publicada por Shiller (shillerdata.com), ")
-                 + f"mensual; último mes: {f_ecy}. Tramos de la estrategia: muy cara por debajo de 1,5 · cara de 1,5 a 2,5 · barata por encima de 2,5"),
-                ("ECY mundial (solo informativo)", "1/CAPE mundial menos el mismo tipo real que usa Shiller ese mes para el ECY del S&P 500"
-                 + (f" ({fmt(em['real'], 2, ' %')})" if em is not None else "") + ", para que los dos se puedan comparar. CAPE mundial de Siblis Research "
-                 "(«World CAPE ratio»): índice propio de las 3.000 mayores empresas de países desarrollados y emergentes, EE. UU. incluido. No es "
-                 "exactamente el MSCI ACWI IMI del fondo de la indexación (IE0003PI5332), que además lleva pequeñas empresas, pero es lo más "
-                 "parecido que se publica gratis. Publica el dato de fin de mes hacia el día 10 del mes siguiente. El percentil (desde 1980) es "
-                 "el que da Siblis; el del ECY mundial no se puede dar porque su serie mensual completa es de pago (esta web guarda cada mes en "
-                 "datos/cape_mundial.csv desde 12-2026). Los tramos 1,5 y 2,5 están comprobados solo con el S&P 500: el ECY mundial no decide nada."),
-                ("Cómo se calcula el PER esperado por regiones", "PER con los beneficios previstos para los próximos 12 meses («P/E Fwd») de las fichas "
-                 "mensuales de MSCI" + (f" (datos a {f_msci:%d-%m-%Y})" if f_msci is not None else "") + ": cuántas veces el beneficio que se espera "
-                 "para el próximo año se paga al comprar la bolsa de cada zona. Se compara con la bolsa de EE. UU. (índice MSCI USA, grandes y "
-                 "medianas empresas, muy parecido al S&P 500): % más barata = PER esperado de la zona / PER esperado de EE. UU. − 1"
-                 + (f" (hoy, Europa: {fmt(u_['Europa']['per_fwd'], 1)} / {fmt(usa_['per_fwd'], 1)} − 1 = "
-                    f"{bloques.sg((u_['Europa']['per_fwd'] / usa_['per_fwd'] - 1) * 100, 0, ' %')})" if usa_ and "Europa" in u_ else
-                    " (hoy no se puede calcular: falta la ficha de EE. UU.)" if not usa_ else "")
-                 + ". Es el dato tal como lo publica MSCI"),
-                ("Cómo se calcula la rentabilidad real del bono", f"Rentabilidad del bono del Tesoro de EE. UU. a 10 años protegido contra la inflación "
-                 f"(TIPS; FRED DFII10, diario; dato del {f_real}). Percentil = % de los días desde enero de 2003 con una rentabilidad real igual o "
-                 f"inferior a la de hoy. «Alta» con percentil de 80 o más"),
-                ("Bolsa por regiones (MSCI)", BLQ["b-valoracion"]["linea"] if "b-valoracion" in BLQ else "sin dato"),
-                ("Treasury para un inversor en euros", BLQ["b-cobertura"]["etiqueta"] if "b-cobertura" in BLQ else "sin dato")]
+    situ_v = reglas.situacion(ecy)
+    col_v = {"bolsa muy cara": "rojo", "bolsa cara": "ambar", "bolsa barata": "verde"}.get(situ_v, "gris")
+    VERDE, AMBAR, ROJO = "#2e7d32", "#e0a100", "#c0392b"
+    _cape_v = lambda col, desde=None: (lambda s_: (float(s_.iloc[-1]), float((s_ <= s_.iloc[-1]).mean() * 100), s_.index[0].year) if len(s_) else None)(
+        sh[col].dropna()[lambda x_: x_.index <= fecha_ecy]) if sh is not None and col in sh and fecha_ecy is not None else None
+    c1_, c2_ = _cape_v("CAPE"), _cape_v("CAPE_TR")
+    _cp = lambda c_: f"{fmt(c_[0], 1)}<br><span class='nota'>percentil {fmt(c_[1], 0)} desde {c_[2]}</span>" if c_ else "sin dato"
+    filas_v = [("ECY", f"<b>{fmt(ecy, 2, ' %')}</b>" if ecy is not None else "sin dato", fmt(em["ecy"], 2, " %") if em is not None else "sin dato"),
+               ("CAPE", _cp(c1_), (f"{fmt(cm['cape'], 1)}<br><span class='nota'>percentil {fmt(cm['percentil'], 0)} desde 1980</span>") if cm is not None else "sin dato"),
+               ("CAPE total return", _cp(c2_), "—"),
+               ("Dato de", fd(f_ecy) if ecy is not None else "—", fd(f"{cm['fecha']:%m-%Y}") if cm is not None else "—")]
+    det_v = [("Cómo se calcula el ECY", f"1/CAPE menos la rentabilidad real del bono de EE. UU. a 10 años. CAPE: precio del S&P 500 entre la media de sus beneficios reales de 10 años "
+              f"({fmt(cape, 1)} → {fmt(100 / cape if cape else None, 2, ' %')}). Rentabilidad real: la del bono menos la inflación media de los 10 años anteriores. "
+              + ((sh.attrs.get("ecy_como") or "Calculado por esta web con los datos de Shiller (su archivo no trae hoy la columna del ECY), ") if sh is not None and sh.attrs.get("ecy_propio")
+                 else "Cifra publicada por Shiller (shillerdata.com), ") + "mensual."),
+             ("Mundo: solo consulta", "CAPE de Siblis Research (3.000 empresas de países desarrollados y emergentes, EE. UU. incluido; a fin de mes). ECY con el mismo tipo real que usa Shiller"
+              + (f" ({fmt(em['real'], 2, ' %')})" if em is not None else "") + ", para poder compararlos. Los tramos 1,5 y 2,5 solo se han comprobado con el S&P 500."
+              + (f" Mediana del CAPE mundial desde 1980: {fmt(cm['mediana'], 1)}" + (f"; máximo {fmt(cm['alto'][0], 1)} ({_mes_en(cm['alto'][1])}); mínimo {fmt(cm['bajo'][0], 1)} ({_mes_en(cm['bajo'][1])})"
+                 if cm.get("alto") and cm.get("bajo") else "") + "." if cm is not None else "")
+              + (f" En esa misma ventana, el CAPE del S&P 500 está en el percentil {fmt(em['pct_sp_1980'], 0)}." if em is not None and em.get("pct_sp_1980") is not None else ""))]
+    card_v = (f'<div class="ind" id="ind-5"><div class="t"><b>Valoración</b>{i("ind_val")}</div><div class="v"><span class="etq {col_v}">{e(situ_v.upper() if ecy is not None else "SIN DATO")}</span></div>'
+              + (f'<div class="medidor">{svg_medidor(ecy, 0, 7, [(reglas.ECY_MUY_CARA, ROJO), (reglas.ECY_BARATA, AMBAR), (7, VERDE)], marcas=[reglas.ECY_MUY_CARA, reglas.ECY_BARATA], izq="muy cara", der="barata")}</div>'
+                 if ecy is not None else "")
+              + '<table class="val"><tr><th></th><th>EE. UU. (decide)</th><th>Mundo (consulta)</th></tr>' + "".join(f"<tr><td>{a_}</td><td>{b_}</td><td>{c_}</td></tr>" for a_, b_, c_ in filas_v) + '</table>'
+              '<div class="ev">La valoración explica buena parte de la rentabilidad a 10 años, pero no el momento (Campbell y Shiller, 1998): por eso decide dónde va el dinero, no cuándo entrar o salir de golpe.</div>'
+              '<details><summary>Cómo se calcula</summary><table>' + "".join(f"<tr><td>{e(a_)}</td><td>{e(b_)}</td></tr>" for a_, b_ in det_v) + '</table></details></div>')
 
-    # --- 6. Táctico (1–3 meses, solo la parte especulativa)
+    # --- 6. Capitulación a corto (tarjeta con aguja: solo la parte especulativa)
     sc = bool(cap_c and cap_c["n"] >= 6)
-    ind6_v = "SEÑAL DE REBOTE" if sc else "SIN SEÑAL"
-    ind6_a = ("Capitulación a corto: posible rebote de 1–3 meses. Solo la parte especulativa." if sc else
-              f"Capitulación a corto: {cap_c['n'] if cap_c else '—'} de 8 indicios de pánico (hacen falta 6).")
-    ind6_ev = ("14 avisos desde 1997: a 3 meses +10,6 % de media (en un periodo cualquiera, +3,7 %), pero 4 de 14 negativos a un año.")
-
-    INDS = [("2", "Tendencia por motor", "medio plazo · revisión mensual", "ind_tend", ind2_v, ind2_a, ind2_ev, None, False),
-            ("3", "Liquidez", "6–12 meses", "ind_liq", ind3_v, ind3_a, ind3_ev, ind3_det, vc == -1),
-            ("4", "Crédito", "6–12 meses", "ind_cred", ind4_v, ind4_a, ind4_ev, ind4_det, False),
-            ("5", "Valoración", "10 años", "ind_val", ind5_v, ind5_a, ind5_ev, ind5_det, False),
-            ("6", "Táctico", "1–3 meses · parte especulativa", "ind_tact", ind6_v, ind6_a, ind6_ev, None, sc)]
-    # Ninguna etiqueta de las tarjetas sin cifra al lado (detalle o explicación con números): si no, sale en el aviso de la comprobación final
-    for _k, _tit, _p, _inf, _v, _a, _ev, _det, _al in INDS:
-        if _v != "sin dato" and not _det and not re.search(r"\d", f"{_v} {_a}"):
-            bloques.SIN_PRUEBA.append(f"{_tit}: «{_v}»")
-    VERDE, AMBAR, ROJO, GRIS = "#2e7d32", "#e0a100", "#c0392b", "#b9bec6"
-    # Color de la etiqueta de cada indicador (verde favorable · ámbar a medias / esperar · rojo desfavorable · gris sin señal)
-    col3 = {"FAVORABLE": "verde", "NEUTRAL": "ambar", "DESFAVORABLE": "rojo"}.get(ind3_v, "gris")
-    col4 = "verde" if extremo else "rojo" if ind4_v == "SIN SEÑAL" else "gris"
-    col5 = {"MUY CARA": "rojo", "CARA": "ambar", "RAZONABLE": "verde", "BARATA": "verde"}.get(val_txt, "gris")
-    col6 = "verde" if sc else "rojo"
-    ETQ = {"3": col3, "4": col4, "5": col5, "6": col6}
-    if tend:
-        ETQ["2"] = None
-        v2_html = (f'<span class="etq verde">{len(en_t)} ALCISTA</span> <span class="etq ambar">{len(medias)} MIXTA</span> '
-                   f'<span class="etq rojo">{len(fuera)} BAJISTA</span>')
-    MED = {}
-    if ecy is not None:
-        MED["5"] = (svg_medidor(ecy, 0, 7, [(1.5, ROJO), (2.5, AMBAR), (7, VERDE)], marcas=[1.5, 2.5],
-                                izq="muy cara", der="barata"),
-                    f"ECY {fmt(ecy, 2, ' %')}{_cape_p} · por debajo de 1,5, muy cara: a ANTIFRÁGIL y el S&P 500 pasa a ANTIFRÁGIL · de 1,5 a 2,5, cara: "
-                    "a ANTIFRÁGIL · por encima de 2,5, barata: al S&P 500 y ANTIFRÁGIL pasa al S&P 500 · " + _mundo_c)
+    card_c = f'<div class="ind" id="ind-6"><div class="t"><b>Capitulación a corto</b> <span class="nota">· parte especulativa, rebotes de 1 a 3 meses</span>{i("ind_tact")}</div>'
     if cap_c:
-        MED["6"] = (svg_medidor(cap_c["n"], 0, 8, [(6, ROJO), (8, VERDE)], marcas=[6], fmt_marca=lambda x: "6", izq="quieto", der="comprar"),
-                    f"{cap_c['n']} de 8 indicios de pánico (señal con 6)")
-    CARDS = {}
-    for num, nom, plazo, clave_i, v, a, ev, det, alerta in INDS:
-        if num == "2" and tend:
-            v_html = f'<div class="v">{v2_html}</div>'
-        else:
-            v_html = f'<div class="v"><span class="etq {ETQ.get(num) or "gris"}">{e(v)}</span></div>'
-        med_html = ""
-        if num == "1" and flujos:
-            med_html += (f'<div class="flujos-l"><span class="etq {"verde" if flujos["senal"] else "rojo"}">SALIDAS DE FONDOS: '
-                         f'{"SÍ" if flujos["senal"] else "NO"}</span> Fed, trimestre {flujos["ult"]:%m-%Y}: {e(_con_signo(flujos["flujo"], 0, ""))} mil M$ · '
-                         f'salta con salidas de más de {e(fmt(flujos["umbral"], 1))} mil M$ ({e(fmt(flujos["pct_hoy"], 2, " %"))} del patrimonio) · '
-                         f'próximo dato hacia {flujos["proxima"]:%d-%m-%Y}</div>')
-        if num in MED:
-            med_html = f'<div class="medidor">{MED[num][0]}<div class="nota">{e(MED[num][1])}</div></div>'
-        if num == "6" and cap_c:
-            med_html += ('<ul class="checks">' + "".join(
-                f'<li class="{"on" if ok else ""}"><span class="cb">{"✔" if ok else ""}</span>'
-                f'<span class="cn">{e(nombre)}{i("cap_" + str(k_))}</span><span class="cv">{valor}</span></li>'
-                for k_, (nombre, valor, ok) in enumerate(cap_c["crit"]))
-                + f'</ul><div class="nota">S&amp;P 500 (fondo SPY) y VIX, cierre del {fd(format(cap_c["fecha"], "%d-%m-%Y"))}. '
-                f'Activados: {cap_c["n"]} de 8; la señal salta con 6 o más el mismo día.</div>')
-        if num == "6" and amp_r:
-            med_html += (f'<div class="amp"><div class="t"><b>Amplitud del S&amp;P 500</b> <span class="nota">· solo consulta, no cuenta para la señal</span>'
-                         f'{i("amplitud_sp")}</div><table>'
-                         f'<tr><td>Valores sobre su media de 50 sesiones</td><td><b>{fmt(amp_r["m50"], 1, " %")}</b> (referencia de suelo: {AMPLITUD_SUELO} % o menos)</td></tr>'
-                         f'<tr><td>Valores sobre su media de 200 sesiones</td><td>{fmt(amp_r["m200"], 1, " %")}</td></tr>'
-                         f'<tr><td>Caída del S&amp;P 500 desde su máximo de 12 meses</td><td>{e(_con_signo(amp_r["caida"], 1)) if amp_r["caida"] is not None else "—"}</td></tr>'
-                         f'</table><div class="nota">{e(amp_r["lect"])} Cierre del {fd(format(amp_r["fecha"], "%d-%m-%Y"))}; fuente: {e(amp_r["fuente"])} '
-                         f'(índices $S5FI y $S5TH de Barchart).</div>')
-            if len(amp_r["hist"]) >= 10:
-                med_html += (svg_linea(amp_r["hist"], ref=AMPLITUD_SUELO) + f'<div class="nota">Valores sobre su media de 50 sesiones, histórico propio desde el '
-                             f'{fd(format(amp_r["desde"], "%d-%m-%Y"))} (línea discontinua = {AMPLITUD_SUELO} %).</div>')
-            med_html += '</div>'
-        c_ = [f'<div class="ind {"alerta" if alerta else ""}" id="ind-{num}"><div class="t"><b>{e(nom)}</b> <span class="nota">· {e(plazo)}</span>{i(clave_i)}</div>'
-              f'{v_html}{med_html}<div class="s">{e(a)}</div><div class="ev"><b>Comprobado:</b> {e(ev)}</div>']
-        if det:
-            c_.append('<details><summary>En qué se basa</summary><table>' + "".join(f'<tr><td>{e(k)}</td><td>{e(str(x))}</td></tr>' for k, x in det)
-                      + '</table></details>')
-        c_.append('</div>')
-        CARDS[num] = "".join(c_)
+        card_c += (f'<div class="v"><span class="etq {"verde" if sc else "rojo"}">{"SEÑAL DE REBOTE" if sc else "SIN SEÑAL"}</span></div>'
+                   f'<div class="medidor">{svg_medidor(cap_c["n"], 0, 8, [(6, ROJO), (8, VERDE)], marcas=[6], fmt_marca=lambda x: "6", izq="quieto", der="comprar")}</div>'
+                   '<ul class="checks">' + "".join(
+                       f'<li class="{"on" if ok else ""}"><span class="cb">{"✔" if ok else ""}</span><span class="cn">{e(nombre)}{i("cap_" + str(k_))}</span><span class="cv">{valor}</span></li>'
+                       for k_, (nombre, valor, ok) in enumerate(cap_c["crit"]))
+                   + f'</ul><div class="nota">{cap_c["n"]} de 8 indicios de pánico con el cierre del {fd(format(cap_c["fecha"], "%d-%m-%Y"))}; la señal salta con 6 el mismo día.</div>')
+    else:
+        card_c += '<div class="v"><span class="etq gris">SIN DATO</span></div>'
+    if amp_r:
+        card_c += (f'<div class="amp"><div class="t"><b>Amplitud del S&amp;P 500</b> <span class="nota">· solo consulta</span>{i("amplitud_sp")}</div><table>'
+                   f'<tr><td>Valores sobre su media de 50 sesiones</td><td><b>{fmt(amp_r["m50"], 1, " %")}</b></td></tr>'
+                   f'<tr><td>Valores sobre su media de 200 sesiones</td><td>{fmt(amp_r["m200"], 1, " %")}</td></tr>'
+                   f'<tr><td>S&amp;P 500 desde su máximo de 12 meses</td><td>{e(_con_signo(amp_r["caida"], 1)) if amp_r["caida"] is not None else "—"}</td></tr>'
+                   f'</table><div class="nota">{e(amp_r["lect"])} Cierre del {fd(format(amp_r["fecha"], "%d-%m-%Y"))}; fuente: {e(amp_r["fuente"])}.</div>')
+        if len(amp_r["hist"]) >= 10:
+            card_c += (svg_linea(amp_r["hist"], ref=AMPLITUD_SUELO) + f'<div class="nota">Media de 50 sesiones desde el {fd(format(amp_r["desde"], "%d-%m-%Y"))}; '
+                       f'línea discontinua, {AMPLITUD_SUELO} %.</div>')
+        card_c += '</div>'
+    card_c += '</div>'
+
     _i0 = len(H)
-    # Detalle: tendencia por motor
-    if tend:
+    # Consulta: tendencia por motor
+    H.append(f'<h2>Tendencia por motor{i("ind_tend")}</h2>')
+    if not tend:
+        H.append('<p class="nota">Sin dato hoy: faltan los precios de los fondos o la referencia de liquidez (ver el detector de fallos).</p>')
+    else:
         liq12 = None
         if ref_w is not None:
             cm_ = ref_w.resample("ME").last()
             cm_ = cm_[cm_.index <= mes_ref].dropna()
             if len(cm_) > 13:
                 liq12 = (cm_.iloc[-1] / cm_.iloc[-13] - 1) * 100
-        H.append(f'<h3>Tendencia por motor{i("ind_tend")}</h3>')
-        H.append('<div class="explica-tabla"><p><b>Cómo se lee.</b> Cada fila es un tipo de inversión (bolsa de EE. UU., bonos, oro…), medido con un '
-                 'fondo que la representa. Para cada uno se hacen dos preguntas sencillas con el último cierre semanal del mes '
-                 f'({fd(format(mes_ref, "%m-%Y"))}: viernes {fd(format(f_mes_real, "%d-%m-%Y"))}, como en su comprobación):</p><ol>'
-                 '<li><b>¿Está por encima de su precio medio de los últimos 10 meses?</b> Si sí (✔), el precio va hacia arriba.</li>'
-                 '<li><b>¿Ha ganado en el último año más que la liquidez?</b> La liquidez (letras del Tesoro, como un depósito) ganó '
-                 f'{fmt(liq12, 1, " %")} en esos 12 meses. Si el fondo ganó más (✔), ha merecido la pena tenerlo.</li></ol>'
-                 '<p><b>Resultado:</b> dos ✔ = <b class="si">ALCISTA</b> → posición completa · un ✔ = <b class="medias">MIXTA</b> '
-                 '(una señal sube y la otra no) → la mitad · ningún ✔ = <b class="no">BAJISTA</b> → a liquidez (no se vende en corto). Se mira una vez al mes; entre medias no se toca nada.</p>'
-                 '<p class="nota">La columna del avance repite la pregunta 1 con el último cierre semanal '
-                 + (f'(viernes {fd(format(f_sem, "%d-%m-%Y"))})' if f_sem is not None else '') + ': es solo un avance de cómo puede salir el '
-                 'próximo cierre de mes. Las columnas en euros hacen lo mismo con el precio pasado a euros (si no cubres la divisa, es lo que '
-                 'de verdad ganas o pierdes).</p></div>')
+        n_eur = [len([x for x in tend if x["est_eur"] == z]) for z in ("ALCISTA", "MIXTA", "BAJISTA")]
+        H.append(f'<p><span class="etq verde">{len(en_t)} ALCISTA</span> <span class="etq ambar">{len(medias)} MIXTA</span> <span class="etq rojo">{len(fuera)} BAJISTA</span> '
+                 + (f'<span class="nota">En euros: {n_eur[0]} alcista, {n_eur[1]} mixta y {n_eur[2]} bajista. ' if sum(n_eur) else '<span class="nota">')
+                 + 'Solo consulta: la estrategia no la usa.</span></p>')
+        H.append('<details class="detalle"><summary>Cómo se lee</summary><div class="explica-tabla"><p>Cada tipo de inversión se mide con un fondo y dos preguntas, con el último cierre semanal '
+                 f'del mes ({fd(format(mes_ref, "%m-%Y"))}: viernes {fd(format(f_mes_real, "%d-%m-%Y"))}):</p><ol>'
+                 '<li>¿Está por encima de su precio medio de los últimos 10 meses?</li>'
+                 f'<li>¿Ha ganado en un año más que la liquidez (letras del Tesoro, {fmt(liq12, 1, " %")})?</li></ol>'
+                 '<p>Dos sí, <b class="si">ALCISTA</b>: posición completa. Uno, <b class="medias">MIXTA</b>: la mitad. Ninguno, <b class="no">BAJISTA</b>: a liquidez. Se mira una vez al mes. El '
+                 'avance repite la primera pregunta con el último viernes. En euros es lo mismo con el precio pasado a euros, sin cubrir la divisa.</p></div></details>')
         COL = {"ALCISTA": "si", "MIXTA": "medias", "BAJISTA": "no"}
         H.append('<table class="ord"><tr><th>Tipo de inversión</th><th>Fondo que la mide</th><th>Resultado (en dólares)</th>'
-                 '<th>1 · Precio frente a su media de 10 meses</th><th>Precio del último viernes '
-                 + (f'({fd(format(f_sem, "%d-%m-%Y"))}) ' if f_sem is not None else '') + 'frente a esa media (avance)</th>'
+                 '<th>1 · Frente a su media de 10 meses</th><th>Avance '
+                 + (f'({fd(format(f_sem, "%d-%m-%Y"))})' if f_sem is not None else '') + '</th>'
                  f'<th>2 · Ganancia en 12 meses (liquidez: {fmt(liq12, 1, " %")})</th><th>Resultado (en euros)</th>'
                  '<th>1 · En euros</th><th>2 · En euros</th></tr>')
         for x in sorted(tend, key=lambda z: (-PESO[z["est"]], -z["dist"])):
@@ -3834,12 +3468,11 @@ def main():
                      f'<td>{_con_signo(x["ahora"])}</td><td>{_con_signo(x["mom"])} {"✔" if x["mom_ok"] else "✘" if x["mom_ok"] is False else ""}</td>'
                      f'<td>{"—" if ee is None else f"<b class={COL[ee]}>{ee}</b>"}</td><td>{_con_signo(x["dist_eur"])}</td>'
                      f'<td>{_con_signo(x["mom_eur"])}</td></tr>')
-        H.append('</table><p class="nota">Sin volatilidad, managed futures ni anti-beta (coberturas). En euros: precio convertido con el cambio del BCE '
-                 '(sin comprobación histórica propia). Si cubres la divisa, mira la columna en dólares.</p>')
+        H.append('</table>')
 
     # Evolución en base 100 de los motores (comparar rendimiento y tendencia entre ellos)
     if b100 and motores:
-        H.append(f'<h3>Evolución en base 100{i("base100")}</h3>')
+        H.append(f'<h2>Evolución en base 100{i("base100")}</h2>')
         H.append('<div class="vista">Periodo <select id="b100-per"><option value="24">24 semanas</option>'
                  '<option value="52" selected>1 año</option><option value="156">3 años</option><option value="260">5 años</option></select>'
                  + (' · Moneda <span class="moneda"><label><input type="radio" name="b100-mon" value="usd" checked> Dólares</label> '
@@ -3869,23 +3502,10 @@ def main():
             H.append('<p class="nota">Tercio Capital A: sin dato hoy (ver el detector de fallos).</p>')
         H.append('<div id="b100"><div class="b100-graf"></div><div class="b100-rank"></div></div>')
 
-    _i1 = len(H)
-    _i2 = len(H)
-    D_TEND, D_CAP = H[_i0:_i1], H[_i1:_i2]
+    D_TEND = H[_i0:]
     del H[_i0:]
-    GRUPOS = [("1 · Señal de compra", "Detalle de las señales que puntúan y tienen tarjeta propia: la liquidez (contexto favorable suma puntos) y el "
-               "crédito (solo el estrés extremo suma). El resto de señales de compra se explican al desplegar su fila en el panel.", ["3", "4"], []),
-              ("2 · Contexto", "Valoración: decide cada mes dónde va el dinero (S&P 500 o ANTIFRÁGIL; ver «INSTRUCCIONES»). Capitulación a corto: "
-               "solo la parte especulativa, rebotes de 1 a 3 meses.", ["5", "6"], D_CAP),
-              ("Consulta · Tendencia por motor", "Resto de motores: cada mes, posición completa, la mitad o liquidez según su tendencia. No influye en "
-               "la puntuación.", ["2"], D_TEND)]
-    # ---- Panel de señales: qué se cumple y qué no, de un vistazo
-    # Puntuación de compra sobre 100: peso de cada señal según su eficacia (1998–2026; capitulación a corto y veto, aparte)
-    PESOS_P = {"Salidas de fondos (Fed)": 29, "Estrés de crédito extremo": 14, "Precio cerca de su media de 200 semanas": 14,
-               "Crédito girando a la baja desde un pico": 12, "Liquidez": 12, "Capitulación a largo": 10, "VIX vuelve a contango": 5,
-               "Confirmación (S&P 500 sobre su media de 40 sem.)": 4, "RSI semanal en sobreventa": 0}
-    PUNT = []
-    PUNT_FALTA = []      # (señal, peso) de las señales con puntos que hoy no se pueden comprobar
+    # ---- Panel de señales: qué se cumple y qué no, de un vistazo. Los puntos de cada señal están en reglas.PESOS
+    PUNT, PUNT_FALTA = [], []      # puntos conseguidos · (señal, puntos) de las que hoy no se pueden comprobar
 
     def TRAMO_PUNT(x):     # resultado histórico de cada franja de puntuación (1998–2026, comprobación 22)
         if x < 20:
@@ -3899,119 +3519,93 @@ def main():
             return "Entre 40 y 59, históricamente: +22 % a 12 meses, años negativos 10 %, caídas de más del 10 % en 12 meses 7 %."
         return "Con 60 o más, históricamente: +22 % a 12 meses y +40 % a 3 años, sin años negativos ni caídas de más del 10 % (44 semanas)."
 
-    def fila_p(plazo, nombre, estado, txt, efecto, ancla, compra=False, det=None):
-        # estado: True (se cumple), False (no), o una clase de color ("rojo", "ambar", "verde") para las que no son sí/no
-        if estado is True:
-            ico, cls = "✔", ("compra" if compra else "si")
-        elif estado is False:
-            ico, cls = "✘", "no"
-        elif estado is None:                       # sin dato: no se puede decir ni sí ni no
-            ico, cls = "?", "gris"
-        else:
-            ico, cls = "●", estado
-        if nombre in PESOS_P:
-            peso = PESOS_P[nombre]
-            if (vc is None) if nombre == "Liquidez" else (estado is None):
-                PUNT_FALTA.append((nombre, peso))
-                c_pts = f'<td class="p-pts">? / {peso}</td>'
+    def fila_p(nombre, estado, txt, det=None, cifra=None, clase=None, reg=None):
+        """estado: True (se cumple), False (no), None (sin dato) o «nivel» (no es sí o no: lleva clase de color). cifra: la corta, para «Cambios».
+        reg: cómo se apunta en el registro y en las fotos (por defecto, la clase)."""
+        ico = {True: "✔", False: "✘", None: "?"}.get(estado, "●")
+        cls = clase or {True: "compra", False: "no"}.get(estado, "gris")
+        pts = ""
+        if nombre in reglas.PESOS:
+            p_ = reglas.PESOS[nombre]
+            if estado is None:
+                PUNT_FALTA.append((nombre, p_))
             else:
-                gan = peso if (vc == 1 if nombre == "Liquidez" else estado is True) else 0
-                PUNT.append(gan)
-                c_pts = f'<td class="p-pts">{fmt(gan, 0)} / {peso}</td>'
-        else:
-            c_pts = '<td class="p-pts nota">aparte</td>'
-        enl = f'<a href="#{ancla}">{e(nombre)}</a>' if ancla else e(nombre)
-        return (f'<tr class="p-{cls}"><td>{plazo}</td><td>{enl}</td>' + c_pts
-                + (f'<td class="p-est"><details class="p-det"><summary><span class="p-ico">{ico}</span> {e(txt)}</summary>{det}</details></td>' if det else
-                 f'<td class="p-est"><span class="p-ico">{ico}</span> {e(txt)}</td>') + f'<td>{e(efecto)}</td></tr>', nombre, f"{ico} {txt}", cls)
-    filas_p = []
+                PUNT.append(p_ if estado else 0)
+            pts = f'<td class="p-pts">{"?" if estado is None else p_ if estado else 0} / {p_}</td>'
+        cuerpo = f'<span class="p-ico">{ico}</span> {con_fechas(txt)}'
+        return {"nombre": nombre, "txt": f"{ico} {txt}", "reg": reg or cls, "cifra": cifra, "pts": f"{0 if not estado else reglas.PESOS.get(nombre, 0)}/{reglas.PESOS.get(nombre)}" if nombre in reglas.PESOS else "",
+                "html": f'<tr class="p-{cls}"><td>{e(nombre)}</td>{pts}<td class="p-est">'
+                        + (f'<details class="p-det"><summary>{cuerpo}</summary>{det}</details>' if det else cuerpo) + '</td></tr>'}
+    F_COMPRA, F_CONTEXTO, F_VENTA = [], [], []
     if flujos:
-        filas_p.append(fila_p("Largo", "Salidas de fondos (Fed)", flujos["senal"],
-                              f"{_con_signo(flujos['flujo'], 0, '')} mil M$ ({flujos['ult']:%m-%Y}; salta con −{fmt(flujos['umbral'], 0)})",
-                              "Señal de suelo", None, True,
-                              f'<p>Compras netas de acciones de los fondos de inversión y ETF de EE. UU. en el trimestre (Reserva Federal, cuentas '
-                              f'financieras Z.1; se publica unas 10 semanas después del cierre). Salta con salidas de más de {fmt(flujos["umbral"], 1)} mil M$ '
-                              f'(20 mil M$ de diciembre de 2018 actualizados con la inflación), hoy el {fmt(flujos["pct_hoy"], 2, " %")} del patrimonio en '
-                              f'bolsa de esos fondos. Próxima publicación hacia el {flujos["proxima"]:%d-%m-%Y}.</p><p>Veces que saltó: '
-                              + " · ".join(f"{f:%m-%Y} ({_con_signo(v, 0, '')} mil M$; umbral {fmt(u, 1)} = {fmt(p_, 2, ' %')})" for f, v, u, p_ in flujos["casos"])
-                              + '. Desde la publicación, S&amp;P 500 +13 % a 6 meses y +20 % a 12, sin caídas de más del 10 % en esos 6 meses.</p>'))
+        F_COMPRA.append(fila_p("Salidas de fondos (Fed)", flujos["senal"],
+                               f"{_con_signo(flujos['flujo'], 0, '')} mil M$ en el trimestre de {flujos['ult']:%m-%Y} (salta con −{fmt(flujos['umbral'], 0)} o menos)",
+                               f'<p>Compras netas de acciones de los fondos de inversión y ETF de EE. UU. en el trimestre (Reserva Federal, cuentas financieras Z.1; sale unas 10 semanas '
+                               f'después). Salta con salidas de más de {fmt(flujos["umbral"], 1)} mil M$: los 20 mil M$ de diciembre de 2018 actualizados con la inflación, hoy el '
+                               f'{fmt(flujos["pct_hoy"], 2, " %")} del patrimonio en bolsa de esos fondos. Próximo dato, hacia el {flujos["proxima"]:%d-%m-%Y}.</p><p>Veces que saltó: '
+                               + " · ".join(f"{f:%m-%Y} ({_con_signo(v, 0, '')} mil M$)" for f, v, u, p_ in flujos["casos"])
+                               + '. Desde la publicación, S&amp;P 500 +13 % a 6 meses y +20 % a 12, sin caídas de más del 10 % en esos 6 meses.</p>',
+                               f"{_con_signo(flujos['flujo'], 0, '')} mil M$"))
     else:
-        filas_p.append(fila_p("Largo", "Salidas de fondos (Fed)", None, "sin dato: no se pudieron calcular los flujos de la Fed Z.1 (ver el detector de fallos)",
-                              "Señal de suelo", None, True))
-    det_cap = ('<p>El <b>sentimiento</b> va de 0 (pánico y bolsa barata) a 100 (euforia y bolsa cara). Es la media de tres percentiles, '
-               'cada uno frente a toda su historia:</p><ul>'
-               f'<li><b>Valoración:</b> {fmt(p_ecy, 0)} (100 − percentil del ECY de Shiller: cuanto más cara la bolsa, más alto).</li>'
-               f'<li><b>Calma:</b> {fmt(p_calma, 0)} (100 − percentil del VIX semanal: cuanto menos miedo, más alto).</li>'
-               f'<li><b>Distancia a la media de 200 semanas:</b> {fmt(p_dist, 0)} (percentil de cuánto está el S&amp;P 500 por encima de '
-               'esa media: cuanto más estirado, más alto).</li></ul>'
-               f'<p>Media: <b>{fmt(sent_ecy, 0)}</b> (calculada con las cifras sin redondear). La señal salta con la media <b>por debajo de 20</b>. '
-               'Umbral fijado antes de comprobarlo (22-11-2026); en esa comprobación sus avisos fueron positivos a 3–5 años 4 de 4 veces, aunque pueden llegar con un 30–40 % de caída aún por delante (2008).</p>')
-    filas_p.append(fila_p("Largo", "Capitulación a largo", bool(cap_l) if sent_ecy is not None else None,
-                          f"sentimiento {fmt(sent_ecy, 0)} (salta por debajo de 20)" if sent_ecy is not None else "sin dato (falta el ECY, el VIX o el precio del S&P 500)",
-                          "Señal de suelo", None, True, det_cap))
-    # Las 4 señales de la entrada, cada una con su peso (comprobación 21)
-    pu_ = c_spy["pu"] if c_spy else {"ma200": None, "dist": None, "rsi": None, "rsi_v": None}
-    filas_p.append(fila_p("Largo", "Precio cerca de su media de 200 semanas", bool(pu_["ma200"]) if c_spy else None,
-                          f"S&P 500 a {fmt(pu_['dist'], 1, ' %')} de ella (cuenta si ha estado a menos de un 5 % en las últimas 13 semanas)",
-                          "Señal de suelo", None, True,
-                          '<p>El S&amp;P 500 ha estado, en alguna de las últimas 13 semanas, a menos de un 5 % por encima de su media de 200 semanas '
-                          '(unos 4 años), o por debajo. Es la zona donde suelen formarse los suelos de los mercados bajistas.</p>'
-                          '<p>Comprobación (1998–2026): con la señal activa, resultado ideal el 66 % de las semanas frente al 54 % de una semana '
-                          'cualquiera; S&amp;P 500 +44 % a 3 años frente a +31 %.</p>'))
-    filas_p.append(fila_p("Largo", "Crédito girando a la baja desde un pico", None if comun["credito"] is None else bool(comun["credito"]),
-                          "diferencial Baa tras un pico (cuenta si se ha dado en las últimas 13 semanas)", "Señal de suelo", None, True,
-                          '<p>El diferencial de los bonos corporativos Baa frente al Tesoro subió al menos un 40 % sobre su mínimo del año anterior '
-                          '(estrés de crédito) y ya ha bajado un 15 % desde ese pico, con su media de 4 semanas por debajo de la de 13: el estrés '
-                          'empieza a remitir.</p><p>Comprobación (1998–2026): resultado ideal el 65 % de las semanas frente al 54 %; con la señal, '
-                          'caídas de más del 10 % en los 12 meses siguientes solo el 19 % de las veces (33 % con la media de 200 semanas).</p>'))
-    filas_p.append(fila_p("Largo", "VIX vuelve a contango", None if comun["vix"] is None else bool(comun["vix"]),
-                          f"VIX/VIX3M {fmt(comun['ratio_vix'], 2)} (cuenta si se ha dado en las últimas 13 semanas)", "Señal de suelo", None, True,
-                          '<p>Tras estar invertido (VIX por encima del VIX a 3 meses: miedo inmediato), el VIX pasa dos semanas seguidas por debajo '
-                          'de 0,95 del VIX a 3 meses: el miedo inmediato se ha calmado.</p><p>Comprobación (desde 2009, cuando empieza el VIX a 3 meses): '
-                          'resultado ideal el 74 % de las semanas frente al 70 %; años negativos el 7 %.</p>'))
-    filas_p.append(fila_p("Largo", "RSI semanal en sobreventa", bool(pu_["rsi"]) if c_spy else None,
-                          f"RSI {fmt(pu_['rsi_v'], 0)} (cuenta si ha estado por debajo de 30 en las últimas 13 semanas)", "Sin peso en la puntuación",
-                          None, True,
-                          '<p>El RSI semanal del S&amp;P 500 ha bajado de 30 en las últimas 13 semanas: caída muy rápida.</p>'
-                          '<p>Comprobación (1998–2026): después subió mucho (+18 % a 12 meses de media), pero la mitad de las veces con otra caída '
-                          'de más del 10 % por el camino. Con el criterio de resultado ideal no mejora a una semana cualquiera (50 % frente a 54 %), '
-                          'así que no suma puntos.</p>'))
-    filas_p.append(fila_p("Largo", "Confirmación (S&P 500 sobre su media de 40 sem.)", bool(tend_ok) if dist40 is not None else None,
-                          _con_signo(dist40) if dist40 is not None else "sin dato (falta el precio del S&P 500)",
-                          "Tendencia a favor", None))
-    col_v = {"MUY CARA": "rojo", "CARA": "ambar", "RAZONABLE": "verde", "BARATA": "verde"}.get(val_txt, "gris")
-    dca_si = bool(ecy is not None and ecy > 2.5)
-    situ_v = ("sin dato" if ecy is None else "bolsa barata" if ecy > 2.5 else "bolsa cara" if ecy >= 1.5 else "bolsa muy cara")
-    filas_p.append(fila_p("Largo", "Valoración (ECY)", col_v, f"ECY {fmt(ecy, 2, ' %')}{_cape_p}: {situ_v}" + (
-                              ": al S&P 500 y ANTIFRÁGIL → S&P 500" if dca_si else ": a ANTIFRÁGIL y S&P 500 → ANTIFRÁGIL"
-                              if (ecy is not None and ecy < 1.5) else ": a ANTIFRÁGIL; el S&P 500 se mantiene" if ecy is not None else "") + " · " + _mundo_c,
-                          "Decide dónde va el dinero cada mes", "ind-5", False,
-                          '<p>Se mira el primer viernes de cada mes (ver «INSTRUCCIONES»):</p><ul>'
-                          '<li><b>Bolsa barata</b> (ECY por encima de 2,5): las aportaciones a la indexación (con puntuación de 40 o más, se adelanta la siguiente) y '
-                          'ANTIFRÁGIL pasa al S&amp;P 500 en 6 meses.</li>'
-                          '<li><b>Bolsa cara</b> (1,5–2,5): las aportaciones a ANTIFRÁGIL; el S&amp;P 500 se mantiene.</li>'
-                          '<li><b>Bolsa muy cara</b> (por debajo de 1,5): las aportaciones a ANTIFRÁGIL y el S&amp;P 500 pasa a ANTIFRÁGIL en 6 meses.</li></ul>'
-                          '<p>Con la cartera vendida por un aviso de venta, la valoración no cuenta hasta terminar la recompra.</p>'))
-    filas_p.append(fila_p("Medio", "Liquidez", {1: "verde", 0: "ambar", -1: "rojo"}.get(vc, "gris"), ind3_v.lower(),
-                          "Entorno favorable (suma puntos si es favorable)", "ind-3"))
-    filas_p.append(fila_p("Medio", "Estrés de crédito extremo",
-                          bool(extremo) if (baa_w is not None and len(baa_w) > 45 and ratio_vix_w is not None) else None,
-                          f"Baa {'sube' if baa_w is not None and baa_w.iloc[-1] > baa_w.iloc[-14] else 'no sube'} en 13 sem. · VIX/VIX3M "
-                          f"{fmt(ratio_vix_w.iloc[-1], 2) if ratio_vix_w is not None else '—'}", "Señal de suelo", "ind-4", True))
-    filas_p.append(fila_p("Corto", "Capitulación a corto", bool(sc) if cap_c else None, f"{cap_c['n'] if cap_c else '—'} de 8 indicios (salta con 6)",
-                          "Rebote 1–3 meses (parte especulativa)", "ind-6", True))
-    # Aviso de venta: regla de Sahm en tiempo real + S&P 500 bajo su media de 40 semanas. Desde el 10-12-2026 es regla de la estrategia (antes, solo consulta: decisión del autor, 07-12-2026;
-    # comprobaciones 29–32: ninguna puntuación de salida superó la prueba fuera de muestra; esta es la regla de la literatura que mejor salió)
+        F_COMPRA.append(fila_p("Salidas de fondos (Fed)", None, "sin dato: no se pudieron calcular los flujos de la Fed (ver el detector de fallos)"))
+    F_COMPRA.append(fila_p("Capitulación a largo", bool(cap_l) if sent_ecy is not None else None,
+                           f"sentimiento {fmt(sent_ecy, 0)} (salta por debajo de 20)" if sent_ecy is not None else "sin dato: falta el ECY, el VIX o el precio del S&P 500",
+                           '<p>Sentimiento de 0 (pánico y bolsa barata) a 100 (euforia y bolsa cara): media de tres percentiles, cada uno frente a toda su historia.</p>'
+                           f'<ul><li>Valoración: {fmt(p_ecy, 0)} (ECY de Shiller; más alto, más cara).</li><li>Calma: {fmt(p_calma, 0)} (VIX semanal; más alto, menos miedo).</li>'
+                           f'<li>Distancia a la media de 200 semanas: {fmt(p_dist, 0)} (más alto, más estirado).</li></ul>'
+                           '<p>El umbral de 20 se fijó antes de comprobarlo. Sus 4 avisos acabaron en positivo a 3 y 5 años, aunque puede llegar con un 30–40 % de caída por delante (2008).</p>'
+                           if sent_ecy is not None else None, f"sentimiento {fmt(sent_ecy, 0)}"))
+    _rec = lambda x: "se ha dado en las últimas 13 semanas" if x else "no se ha dado en las últimas 13 semanas"
+    F_COMPRA.append(fila_p("Precio cerca de su media de 200 semanas", pu_["ma200"],
+                           f"{_rec(pu_['ma200'])}: el S&P 500 está un {fmt(abs(pu_['dist']), 1)} % {'por encima' if pu_['dist'] >= 0 else 'por debajo'} (cuenta a menos de un 5 %)"
+                           if pu_["dist"] is not None else "sin dato: falta el precio del S&P 500",
+                           '<p>El S&amp;P 500 ha estado a menos de un 5 % por encima de su media de 200 semanas (unos 4 años), o por debajo: la zona donde suelen formarse los suelos.</p>'
+                           '<p>Comprobación (1998–2026): con la señal, resultado ideal el 66 % de las semanas frente al 54 % de una cualquiera; S&amp;P 500 +44 % a 3 años frente a +31 %.</p>',
+                           _con_signo(pu_["dist"]) if pu_["dist"] is not None else None))
+    F_COMPRA.append(fila_p("Crédito girando a la baja desde un pico", None if comun["credito"] is None else bool(comun["credito"]),
+                           _rec(comun["credito"]) if comun["credito"] is not None else "sin dato: falta el diferencial Baa",
+                           '<p>El diferencial de los bonos Baa frente al Tesoro subió un 40 % o más sobre su mínimo del año anterior y ya ha bajado un 15 % desde ese pico, con su media de 4 '
+                           'semanas por debajo de la de 13: el estrés empieza a remitir.</p><p>Comprobación (1998–2026): resultado ideal el 65 % de las semanas frente al 54 %; caídas de más del '
+                           '10 % en los 12 meses siguientes, solo el 19 % de las veces.</p>'))
+    F_COMPRA.append(fila_p("VIX vuelve a contango", None if comun["vix"] is None else bool(comun["vix"]),
+                           f"{_rec(comun['vix'])} (VIX/VIX3M {fmt(comun['ratio_vix'], 2)})" if comun["vix"] is not None else "sin dato: falta el VIX o el VIX a 3 meses",
+                           '<p>Tras estar invertido (VIX por encima del VIX a 3 meses: miedo inmediato), el VIX pasa dos semanas seguidas por debajo de 0,95 del VIX a 3 meses.</p>'
+                           '<p>Comprobación (desde 2009): resultado ideal el 74 % de las semanas frente al 70 %; años negativos, el 7 %.</p>',
+                           f"VIX/VIX3M {fmt(comun['ratio_vix'], 2)}" if comun["ratio_vix"] is not None else None))
+    F_COMPRA.append(fila_p("Confirmación (S&P 500 sobre su media de 40 sem.)", bool(tend_ok) if dist40 is not None else None,
+                           f"{_con_signo(dist40)} respecto a su media" if dist40 is not None else "sin dato: falta el precio del S&P 500", None,
+                           _con_signo(dist40) if dist40 is not None else None, "si" if tend_ok and dist40 is not None else None))
+    F_COMPRA.append(fila_p("Liquidez", None if vc is None else vc == 1, txt_liq, det_liq, cif_liq, reg={1: "verde", 0: "ambar", -1: "rojo"}.get(vc)))
+    F_COMPRA.append(fila_p("Estrés de crédito extremo", extremo, txt_cred, det_cred, cif_cred))
+    F_COMPRA.sort(key=lambda x: -reglas.PESOS[x["nombre"]])
+    F_CONTEXTO.append(fila_p("Valoración (ECY)", None if ecy is None else "nivel",
+                             f"{situ_v}: ECY {fmt(ecy, 2, ' %')}{_cape_p}" if ecy is not None else "sin dato: falta el ECY de Shiller (ver el detector de fallos)",
+                             None, f"ECY {fmt(ecy, 2)}" if ecy is not None else None, col_v))
+    if dxy_r is None:
+        F_CONTEXTO.append(fila_p("Dólar (DXY)", None, "sin dato: falta el índice del dólar o su historia de 10 años"))
+    else:
+        _caro = dxy_r["estado"] == "caro"
+        _sg2 = lambda x_: f"{fmt(abs(x_) * 100, 1)} % {'por encima' if x_ >= 0 else 'por debajo'}"
+        F_CONTEXTO.append(fila_p(
+            "Dólar (DXY)", "nivel", f"{dxy_r['estado']} desde {dxy_r['desde']:%m-%Y}: {fmt(dxy_r['cierre_mes'], 2)} a fin de {dxy_r['mes']:%m-%Y}, un {_sg2(dxy_r['dist'])} de su media de 10 años "
+                                    f"({fmt(dxy_r['media'], 2)})",
+            f'<p>Decide a qué fondo va el dinero nuevo de indexación: caro, al ACWI; barato, al S&amp;P 500. Pasaría a {"barato" if _caro else "caro"} si un cierre de mes queda por '
+            + (f'debajo de {fmt(dxy_r["umbral_barato"], 2)}' if _caro else f'encima de {fmt(dxy_r["umbral_caro"], 2)}')
+            + f' (5 % {"bajo" if _caro else "sobre"} la media). Último dato ({dxy_r["fecha_hoy"]:%d-%m-%Y}): {fmt(dxy_r["hoy"], 2)}, un {_sg2(dxy_r["dist_hoy"])}.</p>'
+            '<p>Comprobación (07-1990 a 10-2026, 100 € al mes, bolsa de EE. UU. y del mundo de Kenneth French): 408.964 € con la regla y 393.200 € repartiendo a medias. Son solo 3 cambios de '
+            'estado en 31 años, y de 2014 a 2024 decía ACWI y ganó el S&amp;P 500.</p>'
+            f'<p class="nota">Fuente: {e(DXY_INFO.get("fuente") or "copia guardada hoy")}.</p>', fmt(dxy_r["hoy"], 2), "azul", dxy_r["estado"]))
+    F_CONTEXTO.append(fila_p("Capitulación a corto", bool(sc) if cap_c else None, f"{cap_c['n']} de 8 indicios (salta con 6)" if cap_c else "sin dato",
+                             None, f"{cap_c['n']} indicios" if cap_c else None))
+    # Aviso de venta: regla de Sahm en tiempo real + S&P 500 bajo su media de 40 semanas (regla de la estrategia desde el 10-12-2026)
     sahm_s = fr.get("SAHMREALTIME")
     sahm_v = float(sahm_s.iloc[-1]) if sahm_s is not None and len(sahm_s) else None
     sahm_seg = SEGUNDA_IDS.get("SAHMREALTIME")        # hoy viene de la segunda fuente (BLS): su cifra puede diferir hasta SAHM_MARGEN
-    sahm_dudosa = bool(sahm_seg and sahm_v is not None and abs(sahm_v - 0.5) <= SAHM_MARGEN)
+    sahm_dudosa = bool(sahm_seg and sahm_v is not None and abs(sahm_v - reglas.SAHM) <= SAHM_MARGEN)
     if sahm_dudosa:
         sahm_v = None                                  # ni sí ni no: con esa diferencia posible, la segunda fuente no decide
-    # Aviso de venta: True / False / None (no se puede comprobar: falta un dato y el otro no lo descarta)
-    if dist40 is not None and tend_ok:
-        aviso_v = False
-    elif sahm_v is not None and sahm_v < 0.5:
+    # True / False / None (no se puede comprobar: falta un dato y el otro no lo descarta)
+    if (dist40 is not None and tend_ok) or (sahm_v is not None and sahm_v < reglas.SAHM):
         aviso_v = False
     elif sahm_v is None or dist40 is None:
         aviso_v = None
@@ -4020,66 +3614,37 @@ def main():
     falta_av = ", ".join(x for x, f_ in (("la regla de Sahm" + (f": la de FRED no se pudo descargar y la calculada con el paro del BLS da {fmt(float(sahm_s.iloc[-1]), 2)}, a menos de "
                                                                   f"{fmt(SAHM_MARGEN, 2)} de 0,5" if sahm_dudosa else ""), sahm_v is None),
                                          ("el precio del S&P 500", dist40 is None)) if f_)
-    txt_sahm = (f"Sahm {fmt(sahm_v, 2)} ({sahm_s.index[-1]:%m-%Y}; salta con 0,5)" if sahm_v is not None else
-                f"Sahm {fmt(float(sahm_s.iloc[-1]), 2)} calculada con el paro del BLS (no es la de FRED): a menos de {fmt(SAHM_MARGEN, 2)} de 0,5, no se puede comprobar" if sahm_dudosa else "Sahm sin dato")
-    if sahm_seg and sahm_v is not None:
-        txt_sahm += f" [NO es la de FRED (hoy no se pudo descargar): {sahm_seg[0]}; {sahm_seg[1]}]"
+    _sahm_t = fmt(sahm_v, 2) if sahm_v is not None else "sin dato"
+    _d40_t = f"{fmt(abs(dist40), 1)} % {'por encima' if dist40 >= 0 else 'por debajo'}" if dist40 is not None else "sin dato"
+    txt_sahm = f"Sahm {_sahm_t}" + (f" ({sahm_s.index[-1]:%m-%Y}; salta con 0,5)" if sahm_v is not None else "")
     # Distancia hasta el aviso (petición del autor, 22-12-2026): solo informativa, no cambia ninguna regla
     dist_sahm = sahm_distancia(sahm_v)
-    txt_dist = f"para que llegue, el paro (media de 3 meses) tendría que subir al menos {fmt(dist_sahm, 2)} puntos porcentuales" if dist_sahm is not None else ""
-    det_venta = ('<p>Salta cuando se cumplen <b>las dos</b> a la vez: la <b>regla de Sahm</b> en tiempo real llega a 0,5 (la media de 3 meses del paro '
-                 'de EE. UU. sube medio punto sobre su mínimo de los 12 meses anteriores: suele marcar el inicio de una recesión) y el '
-                 '<b>S&amp;P 500 cierra la semana por debajo de su media de 40 semanas</b>.</p>'
-                 + (f'<p><b>Cuánto falta:</b> la media de 3 meses del paro de EE. UU. tendría que subir al menos <b>{fmt(dist_sahm, 2)} puntos porcentuales</b> desde su nivel '
-                    f'actual para que la regla de Sahm llegue a 0,5 (dato de {sahm_s.index[-1]:%m-%Y}). Al ser una media de 3 meses, una subida del paro tarda '
-                    '3 meses en contar entera. Es solo informativo: no anticipa una recesión ni cambia la regla.</p>' if dist_sahm is not None else '') +
-                 '<p>Comprobación (1998–2026): vender al saltar y recomprar con la puntuación de compra en 40 o más daba un 11,0 % anual frente '
-                 'al 9,05 % de comprar y mantener, con una caída máxima del −32 % frente al −55 %, fuera de la bolsa el 11 % del tiempo. Acertó en '
-                 '2001 y 2008; falsas alarmas en 2010 y 2020 (costaron poco). Desde 2012, casi igual que comprar y mantener (14,0 % frente a 14,4 %).</p>'
-                 '<p><b>Si coincide con una señal de compra (puntuación de 40 o más), no se vende</b> (decisión del autor, 08-12-2026): por la asimetría de la '
-                 'bolsa manda la compra.</p>'
-                 '<p><b>En la estrategia</b> (10-12-2026; bloque fijo, 21-12-2026): vender la mitad de la indexación (a ANTIFRÁGIL, primero al bloque que menos pese) y la otra mitad '
-                 'si el aviso sigue 4 semanas después; ANTIFRÁGIL y el bloque fijo (Tercio y Gamma Global) no se venden. Resultados en «INSTRUCCIONES».</p>'
-                 '<p><b>Solo dos aciertos grandes (2001 y 2008): no es una prueba.</b> No suma ni resta puntos. Ninguna puntuación de salida superó '
-                 'la prueba fuera de muestra.</p>')
-    filas_p.append(fila_p("Venta", "Aviso de venta (Sahm + tendencia rota)", "rojo" if aviso_v else (None if aviso_v is None else False),
-                          f"{txt_sahm} · " + (f"{txt_dist} · " if txt_dist else "") + "S&P 500 "
-                          + (f"{_con_signo(dist40)} respecto a su media de 40 sem." if dist40 is not None else "sin dato")
-                          + (f" · NO SE PUEDE COMPROBAR: falta {falta_av}" if aviso_v is None else ""),
-                          "Vender la indexación en dos mitades (no el bloque fijo)", None, False, det_venta))
-    if txt_dist:     # la distancia sale de la propia cifra de Sahm: no se cuenta como otro cambio en «cambios desde la semana anterior»
-        filas_p[-1] = filas_p[-1][:2] + (filas_p[-1][2].replace(f"{txt_dist} · ", ""),) + filas_p[-1][3:]
-    # Conclusión «Hoy»: lo que dicen las INSTRUCCIONES (10-12-2026)
+    txt_dist = f"para que llegue, el paro (media de 3 meses) tendría que subir al menos {fmt(dist_sahm, 2)} puntos" if dist_sahm is not None else ""
+    F_VENTA.append(fila_p("Aviso de venta (Sahm + tendencia rota)", "nivel" if aviso_v else aviso_v,
+                          (f"NO SE PUEDE COMPROBAR: falta {falta_av} · " if aviso_v is None else "") + f"{txt_sahm} · S&P 500 {_con_signo(dist40) if dist40 is not None else 'sin dato'} "
+                          "respecto a su media de 40 semanas" + (f" · {txt_dist}" if txt_dist else ""),
+                          '<p>Salta cuando se cumplen <b>las dos cosas</b> a la vez: la <b>regla de Sahm</b> en tiempo real llega a 0,5 (la media de 3 meses del paro de EE. UU. sube medio punto sobre su '
+                          'mínimo de los 12 meses anteriores: suele marcar el inicio de una recesión) y el <b>S&amp;P 500 cierra la semana bajo su media de 40 semanas</b>.</p>'
+                          '<p>Lo que tendría que subir el paro es un mínimo y solo informa: al ser una media de 3 meses, una subida tarda 3 meses en contar entera.</p>'
+                          '<p>Comprobación (1998–2026): vender al saltar y recomprar con 40 puntos dio un 11,0 % anual frente al 9,05 % de no vender, con una caída máxima del −32 % frente al −55 %. '
+                          'Acertó en 2001 y 2008; falsas alarmas en 2010 y 2020. Desde 2012, casi igual que no vender (14,0 % y 14,4 %). <b>Dos aciertos grandes no son una prueba.</b></p>'
+                          '<p class="nota">Fuentes: <a href="https://fred.stlouisfed.org/series/SAHMREALTIME" target="_blank" rel="noopener">FRED, SAHMREALTIME</a>; '
+                          '<a href="https://www.hamiltonproject.org/assets/files/Sahm_web_20190506.pdf" target="_blank" rel="noopener">Sahm (2019)</a>.</p>',
+                          f"Sahm {_sahm_t}; S&P 500 {_con_signo(dist40) if dist40 is not None else 'sin dato'}", "rojo" if aviso_v else None))
+    filas_p = F_COMPRA + F_CONTEXTO + F_VENTA
     punt = round(sum(PUNT))
     punt_max = punt + sum(p_ for _, p_ in PUNT_FALTA)
-    # señal de compra: True / False / None (faltan señales que podrían llevarla a 40 o más)
-    compra = True if punt >= 40 else (False if punt_max < 40 else None)
+    # señal de compra: True / False / None (faltan señales que podrían llevarla al umbral)
+    compra = True if punt >= reglas.COMPRA else (False if punt_max < reglas.COMPRA else None)
     falta_c = ", ".join(n_ for n_, _ in PUNT_FALTA)
+    dca_si = bool(ecy is not None and ecy > reglas.ECY_BARATA)
     extra_si = bool(dca_si and compra is True)
-    if ecy is None:
-        c_idx = "valoración sin dato"
-    elif dca_si:
-        c_idx = "bolsa barata: las aportaciones a la indexación y ANTIFRÁGIL pasa al S&P 500 (1/6 al mes)"
-    elif ecy < 1.5:
-        c_idx = "bolsa muy cara: las aportaciones a ANTIFRÁGIL y el S&P 500 pasa a ANTIFRÁGIL (1/6 al mes)"
-    else:
-        c_idx = "bolsa cara: las aportaciones a ANTIFRÁGIL; el S&P 500 se mantiene"
-    partes_c = [c_idx, f"adelantar la siguiente aportación: {'SÍ (bolsa barata y puntuación de 40 o más)' if extra_si else 'no'}"]
-    if dca_si and punt >= 50:
-        partes_c.append("CHOLLAZO: vender la mitad de Gamma Global (a la indexación)")
-    if extremo:
-        partes_c.append("estrés de crédito extremo (señal de suelo)")
-    partes_c.append("parte especulativa: rebote (capitulación a corto)" if sc else "nada en la parte especulativa")
-    if aviso_v is None:
-        partes_c.append(f"aviso de venta: NO SE PUEDE COMPROBAR (falta {falta_av})")
-    elif aviso_v:
-        partes_c.append("aviso de venta anulado: coincide con señal de compra" if compra is True else
-                        "AVISO DE VENTA activo: vender la mitad de la indexación (no el bloque fijo)" if compra is False else
-                        f"AVISO DE VENTA activo, pero NO SE PUEDE SABER si hay señal de compra (faltan: {falta_c})")
-    if compra is None:
-        partes_c.append(f"señal de compra: NO SE PUEDE SABER (puntuación {punt} sin {falta_c}, que podrían llevarla hasta {punt_max})")
-    # Qué ha cambiado (frente a la foto de hace al menos 6 días)
-    foto = {n: [c, t] for _, n, t, c in filas_p}
+    vende_hoy = bool(aviso_v is True and compra is False)
+    # Qué ha cambiado frente a la foto de hace al menos 6 días: primero lo que cambia de estado; después, solo las cifras
+    PALABRA = {"Liquidez": {"verde": "favorable", "ambar": "neutral", "rojo": "desfavorable"}, "Valoración (ECY)": {"verde": "barata", "ambar": "cara", "rojo": "muy cara"},
+               "Aviso de venta (Sahm + tendencia rota)": {"rojo": "activo", "no": "no hay"}}
+    _pal = lambda n_, c_: PALABRA.get(n_, {}).get(c_) or {"compra": "se cumple", "si": "se cumple", "no": "no se cumple", "gris": "sin dato"}.get(c_, c_)
+    foto = {x["nombre"]: [x["reg"], x["txt"], x["cifra"]] for x in filas_p}
     cambios, cambios_cifra, ref_foto = [], [], None
     ruta_f = os.path.join(CARPETA_DATOS, "panel_fotos.json")
     try:
@@ -4087,12 +3652,14 @@ def main():
         previas = sorted(k for k in fotos if pd.Timestamp(k) <= HOY - pd.Timedelta(days=6))
         if previas:
             ref_foto = previas[-1]
-            for n, (c, t) in foto.items():
-                v0 = fotos[ref_foto].get(n)
-                if v0 is not None and v0[0] != c:
-                    cambios.append(f"{n}: {v0[1]} → {t}")
-                elif v0 is not None and v0[1] != t:
-                    cambios_cifra.append(f"{n}: {v0[1].lstrip('✔✘●? ')} → {t.lstrip('✔✘●? ')}")
+            for n_, (c_, _, z_) in foto.items():
+                v0 = fotos[ref_foto].get(n_)
+                if v0 is None:
+                    continue
+                if v0[0] != c_:
+                    cambios.append(f"{n_}: {_pal(n_, v0[0])} → {_pal(n_, c_)}")
+                if len(v0) > 2 and v0[2] and z_ and v0[2] != z_:
+                    cambios_cifra.append(f"{n_}: {v0[2]} → {z_}")
         fotos[f"{HOY:%Y-%m-%d}"] = foto
         fotos = {k: fotos[k] for k in sorted(fotos)[-60:]}
         os.makedirs(CARPETA_DATOS, exist_ok=True)
@@ -4100,9 +3667,6 @@ def main():
     except Exception as ex:  # noqa
         AVISOS.append(("Panel de señales", f"no se pudo comparar con la semana anterior: {str(ex)[:80]}",
                        "SIN COMPARACIÓN con la semana anterior"))
-    # Estrategia fijada (10-12-2026): paso progresivo entre ANTIFRÁGIL y el S&P 500. Qué toca este mes,
-    # en orden lógico: de bolsa barata (con señal de compra) a bolsa muy cara, y después aviso de venta y recompra
-    vende_hoy = bool(aviso_v is True and compra is False)
 
     # ===== REGISTRO DE ACIERTOS EN VIVO (petición del autor, 18-12-2026): lo que decía la web cada día y qué hizo después el S&P 500.
     # Es la única comprobación con datos que no existían al fijar las reglas. Una fila por cierre del S&P 500 (la última lectura de ese cierre).
@@ -4118,9 +3682,9 @@ def main():
                  "compra": "" if compra is None else int(bool(compra)), "aviso_venta": "" if aviso_v is None else int(bool(aviso_v)),
                  "vende": int(vende_hoy), "ecy": "" if ecy is None else round(float(ecy), 3), "bolsa_barata": int(dca_si),
                  "extra": int(extra_si)}
-        for _, n_, _t, c_ in filas_p:
-            n_a = "".join(ch_ for ch_ in __import__("unicodedata").normalize("NFKD", n_.lower()) if ord(ch_) < 128)
-            fila_["e_" + re.sub(r"[^a-z0-9]+", "_", n_a).strip("_")[:30]] = c_
+        for x_ in filas_p:
+            n_a = "".join(ch_ for ch_ in unicodedata.normalize("NFKD", x_["nombre"].lower()) if ord(ch_) < 128)
+            fila_["e_" + re.sub(r"[^a-z0-9]+", "_", n_a).strip("_")[:30]] = x_["reg"]
         reg_ = pd.read_csv(ruta_, dtype=str) if os.path.exists(ruta_) else pd.DataFrame()
         if len(reg_) and "datos_hasta" in reg_.columns:
             reg_ = reg_[reg_["datos_hasta"] != fila_["datos_hasta"]]
@@ -4171,29 +3735,22 @@ def main():
             raise RuntimeError(err_v)
         tab_v, ini_v, n_v, HOR_v = evaluar_vivo(reg_v)
         prox_v = ini_v + pd.DateOffset(months=1)
-        VIVO_TXT.append(f"REGISTRO DE ACIERTOS EN VIVO (lo que decía la web cada día frente a lo que hizo después el S&P 500 con dividendos): "
-                        f"{n_v} {'cierre registrado' if n_v == 1 else 'cierres registrados'} desde el {ini_v:%d-%m-%Y}. Es la única prueba con datos que no existían al fijar las reglas.")
         hay_v = any(c_[0] for _, _, cs_ in tab_v for c_ in cs_)
+        n_t = f"{n_v} {'cierre registrado' if n_v == 1 else 'cierres registrados'} desde el {ini_v:%d-%m-%Y}"
+        VIVO_TXT.append(f"REGISTRO DE ACIERTOS EN VIVO (lo que decía la web cada día frente a lo que hizo después el S&P 500 con dividendos): {n_t}."
+                        + ("" if hay_v else f" Los primeros resultados, a partir del {prox_v:%d-%m-%Y}."))
+        VIVO_HTML = f'<h2>Registro de aciertos en vivo{i("vivo")}</h2><p class="nota">{con_fechas(n_t)}. '
         if not hay_v:
-            VIVO_TXT.append(f"  · Aún no hay resultados: el primero (a 1 mes) estará a partir del {prox_v:%d-%m-%Y}. Hasta tener muchos casos, "
-                            "no permite sacar conclusiones.")
-        for nom_, n_g, cs_ in tab_v:
-            if not n_g:
-                continue
-            partes_ = [f"{etq_}: " + (f"{fmt(100 * c_[1], 1, ' %')} de media, positivo el {fmt(100 * c_[2], 0, ' %')} ({c_[0]} casos)" if c_[0] else "sin resultado aún")
-                       for (etq_, _), c_ in zip(HOR_v, cs_)]
-            VIVO_TXT.append(f"  · {nom_} ({n_g} {'día' if n_g == 1 else 'días'}): " + " · ".join(partes_))
-        filas_v = "".join(
-            f"<tr><td>{e(nom_)}</td><td>{n_g}</td>" + "".join(
-                (f"<td>{fmt(100 * c_[1], 1, ' %')}<br><span class='nota'>positivo {fmt(100 * c_[2], 0, ' %')} · {c_[0]} casos</span></td>" if c_[0]
-                 else "<td class='nota'>—</td>") for c_ in cs_) + "</tr>"
-            for nom_, n_g, cs_ in tab_v if n_g)
-        VIVO_HTML = (f'<h2>Registro de aciertos en vivo{i("vivo")}</h2><p class="nota">Lo que decía la web cada día frente a lo que hizo después el '
-                     f'S&amp;P 500 (con dividendos). {n_v} {'cierre registrado' if n_v == 1 else 'cierres registrados'} desde el {fd(format(ini_v, "%d-%m-%Y"))}.'
-                     + (f' Aún no hay resultados: el primero (a 1 mes) estará a partir del {fd(format(prox_v, "%d-%m-%Y"))}.' if not hay_v else '')
-                     + '</p><table><tr><th>Lo que decía la web</th><th>Días</th>' + "".join(f"<th>{etq_} después</th>" for etq_, _ in HOR_v)
-                     + '</tr>' + filas_v + '</table><p class="nota">Con pocos casos no se puede concluir nada: hacen falta años y varios '
-                     'episodios de cada señal.</p>')
+            VIVO_HTML += f'Los primeros resultados, a partir del {fd(format(prox_v, "%d-%m-%Y"))}.</p>'
+        else:
+            con_res = [(nom_, n_g, cs_) for nom_, n_g, cs_ in tab_v if any(c_[0] for c_ in cs_)]
+            for nom_, n_g, cs_ in con_res:
+                VIVO_TXT.append(f"  · {nom_} ({n_g} {'día' if n_g == 1 else 'días'}): " + " · ".join(
+                    f"{etq_}: {fmt(100 * c_[1], 1, ' %')} de media, positivo el {fmt(100 * c_[2], 0, ' %')} ({c_[0]} casos)" for (etq_, _), c_ in zip(HOR_v, cs_) if c_[0]))
+            VIVO_HTML += ('Con pocos casos no se puede concluir nada.</p><table><tr><th>Lo que decía la web</th><th>Días</th>' + "".join(f"<th>{etq_} después</th>" for etq_, _ in HOR_v) + '</tr>'
+                          + "".join(f"<tr><td>{e(nom_)}</td><td>{n_g}</td>" + "".join(
+                              (f"<td>{fmt(100 * c_[1], 1, ' %')}<br><span class='nota'>positivo {fmt(100 * c_[2], 0, ' %')} · {c_[0]} casos</span></td>" if c_[0] else "<td class='nota'>—</td>")
+                              for c_ in cs_) + "</tr>" for nom_, n_g, cs_ in con_res) + '</table>')
     except Exception as ex_:
         VIVO_TXT = [f"REGISTRO DE ACIERTOS EN VIVO: no se pudo actualizar hoy ({str(ex_)[:120]})."]
         VIVO_HTML = f'<h2>Registro de aciertos en vivo</h2><p class="nota">No se pudo actualizar hoy ({e(str(ex_)[:120])}).</p>'
@@ -4217,373 +3774,66 @@ def main():
         COMP_TXT.append(f"ÚLTIMA COMPROBACIÓN HISTÓRICA DE LAS SEÑALES: no se pudo leer ({str(ex_)[:80]}).")
         COMP_HTML = f'<p>No se pudo leer la última comprobación ({e(str(ex_)[:80])}).</p>'
     COMP_HTML = (f'<h2>Comprobación histórica de las señales{i("comprobacion")}</h2>' + COMP_HTML
-                 + f'<p class="nota"><a href="{URL_COMP}" target="_blank" rel="noopener"><b>Repetir la comprobación</b></a>: abre GitHub '
-                 '(hay que tener la sesión iniciada); pulsar «Run workflow» y otra vez «Run workflow». En unos 5–15 minutos el resultado aparece en '
-                 '<a href="comprobacion.html">comprobacion.html</a> (aquí, en la próxima actualización). Como mucho una vez al día; no gasta '
-                 'consultas de Tiingo ni de Yahoo (12 series de FRED, 2 archivos de Cboe y 1 de Shiller).</p>')
-    _ecy_t = (fmt(ecy, 2) + _cape_p) if ecy is not None else "sin dato"
-    _sahm_t = fmt(sahm_v, 2) if sahm_v is not None else "sin dato"
-    _d40_t = (f"{abs(dist40):.1f}".replace(".", ",") + " % " + ("por encima" if dist40 >= 0 else "por debajo")) if dist40 is not None else "sin dato"
-    EST_HOY = dudas.aportacion_hoy(HOY, ecy, _ecy_t, punt, extra_si) + [
-               ("Paso de ANTIFRÁGIL al S&P 500",
-                "SÍ, el tramo de este mes: pasar al S&P 500 1/6 de lo que había en ANTIFRÁGIL el mes en que empezó el paso "
-                "(si empieza este mes, 1/6 de lo que hay ahora; en total, 6 meses; menos de 1.001 €: este mes nada y se acumula al siguiente). El bloque fijo se queda." if dca_si else
-                f"no: solo con bolsa barata (ECY por encima de 2,5); ahora ECY {_ecy_t}. ANTIFRÁGIL se queda como está; "
-                "si ya habías empezado el paso, se pausa."),
-               ("Paso del S&P 500 a ANTIFRÁGIL (solo por valoración, 1/6 al mes)",
-                f"SÍ, el tramo de este mes: bolsa muy cara (ECY {_ecy_t}, por debajo de 1,5). Pasar a ANTIFRÁGIL 1/6 de lo que había en el S&P 500 "
-                "el mes en que empezó el paso (si empieza este mes, 1/6 de lo que hay ahora; en total, 6 meses; menos de 1.001 €: este mes nada y se "
-                "acumula al siguiente; si ya no queda S&P 500, no hay nada que hacer). Si vendiste Gamma Global en un chollazo y aún no está en su 10 %, "
-                "lo que sale de la indexación completa primero Gamma Global; el resto, a ANTIFRÁGIL."
-                if (ecy is not None and ecy < 1.5) else
-                f"no: solo con bolsa muy cara (ECY por debajo de 1,5); ahora ECY {_ecy_t}. Lo que tengas en el S&P 500 se queda; si ya habías "
-                "empezado el paso, se pausa."),
-               ("Venta del S&P 500 y ACWI (solo por la señal de venta, 2 mitades; el bloque fijo no se vende)",
-                f"SÍ, hay aviso de venta (Sahm {_sahm_t} y S&P 500 {_d40_t} de su media de 40 semanas) sin señal de compra: vender la MITAD del "
-                "S&P 500 y del ACWI que tengas (a ANTIFRÁGIL, primero al bloque que menos pese); la otra mitad, si dentro de 4 semanas el aviso "
-                "sigue activo. ANTIFRÁGIL, Tercio y Gamma Global no se venden. Si no tienes indexación, no hay nada que vender." if vende_hoy else
-                (f"no: hay aviso de venta (Sahm {_sahm_t} y S&P 500 {_d40_t} de su media de 40 semanas), pero coincide con señal de compra "
-                 f"(puntuación {punt}) y nunca se vende con señal de compra. Se mantiene todo." if aviso_v else
-                 f"no: no hay aviso de venta (hace falta Sahm de 0,5 o más y el S&P 500 bajo su media de 40 semanas; ahora Sahm {_sahm_t} y "
-                 f"S&P 500 {_d40_t} de su media). La indexación que tengas se mantiene.")),
-               ("Recompra del S&P 500 (solo después de una venta por aviso de venta)",
-                f"SÍ, si vendiste el S&P 500 por un aviso de venta y aún no has recomprado: hay señal de compra (puntuación {punt}) sin aviso de venta. "
-                "Compra S&P hasta 33 % (un tercio de lo que está fuera: ANTIFRÁGIL y lo vendido); a las 4 semanas, compra S&P "
-                "hasta 66 %; a las 8, compra S&P hasta 100 % (si no salta el aviso de venta). Si no vendiste, no hay nada que recomprar y esto no te afecta." if (compra is True and not vende_hoy) else
-                f"no: no hay señal de compra (puntuación {punt}" + (f", incompleta: como mucho {punt_max}" if PUNT_FALTA else "") + "; hace falta 40 o más). Solo afectaría si hubieras vendido el S&P 500 por un aviso de "
-                "venta: lo vendido seguiría en ANTIFRÁGIL hasta la señal de compra.")]
-    # Bloque fijo (21-12-2026): Gamma Global solo se vende con chollazo (ECY > 2,5 y puntuación ≥ 50); se recupera en sextos con ECY ≤ 2,5
-    EST_HOY.append(("Venta de Gamma Global (solo con chollazo: ECY por encima de 2,5 y puntuación de 50 o más)",
-                    f"SÍ, CHOLLAZO (ECY {_ecy_t} y puntuación {punt}): si aún no lo has hecho, vender la MITAD de Gamma Global y pasarla a la "
-                    "indexación (al fondo que diga la regla del dólar); la otra mitad, 4 semanas después, si entonces el ECY sigue en 2,5 o más y la "
-                    "puntuación en 40 o más. Tercio no se vende." if (dca_si and punt >= 50) else
-                    f"La primera mitad, no (hace falta puntuación de 50 o más; ahora {punt}). La segunda mitad, SÍ, si vendiste la primera hace 4 "
-                    "semanas o más: el ECY sigue por encima de 2,5 y la puntuación en 40 o más." if (dca_si and punt >= 40) else
-                    f"no: con bolsa barata hace falta además puntuación de 50 o más (ahora {punt}). Gamma Global se queda." if dca_si else
-                    f"no: solo con bolsa barata (ECY por encima de 2,5; ahora {_ecy_t}) y puntuación de 50 o más. Gamma Global se queda."))
-    EST_HOY.append(("Recuperar Gamma Global (solo si lo vendiste en un chollazo)",
-                    "no: con la bolsa barata no se recupera; si estaba en marcha, se pausa." if dca_si else
-                    f"no: solo con el ECY por debajo de 2,0 (ahora {_ecy_t}); entre 2,0 y 2,5 es el margen: ni se vende ni se recupera. Si estaba en marcha, se pausa." if (ecy is not None and ecy >= 2.0) else
-                    "SÍ, si vendiste Gamma Global en un chollazo y aún no está en su 10 % del total: pasar de la indexación a Gamma Global 1/6 de "
-                    "lo que le faltaba para el 10 % el mes en que empezó (si empieza este mes, 1/6 de lo que falta ahora); menos de 1.001 €: este "
-                    "mes nada y se acumula al siguiente. Si no lo vendiste, no hay nada que hacer."))
-    EST_HOY.append(("Tope de Tercio (si pesa el 20 % o más del total)",
-                    "La web no conoce tu cartera: compruébalo tú. Si Tercio pesa el 20 % o más del total, venderlo hasta el 10 %, de una vez, y "
-                    + ("a la indexación (bolsa barata)." if dca_si else "a ANTIFRÁGIL, primero al bloque que menos pese (bolsa cara o muy cara).")
-                    + " Si pesa menos, nada."))
-    # Regla del dólar (20-12-2026): a qué fondo va el dinero nuevo de indexación
-    def _sg2(x_):
-        return ("+" if x_ >= 0 else "−") + fmt(abs(x_) * 100, 1) + " %"
-    if dxy_r is None:
-        _dxy_t = ("NO SE PUEDE DECIDIR HOY: falta el DXY (índice del dólar) o su historia de 10 años. Si este mes entra dinero en la indexación, "
-                  "espera a que vuelva el dato (ver el detector de fallos).")
-    else:
-        _caro = dxy_r["estado"] == "caro"
-        _dxy_t = (("ACWI: L&G MSCI ACWI IMI Equity Index Fund, clase I EUR Acc, sin cubrir (IE0003PI5332)" if _caro else "S&P 500 (iShares US Equity Index)")
-                  + f": dólar {dxy_r['estado'].upper()} desde {dxy_r['desde']:%m-%Y}. DXY a fin de {dxy_r['mes']:%m-%Y}: {fmt(dxy_r['cierre_mes'], 2)}, "
-                  f"frente a su media de 10 años (120 cierres de mes): {fmt(dxy_r['media'], 2)} ({_sg2(dxy_r['dist'])}). Pasaría a dólar "
-                  + (f"barato si un cierre de mes queda por debajo de {fmt(dxy_r['umbral_barato'], 2)} (5 % bajo la media)" if _caro else
-                     f"caro si un cierre de mes queda por encima de {fmt(dxy_r['umbral_caro'], 2)} (5 % sobre la media)")
-                  + f". Último dato ({dxy_r['fecha_hoy']:%d-%m-%Y}): {fmt(dxy_r['hoy'], 2)} ({_sg2(dxy_r['dist_hoy'])} sobre esa media). Solo cuenta para el dinero "
-                  "que entre en la indexación (aportaciones, sextos y recompras); lo ya invertido no se rota. Fuente: "
-                  + (DXY_INFO.get("fuente") or (f"copia guardada hoy ({COPIAS['DXY (índice del dólar)']:%d-%m-%Y %H:%M}), porque ninguna fuente responde ahora"
-                                                if "DXY (índice del dólar)" in COPIAS else "—")) + ".")
-    EST_HOY.append(("Fondo del dinero nuevo de indexación (regla del dólar)", _dxy_t))
-    # Si falta un dato, lo que depende de él NO se decide: se dice abiertamente (nunca un valor por defecto como si fuera el dato)
-    def _fijar(nombre_, txt_):
-        for k_, (a_, _) in enumerate(EST_HOY):
-            if a_.startswith(nombre_):
-                EST_HOY[k_] = (a_, txt_)
-    _NO_DEC = "NO SE PUEDE DECIDIR HOY: falta {}. No hagas este movimiento hasta que vuelva el dato (ver el detector de fallos)."
-    if ecy is None:
-        for n_ in ("Adelantar la siguiente", "Paso de ANTIFRÁGIL al S&P 500", "Paso del S&P 500 a ANTIFRÁGIL",
-                   "Venta de Gamma Global", "Recuperar Gamma Global", "Tope de Tercio"):
-            _fijar(n_, _NO_DEC.format("el ECY (valoración de Shiller)"))
-    if compra is None:
-        _txt_c = f"saber si hay señal de compra (puntuación {punt} sin {falta_c}, que podrían llevarla hasta {punt_max})"
-        if dca_si:
-            _fijar("Adelantar la siguiente", _NO_DEC.format(_txt_c))
-        _fijar("Recompra del S&P 500", _NO_DEC.format(_txt_c) + " Solo afecta si vendiste por un aviso de venta.")
-    if dca_si and punt < 50 and punt_max >= 50:
-        _fijar("Venta de Gamma Global", _NO_DEC.format(f"saber si la puntuación llega a 50 (ahora {punt} sin {falta_c}, que podrían llevarla hasta {punt_max})"))
-        if aviso_v:
-            _fijar("Venta del S&P 500", f"Hay aviso de venta, pero no se puede {_txt_c}; si la hay, no se vende. No vendas hasta que "
-                   "vuelva el dato (ver el detector de fallos).")
-    if aviso_v is None:
-        _fijar("Venta del S&P 500", _NO_DEC.format(f"comprobar el aviso de venta ({falta_av})"))
-    # Si un dato de la decisión viene hoy de su copia guardada (la fuente falló), se dice en la propia orden
-    def _anotar(nombre_, nota_):
-        for k_, (a_, b_) in enumerate(EST_HOY):
-            if a_.startswith(nombre_) and not b_.startswith("NO SE PUEDE"):
-                EST_HOY[k_] = (a_, f"{b_} {nota_}")
-    _cop_ecy, _cop_sahm = COPIAS.get("CAPE / ECY (Shiller)"), COPIAS.get(FRED_SERIES.get("SAHMREALTIME", "Regla de Sahm"))
-    if ecy is not None and _cop_ecy is not None:
-        for n_ in ("Aportación de 1.000 €", "Adelantar la siguiente", "Paso de ANTIFRÁGIL al S&P 500", "Paso del S&P 500 a ANTIFRÁGIL"):
-            _anotar(n_, f"OJO: ECY de la copia guardada el {_cop_ecy:%d-%m-%Y} (hoy no se pudo descargar); compruébalo en la fuente antes de mover dinero.")
-    _seg_ecy = SEGUNDAS_USADAS.get("CAPE / ECY (Shiller)")
-    if ecy is not None and _seg_ecy and _seg_ecy[1]:
-        for n_ in ("Aportación de 1.000 €", "Adelantar la siguiente", "Paso de ANTIFRÁGIL al S&P 500", "Paso del S&P 500 a ANTIFRÁGIL"):
-            _anotar(n_, f"OJO: hoy el ECY no es el de Shiller: {_seg_ecy[0]}; {_seg_ecy[1]}.")
-    if aviso_v is not None and _cop_sahm is not None:
-        _anotar("Venta del S&P 500", f"OJO: regla de Sahm de la copia guardada el {_cop_sahm:%d-%m-%Y} (hoy no se pudo descargar).")
-    if aviso_v is not None and sahm_seg:
-        _anotar("Venta del S&P 500", f"OJO: la regla de Sahm NO es la de FRED (hoy no se pudo descargar): {sahm_seg[0]}; {sahm_seg[1]}.")
-    TXT_COPIAS = ("Hoy no se pudieron descargar y se usa su copia guardada, comprobado que sigue siendo el dato vigente: "
-                  + "; ".join(f"{n_} (copia del {f_:%d-%m-%Y})" for n_, f_ in COPIAS.items()) + ".") if COPIAS else ""
-    if SEGUNDAS_USADAS:
-        TXT_COPIAS = (TXT_COPIAS + " " if TXT_COPIAS else "") + ("Hoy no se pudieron descargar de su fuente habitual y vienen de su segunda fuente: "
-                      + "; ".join(f"{n_} ({f_})" + (f" — OJO: {d_}" if d_ else "") for n_, (f_, d_) in SEGUNDAS_USADAS.items()) + ".")
-    est_html = ('<details class="p-estr"><summary><b>ESTRATEGIA</b> <span class="nota">· reglas fijadas y qué toca este mes (pulsa para desplegar)</span>'
-                + i("estrategia") + '</summary>'
-                '<ol><li>Bolsa barata (ECY por encima de 2,5): las aportaciones a la indexación (con señal de compra, se adelanta la siguiente) y ANTIFRÁGIL pasa '
-                'al S&amp;P 500 poco a poco, en 6 meses.</li>'
-                '<li>Bolsa cara (ECY 1,5–2,5): las aportaciones, a ANTIFRÁGIL; el S&amp;P 500 se mantiene.</li>'
-                '<li>Bolsa muy cara (ECY por debajo de 1,5): además, <b>paso del S&amp;P 500 a ANTIFRÁGIL</b>, solo por valoración: de 1/6 en 1/6, un tramo al mes durante 6 meses.</li>'
-                '<li><b>Señal de venta del S&amp;P 500</b> (aviso de venta: regla de Sahm de 0,5 o más y S&amp;P 500 bajo su media de 40 semanas; con cualquier valoración): '
-                'se vende toda la indexación (S&amp;P 500 y ACWI) en 2 movimientos de 1/2 (el segundo, 4 semanas después, si el aviso sigue); lo vendido, a ANTIFRÁGIL. ANTIFRÁGIL y el bloque fijo no se venden.</li>'
-                '<li>Recompra tras una venta: compra S&amp;P hasta 33 %, hasta 66 % (4 semanas) y hasta 100 % (8 semanas), desde la primera semana con puntuación de 40 o más.</li>'
-                '<li>Dentro de ANTIFRÁGIL (' + e(dudas.COMPOSICION) + '): lo que entra, primero al bloque que menos pesa; lo que sale, primero del que más pesa; nunca se vende un bloque solo para cuadrar los pesos.</li>'
-                '<li><b>Bloque fijo (20 %): Tercio Capital A (10 %) + Gamma Global (10 %).</b> Fuera de estas reglas: no recibe aportaciones, no se vende con el aviso ni se mueve con el ECY. '
-                'Si Tercio llega al 20 % del total, se vende hasta el 10 % (a la indexación con bolsa barata; a ANTIFRÁGIL con bolsa cara). '
-                'Solo con un <b>chollazo</b> (ECY por encima de 2,5 y puntuación de 50 o más) se vende Gamma Global, en dos mitades, a la indexación; '
-                'se recupera en sextos desde la indexación solo con el ECY por debajo de 2,0.</li></ol>'
-                '<p><b>' + e(dudas.APORTACIONES) + '.</b></p>'
-                '<p class="nota">Detalle y justificación: desplegable «INSTRUCCIONES» de la cabecera.</p>'
-                '<table class="p-tabla"><tr><th>Qué toca este mes</th><th></th></tr>' +
-                "".join(f'<tr><td>{e(a_)}</td><td><b>{e(b_)}</b></td></tr>' for a_, b_ in EST_HOY) + '</table></details>')
-    # INSTRUCCIONES (cabecera). Decididas el 10-12-2026; comprobación en claude/diagnosticador-comprobacion-cartera.md
-    # (rama pruebas-amplitud, sonda/retro_cartera3.py, retro_cartera6.py, retro_cartera7.py y retro_cartera8.py)
-    def _tabla(cab, filas, marca=None):
-        return ('<table><tr>' + "".join(f'<th>{c_}</th>' for c_ in cab) + '</tr>'
-                + "".join(f'<tr{" class=" + chr(34) + marca[a_] + chr(34) if marca and a_ in marca else ""}><td>{a_}</td>'
-                          + "".join(f'<td>{x_}</td>' for x_ in r_) + '</tr>' for a_, r_ in filas) + '</table>')
-    instr_html = (
-        '<details class="instr"><summary>INSTRUCCIONES</summary>'
-        '<div class="hoy"><b>ESTE MES</b> (ECY ' + (e(fmt(ecy, 2, " %") + _cape_p) if ecy is not None else 'sin dato') + ' · ' + e(_mundo_c) + f' · puntuación de compra {punt}' + (f' (incompleta: podría llegar a {punt_max})' if PUNT_FALTA else '') + ' · aviso de venta '
-        + ("activo" if aviso_v else "NO SE PUEDE COMPROBAR" if aviso_v is None else "no")
-        + (f" · señal de compra NO SE PUEDE SABER (faltan: {falta_c})" if compra is None else "") + '):<ul>'
-        + "".join(f'<li>{e(a_)}: <b>{e(b_)}</b></li>' for a_, b_ in EST_HOY) + '</ul>'
-        + (f'<p class="nota"><b>{e(TXT_COPIAS)}</b> Ver el detector de fallos.</p>' if TXT_COPIAS else '') + '</div>'
-        '<p><b>COMPOSICIÓN DE ANTIFRÁGIL:</b> ' + e(dudas.COMPOSICION) + '.</p>'
-        '<div class="hoy dos"><p><b>0 · BLOQUE FIJO: 20 % QUE NO SE MUEVE</b> (21-12-2026)</p><ol>'
-        '<li><b>Tercio Capital A</b> (ES0174115040): empieza en el 10 % del total. No se vende con el aviso de venta. '
-        'El Tercio que haya hoy por encima de ese 10 %: primero completa el 10 % inicial de Gamma Global; lo que sobre pasa a ANTIFRÁGIL en sextos, una sola vez.</li>'
-        '<li><b>Tope de Tercio</b> (primer viernes de cada mes): si Tercio llega al <b>20 % del total</b> (ha doblado), se vende hasta volver al <b>10 %</b>, de una vez '
-        '(traspaso, sin impuestos). Lo vendido: con bolsa barata (ECY por encima de 2,5), a la indexación (regla del dólar, punto 7); con bolsa cara o muy cara, a '
-        'ANTIFRÁGIL (punto 6). Ejemplo: cartera de 100.000 € con Tercio en 20.000 €: se venden 10.000 €.</li>'
-        '<li><b>Cláusula del gestor:</b> si sale el gestor, cambia la gestora o el fondo cambia de estilo, Tercio deja el bloque fijo y se traspasa entero, en '
-        'sextos, con el mismo destino que el tope.</li>'
-        '<li><b>Gamma Global FI A</b> (ES0140794001; renta fija a corto plazo con enfoque value): el 10 % del total.</li>'
-        '<li>El 10 % es el <b>tamaño inicial</b>: no se reajusta; cada uno sube o baja con su valor. Ninguno recibe aportaciones, ninguno se mueve con el ECY '
-        'ni se vende con el aviso de venta, y ninguno entra en los pasos, las ventas ni las recompras de los puntos 1 a 5. Excepciones: el tope de Tercio y el chollazo de Gamma Global.</li>'
-        '<li><b>Única excepción: CHOLLAZO EN BOLSA</b> (ECY por encima de 2,5 y puntuación de compra de 50 o más, mirado cada viernes): vender la '
-        '<b>mitad de Gamma Global</b> y pasarla a la indexación (al fondo que diga la regla del dólar, punto 7). La <b>otra mitad, 4 semanas después</b>, si '
-        'entonces el ECY sigue en 2,5 o más y la puntuación en 40 o más; si no, la segunda mitad no se vende. Tercio no se vende en el chollazo.</li>'
-        '<li><b>Recuperar Gamma Global</b> después de un chollazo: solo con el <b>ECY por debajo de 2,0</b> (primer viernes del mes), se toma '
-        'lo que le falta para el 10 % del total ese mes y, ese mes y los siguientes, se pasa 1/6 de esa cantidad de la indexación a Gamma Global. Se pausa si '
-        'el ECY sube a 2,0 o más. Mínimo 1.001 € por movimiento (si no llega, se acumula al mes siguiente).</li>'
-        '<li><b>Margen entre 2,0 y 2,5:</b> ahí Gamma Global ni se vende ni se recupera. Se vende por encima de 2,5 y se recupera por debajo de 2,0 (punto medio de la '
-        'bolsa cara): así, si el ECY oscila cerca de 2,5, no se vende y se recompra lo mismo una y otra vez.</li>'
-        '<li>Mientras Gamma Global esté por debajo de su 10 % tras un chollazo, todo lo que salga de la indexación (sextos por bolsa muy cara o venta por '
-        'el aviso) completa primero Gamma Global; el resto, a ANTIFRÁGIL.</li></ol>'
-        '<p class="nota">Sin comprobación histórica: Gamma Global existe desde abril de 2021 y no ha pasado ninguna crisis de impagos.</p></div>'
-        '<p><b>Qué es cada cosa.</b> <b>ECY</b>: rentabilidad del S&amp;P 500 frente al bono a 10 años con el CAPE de Shiller (cuanto más bajo, '
-        'más cara la bolsa). <b>Puntuación de compra</b>: 0–100, suma de las señales de compra activas de esta web. <b>ANTIFRÁGIL</b> (desde el 14-12-2026): ' + e(dudas.COMPOSICION) + ' (el oro, sin cubrir divisa): es donde va el dinero mientras la bolsa está cara y lo vendido con la señal de venta. '
-        '<b>Bloque fijo</b> (21-12-2026): <b>Tercio Capital A</b> (stock picking deep value; 10 %) y <b>Gamma Global</b> (renta fija a corto plazo con enfoque value; 10 %): '
-        'ver el punto 0 (los satélites van aparte y no siguen estas reglas). <b>Letras</b>: letras del Tesoro o fondo monetario (ya no forman parte de ANTIFRÁGIL; se usan solo en las comparaciones).</p>'
-        '<div class="hoy dos"><p><b>DOS MOVIMIENTOS DISTINTOS: NO CONFUNDIRLOS</b></p>'
-        + _tabla(("", "Paso del S&amp;P 500 a ANTIFRÁGIL", "Venta del S&amp;P 500 (señal de venta)"), (
-            ("Por qué", ("Solo por valoración: ECY por debajo de 1,5 (bolsa muy cara)", "Solo por el aviso de venta: regla de Sahm de 0,5 o más y S&amp;P 500 bajo su media de 40 semanas, las dos a la vez (con cualquier ECY)")),
-            ("Cuándo se mira", ("El primer viernes de cada mes", "Cada viernes")),
-            ("Cómo", ("De 1/6 en 1/6: un tramo al mes, 6 meses, con la cantidad del primer mes", "Todo, en 2 movimientos de 1/2: la mitad al saltar y la otra mitad 4 semanas después, si el aviso sigue")),
-            ("Qué se mueve", ("Solo la indexación (el bloque fijo se queda)", "Solo la indexación: S&amp;P 500 y ACWI (el bloque fijo se queda)")),
-            ("A dónde va", ("A ANTIFRÁGIL, con la regla de reparto (punto 6)", "También a ANTIFRÁGIL, con la regla de reparto (punto 6)")),
-            ("Si deja de cumplirse", ("El paso se pausa; lo pasado no se deshace", "La segunda mitad no se vende; lo vendido sigue fuera hasta la recompra")),
-            ("Excepción", ("Espera si hay una recompra en marcha", "No se vende con señal de compra (puntuación de 40 o más)"))))
-        + '</div>'
-        + '<p><b>Regla general:</b> ningún movimiento de menos de 1.001 €. Si un tramo sale por menos, ese mes queda sin efecto y el tramo se acumula: se '
-        'mueve junto con el siguiente cuando sumen esa cifra. Ejemplo: con 4.800 € en el S&amp;P 500, el sexto es 800 €; ese mes nada y el '
-        'siguiente, 1.600 €. Las aportaciones no cuentan como movimiento. La valoración se mira el '
-        'primer viernes de cada mes; el aviso de venta y la señal de compra, cada viernes.</p>'
-        '<div class="hoy dos"><p><b>APORTACIONES: 1.000 € EN MARZO Y 1.000 € EN OCTUBRE</b> (22-12-2026)</p><ol>'
-        '<li><b>Cuándo:</b> el primer viernes de marzo y el primer viernes de octubre.</li>'
-        '<li><b>Bolsa barata</b> (ECY por encima de 2,5): enteros a la indexación, al fondo que diga la regla del dólar (punto 7).</li>'
-        '<li><b>Bolsa cara o muy cara</b> (ECY de 2,5 o menos): enteros al bloque de ANTIFRÁGIL que menos pese (punto 6).</li>'
-        '<li><b>Indexación vendida</b> por el aviso de venta: a ANTIFRÁGIL, con cualquier ECY.</li>'
-        '<li><b>Adelanto:</b> si un primer viernes de mes hay bolsa barata y puntuación de 40 o más, se adelanta la siguiente aportación a ese día y en su '
-        'fecha normal ya no se hace. Solo una adelantada cada vez.</li></ol>'
-        '<p class="nota">Sustituye a los 100 € al mes y a los 100 € extra. Por qué esos meses: el primer viernes de marzo y el de octubre el S&amp;P 500 (SPY, 1993–2026) estaba '
-        'de media un 1,2 % por debajo de su media centrada de 12 meses (margen de error ±0,6 puntos): ventaja pequeña y poco segura; en el oro no se ve. '
-        'Los resultados históricos de más abajo se calcularon con 100 € al mes.</p></div>'
-        '<p><b>1 · BOLSA BARATA</b> (ECY por encima de 2,5)</p><ol>'
-        '<li>Las aportaciones, a la indexación (regla del dólar, punto 7).</li>'
-        '<li>Con señal de compra (puntuación de 40 o más): se adelanta la siguiente aportación.</li>'
-        '<li>ANTIFRÁGIL pasa al S&amp;P 500 en 6 meses: se toma lo que había en ANTIFRÁGIL el mes en que empieza el paso y, ese mismo mes y '
-        'los siguientes, se pasa 1/6 de esa cantidad hasta vaciarlo (el último tramo, todo lo que quede). El bloque fijo se queda como está.</li>'
-        '<li>Con puntuación de 50 o más, además, chollazo: venta de Gamma Global (punto 0).</li>'
-        '<li>Si un mes el ECY vuelve a 2,5 o menos, el paso se pausa (lo ya pasado no se deshace) y se sigue cuando vuelva a superarlo.</li></ol>'
-        '<p><b>2 · BOLSA CARA</b> (ECY entre 1,5 y 2,5)</p><ol>'
-        '<li>Lo que ya esté en el S&amp;P 500 se queda.</li>'
-        '<li>Las aportaciones, a ANTIFRÁGIL, enteras al bloque que menos pese (punto 6). No se adelantan aunque haya señal de compra.</li>'
-        '<li>El bloque fijo no recibe nada: se mantiene.</li>'
-        '<li>Si vendiste Gamma Global en un chollazo: se recupera su 10 % desde la indexación en sextos, pero solo con el ECY por debajo de 2,0 (punto 0).</li></ol>'
-        '<p><b>3 · BOLSA MUY CARA: PASO DEL S&amp;P 500 A ANTIFRÁGIL</b> (solo por valoración: ECY por debajo de 1,5; de 1/6 en 1/6, un tramo al mes)</p><ol>'
-        '<li>Las aportaciones, como con la bolsa cara: a ANTIFRÁGIL.</li>'
-        '<li>Además, el S&amp;P 500 pasa a ANTIFRÁGIL (con la regla de reparto, punto 6) en 6 meses: se toma lo que había en el S&amp;P 500 el mes en que '
-        'empieza el paso y, ese mismo mes y los siguientes, se pasa 1/6 de esa cantidad hasta vaciarlo (el último tramo, todo lo que quede).</li>'
-        '<li>Si un mes el ECY vuelve a 1,5 o más, el paso se pausa (lo ya pasado no se deshace) y se sigue cuando vuelva a bajar de 1,5.</li>'
-        '<li>Si hay una recompra en marcha (punto 5), este paso espera.</li>'
-        '<li>Si Gamma Global está por debajo de su 10 % porque se vendió en un chollazo, lo que sale de la indexación lo completa primero; el resto, a ANTIFRÁGIL.</li></ol>'
-        '<p><b>4 · SEÑAL DE VENTA DEL S&amp;P 500: VENDER TODO EN 2 MITADES</b> (solo por el aviso de venta: la regla de Sahm llega a 0,5 o más y, a la vez, '
-        'el S&amp;P 500 cierra la semana bajo su media de 40 semanas; con cualquier valoración)</p><ol>'
-        '<li>Si esa semana la puntuación de compra es de 40 o más, no se hace nada: nunca vender con señal de compra.</li>'
-        '<li>Si no: vender la MITAD de la indexación (S&amp;P 500 y ACWI). Lo vendido, a ANTIFRÁGIL, con la regla de reparto (punto 6); si Gamma Global está por debajo de su 10 % tras un chollazo, primero lo completa.</li>'
-        '<li>4 semanas después, si el aviso sigue activo: vender la otra mitad, igual. Si ya no está activo, la segunda mitad no se vende.</li>'
-        '<li>ANTIFRÁGIL NO se vende. El bloque fijo (Tercio y Gamma Global) NO se vende.</li>'
-        '<li>Mientras la indexación esté vendida, las aportaciones van a ANTIFRÁGIL, al bloque que menos pese, y la valoración no cuenta.</li></ol>'
-        '<p><b>5 · RECOMPRA</b> (con la cartera vendida: primera semana con puntuación de 40 o más y sin aviso de venta)</p><ol>'
-        '<li><b>Compra S&amp;P hasta 33 %:</b> un tercio de todo lo que no está en el S&amp;P 500 (ANTIFRÁGIL y lo vendido) pasa al S&amp;P 500.</li>'
-        '<li><b>Compra S&amp;P hasta 66 %:</b> 4 semanas después, otro tercio (la mitad de lo que quede fuera).</li>'
-        '<li><b>Compra S&amp;P hasta 100 %:</b> 8 semanas después, el resto. Si en la semana de un tramo hay aviso de venta, el tramo espera.</li>'
-        '<li>Los porcentajes son de lo que estaba fuera del S&amp;P 500 al empezar la recompra: tras una venta completa, equivalen a toda la cartera '
-        '(sin satélites ni el bloque fijo).</li>'
-        '<li>Lo que sale de ANTIFRÁGIL, con la regla de reparto (punto 6).</li>'
-        '<li>Terminada la recompra, se vuelve a seguir la valoración (puntos 1, 2 y 3).</li></ol>'
-        '<p><b>6 · REPARTO DENTRO DE ANTIFRÁGIL</b> (' + e(dudas.COMPOSICION) + '. '
-        'Peso de un bloque = su valor entre el total de ANTIFRÁGIL)</p><ol>'
-        '<li>Cada aportación de 1.000 €: entera al bloque que menos pese.</li>'
-        '<li>Lo que entra de golpe (tramo del S&amp;P 500 o lo vendido con el aviso): primero a los bloques que pesan menos del 25 %, empezando por el que '
-        'menos pese, hasta dejarlos en el 25 %; si sobra, 25 % a cada bloque.</li>'
-        '<li>Lo que sale (paso al S&amp;P 500 o recompra): primero de lo que sobra en los bloques que pesan más del 25 %, empezando por el que más pese; '
-        'si hace falta más, de cada bloque en proporción a lo que tenga.</li>'
-        '<li>Nunca se vende un bloque solo para cuadrar los pesos. El mínimo de 1.001 € cuenta para el total del movimiento, no para cada bloque.</li></ol>'
-        '<p class="nota">Ejemplo: ANTIFRÁGIL con 10.000 € (oro 3.100, Global Allocation 1.800, DBMFE 2.500, market neutral 2.600) y entran 2.000 €: el nuevo '
-        'total es 12.000 € y el 25 % son 3.000 €; Global Allocation recibe 1.200 €, DBMFE 500 € y market neutral los 300 € restantes; el oro, nada. Comprobado (1998 – nov. 2026, '
-        'Global Allocation real desde 2018): 4 bloques del 25 % sin la regla 736.217 €, con la regla 733.504 € (misma peor caída, −20,6 %, y 37 movimientos); '
-        'con la regla, el oro acaba en el 28 % en vez del 31 % y Global Allocation en el 19 % en vez del 18 %: coste casi nulo y pesos más cerca del 25 %.</p>'
-        '<p><b>7 · A QUÉ FONDO VA EL DINERO DE INDEXACIÓN: REGLA DEL DÓLAR</b> (desde el 20-12-2026; se mira el primer viernes de cada mes con el último '
-        'cierre de mes del DXY, el índice del dólar)</p><ol>'
-        '<li>Donde estas instrucciones dicen que el dinero va «al S&amp;P 500» (aportaciones, sextos y recompras), va al fondo que diga '
-        'el dólar. Las señales (ECY, aviso de venta y puntuación de compra) se siguen calculando con el S&amp;P 500. El paso por valoración y la venta por '
-        'el aviso afectan a toda la indexación (S&amp;P 500 y ACWI).</li>'
-        '<li><b>Dólar caro</b> (cierre de mes del DXY un 5 % o más por encima de su media de 10 años, 120 cierres de mes): al ACWI: <b>L&amp;G MSCI ACWI IMI Equity Index Fund, clase I EUR Acc, sin cubrir '
-        '(IE0003PI5332)</b>, en MyInvestor. Sin cubrir a propósito: con la divisa cubierta, la regla del dólar no serviría.</li>'
-        '<li><b>Dólar barato</b> (un 5 % o más por debajo de esa media): al S&amp;P 500 (iShares US Equity Index clase S, IE000N4ZYX28).</li>'
-        '<li>Entre medias se sigue con el estado anterior: el colchón del 5 % evita idas y venidas.</li>'
-        '<li>Lo ya invertido no se rota.</li></ol>'
-        '<p class="nota">Comprobado (07-1990 a 10-2026, aportando 100 € al mes; S&amp;P 500 ≈ mercado de EE. UU. y ACWI ≈ 89 % desarrollados + 11 % emergentes, '
-        'de Kenneth French): 408.964 € frente a 393.200 € repartiendo 50/50 (siempre S&amp;P 500: 486.896 €; siempre ACWI: 299.504 €); 3 cambios de estado '
-        'en 31 años. Rotando también lo ya invertido: 313.796 € (peor). Cautela: descansa en pocos ciclos del dólar; de 2014 a 2024 decía ACWI y ganó el '
-        'S&amp;P 500. Fuentes del DXY: CNBC (.DXY); si falla, Yahoo Finance (DX-Y.NYB, el mismo índice); si también falla, el DXY calculado con su fórmula '
-        'oficial y los 6 tipos de cambio de la Reserva Federal (FRED).</p>'
-        '<p><b>Por qué</b> (1998 – nov. 2026, euros, mismas aportaciones en todas: 38.900 €; ningún movimiento de menos de 1.001 €; medido mes a mes '
-        'y sin contar las aportaciones. ANTIFRÁGIL con la composición anterior, en tercios: el tercio de Global Allocation, sin datos mensuales, repartido a medias entre DBMFE y market neutral)</p>'
-        + _tabla(("Qué se hace con el dinero", "Valor final", "Rentab. anual", "Peor caída", "2000–03", "2007–09"), (
-            ("S&amp;P 500 cada mes, sin vender nunca", ("264.855 €", "11,1 %", "−59,5 %", "−46,4 %", "−43,7 %")),
-            ("Fórmula sola (lo que espera y lo vendido, en letras)", ("337.209 €", "12,4 %", "−20,6 %", "−0,8 %", "−10,5 %")),
-            ("50 % fórmula + 50 % ANTIFRÁGIL, fijo", ("219.533 €", "10,2 %", "−15,4 %", "+31,8 %", "+4,7 %")),
-            ("Mismas reglas, todo de golpe", ("396.292 €", "13,2 %", "−20,6 %", "+43,9 %", "+2,2 %")),
-            ("ELEGIDA: todo progresivo (paso en 6 meses, venta en mitades, recompra en tercios)", ("410.358 €", "13,4 %", "−20,6 %", "+40,8 %", "+0,2 %"))),
-            {"ELEGIDA: todo progresivo (paso en 6 meses, venta en mitades, recompra en tercios)": "elegida"})
-        + '<p><b>Con una cartera como la tuya</b> (10.000 € en enero de 1998: Tercio 48 % y el resto en ANTIFRÁGIL; más las mismas aportaciones: '
-        '48.900 € en total; ningún movimiento de menos de 1.001 €. ANTIFRÁGIL con la composición anterior, en tercios y sin Global Allocation: '
-        '«ELEGIDA» se refiere a la regla elegida; con los 4 bloques actuales del 25 %, esa misma regla da 733.504 €)</p>'
-        + _tabla(("Qué se hace con el dinero", "Valor final", "Rentab. anual", "Peor caída", "2007–09", "2023–26"), (
-            ("S&amp;P 500 siempre, sin vender", ("385.184 €", "10,2 %", "−59,6 %", "−43,7 %", "+95,3 %")),
-            ("Tercio + ANTIFRÁGIL siempre, sin reglas", ("212.165 €", "7,4 %", "−30,3 %", "−29,3 %", "+71,5 %")),
-            ("Reglas sin la simétrica", ("738.120 €", "13,1 %", "−20,8 %", "−3,5 %", "+95,1 %")),
-            ("ELEGIDA: con la simétrica (ECY por debajo de 1,5)", ("842.109 €", "13,7 %", "−20,6 %", "+16,4 %", "+83,1 %")),
-            ("Simétrica con ECY por debajo de 2", ("701.730 €", "12,9 %", "−20,6 %", "+16,6 %", "+66,2 %")),
-            ("Prudente (Global Allocation como letras): sin la simétrica", ("679.963 €", "12,7 %", "−20,8 %", "−6,1 %", "+95,1 %")),
-            ("Prudente (Global Allocation como letras): con la simétrica", ("715.732 €", "13,0 %", "−20,6 %", "+12,9 %", "+72,7 %"))),
-            {"ELEGIDA: con la simétrica (ECY por debajo de 1,5)": "elegida"})
-        + '<p class="nota">La regla simétrica gana casi todo en un solo episodio: sacó el dinero del S&amp;P 500 en 2006–07, antes de la crisis '
-        '(+16,4 % frente a −3,5 % en 2007–09). A cambio, desde finales de 2023 está fuera del S&amp;P 500 (2023–26: +83,1 % frente a +95,1 %). '
-        'Con la ANTIFRÁGIL de tres tercios suma más (842.109 frente a 738.120 €; prudente, 715.732 frente a 679.963 €), pero esa diferencia '
-        'depende de cómo se sustituye Global Allocation, que no tiene datos mensuales: lo seguro es la protección en una crisis. Con el umbral en 2 sale bastante peor (demasiado tiempo fuera en 2013–2021).</p>'
-        + '<p><b>Tercio: mantenerlo siempre o venderlo con el aviso</b> (10.000 € en 1998 en el equivalente de Tercio; lo vendido, a ANTIFRÁGIL, según sus pesos, y en la recompra al S&amp;P 500, que sigue las mismas reglas)</p>'
-        + _tabla(("Tercio", "Valor final", "Rentab. anual", "Peor caída", "2000–03", "2007–09"), (
-            ("Mantener siempre", ("81.440 €", "7,4 %", "−61,3 %", "−34,8 %", "−58,4 %")),
-            ("Venderlo con el aviso de venta", ("344.481 €", "12,9 %", "−24,6 %", "+52,1 %", "−6,4 %"))))
-        + '<p class="nota"><b>Decisión posterior (20 y 21-12-2026):</b> Tercio pasa al bloque fijo (punto 0) y ya no se vende con el aviso. Esta tabla queda como referencia de lo comprobado.</p>'
-        + '<p class="nota">Ir poco a poco no costó rentabilidad: la venta en dos mitades evitó vender todo en falsas alarmas (2010, 2020) y la recompra '
-        'en tercios rindió casi igual que de golpe.</p>'
-        '<p><b>Qué aporta cada pieza</b> (rentabilidad anual de cada fondo, en su moneda y sin descontar la inflación)</p>'
-        + _tabla(("Fondo", "2019", "2020", "2021", "2022", "2023", "2024", "2025"), (
-            ("S&amp;P 500 (SPY, $)", ("+31,2 %", "+18,4 %", "+28,7 %", "−18,2 %", "+26,2 %", "+24,9 %", "+17,7 %")),
-            ("Jupiter Merian GEAR (L EUR cubierta)", ("−14,9 %", "−4,0 %", "+17,0 %", "+7,6 %", "+7,7 %", "+8,8 %", "+13,7 %")),
-            ("AQR Style Premia UCITS (B EUR)", ("—", "—", "+16,7 %", "+23,1 %", "+7,8 %", "+23,0 %", "+15,6 %")),
-            ("DBMF (tendencia, $)", ("—", "+1,8 %", "+11,4 %", "+21,5 %", "−8,9 %", "+7,2 %", "+13,8 %")),
-            ("Global Allocation R (CNMV; 2019, 2020 y 2025: Renta 4 y quefondos)", ("−0,6 %", "−3,1 %", "+32,4 %", "+74,9 %", "−1,1 %", "−6,8 %", "+1,8 %"))))
-        + '<p class="nota">DBMF gana en las caídas largas, pero devuelve lo ganado cuando la tendencia gira (oct-2022 a mar-2023). GEAR y AQR no '
-        'protegen en un desplome, pero suman cuando bolsa y bonos caen a la vez (2022) y en años de bolsa normal; sufrieron cuando la bolsa cara se '
-        'encareció más (GEAR 2019–2020). Por eso están en ANTIFRÁGIL mientras la bolsa está cara y no se venden con el aviso.</p>'
-        '<p class="nota"><b>Cautelas.</b> Donde no hay datos reales se usan equivalentes: Tercio = índice de grandes compañías value de Europa y EE. UU. '
-        '(el fondo nació en 2022 y puede comportarse muy distinto); GEAR real desde 2018 y AQR UCITS real desde 2021 (rentabilidades anuales repartidas '
-        'por meses); antes, fondos de AQR en EE. UU. (QMNIX, QSPIX) y factores de AQR; DBMFE = factor de tendencia de AQR, AQMIX desde 2010, DBMF desde '
-        '2019. Global Allocation no tiene datos mensuales, solo anuales desde 2018 (2021–2024, CNMV; resto, Renta 4 y quefondos: 2018 +0,7 %, 2019 −0,6 %, 2020 −3,1 %, 2021 +32,4 %, 2022 +74,9 %, 2023 −1,1 %, 2024 −6,8 %, 2025 +1,8 %, 2026 −11,1 % hasta el 10-12-2026): en la comprobación de 4 bloques se reparten por igual entre las semanas de cada año (antes de 2018, letras); en las de tercios (tablas de arriba), su tercio se reparte a medias entre DBMFE y market neutral o, en la variante prudente, cuenta como letras: es la mayor incertidumbre de estas cifras. Los satélites quedan fuera. La ventaja de DBMFE descansa en 2001–02 y 2008, '
-        'medidos con el equivalente; por eso es solo un bloque de cuatro. En 2022 no saltó el aviso de venta: ninguna regla protegió ese año. Reglas elegidas '
-        'mirando esta historia: no es una garantía.</p>'
-        '</details>')
-    # DUDAS DE HOY (petición del autor, 10-12-2026): dudas según la situación, con la respuesta de las reglas, y texto para Claude
+                 + f'<p class="nota"><a href="{URL_COMP}" target="_blank" rel="noopener"><b>Repetir la comprobación</b></a>: en GitHub, con la sesión iniciada, '
+                 'pulsa dos veces «Run workflow». Tarda de 5 a 15 minutos y se puede hacer una vez al día.</p>')
+    # ===== QUÉ TOCA AHORA: las reglas y sus textos están en reglas.py; aquí solo se le dan los datos de hoy
+    ruta_est = os.path.join(CARPETA_DATOS, "estrategia.json")
+    ESTADO = reglas.avanzar(reglas.leer_estado(ruta_est), ULTIMO_VIERNES, aviso_v, compra, punt, ecy)
+    reglas.guardar_estado(ruta_est, ESTADO)
+    TOCA = reglas.que_toca(HOY, ULTIMO_VIERNES, ecy, punt, punt_max, compra, falta_c, aviso_v, falta_av, _sahm_t, _d40_t, dxy_r["estado"] if dxy_r else None, ESTADO, sc)
+    # Si un dato de la decisión no viene hoy de su fuente habitual, se dice junto a las órdenes (el resto, en el detector de fallos)
+    OJO = [f"{n_}: hoy no se pudo descargar; copia guardada del {f_:%d-%m-%Y}, comprobado que sigue siendo el dato vigente" for n_, f_ in COPIAS.items() if _decide(n_)]
+    OJO += [f"{n_}: hoy no se pudo descargar; {f_}" + (f". {d_[0].upper()}{d_[1:]}" if d_ else "") for n_, (f_, d_) in SEGUNDAS_USADAS.items() if _decide(n_)]
+    col_pt = "rojo" if punt < 20 else "gris" if punt < 30 else "amarillo" if punt < 40 else "verde" if punt < 60 else "verdeint"
+    CHIPS = [(situ_v.upper() if ecy is not None else "VALORACIÓN SIN DATO", col_v),
+             (f"{punt} PUNTOS DE COMPRA" + (f" (PODRÍAN SER {punt_max})" if PUNT_FALTA else ""), {"amarillo": "ambar", "verdeint": "verde"}.get(col_pt, col_pt)),
+             (("SIN AVISO DE VENTA", "verde") if aviso_v is False else ("AVISO DE VENTA: SIN DATO", "gris") if aviso_v is None else
+              ("AVISO DE VENTA ANULADO", "ambar") if compra is True else ("AVISO DE VENTA", "rojo")),
+             (f"DÓLAR {dxy_r['estado'].upper()}" if dxy_r else "DÓLAR SIN DATO", "azul" if dxy_r else "gris")]
+    CLS_T = {reglas.SI: "si", reglas.NO: "no", reglas.MIRA: "mira", reglas.MARCHA: "marcha", reglas.FALTA: "falta"}
+    H.append('<div class="hoy toca"><h2 class="primero">Qué toca ahora</h2><p>' + " ".join(f'<span class="etq {c_}">{e(t_)}</span>' for t_, c_ in CHIPS) + '</p>'
+             '<table class="p-tabla toca-t">' + "".join(f'<tr class="t-{CLS_T.get(b_, "mira")}"><td>{e(a_)}</td><td><b>{e(b_)}</b></td><td>{con_fechas(c_)}</td></tr>' for a_, b_, c_ in TOCA) + '</table>'
+             + (f'<p class="nota"><b>OJO.</b> {e("; ".join(OJO))}.</p>' if OJO else '')
+             + '<p class="nota">El cierre de cada viernes sale aquí el sábado. Las reglas, en INSTRUCCIONES.</p></div>')
     try:
-        dudas_html, dudas_pregs, _ = dudas.construir(HOY, ecy, fecha_ecy, sh, punt, aviso_v, sahm_v, sahm_s, dist40, spy_pr, EST_HOY, CARPETA_DATOS,
-                                                       faltan=[x for x, f_ in (("el ECY (valoración de Shiller)", ecy is None),
-                                                                               (f"para el aviso de venta, {falta_av}", aviso_v is None),
-                                                                               (f"para la señal de compra, {falta_c}", compra is None)) if f_])
+        dudas_html, dudas_pregs = dudas.construir(HOY, ecy, (fmt(ecy, 2) + _cape_p) if ecy is not None else "sin dato", fecha_ecy, sh, punt, compra, aviso_v, sahm_v, _sahm_t, _d40_t,
+                                                  TOCA, ESTADO, faltan=[x for x, f_ in (("el ECY de Shiller", ecy is None), (f"para el aviso de venta, {falta_av}", aviso_v is None),
+                                                                                        (f"para la señal de compra, {falta_c}", compra is None)) if f_])
         dudas_html = "<style>" + dudas.CSS + "</style>" + dudas_html
     except Exception as ex:  # noqa
         dudas_html, dudas_pregs = "", []
         AVISOS.append(("Dudas de hoy", f"no se pudieron preparar: {str(ex)[:80]}", "NO SE PUDIERON PREPARAR"))
-    H[0] = H[0].replace("<!--INSTRUCCIONES-->", instr_html + dudas_html)
-    BLOQUE_P = {"Valoración (ECY)": 2, "Capitulación a corto": 2, "Aviso de venta (Sahm + tendencia rota)": 3}
-    col_pt = "rojo" if punt < 20 else "gris" if punt < 30 else "amarillo" if punt < 40 else "verde" if punt < 60 else "verdeint"
+    H[0] = H[0].replace("<!--INSTRUCCIONES-->", reglas.instrucciones_html() + dudas_html)
+    try:                        # el plan manual (una hoja, para imprimir) sale de las mismas reglas y se rehace con la web
+        with open(os.path.join(CARPETA_WEB, "manual.html"), "w", encoding="utf-8") as f_m:
+            f_m.write(reglas.manual_html(flujos["umbral"] if flujos else None, f"{dxy_r['estado']}, a {dxy_r['mes']:%m-%Y}" if dxy_r else None))
+    except Exception as ex:  # noqa
+        AVISOS.append(("Plan manual", f"no se pudo rehacer: {str(ex)[:80]}", "SE MANTIENE EL ANTERIOR"))
+    _tabla_p = lambda filas_, puntos: ('<table class="p-tabla"><tr><th>Señal</th>' + ('<th>Puntos</th>' if puntos else '') + '<th>Hoy</th></tr>' + "".join(x["html"] for x in filas_) + '</table>')
     H.append(f'<div class="panel-s"><div class="p-punt"><div class="p-punt-n {col_pt}">{punt}<span>/100</span></div>'
              f'<div><b>Puntuación de compra</b>{i("puntuacion")}<br><span class="nota">{e(TRAMO_PUNT(punt))}</span>'
              + (f'<br><b>Incompleta:</b> sin dato de {e(falta_c)} (podría llegar a {punt_max}).' if PUNT_FALTA else '') + '</div></div>'
-             '<p class="p-concl"><b>Hoy:</b> ' + e(" · ".join(partes_c)) + '</p>' + est_html
-             + "".join(
-                 f'<h3 class="p-bloque">{tit_b}</h3>' + (f'<p class="nota">{e(txt_b)}</p>' if txt_b else '')
-                 + '<table class="p-tabla"><tr><th>Plazo</th><th>Señal</th><th>Puntos</th><th>Hoy</th><th>Si se cumple</th></tr>'
-                 + "".join(f for f, n_, _, _ in filas_p if BLOQUE_P.get(n_, 1) == nb) + '</table>'
-                 for nb, tit_b, txt_b in ((1, "1 · Señal de compra: lo que puntúa", "Suman la puntuación de compra sobre 100. Con 40 o más: adelantar la siguiente aportación (solo con bolsa barata), no vender con el aviso y recompra tras una venta."),
-                                          (2, "2 · Contexto", "No puntúan: la valoración decide cada mes dónde va el dinero; la capitulación a corto, "
-                                                              "rebotes en la parte especulativa."),
-                                          (3, "3 · Señal de venta", "Con el aviso, se vende la indexación (S&P 500 y ACWI) en dos mitades; el bloque fijo (Tercio y Gamma Global) no. Si coincide con una señal de compra, no se vende."))))
-    if ref_foto:
-        H.append('<p class="nota p-cambios"><b>Cambios desde el ' + fd(format(pd.Timestamp(ref_foto), "%d-%m-%Y")) + ':</b> '
-                 + '<b>de estado</b> (se cumple / no se cumple): ' + (e(" · ".join(cambios)) if cambios else "ninguno")
-                 + ' · <b>de cifras</b>: ' + (e(" · ".join(cambios_cifra)) if cambios_cifra else "ninguno") + '</p>')
-    else:
-        H.append('<p class="nota p-cambios">Los cambios frente a la semana anterior aparecerán cuando haya una foto de hace al menos 6 días.</p>')
-    H.append('<p class="nota">✔ se cumple · ✘ no se cumple · ? sin dato hoy · ● nivel (verde: a favor de comprar, ámbar: neutral, rojo: estarse quieto). Pulsa una señal para ver su tarjeta.</p></div>')
-    H.append(f'<p class="nota" style="margin-top:4px">Pocos indicadores, cada uno con su comprobación histórica, en tres bloques: señal de compra (puntúa), contexto '
-             f'(dónde va el dinero cada mes) y señal de venta (vender en dos mitades).{i("decision")}</p>')
-    for k_, (tit_g, txt_g, nums, det_g) in enumerate(GRUPOS):
-        H.append(f'<h2 class="{"primero" if k_ == 0 else ""}">{tit_g}</h2><p class="nota">{e(txt_g)}</p><div class="inds">'
-                 + "".join(CARDS[n] for n in nums) + '</div>')
-        H.extend(det_g)
+             + _tabla_p(F_COMPRA, True) + '<h3 class="p-bloque">Contexto</h3>' + _tabla_p(F_CONTEXTO, False) + '<h3 class="p-bloque">Venta</h3>' + _tabla_p(F_VENTA, False)
+             + (f'<p class="nota p-cambios"><b>Cambios desde el {fd(format(pd.Timestamp(ref_foto), "%d-%m-%Y"))}:</b> ' + (e(" · ".join(cambios)) if cambios else "ninguno de estado")
+                + (f'. En cifras: {e(" · ".join(cambios_cifra))}' if cambios_cifra else '') + '.</p>' if ref_foto else '')
+             + '<p class="nota">✔ se cumple · ✘ no se cumple · ? sin dato. Pulsa una fila con ⓘ para ver qué mide y qué se comprobó.</p></div>')
+    H.append('<div class="inds">' + card_v + card_c + '</div>')
+    H.extend(D_TEND)
     H.append(VIVO_HTML)
     H.append(COMP_HTML)
     H.append("<!--DETECTOR-->")
     H.append('</section>')
     # ===== PESTAÑA «MACRO Y CRÉDITO»
     H.append('<section id="t4" class="pest">')
-    H.append(f'<h2 class="primero">Datos de apoyo{i("apoyo")}</h2><p class="nota">Datos de contexto por bloques. Lecturas descriptivas: no deciden nada por sí solas.</p>')
     H.append(bloques.detalle_html())
 
-    VAR_META = {"Inflación (IPC interanual, %)": "FRED:CPIAUCSL", "Estrés de crédito: diferencial Baa − Tesoro 10 años (puntos)": "FRED:BAA10Y", "Liquidez neta de la Fed (billones $)": "FRED:WALCL",
-                "Dólar (índice amplio)": "FRED:DTWEXBGS", "Cobre / oro": "TIINGO",
-                "Estructura del VIX (VIX/VIX3M)": "CBOE:VIX3M", "Dispersión (DSPX)": "CBOE:DSPX", "Correlación implícita (COR3M)": "CBOE:COR3M",
-                "Diferencial high yield (solo 3 años)": "FRED:BAMLH0A0HYM2", "Equiponderado / capitalización (RSP/SPY)": "TIINGO",
-                "Volatilidad de los tipos (MOVE)": "CNBC:MOVE",
+    VAR_META = {"Estrés de crédito: diferencial Baa − Tesoro 10 años (puntos)": "FRED:BAA10Y", "Cobre / oro": "TIINGO", "Dispersión (DSPX)": "CBOE:DSPX",
+                "Correlación implícita (COR3M)": "CBOE:COR3M", "Equiponderado / capitalización (RSP/SPY)": "TIINGO", "Volatilidad de los tipos (MOVE)": "CNBC:MOVE",
                 "Masa monetaria M2 (crecimiento interanual, %)": "FRED:M2SL"}
     VAR_META.update({FRED_SERIES[k]: "FRED:" + k for k in ("NFCI", "T10Y3M", "DFII10", "T10YIE")})
     H.append(f'<h2>Variables{i("variables")}</h2><table class="ord"><tr><th>Variable</th><th>Valor</th><th>Fecha del dato</th>'
-             f'<th>Publicado</th><th>Estado{i("estado_datos")}</th><th>Percentil histórico{i("nivel_macro")}</th><th>Cambio reciente{i("impulso_macro")}</th></tr>')
+             f'<th>Publicado</th><th>Estado{i("estado_datos")}</th><th>Percentil histórico</th><th>Cambio reciente</th></tr>')
     for v in macro:
-        f_ref = v["fecha"] + pd.offsets.MonthEnd(0) if v["frecuencia"] == "m" else v["fecha"]
-        viejo = not antiguedad_ok(f_ref, "m" if v["frecuencia"] == "m" else "s")
         unidad = " %" if v["modo"] == "pct" else ""
         per = f'{v["periodos"]} {"meses" if v["frecuencia"] == "m" else "sem."}'
         f_dato = v["fecha"]
@@ -4595,26 +3845,21 @@ def main():
                  f'<td>{fd(bloques.f_pub(bloques.META.get(VAR_META.get(v["nombre"]), {})))}</td>'
                  f'<td>{bloques.chips(bloques.META.get(VAR_META.get(v["nombre"])))}</td>'
                  f'<td>{fmt(v["nivel"], 0)} <span class="nota">desde {fd(v["desde"])}</span></td><td>{fmt(v["impulso"], 2, unidad)} ({per})</td></tr>')
-    H.append('</table><p class="nota">Fecha del dato: día del último dato usado (en las series semanales, el último de la semana cerrada) o mes al que '
-             'se refiere. Publicado: día en que la fuente lo publicó por primera vez (en las series diarias, última actualización). Estado: ver ⓘ.</p>')
+    H.append('</table>')
     if move is not None and len(move) > 200:
-        ahora_m, f_m = float(move.iloc[-1]), move.index[-1]
         mx_f = move.idxmax()
-        estado_m = "POR ENCIMA DE 98" if ahora_m > 98 else "POR DEBAJO DE 98"
-        H.append(f'<h2>Volatilidad de los tipos del Tesoro (MOVE) · desde {fd(move.index[0].year)}{i("Volatilidad de los tipos (MOVE)")}</h2>'
-                 f'<p class="nota">Cierres diarios. Ahora {fmt(ahora_m, 1)} ({fd(format(f_m, "%d-%m-%Y"))}): <b>{estado_m}</b> '
-                 f'(línea discontinua: umbral de 98). Percentil {fmt(pct(move), 0)} desde {fd(format(move.index[0], "%m-%Y"))} '
-                 f'(historia gratuita corta); media {fmt(float(move.mean()), 1)}; máximo {fmt(float(move.max()), 1)} ({fd(format(mx_f, "%d-%m-%Y"))}).</p>')
+        H.append(f'<h2>Volatilidad de los tipos del Tesoro (MOVE){i("Volatilidad de los tipos (MOVE)")}</h2>'
+                 f'<p class="nota">Cierres diarios desde {fd(format(move.index[0], "%m-%Y"))}. Media {fmt(float(move.mean()), 1)}; máximo {fmt(float(move.max()), 1)} '
+                 f'({fd(format(mx_f, "%d-%m-%Y"))}). Línea discontinua: umbral de 98.</p>')
         H.append(svg_historico(move, 98, "umbral 98"))
     if m2_yoy is not None and len(m2_yoy.loc["2008":]) > 24:
         m08 = m2_yoy.loc["2008":]
         mm = float(m08.mean())
         m71 = float(m2_yoy.loc["1971":].mean())
         mtot = float(m2_yoy.mean())
-        H.append(f'<h2>Masa monetaria M2 · crecimiento interanual desde 2008{i("Masa monetaria M2 (crecimiento interanual, %)")}</h2>'
-                 f'<p class="nota">Mensual. Ahora {_con_signo(m2_yoy.iloc[-1])} ({fd(format(m2_yoy.index[-1], "%m-%Y"))}); '
-                 f'<b>media desde 2008: {fmt(mm, 1, " %")}</b> (línea discontinua); percentil {fmt(pct(m08), 0)} desde 2008. '
-                 f'Como contexto: media desde 1971 {fmt(m71, 1, " %")}; desde {fd(m2_yoy.index[0].year)} {fmt(mtot, 1, " %")}.</p>')
+        H.append(f'<h2>Masa monetaria M2, crecimiento interanual{i("Masa monetaria M2 (crecimiento interanual, %)")}</h2>'
+                 f'<p class="nota">Media desde 2008, {fmt(mm, 1, " %")} (línea discontinua; percentil {fmt(pct(m08), 0)}); desde 1971, {fmt(m71, 1, " %")}; '
+                 f'desde {fd(m2_yoy.index[0].year)}, {fmt(mtot, 1, " %")}.</p>')
         H.append(svg_historico(m08, mm, f"media {fmt(mm, 1)} %"))
     if curvas_mp:
         H.append(f'<h2>Curvas de futuros de materias primas{i("curvas_mp")}</h2>'
@@ -4639,10 +3884,7 @@ def main():
             series_mp.append((c["nombre"], COLOR_MATERIA.get(cl, "#555"), pts_n, False))
         H.append('</table>')
         H.append(svg_curvas(series_mp, [(k, "1.º" if k == 0 else f"+{k} m") for k in range(0, max_m + 1)], unidad=" %", ref=0))
-        H.append('<p class="nota">Cada línea: precio de cada vencimiento frente al primero, en %. Por encima de la línea discontinua, '
-                 'contango (resta a los fondos que renuevan futuros); por debajo, backwardation (suma). '
-                 'El gas (TTF y Henry Hub) es más caro en invierno: compárese el primer vencimiento con el del mismo mes del año siguiente '
-                 '(columna «A unos 12 meses»), no con el siguiente. Solo información: no cambia ninguna regla.</p>')
+        H.append('<p class="nota">Precio de cada vencimiento frente al primero, en %. Por encima de la línea discontinua, contango; por debajo, backwardation.</p>')
     H.append('</section>')
 
     # ===== INFORME DE LA GAMMA (mismo texto en la web y en resumen.txt)
@@ -4741,41 +3983,18 @@ def main():
 
     # ===== PESTAÑA 2: OPCIONES
     H.append('<section id="t2" class="pest">')
-    H.append('<p class="nota">Señales de días a semanas: solo información.</p>')
-    H.append(f'<h2>Gamma de los creadores de mercado: qué se sabe hoy{i("gamma")}</h2><ul class="gamma-inf">'
-             + "".join(f"<li>{con_fechas(x_)}</li>" for x_ in GAMMA_INF) + '</ul>')
+    H.append(f'<h2 class="primero">Gamma de los creadores de mercado: qué se sabe hoy{i("gamma")}</h2><ul class="gamma-inf">'
+             + "".join(f"<li>{con_fechas(x_)}</li>" for x_ in GAMMA_INF).replace(
+                 "SquawkFlow", '<a href="https://squawkflow.com" target="_blank" rel="noopener">SquawkFlow</a>') + '</ul>')      # enlace obligatorio por su licencia
+    if sq_ok:
+        H.append(svg_linea((sq["gex"].dropna() / 1e9).iloc[-250:], ref=0, color="#7a3fd1"))
+        H.append('<p class="nota">SqueezeMetrics, mil M$ por cada 1 % de movimiento, último año.</p>')
     H.append('<div class="tarjetas">')
     if sq_ok:
-        gx = sq["gex"].dropna()
-        signo = "POSITIVA" if gx.iloc[-1] > 0 else "NEGATIVA"
-        efecto = "amortigua los movimientos" if gx.iloc[-1] > 0 else "amplifica los movimientos"
-        H.append(f'<div class="tarjeta {"alerta" if gx.iloc[-1] < 0 else ""}"><div class="t">Gamma de los creadores de mercado (SqueezeMetrics){i("gamma")}</div>'
-                 f'<div class="v">{signo}</div><div class="s">{fmt(gx.iloc[-1] / 1e9, 1)} mil M$ por 1 % · {efecto} · percentil {fmt(pct(gx), 0)} '
-                 f'desde 2011 · {fd(format(gx.index[-1], "%d-%m-%Y"))}</div></div>')
         dx = sq["dix"].dropna()
         H.append(f'<div class="tarjeta"><div class="t">DIX (compras en mercados opacos){i("dix")}</div><div class="v">{fmt(100 * dx.iloc[-1], 1, " %")}</div>'
-                 f'<div class="s">media de 10 días {fmt(100 * dx.iloc[-10:].mean(), 1, " %")} · percentil {fmt(pct(dx), 0)} desde 2011</div></div>')
-    elif sq_sf:
-        sg_ = int(sq["signo_sf"].iloc[-1])
-        H.append(f'<div class="tarjeta {"alerta" if sg_ < 0 else ""}"><div class="t">Gamma de los creadores de mercado{i("gamma")}</div>'
-                 f'<div class="v">{"POSITIVA" if sg_ > 0 else "NEGATIVA"}</div><div class="s">SqueezeMetrics no responde hoy: signo según '
-                 f'<a href="https://squawkflow.com" target="_blank" rel="noopener">SquawkFlow</a> (segunda fuente; método distinto, sin cifra ni percentil) · '
-                 f'cálculo del {fd(format(sq.index[-1], "%d-%m-%Y"))} antes de la apertura, con las posiciones del cierre anterior</div></div>')
-    else:
-        H.append('<div class="tarjeta"><div class="t">Gamma de los creadores de mercado</div><div class="v">sin dato</div></div>')
-    if ilv:
-        neg_ = ilv["gex_bn"] < 0
-        p_ = ilv["pct1a"]
-        txt_p = (f"más negativa que el {100 - p_} % de las sesiones del último año" if neg_ else f"más alta que el {p_} % de las sesiones del último año")
-        rc_ = ilv["racha"]
-        txt_r = (f" · {rc_[1]} sesiones seguidas {'negativa' if rc_[0] == 'negative' else 'positiva'}" if rc_ else "")
-        H.append(f'<div class="tarjeta {"alerta" if neg_ else ""}"><div class="t">Gamma: segunda opinión (I ♡ VOL){i("gamma2")}</div>'
-                 f'<div class="v">{"NEGATIVA" if neg_ else "POSITIVA"} · percentil {p_} del último año</div>'
-                 f'<div class="s">{txt_p}{txt_r} · {fmt(ilv["gex_bn"], 1)} mil M$ por 1 % (cifra de su propio método, no comparable con SqueezeMetrics) · '
-                 f'cierre del {fd(format(ilv["fecha"], "%d-%m-%Y"))}'
-                 + (' · OJO: ya no cuenta el vencimiento mensual que se liquida a la apertura siguiente'
-                    if ((ilv["fecha"] + pd.offsets.BDay(1)).weekday() == 4 and 15 <= (ilv["fecha"] + pd.offsets.BDay(1)).day <= 21) else '')
-                 + '</div></div>')
+                 f'<div class="s">media de 10 días {fmt(100 * dx.iloc[-10:].mean(), 1, " %")} · percentil {fmt(pct(dx), 0)} desde 2011 · '
+                 f'{fd(format(dx.index[-1], "%d-%m-%Y"))}</div></div>')
     if "SKEW" in cb:
         sk = cb["SKEW"]
         sk1 = sk[sk.index >= sk.index[-1] - pd.Timedelta(days=365)]
@@ -4802,10 +4021,6 @@ def main():
         pct_v = pct(ratio_1a) if len(ratio_1a) >= 120 else None
         txt_pct = f"percentil {fmt(pct_v, 0)} del último año" if pct_v is not None else "historia aún corta para el percentil"
         vx_txt = f"{est_v} (1.º/2.º {fmt(r12, 3)}; {txt_pct}; 4→7 {fmt(p47, 1)} %" + (f"; {nota_v}" if nota_v else "") + ")"
-        H.append(f'<div class="tarjeta {"alerta" if r_lect > 0.98 else ""}"><div class="t">Curva de futuros del VIX{i("vx_curva")}</div>'
-                 f'<div class="v" style="font-size:1.1em">{e(est_v.split(" (")[0])}</div>'
-                 f'<div class="s">1.<sup>er</sup> ÷ 2.º vencimiento {fmt(r12, 3)} · {txt_pct} · {fd(format(f_v, "%d-%m-%Y"))}'
-                 + (f'<br>{e(nota_v)}' if nota_v else '') + '</div></div>')
     H.append('</div>')
     if vx:
         fechas_v = list(vx)
@@ -4818,7 +4033,7 @@ def main():
                  f'<p class="nota">Liquidación del {fd(format(f_v, "%d-%m-%Y"))}. '
                  + (f'VIX de contado {fmt(vix_c, 2)} · ' if vix_c is not None else '')
                  + f'1.<sup>er</sup> vencimiento ({etq_mes(c_v[0][0])}) {fmt(c_v[0][1], 2)} · 2.º ({etq_mes(c_v[1][0])}) {fmt(c_v[1][1], 2)} · '
-                 f'pendiente 1→2 {_con_signo((c_v[1][1] / c_v[0][1] - 1) * 100)} · 4→7 {_con_signo(p47)}. <b>{e(est_v)}</b>; {txt_pct}'
+                 f'1.<sup>er</sup> ÷ 2.º = {fmt(r12, 3)} · del 4.º al 7.º, {_con_signo(p47)}. <b>{e(est_v)}</b>; {txt_pct}'
                  + (f'; {e(nota_v)}' if nota_v else '') + '.</p>')
 
         def _pts_vx(f, c, contado=None):
@@ -4831,37 +4046,26 @@ def main():
                 series_v.append((f"{nom_s} ({format(f_a, '%d-%m')})", col_s, _pts_vx(f_a, vx[f_a]), True))
         etq_v = ([(0.0, "contado")] if vix_c is not None else []) + [((v - f_v).days / 30.44, etq_mes(v)) for v, _ in c_v]
         H.append(svg_curvas(series_v, etq_v))
-        H.append('<p class="nota">Eje horizontal: tiempo hasta cada vencimiento. Cada curva se dibuja con su propia fecha, '
-                 'así se comparan formas a igual plazo.</p>')
         if len(ratio_v) >= 20:
             H.append(svg_historico(ratio_v.iloc[-260:], 1.0, "1 = plana", color="#7a3fd1"))
-            H.append(f'<p class="nota">1.<sup>er</sup> ÷ 2.º vencimiento, histórico propio desde {fd(format(ratio_v.index[0], "%d-%m-%Y"))} '
-                     '(línea discontinua = 1: por encima, backwardation).</p>')
+            H.append(f'<p class="nota">1.<sup>er</sup> ÷ 2.º vencimiento desde el {fd(format(ratio_v.index[0], "%d-%m-%Y"))}; por encima de 1, backwardation.</p>')
 
     if pc is not None and len(pc):
-        H.append(f'<h2>Ratio put/call{i("putcall")}</h2><table><tr><th>Tipo</th><th>Último</th><th>Media 5 días</th><th>Media 10 días</th><th>Percentil (media 10 d.) sobre su histórico propio</th></tr>')  # noqa
-        nombres_pc = {"total": "Total", "acciones": "Acciones", "indices": "Índices", "spx": "S&P 500"}
-        for col, nom in nombres_pc.items():
-            if col not in pc.columns:
-                continue
-            s = pc[col].dropna()
+        con_p = (pc.index[-1] - pc.index[0]).days >= 3 * 365       # sin percentil con menos de 3 años de historia (criterio del autor)
+        H.append(f'<h2>Ratio put/call{i("putcall")}</h2><table><tr><th>Tipo</th><th>Último</th><th>Media 5 días</th><th>Media 10 días</th>'
+                 + ('<th>Percentil de la media de 10 días</th>' if con_p else '') + '</tr>')
+        for col, nom in (("total", "Total"), ("acciones", "Acciones"), ("indices", "Índices"), ("spx", "S&P 500")):
+            s = pc[col].dropna() if col in pc.columns else ()
             if not len(s):
                 continue
-            m10 = s.rolling(10).mean().dropna()
-            # sin percentil con poca historia (criterio del autor): hace falta un mínimo de 3 años de datos propios
-            pp = fmt(pct(m10), 0) if (m10.index[-1] - m10.index[0]).days >= 3 * 365 else "sin percentil (menos de 3 años de historia)"
-            m5 = s.rolling(5).mean().dropna()
-            H.append(f'<tr><td>{nom}</td><td>{fmt(s.iloc[-1], 2)}</td><td>{fmt(m5.iloc[-1] if len(m5) else None, 2)}</td>'
-                     f'<td>{fmt(m10.iloc[-1] if len(m10) else None, 2)}</td><td>{pp}</td></tr>')
-        H.append(f'</table><p class="nota">Último dato: {fd(format(pc.index[-1], "%d-%m-%Y"))}. Percentil alto = mucha cobertura (miedo); '
-                 f'bajo = complacencia. Historia desde {fd(format(pc.index[0], "%m-%Y"))}'
-                 + (': el percentil aparecerá cuando haya 3 años de datos' if (pc.index[-1] - pc.index[0]).days < 3 * 365 else '') + '.</p>')
+            m5, m10 = s.rolling(5).mean().dropna(), s.rolling(10).mean().dropna()
+            H.append(f'<tr><td>{e(nom)}</td><td>{fmt(s.iloc[-1], 2)}</td><td>{fmt(m5.iloc[-1] if len(m5) else None, 2)}</td><td>{fmt(m10.iloc[-1] if len(m10) else None, 2)}</td>'
+                     + (f'<td>{fmt(pct(m10), 0)}</td>' if con_p else '') + '</tr>')
+        H.append(f'</table><p class="nota">Dato del {fd(format(pc.index[-1], "%d-%m-%Y"))}; historia propia desde {fd(format(pc.index[0], "%m-%Y"))}. Alto, mucha cobertura (miedo); bajo, '
+                 'complacencia.' + ('' if con_p else f' El percentil saldrá con 3 años de datos ({fd(format(pc.index[0] + pd.DateOffset(years=3), "%m-%Y"))}).') + '</p>')
         if "acciones" in pc.columns:
             H.append(svg_linea(pc["acciones"].rolling(10).mean().dropna().iloc[-250:]))
             H.append('<p class="nota">Put/call de acciones, media de 10 días, último año.</p>')
-    if sq_ok:
-        H.append(svg_linea((sq["gex"].dropna() / 1e9).iloc[-250:], ref=0, color="#7a3fd1"))
-        H.append('<p class="nota">Gamma de los creadores de mercado (SqueezeMetrics, mil M$ por cada 1 % de movimiento), último año.</p>')
 
     if cot_series:
         H.append(f'<h2>Posicionamiento (CFTC, semanal){i("cot")}</h2><table><tr><th>Mercado · grupo</th><th>Neto (% del interés abierto)</th>'
@@ -4878,21 +4082,13 @@ def main():
 
     # ===== PESTAÑA 3: CALENDARIO
     H.append('<section id="t3" class="pest">')
-    if bk:
-        H.append(f'<div class="tarjetas"><div class="tarjeta {"alerta" if bk["hoy_pct"] >= 50 else ""}"><div class="t">Blackout de recompras (estimado){i("blackout")}</div>'
-                 f'<div class="v">{fmt(bk["hoy_pct"], 0, " %")}</div><div class="s">{e(texto_blackout(bk, corto=True))}</div></div>')
-    else:
-        H.append(f'<div class="tarjetas"><div class="tarjeta"><div class="t">Blackout de recompras (estimado){i("blackout")}</div>'
-                 f'<div class="v">sin datos</div><div class="s">no se pudieron obtener las fechas de resultados (ver detector de fallos)</div></div>')
-    if "anio_actual" in est:
-        H.append(f'<div class="tarjeta"><div class="t">Ciclo presidencial{i("ciclo")}</div><div class="v" style="font-size:1.1em">{e(est["anio_actual"])}</div></div>')
-    H.append('</div>')
+    H.append(f'<h2 class="primero">Blackout de recompras{i("blackout")}</h2>')
     if bk:
         vier = [d for d in sorted(bk["curva"]) if d.weekday() == 4][:10]
-        H.append(f'<h2>Blackout de recompras: parte del S&amp;P 500 en blackout{i("blackout")}</h2><table><tr><th>Viernes</th>'
-                 + "".join(f'<th>{fd(format(d, "%d-%m"))}</th>' for d in vier) + '</tr><tr><td>% del S&amp;P 500</td>'
-                 + "".join(f'<td class="{"extremo" if bk["curva"][d] >= 50 else ""}">{fmt(bk["curva"][d], 0, " %")}</td>' for d in vier) + '</tr></table>'
-                 f'<p class="nota">{con_fechas(texto_blackout(bk))}</p>')
+        H.append(f'<p>{con_fechas(texto_blackout(bk))}</p><table><tr><th>Viernes</th>' + "".join(f'<th>{fd(format(d, "%d-%m"))}</th>' for d in vier)
+                 + '</tr><tr><td>% del S&amp;P 500</td>' + "".join(f'<td class="{"extremo" if bk["curva"][d] >= 50 else ""}">{fmt(bk["curva"][d], 0, " %")}</td>' for d in vier) + '</tr></table>')
+    else:
+        H.append('<p>Sin dato: no se pudieron obtener las fechas de resultados (ver el detector de fallos).</p>')
     H.append('<h2>Próximos 120 días</h2><table><tr><th>Fecha</th><th>Evento</th><th>Tipo</th></tr>')
     dias_sem = ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"]
     for d, t, c in eventos:
@@ -4916,29 +4112,12 @@ def main():
     if "cambio_mes" in est:
         a, b, desde = est["cambio_mes"]
         H.append(f'<p class="nota">Cambio de mes (último día + 3 primeros, desde {fd(desde)}): media diaria {fmt(a, 3, " %")} frente a {fmt(b, 3, " %")} el resto de días.{i("cambio_mes")}</p>')
-    H.append('<p class="nota">Evidencia académica de la estacionalidad: débil e inestable.</p>')
     H.append('</section>')
 
     # ===== Estado de las fuentes
-    H.append('<section class="fuentes"><h2>Estado de los datos</h2>')
-    if ERRORES:
-        H.append('<p class="error"><b>Fuentes con fallo hoy:</b> ' + "; ".join(e(n) for n, _ in ERRORES) + '</p>')
-    if AVISOS:
-        H.append('<p class="nota"><b>Avisos sobre los datos:</b> '
-                 + "; ".join(e(f"{a[0]}: {EST_AVISO.get(tipo_aviso(a), tipo_aviso(a))} ({a[1]})") for a in AVISOS) + '</p>')
-    if not ERRORES and not AVISOS:
-        H.append('<p>Todas las fuentes se han descargado correctamente.</p>')
-    if ERRORES:
-        H.append('<details><summary>Detalle de los fallos</summary><ul>'
-                 + "".join(f'<li>{e(n)}: <code>{e(m)}</code></li>' for n, m in ERRORES) + '</ul></details>')
-    H.append(bloques.estado_html())
-    H.append('<details><summary>Última fecha de cada fuente</summary><table>')
-    for k in sorted(FECHAS):
-        f_k, fr_k = FECHAS[k]
-        f_k = pd.Timestamp(f_k)
-        txt_k = f"T{(f_k.month - 1) // 3 + 1} {f_k.year}" if fr_k == "Q" else f"{f_k:%m-%Y}" if fr_k == "M" else f"{f_k:%d-%m-%Y}"
-        H.append(f'<tr><td>{e(k)}</td><td>{fd(txt_k)}</td></tr>')
-    H.append('</table></details></section>')
+    # Los fallos ya están en el detector; aquí, la fecha y el estado de cada dato (y la fecha de los que no llevan estado propio)
+    H.append('<section class="fuentes">' + bloques.estado_html([(k_, f_) for k_, (f_, _) in sorted(FECHAS.items())
+                                                               if k_.startswith(("Ratio put/call", "Amplitud", "Posicionamiento", "Futuros"))]) + '</section>')
 
     # ===== DETECTOR DE FALLOS (petición del autor, 11-12-2026): parte inferior de la pestaña principal
     det_html, det_txt = detector_fallos(precios)
@@ -4949,30 +4128,24 @@ def main():
     H[H.index("<!--DETECTOR-->")] = det_html + cupo_html
 
     # ===== Resumen en texto (para lectura automática)
-    R = [f"RESUMEN {HOY:%d-%m-%Y} · PUNTUACIÓN DE COMPRA E INDICADORES (las señales que puntúan, comprobadas con la historia; las etiquetas de los bloques, solo descriptivas)"]
-    IND_N = {x[0]: x for x in INDS}
-    for tit_g, txt_g, nums, _ in GRUPOS:
-        R.append(f"{tit_g.upper()} ({txt_g})")
-        for n in nums:
-            num, nom, plazo, clave_i, v, a_, ev, det, alerta = IND_N[n]
-            R.append(f"- {nom} ({plazo}) = {v}: {a_}" + (" [" + "; ".join(f"{k}: {x}" for k, x in det) + "]" if det else ""))
-    R.append(f"Puntuación de compra: {punt}/100" + (f" (INCOMPLETA: sin dato de {falta_c}; podría llegar a {punt_max})" if PUNT_FALTA else "")
-             + f". Valoración: {c_idx}. {TRAMO_PUNT(punt)}")
-    R.append("INSTRUCCIONES (10-12-2026; ANTIFRÁGIL y su reparto, 14-12-2026), todo progresivo. " + dudas.APORTACIONES + ". ECY > 2,5: aportaciones a la indexación, y ANTIFRÁGIL (" + dudas.COMPOSICION + ") pasa al S&P 500 en 6 meses (cada mes, empezando por el primero, 1/6 de lo que había ese primer mes; pausa si el ECY baja de nuevo). ECY ≤ 2,5: aportaciones a ANTIFRÁGIL; el bloque fijo no recibe "
-             "nada. ECY < 1,5: además, el S&P 500 pasa a ANTIFRÁGIL en 6 meses. "
-             "Aviso de venta (Sahm ≥ 0,5 y S&P 500 bajo su media de 40 semanas, salvo puntuación ≥ 40): vender la mitad de la indexación "
-             "(a ANTIFRÁGIL) y la otra mitad si sigue el aviso 4 semanas después; ANTIFRÁGIL y el bloque fijo no se venden. " + dudas.REPARTO + " "
-             "Recompra: compra S&P hasta 33 %, 66 % y 100 % (0, 4 y 8 semanas) desde la primera semana con puntuación ≥ 40 sin aviso. Ningún movimiento de menos de 1.001 €: ese mes queda sin efecto y se acumula al siguiente.")
-    R.append(dudas.FIJO + ".")
-    R.append("REGLA DEL DÓLAR (20-12-2026): el dinero nuevo de indexación va al ACWI (L&G MSCI ACWI IMI Equity Index Fund, clase I EUR Acc, sin cubrir (IE0003PI5332)) "
-             "con dólar caro (cierre de mes del DXY un 5 % o más sobre su media de 10 años) y al S&P 500 con dólar barato (un 5 % o más por debajo); "
-             "entre medias, sigue el estado anterior; lo ya invertido no se rota.")
-    R.append("Qué toca este mes: " + " · ".join(f"{a_}: {b_}" for a_, b_ in EST_HOY))
-    if TXT_COPIAS:
-        R.append(TXT_COPIAS)
+    _que = lambda x_: {"✔": "SE CUMPLE", "✘": "no se cumple", "?": "SIN DATO"}.get(x_["txt"][0], "") + (": " if x_["txt"][0] != "●" else "") + x_["txt"][2:]
+    R = [f"RESUMEN {HOY:%d-%m-%Y}", "QUÉ TOCA AHORA (" + " · ".join(t_ for t_, _ in CHIPS) + ")"]
+    R += [f"  · {a_}: {b_}. {c_}" for a_, b_, c_ in TOCA] + [f"  · OJO: {x_}." for x_ in OJO]
+    R.append(f"PUNTUACIÓN DE COMPRA: {punt}/100" + (f" (INCOMPLETA: sin dato de {falta_c}; podría llegar a {punt_max})" if PUNT_FALTA else "") + f". {TRAMO_PUNT(punt)}")
+    R += [f"  · {x_['nombre']}: {x_['pts']} puntos · {_que(x_)}" for x_ in F_COMPRA]
+    R.append("CONTEXTO")
+    R += [f"  · {x_['nombre']}: {_que(x_)}" for x_ in F_CONTEXTO] + [f"  · {_mundo[0].upper()}{_mundo[1:]}"]
+    if amp_r:
+        R.append(f"  · Amplitud del S&P 500 (solo consulta; cierre del {amp_r['fecha']:%d-%m-%Y}, {amp_r['fuente']}): {fmt(amp_r['m50'], 1, ' %')} de los valores "
+                 f"sobre su media de 50 sesiones y {fmt(amp_r['m200'], 1, ' %')} sobre la de 200; S&P 500 desde su máximo de 12 meses, "
+                 f"{_con_signo(amp_r['caida'], 1) if amp_r['caida'] is not None else 'sin dato'}. {amp_r['lect']}")
+    R.append("VENTA")
+    R += [f"  · {x_['nombre']}: {'ACTIVO: ' if aviso_v else ''}{_que(x_)}" for x_ in F_VENTA]
+    if ref_foto:
+        R.append(f"CAMBIOS DESDE EL {pd.Timestamp(ref_foto):%d-%m-%Y}: " + (" · ".join(cambios) if cambios else "ninguno de estado") + (". En cifras: " + " · ".join(cambios_cifra) if cambios_cifra else "") + ".")
+    R += reglas.instrucciones_txt()
     if dudas_pregs:
-        R.append("Dudas de hoy (desplegable «DUDAS DE HOY»): " + " · ".join(dudas_pregs))
-    # (la aportación y su adelanto ya van en «Qué toca este mes», con el mismo estado que la web: una sola fuente)
+        R += ["DUDAS DE HOY"] + [f"  · {p_} {r_}" for p_, r_ in dudas_pregs]
     if tend:
         R.append(f"Tendencia por motor (último cierre semanal de {mes_ref:%m-%Y}: {f_mes_real:%d-%m-%Y}; media de 10 meses + momentum 12 meses): alcista "
                  + (", ".join(x["t"] for x in en_t) or "ninguno") + " · mixta " + (", ".join(x["t"] for x in medias) or "ninguno")
@@ -4980,14 +4153,6 @@ def main():
                  + " · en euros: alcista " + (", ".join(x["t"] for x in en_t_eur) or "ninguno")
                  + " · mixta " + (", ".join(x["t"] for x in medias_eur) or "ninguno")
                  + " · bajista " + (", ".join(x["t"] for x in tend if x["est_eur"] == "BAJISTA") or "ninguno"))
-    if cap_c:
-        R.append(f"Capitulación a corto: {cap_c['n']} de 8 indicios")
-    if amp_r:
-        R.append(f"Amplitud del S&P 500 (solo consulta; cierre del {amp_r['fecha']:%d-%m-%Y}, {amp_r['fuente']}): {fmt(amp_r['m50'], 1, ' %')} de los valores "
-                 f"sobre su media de 50 sesiones y {fmt(amp_r['m200'], 1, ' %')} sobre la de 200; caída del S&P 500 desde su máximo de 12 meses "
-                 f"{_con_signo(amp_r['caida'], 1) if amp_r['caida'] is not None else '—'}. {amp_r['lect']}")
-    R.append(f"Aviso de venta (regla de Sahm ≥ 0,5 y S&P 500 bajo su media de 40 semanas): {'ACTIVO' if aviso_v else ('no' if aviso_v is False else 'NO SE PUEDE COMPROBAR')} · "
-             f"{txt_sahm} · " + (f"{txt_dist} · " if txt_dist else "") + f"S&P 500 {_con_signo(dist40)} respecto a su media de 40 sem.")
     if vx_txt:
         R.append(f"Curva VIX={vx_txt}")
     if curvas_mp:
@@ -4995,8 +4160,6 @@ def main():
                                                 for cl, c in curvas_mp.items()))
     if move is not None:
         R.append(f"MOVE={fmt(float(move.iloc[-1]), 1)} ({move.index[-1]:%d-%m-%Y})")
-    if gm:
-        pass
     R.append("GAMMA DE LOS CREADORES DE MERCADO — QUÉ SE SABE HOY (para quien lea este resumen, persona o IA: usar solo estas cifras y su fecha)")
     R.extend("  · " + x_ for x_ in GAMMA_INF)
     if sq_ok:
@@ -5018,12 +4181,10 @@ def main():
     H[H.index("<!--RESUMEN_TEXTO-->")] = txt_html
     with open(os.path.join(CARPETA_WEB, "resumen.txt"), "w", encoding="utf-8") as f_t:
         f_t.write("\n".join(TXT) + "\n")
-    with open(os.path.join(CARPETA_WEB, "datos.json"), "w", encoding="utf-8") as f_j:
-        f_j.write(bloques.datos_json({"resumen": TXT}))
 
     H.append('<div id="modal" class="modal"><div class="caja"><button class="cerrar" aria-label="Cerrar">×</button>'
              '<h3 id="modal-t"></h3><div id="modal-c"></div></div></div>')
-    H.append('<script id="info-datos" type="application/json">' + info_json() + '</script>')
+    H.append('<script id="info-datos" type="application/json">' + info_json({html.unescape(x_) for x_ in re.findall(r'data-k="([^"]+)"', "".join(H))}) + '</script>')
     H.append('<script id="b100-datos" type="application/json">'
              + json.dumps(b100, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/") + '</script>')
     H.append(PIE.replace("<!--FALLOS_LARGOS-->", FALLOS_LARGOS["html"]))
@@ -5034,7 +4195,7 @@ def main():
     if probl:
         aviso_t = "COMPROBACIÓN AUTOMÁTICA: hay textos con huecos o datos sin rellenar; no los des por buenos: " + " · ".join(probl)
         print(aviso_t)
-        pagina = pagina.replace('<div class="hoy">', f'<div class="hoy" style="border:2px solid #c0392b"><b>{e(aviso_t)}</b><br>', 1)
+        pagina = pagina.replace('<div class="hoy toca">', f'<div class="hoy toca" style="border:2px solid #c0392b"><b>{e(aviso_t)}</b><br>', 1)
         with open(os.path.join(CARPETA_WEB, "resumen.txt"), "w", encoding="utf-8") as f_t:
             f_t.write(aviso_t + "\n" + "\n".join(TXT) + "\n")
     with open(os.path.join(CARPETA_WEB, "index.html"), "w", encoding="utf-8") as f:
@@ -5095,150 +4256,100 @@ html.tema-arena{--pagina:linear-gradient(170deg,#fbf8f2 0%,#f1eadc 100%);--panel
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 .fd{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;font-size:.84em;color:var(--fd);font-style:normal;font-weight:400;white-space:nowrap;letter-spacing:-.02em}
-td.viejo .fd{color:#c0392b}
 html{background:var(--pagina);background-attachment:fixed;min-height:100%}
 body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--f);background:transparent;margin:0 auto;padding:14px;max-width:1100px;font-size:15px;line-height:1.4}
 header{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:10px}
-h1{font-size:1.25em;margin:0}
+h1{font-size:1.25em;margin:0}h2{font-size:1.05em;margin:22px 0 8px}h2.primero{margin-top:6px}
 .fecha{color:var(--s);font-size:.85em}
-.apariencia{font-size:.8em;color:var(--s)}
-details.instr{flex-basis:100%;background:var(--panel);border:1px solid var(--b);border-radius:8px;padding:6px 12px}
-details.instr>summary{cursor:pointer;font-weight:700;letter-spacing:.04em}
-details.instr ol{margin:6px 0 8px;padding-left:22px}details.instr li{margin:3px 0}
-details.instr table{border-collapse:collapse;font-size:.85em;margin:6px 0;width:100%}
-details.instr th,details.instr td{border-bottom:1px solid var(--b);padding:3px 6px;text-align:right}
-details.instr th:first-child,details.instr td:first-child{text-align:left}
-details.instr tr.elegida td{font-weight:700;background:rgba(31,122,69,.10)}
-details.instr tr.error td{color:#c0392b}
-details.instr .hoy{margin:6px 0;padding:6px 10px;border-left:4px solid #2f6fdb;background:rgba(47,111,219,.07)}
-details.instr .dos td,details.instr .dos th{text-align:left;vertical-align:top}details.instr .dos td:first-child{font-weight:700;white-space:nowrap}
-.apariencia select{font-size:1em;border:1px solid var(--b);border-radius:6px;background:var(--panel);color:var(--f);padding:2px 4px}
+.apariencia{font-size:.8em;color:var(--s)}.apariencia select{font-size:1em;border:1px solid var(--b);border-radius:6px;background:var(--panel);color:var(--f);padding:2px 4px}
+.copiar-enlace{font:inherit;font-size:.92em;margin-left:6px;padding:5px 11px;border:1px solid var(--acento);border-radius:8px;background:none;color:var(--acento);cursor:pointer}
 nav{display:flex;gap:6px;border-bottom:1px solid var(--b);margin-bottom:14px;flex-wrap:wrap}
 nav button{border:0;background:none;padding:9px 14px;font-size:1em;cursor:pointer;color:var(--s);border-bottom:3px solid transparent}
 nav button.activa{color:var(--f);border-bottom-color:var(--acento);font-weight:600}
 .pest{display:none}.pest.activa{display:block}
-h2{font-size:1.05em;margin:22px 0 8px}
-.inds{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-bottom:14px}
-.ind{background:var(--panel);border:1px solid var(--b);border-radius:12px;padding:12px 14px}.ind.alerta{background:#fff1ec;border-color:#f3b49b}
-.ind .v{font-size:1.35em;font-weight:700;margin:4px 0}.ind .s{font-size:.9em}.ind .ev{font-size:.78em;color:var(--s);margin-top:6px}
-b.medias{color:#b7791f}
-.explica-tabla{background:var(--panel);border:1px solid var(--b);border-radius:10px;padding:8px 14px;margin-bottom:8px;font-size:.9em}
-.etq{display:inline-block;padding:2px 10px;border-radius:999px;color:#fff;font-size:.8em;letter-spacing:.02em;margin:2px 4px 2px 0}
-.etq.verde{background:#2e7d32}.etq.ambar{background:#c98a00}.etq.rojo{background:#c0392b}.etq.gris{background:#8a94a1}
-.flujos-l{font-size:.82em;margin:4px 0 6px}
+table{border-collapse:collapse;width:fit-content;max-width:100%;font-size:.88em;display:block;overflow-x:auto;background:var(--panel);border-radius:8px}
+th,td{padding:6px 8px;border-bottom:1px solid var(--b);text-align:left;white-space:nowrap}
+th{background:var(--th);font-weight:600;cursor:default;white-space:normal;vertical-align:bottom;min-width:60px}
+table.ord th{cursor:pointer}
+td.extremo{background:#fff1ec;font-weight:700}
+tr.hoy td{background:rgba(47,111,219,.12);font-weight:600}
+.nota{color:var(--s);font-size:.82em;margin:6px 0}
+b.si{color:#1f7a45}b.no{color:#b03a2e}b.medias{color:#b7791f}
+.etq{display:inline-block;padding:2px 10px;border-radius:999px;color:#fff;font-size:.8em;font-weight:700;letter-spacing:.02em;margin:2px 4px 2px 0}
+.etq.verde{background:#2e7d32}.etq.ambar{background:#c98a00}.etq.rojo{background:#c0392b}.etq.gris{background:#7d8794}.etq.azul{background:#2f6fdb}
+.tipo{background:var(--th);border:1px solid var(--b);border-radius:6px;padding:1px 6px;font-size:.8em}
+.tk{border-bottom:1px dotted currentColor;cursor:help}
+.chip{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:baseline}
+/* desplegables de la cabecera */
+details.instr{flex-basis:100%;background:var(--panel);border:1px solid var(--b);border-radius:8px;padding:6px 12px}
+details.instr>summary{cursor:pointer;font-weight:700;letter-spacing:.04em}
+details.instr h4{margin:12px 0 3px;font-size:1em}details.instr ul{margin:3px 0 6px;padding-left:20px}details.instr li{margin:3px 0}
+details.instr table{margin:6px 0}
+/* qué toca ahora y panel de señales */
+.toca{background:var(--panel);border:1px solid var(--b);border-left:5px solid var(--acento);border-radius:12px;padding:8px 14px 6px;margin:6px 0 12px}.toca p{margin:4px 0 8px}
+.p-tabla{display:table;width:100%;table-layout:auto;border-collapse:collapse;background:none}.p-tabla td,.p-tabla th{white-space:normal;padding:5px 6px;border-bottom:1px solid var(--b);text-align:left;vertical-align:top}
+.toca-t{font-size:.95em}.toca-t tr:last-child td{border-bottom:0}.toca-t td:first-child{font-weight:600;width:21%}.toca-t td:nth-child(2){width:15%}
+.t-si td:nth-child(2){color:#1f7a45}.t-si td{background:rgba(46,125,50,.09)}.t-falta td:nth-child(2){color:#c0392b}.t-marcha td:nth-child(2){color:#b7791f}.t-mira td:nth-child(2){color:var(--acento)}.t-no td:nth-child(2){color:var(--s)}
+.panel-s{background:var(--panel);border:1px solid var(--b);border-radius:12px;padding:10px 12px;margin:6px 0 12px}
 .p-punt{display:flex;align-items:center;gap:12px;margin:0 0 8px}
 .p-punt-n{font-size:2.2em;font-weight:800;color:#fff;border-radius:12px;padding:2px 12px;line-height:1.2;white-space:nowrap}
 .p-punt-n span{font-size:.45em;font-weight:600;opacity:.85}.p-punt-n.rojo{background:#c0392b}.p-punt-n.gris{background:#7d8794}.p-punt-n.amarillo{background:#e0b000}.p-punt-n.verde{background:#43a047}.p-punt-n.verdeint{background:#1b5e20}
-.p-pts{white-space:nowrap;font-variant-numeric:tabular-nums}
-.panel-s{background:var(--panel);border:1px solid var(--b);border-radius:12px;padding:10px 12px;margin:6px 0 12px}
-.p-concl{font-size:1.05em;margin:0 0 8px}
-.p-tabla{width:100%;font-size:.88em;border-collapse:collapse}.p-tabla td,.p-tabla th{padding:5px 6px;border-bottom:1px solid var(--b);text-align:left;vertical-align:top}
-.p-bloque{margin:12px 0 2px;font-size:1em}.p-estr{border:1px solid #9bb7d4;border-radius:8px;padding:8px 10px;margin:8px 0;background:rgba(255,255,255,.45)}.p-estr>summary{cursor:pointer;padding:2px 0}.p-estr[open]>summary{margin-bottom:4px}.p-estr ol{margin:4px 0 6px 18px;padding:0}.p-tabla a{color:inherit;text-decoration:none;border-bottom:1px dotted currentColor}
+.p-bloque{margin:12px 0 2px;font-size:1em}.p-pts{white-space:nowrap!important;font-variant-numeric:tabular-nums;width:4.5em}.panel-s .p-tabla td:first-child{width:27%}
 .p-ico{font-weight:700;display:inline-block;width:1.1em}
-tr.p-no .p-ico{color:#8a94a1}tr.p-si .p-ico{color:#2e7d32}tr.p-compra td{background:#d9f2df;font-weight:700}tr.p-compra .p-ico{color:#1b5e20}
-tr.p-rojo .p-ico{color:#c0392b}tr.p-ambar .p-ico{color:#c98a00}tr.p-verde .p-ico{color:#2e7d32}tr.p-gris .p-ico{color:#8a94a1}
-.p-cambios{margin:6px 0 2px}
+tr.p-no .p-ico,tr.p-gris .p-ico{color:#8a94a1}tr.p-si .p-ico,tr.p-verde .p-ico{color:#2e7d32}tr.p-rojo .p-ico{color:#c0392b}tr.p-ambar .p-ico{color:#c98a00}tr.p-azul .p-ico{color:var(--acento)}
+tr.p-compra td{background:#d9f2df;font-weight:700}tr.p-compra .p-ico{color:#1b5e20}
 .p-det summary{cursor:pointer;list-style:none}.p-det summary::-webkit-details-marker{display:none}
-.p-det summary::after{content:" ⓘ";color:#2f6fdb;font-size:.9em}.p-det[open] summary::after{content:" ✕"}
+.p-det summary::after{content:" ⓘ";color:var(--acento);font-size:.9em}.p-det[open] summary::after{content:" ✕"}
 .p-det p,.p-det ul{font-size:.92em;margin:6px 0;font-weight:400}.p-det ul{padding-left:18px}
-.p-tabla{display:table;width:100%;table-layout:auto}.p-tabla td,.p-tabla th{white-space:normal}
-@media(max-width:600px){.p-tabla th:first-child,.p-tabla td:first-child,.p-tabla th:last-child,.p-tabla td:last-child{display:none}
-.p-tabla td:nth-child(2){width:42%}}
-.amp{margin:10px 0 4px;padding:6px 8px;border:1px dashed #9aa7b5;border-radius:8px;text-align:left;font-size:.85em}.amp table{width:100%;margin:4px 0}.amp td{padding:2px 4px}.checks{list-style:none;margin:6px 0 4px;padding:0;text-align:left;font-size:.85em}.checks li{display:flex;align-items:center;gap:6px;padding:3px 0;border-bottom:1px dotted var(--b)}.checks .cb{flex:0 0 16px;height:16px;border:1.5px solid #6b7a8c;border-radius:3px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;line-height:1;background:#fff}.checks li.on .cb{background:#2e7d32;border-color:#2e7d32;color:#fff}.checks li.on .cn{font-weight:600}.checks .cn{flex:1}.checks .cv{color:var(--s);white-space:nowrap;font-size:.95em}.detector{border:2px solid #2e7d32;border-radius:10px;padding:8px 12px;margin:18px 0 6px;background:rgba(255,255,255,.55)}.detector.mal{border-color:#c0392b;background:#fdf1ef}.detector h2{margin:2px 0 6px}.det-t td,.det-t th{vertical-align:top}.det-t tr.fallo td:first-child{border-left:4px solid #c0392b}.det-t tr.copia td:first-child{border-left:4px solid #e0a100}.det-t tr.retraso td:first-child{border-left:4px solid #e67e22}.det-web{margin:2px 0 6px}.det-web.mal{color:#c0392b}.det-web.bien{color:#2e7d32}.det-aviso{background:#c0392b;color:#fff;padding:8px 12px;text-align:center}.det-aviso a{color:#fff;text-decoration:underline}.medidor{text-align:center;margin:2px 0 6px}.medidor-svg{width:100%;max-width:220px;display:block;margin:0 auto}.medidor .nota{font-size:.78em}
-.ind details{margin-top:6px;font-size:.82em}.ind table{font-size:.95em}
-b.si{color:#1f7a45}b.no{color:#b03a2e}
+.p-cambios{margin:8px 0 2px}
+@media(max-width:600px){.toca-t tr{display:block;border-bottom:1px solid var(--b);padding:5px 4px}.toca-t tr:last-child{border-bottom:0}.toca-t td,.t-si td{display:inline;border:0;padding:0;background:none}
+.toca-t td:nth-child(2){margin-left:6px}.toca-t td:last-child{display:block}.t-si{background:rgba(46,125,50,.09)}.panel-s .p-tabla td:first-child{width:36%}}
+/* tarjetas */
+.inds{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin-bottom:14px}
+.ind{background:var(--panel);border:1px solid var(--b);border-radius:12px;padding:12px 14px}
+.ind .v{font-size:1.2em;margin:4px 0}.ind .ev{font-size:.82em;color:var(--s);margin-top:6px}
+.ind details{margin-top:6px;font-size:.82em}.ind table{font-size:.95em}.ind details td{white-space:normal;vertical-align:top}.ind details summary{cursor:pointer}
+.val{display:table;width:100%;margin:4px 0}.val td,.val th{white-space:normal;vertical-align:top}
+.medidor{text-align:center;margin:2px 0 6px}.medidor-svg{width:100%;max-width:220px;display:block;margin:0 auto}
+.checks{list-style:none;margin:6px 0 4px;padding:0;font-size:.85em}.checks li{display:flex;align-items:center;gap:6px;padding:3px 0;border-bottom:1px dotted var(--b)}
+.checks .cb{flex:0 0 16px;height:16px;border:1.5px solid #6b7a8c;border-radius:3px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;line-height:1;background:#fff}
+.checks li.on .cb{background:#2e7d32;border-color:#2e7d32;color:#fff}.checks li.on .cn{font-weight:600}.checks .cn{flex:1}.checks .cv{color:var(--s);white-space:nowrap;font-size:.95em}
+.amp{margin:10px 0 4px;padding:6px 8px;border:1px dashed #9aa7b5;border-radius:8px;font-size:.85em}.amp table{display:table;width:100%;margin:4px 0;background:none}.amp td{padding:2px 4px;white-space:normal}
 .tarjetas{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
 .tarjeta{background:var(--panel);border:1px solid var(--b);border-radius:10px;padding:10px 12px}
-.tarjeta.ancha{margin-top:10px}
-.agujas{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
-@media(min-width:700px){.agujas{grid-template-columns:repeat(4,1fr)}}
-.aguja{background:var(--panel);border:1px solid var(--b);border-radius:10px;padding:8px 10px 10px;text-align:center}
-.aguja .t{font-size:.85em;font-weight:600}.aguja .v{font-weight:700;font-size:.95em;margin-top:2px}.aguja .s{font-size:.75em;color:var(--s)}
-.aguja-svg{width:100%;max-width:190px;display:block;margin:2px auto 0}
-.plan{background:var(--panel);border:1px solid var(--b);border-radius:10px;padding:10px 12px;margin-top:10px}
-.plan table{margin:6px 0 0;width:100%}.plan td{vertical-align:top;white-space:normal}.plan td:first-child{width:34%;min-width:120px}
-.plan tr.activo td{background:#fff1ec}
-details.detalle{margin:10px 0}details.detalle>summary{cursor:pointer;font-weight:600;padding:6px 0}
-.tarjeta.alerta{background:#fff1ec;border-color:#f3b49b}
 .tarjeta .t{font-size:.8em;color:var(--s)}.tarjeta .v{font-size:1.5em;font-weight:700;margin:2px 0}.tarjeta .s{font-size:.8em;color:var(--s)}
-table{border-collapse:collapse;width:fit-content;max-width:100%;font-size:.88em;display:block;overflow-x:auto;background:var(--panel);border-radius:8px}
-th,td{padding:6px 8px;border-bottom:1px solid var(--b);text-align:left;white-space:nowrap}
-th{background:var(--th);font-weight:600;cursor:default}
-table.ord th{cursor:pointer}
-td.si{color:#1f7a45;font-weight:700}td.viejo{color:#c0392b}td.extremo{background:#fff1ec;font-weight:700}
-tr.hoy td{background:rgba(47,111,219,.12);font-weight:600}
-.fase{color:#fff;border-radius:6px;padding:2px 7px;font-size:.8em;font-weight:600}
-.tipo{background:var(--th);border:1px solid var(--b);border-radius:6px;padding:1px 6px;font-size:.8em}
-.nota{color:var(--s);font-size:.82em;margin:6px 0}.gamma-inf{background:rgba(255,255,255,.55);border:1px solid var(--b);border-radius:10px;padding:8px 12px 8px 28px;margin:6px 0 12px;font-size:.9em}.gamma-inf li{margin:3px 0}
+.gamma-inf{background:var(--panel);border:1px solid var(--b);border-radius:10px;padding:8px 12px 8px 28px;margin:6px 0 12px;font-size:.9em}.gamma-inf li{margin:3px 0}
+details.detalle{margin:6px 0 10px}details.detalle>summary{cursor:pointer;font-weight:600}
+.explica-tabla{background:var(--panel);border:1px solid var(--b);border-radius:10px;padding:8px 14px;margin:6px 0;font-size:.9em}
+/* detector de fallos, cupo y pie */
+.detector{border:2px solid #2e7d32;border-radius:10px;padding:8px 12px;margin:18px 0 6px;background:var(--panel)}.detector.mal{border-color:#c0392b;background:#fdf1ef}.detector h2{margin:2px 0 6px}
+.det-t{display:table;width:100%}.det-t td,.det-t th{white-space:normal;vertical-align:top;overflow-wrap:anywhere}
+.det-t tr.fallo td:first-child{border-left:4px solid #c0392b}.det-t tr.copia td:first-child{border-left:4px solid #e0a100}.det-t tr.retraso td:first-child{border-left:4px solid #e67e22}
+.det-web{margin:2px 0 6px}.det-web:empty{display:none}.det-web.mal{color:#c0392b}.det-web.bien{color:#2e7d32}.det-aviso{background:#c0392b;color:#fff;padding:8px 12px;text-align:center}.det-aviso a{color:#fff;text-decoration:underline}
+.fuentes{margin-top:26px;border-top:1px solid var(--b);padding-top:6px;font-size:.88em}.fuentes summary{cursor:pointer}
+.pie-web{margin:26px 0 12px;padding-top:10px;border-top:1px solid var(--b);font-size:.82em;color:var(--s)}
+.largos{border:1px solid #d9a441;border-left:4px solid #d9a441;border-radius:8px;padding:6px 12px;margin:0 0 12px;font-size:1.1em;color:var(--f)}.largos ul{margin:4px 0;padding-left:20px}
+/* gráficos */
 .grafico{width:100%;max-width:760px;height:auto;display:block;margin:6px 0;background:var(--panel);border-radius:10px}
 .mini{width:100%;max-width:760px;height:auto;display:block;background:var(--panel);border-radius:8px;margin-top:8px}
-.grafico .cuad{font-size:12px;font-weight:700;opacity:.7}.grafico .eje{font-size:12px;fill:#56677a}.grafico .etq{font-size:11px;font-weight:600;fill:#1b2a3a}
-.filtros{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:.8em;margin:4px 0}
-.fuentes{margin-top:26px;border-top:1px solid var(--b);padding-top:6px;font-size:.88em}
-.error{color:#c0392b}
-th{white-space:normal;vertical-align:bottom;min-width:60px}
-.grafico.resaltando g.serie{opacity:.12}.grafico.resaltando g.serie.activa{opacity:1}
-.grafico g.serie.activa polyline{stroke-width:3;stroke-opacity:.95}.grafico g.serie.activa text{font-size:13px}
-.sin-rastro .r{display:none}
-.nivel{color:#fff;border-radius:6px;padding:3px 8px;font-size:.8em;font-weight:700;white-space:nowrap}
-td.motivo{white-space:normal;min-width:220px;max-width:340px}
-td.col-fase{white-space:normal;min-width:90px;max-width:140px}
-h2.primero{margin-top:6px}
-.tops{margin-top:12px}.tops .tarjeta ol{margin:6px 0 0;padding-left:20px}.tops .tarjeta li{margin:2px 0}
-.top.salir{border-left:4px solid #d9534f}.top.ampliar{border-left:4px solid #2e9d55}.top.construir{border-left:4px solid #2f6fdb}
-.chip{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:baseline}
-.leyenda{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.82em;margin:6px 0}
-.tk{border-bottom:1px dotted currentColor;cursor:help}
-#tip{position:fixed;display:none;z-index:60;max-width:300px;background:#1b2a3a;color:#fff;padding:7px 10px;border-radius:7px;font-size:12px;line-height:1.35;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+svg.historico{max-width:760px;width:100%;background:var(--panel);border-radius:8px}
+.grafico .etq2{font-size:10.5px;font-weight:600}.grafico .ytk,.grafico .tk{font-size:10.5px;fill:#56677a}
+.grafico .fdt{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;font-size:10.5px;fill:var(--fd)}
+.vista{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;font-size:.88em;margin:2px 0 6px}.vista label{cursor:pointer;white-space:nowrap}
+.vista select{font-size:1em;border:1px solid var(--b);border-radius:6px;background:var(--panel);color:var(--f);padding:2px 4px;max-width:100%}
+.leyenda{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.82em;margin:6px 0}.filtros{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:.8em;margin:4px 0}
+.b100-rank ol{columns:3 210px;column-gap:18px;margin:4px 0 6px;padding-left:24px;font-size:.84em}
+.b100-rank li{break-inside:avoid;margin:1px 0}.b100-rank li.ref{font-weight:700}.b100-rank .v{font-variant-numeric:tabular-nums;font-weight:600}
+.b100-rank .mas{color:#1f7a45}.b100-rank .menos{color:#c0392b}
+/* ayudas */
 .info{border:0;background:none;color:var(--acento);cursor:pointer;font-size:.95em;padding:0 3px;line-height:1;vertical-align:baseline}
+#tip{position:fixed;display:none;z-index:60;max-width:300px;background:#1b2a3a;color:#fff;padding:7px 10px;border-radius:7px;font-size:12px;line-height:1.35;pointer-events:none;box-shadow:0 4px 14px rgba(0,0,0,.25)}
 .modal{display:none;position:fixed;inset:0;background:rgba(20,30,45,.45);z-index:50;align-items:flex-start;justify-content:center;padding:36px 12px;overflow:auto}
 .modal.abierto{display:flex}
 .modal .caja{background:#fff;color:#1b2a3a;max-width:640px;width:100%;border-radius:12px;padding:16px 20px;box-shadow:0 10px 30px rgba(0,0,0,.2);position:relative;font-size:.93em;line-height:1.5}
 .modal h3{margin:0 28px 8px 0;font-size:1.1em}.modal ul{padding-left:20px}
 .modal .cerrar{position:absolute;top:8px;right:12px;border:0;background:none;font-size:1.5em;cursor:pointer;color:#56677a}
-.fuentes-info{font-size:.85em;color:#56677a;border-top:1px solid #e3e7ec;padding-top:8px;margin-top:10px}
-.fuentes-info a{color:#2f6fdb}
-.resumen{white-space:pre-wrap;font-size:.75em;color:var(--s);background:var(--panel);padding:8px;border-radius:8px;margin-top:16px}
-.vista{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;font-size:.88em;margin:2px 0 6px}
-.vista label{cursor:pointer;white-space:nowrap}
-.vista select,.exp-elige select{font-size:1em;border:1px solid var(--b);border-radius:6px;background:var(--panel);color:var(--f);padding:2px 4px;max-width:100%}
-.exp-elige{display:block;font-size:.85em;color:var(--s);margin:6px 0 2px}
-.explica{background:var(--panel);border:1px solid var(--b);border-left:4px solid var(--acento);border-radius:10px;padding:10px 14px;margin:6px 0 14px;max-width:760px;position:relative;font-size:.9em;line-height:1.5}
-.explica h3{margin:0 28px 6px 0;font-size:1.05em}
-.explica p{margin:6px 0}
-.explica .exp-ver{font-size:1.02em;background:rgba(47,111,219,.07);border-radius:8px;padding:6px 9px}
-.explica .exp-aviso{color:#a0522d;font-weight:600}
-b.extremo{color:#b04a00}
-.explica ul.exp-lista{margin:4px 0 6px;padding-left:18px}.explica ul.exp-lista li{margin:2px 0}
-.explica table.exp-tabla{width:auto;margin:4px 0 8px;font-size:.92em;background:none}
-.explica table.exp-tabla th,.explica table.exp-tabla td{padding:2px 14px 2px 0;text-align:right;border:0;background:none;font-variant-numeric:tabular-nums}
-.explica table.senales{display:table;width:100%;table-layout:fixed;overflow:visible}
-.explica table.senales td:first-child{width:22px}.explica table.senales td:last-child{width:150px}
-.explica table.senales td{text-align:left;vertical-align:top;padding-bottom:4px}
-.explica table.senales td:last-child{white-space:nowrap;text-align:right}
-.explica table.exp-tabla th:first-child,.explica table.exp-tabla td:first-child{text-align:left}
-svg.historico{max-width:760px;width:100%;background:var(--panel);border-radius:8px}
-.grafico .tk{font-size:10.5px;fill:#56677a}
-.tarjeta.regimen{max-width:760px}.tarjeta.regimen p{margin:6px 0;font-size:.9em}
-.explica .et{display:inline-block;color:var(--s);font-size:.78em;font-weight:700;text-transform:uppercase;letter-spacing:.04em;margin-right:5px}
-.cerrar-exp{position:absolute;top:6px;right:10px;border:0;background:none;font-size:1.4em;cursor:pointer;color:var(--s);line-height:1}
-[data-exp] svg.grafico{cursor:pointer}
-.grafico g.serie>*:not(text){pointer-events:none}
-.grafico.fijando g.serie{opacity:.15}.grafico.fijando g.serie.fija{opacity:1}
-.grafico g.serie.fija polyline{stroke-width:3;stroke-opacity:.95}.grafico g.serie.fija text{font-size:13px}
-.grafico g.serie.activa path.l,.grafico g.serie.fija path.l{stroke-width:3;stroke-opacity:1}
-.grafico g.serie.ref{cursor:default}
-.grafico .ytk{font-size:10.5px;fill:#56677a}
-.grafico .fdt{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;font-size:10.5px;fill:var(--fd)}
-.grafico .etq2{font-size:10.5px;font-weight:600}
-.b100-rank ol{columns:3 210px;column-gap:18px;margin:4px 0 6px;padding-left:24px;font-size:.84em}
-.b100-rank li{break-inside:avoid;margin:1px 0}
-.b100-rank li.ref{font-weight:700}
-.b100-rank .v{font-variant-numeric:tabular-nums;font-weight:600}
-.copiar-enlace{font:inherit;font-size:.92em;margin-left:6px;padding:5px 11px;border:1px solid var(--acento);border-radius:8px;background:none;color:var(--acento);cursor:pointer}
-.pie-web{margin:26px 0 12px;padding-top:10px;border-top:1px solid var(--b);font-size:.82em;color:var(--s)}
-.largos{border:1px solid #d9a441;border-left:4px solid #d9a441;border-radius:8px;padding:6px 12px;margin:0 0 12px;font-size:1.1em;color:var(--t,inherit)}.largos ul{margin:4px 0;padding-left:20px}
-.b100-rank .mas{color:#1f7a45}.b100-rank .menos{color:#c0392b}
+.fuentes-info{font-size:.85em;color:#56677a;border-top:1px solid #e3e7ec;padding-top:8px;margin-top:10px}.fuentes-info a{color:#2f6fdb}
 </style>
 <script>try{var t=localStorage.getItem('tema');if(t){document.documentElement.className='tema-'+t;}}catch(e){}</script>
 </head><body>
@@ -5273,9 +4384,6 @@ PIE = r"""
  document.querySelectorAll('.fg').forEach(function(c){c.addEventListener('change',function(){
   document.querySelectorAll('.fm[data-g="'+c.value+'"]').forEach(function(m){m.checked=c.checked;
    m.dispatchEvent(new Event('change'));});});});})();
-document.addEventListener('click',function(ev){var p=ev.target.closest&&ev.target.closest('.pan');if(!p)return;
- var b=document.querySelector('nav button[data-t="t4"]');if(b)b.click();var d=document.getElementById(p.getAttribute('data-ir'));
- if(d){d.open=true;setTimeout(function(){d.scrollIntoView({behavior:'smooth',block:'start'});},60);}});
 document.querySelectorAll('nav button').forEach(function(b){b.addEventListener('click',function(){
  document.querySelectorAll('nav button').forEach(function(x){x.classList.remove('activa')});
  document.querySelectorAll('.pest').forEach(function(x){x.classList.remove('activa')});
@@ -5353,19 +4461,13 @@ window.addEventListener('scroll',function(){var t0=document.getElementById('tip'
     ' <span class="v '+cls+'">'+pctTxt(l.fin)+'</span></li>';}).join('')+'</ol>';
   var nu=document.getElementById('b100-nota-usd'),ne=document.getElementById('b100-nota-eur');if(nu&&ne){nu.hidden=MON==='eur';ne.hidden=MON!=='eur';}
 }
- function vista(v){var b=v==='b100';
-  document.querySelectorAll('.solo-mapa').forEach(function(x){x.hidden=b;});
-  document.querySelectorAll('.solo-b100').forEach(function(x){x.hidden=!b;});
-  var p=document.querySelector('.vista .periodo');if(p)p.hidden=!b;if(b)dibujar();}
- document.querySelectorAll('input[name="vista-motores"]').forEach(function(r){r.addEventListener('change',function(){if(r.checked)vista(r.value);});});
  per.addEventListener('change',dibujar);
  document.querySelectorAll('input[name="b100-mon"]').forEach(function(r){r.addEventListener('change',function(){if(r.checked){MON=r.value;
   try{localStorage.setItem('b100-mon',MON);}catch(e){}dibujar();}});});
  try{var m0=localStorage.getItem('b100-mon');if(m0==='eur'&&D&&D.se&&D.se[D.refe]){MON='eur';var rr=document.querySelector('input[name="b100-mon"][value="eur"]');if(rr)rr.checked=true;}}catch(e){}
  var pend=false;document.querySelectorAll('.fm').forEach(function(c){c.addEventListener('change',function(){if(pend)return;pend=true;
   requestAnimationFrame(function(){pend=false;dibujar();});});});
- var r0=document.querySelector('input[name="vista-motores"]:checked');if(r0&&r0.value==='b100')vista('b100');
- else if(!r0)dibujar();})();
+ dibujar();})();
 </script>
 <script>
 /* Enlace siempre nuevo: las herramientas de lectura de las IA guardan copias por dirección; con la hora al final, cada enlace es distinto y leen la última versión */
