@@ -1,0 +1,39 @@
+name: Prueba fallos (0 consultas)
+on:
+  push:
+    branches: [prueba-supervision]
+    paths: ["sonda/fallos*", ".github/workflows/prueba-fallos.yml"]
+permissions:
+  contents: read
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/cache/restore@v5
+        with:
+          path: grabacion
+          key: grabacion-ninguna
+          restore-keys: grabacion-
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -q -r requirements.txt
+      - name: Fallos
+        env:
+          REHACER: "1"
+          PYTHONHASHSEED: "0"
+          OMP_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
+          TIINGO_API_KEY: sin-consultas
+          FRED_API_KEY: sin-consultas
+        run: |
+          python sonda/fallos.py > /tmp/f.log 2>&1 || true
+          echo "=====INICIO====="; tail -1 /tmp/f.log
+          python - <<'PY'
+          import json
+          for r in json.load(open("fallos.json")):
+              print(json.dumps(r, ensure_ascii=False))
+          PY
+          echo "=====FIN====="
