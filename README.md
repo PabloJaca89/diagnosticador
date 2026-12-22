@@ -31,8 +31,10 @@ Al subir un cambio a main, `comprobar-y-publicar.yml` hace estas pruebas. Si pas
 | `escenarios.py` | La web entera en otras situaciones (aviso, chollazo, recompra, datos que faltan, cálculos que no coinciden…) y en 20 sábados del pasado, en los que tiene que decidir lo mismo que la simulación (`senales.csv`) |
 | `paginas.py` | Cómo se ve en móvil y en ordenador: sin errores, nada se sale de la pantalla y las órdenes se leen enteras |
 | `prueba_fallos.py` | Un error provocado en cada instrucción del programa: la web sale igual, lo dice y no cambia ninguna orden |
-| `flujos.py` | Los trabajos automáticos no publican datos privados ni usan un programa sin comprobar |
+| `flujos.py` y `ensayo_diaria.py` | Los trabajos automáticos no publican datos privados ni usan un programa sin comprobar. Se ejecutan de verdad, paso a paso, en una copia: un día normal, con un cambio sin comprobar, con el programa parado y la comprobación a mano |
 | `publicable.py` | Las órdenes de hoy no cambian, o el cambio lo dice («[cambia órdenes]» en su mensaje), y la web no pierde nada |
+
+`pruebas/anotar.py` apunta en la libreta lo que la web no puede saber (si hay o no indexación, si una venta no se hizo).
 
 La tabla «Qué habría pasado» sale de `simulacion.py` con las rentabilidades reales: `sonda/op_tabla.py`, en la rama `prueba-supervision`.
 

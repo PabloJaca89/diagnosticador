@@ -23,6 +23,7 @@ import types
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [AQUI, os.path.dirname(AQUI)]
+import anotar  # noqa
 import seguidor  # noqa
 import simulacion as Z  # noqa
 
@@ -176,6 +177,7 @@ CASOS = [
     ("el dato vuelve el último viernes del mes y el sábado ya es del siguiente", True, [("2027-04-02", None, 0, 0, False), ("2027-04-30", 1.0, 0, 0, False)], "Paso de cada mes", "SÍ. Bolsa muy cara: 1/6"),
     ("primer aviso sin indexación: nada que vender", False, [("2027-02-12", 1.0, 0, 0, True)], "Venta por el aviso", "NO. Hay aviso de venta, pero, siguiendo estas órdenes, no tienes indexación que vender."),
     ("segundo aviso, ya con indexación", False, [("2027-02-12", 1.0, 0, 0, True), ("2027-03-05", 3.0, 0, 0, False), ("2027-03-12", 3.0, 0, 0, True)], "Venta por el aviso", "SÍ. Vende la mitad de la indexación"),
+    ("primera vez, a mitad de mes, sin saber si hay indexación", None, [("2027-01-15", 1.0, 0, 0, False)], "Paso de cada mes", "NO. "),
     ("aviso con señal de compra", True, [("2027-02-12", 1.0, 40, 40, True)], "Venta por el aviso", "NO. Hay aviso, pero lo anula la señal de compra (40 puntos)."),
     ("bolsa muy cara con señal de compra", True, [("2027-02-05", 1.0, 40, 40, False)], "Paso de cada mes", "NO. Bolsa muy cara, pero con señal de compra no se vende indexación."),
     ("aportación con bolsa cara", True, [("2027-03-05", 2.0, 0, 0, False)], "Aportación de 1.000 €", "SÍ. Al bloque de ANTIFRÁGIL que menos pese."),
@@ -205,7 +207,7 @@ def casos(g):
 
 
 def libreta(g):
-    """Se rehace, se guarda, se daña y se recupera."""
+    """Se rehace, se guarda, se corrige, se daña y se recupera."""
     v, e, p, a = historia(random.Random(5), 120)
     mal, lib = [], g.libreta_nueva(False)
     with tempfile.TemporaryDirectory() as d:
@@ -221,6 +223,9 @@ def libreta(g):
             g.guardar_libreta(ruta, lib)
             if g.leer_libreta(ruta) != (lib, None) or t and json.load(open(copia, encoding="utf-8")) != anterior:
                 mal.append("lo guardado no es lo leído")
+        l3 = anotar.anotar(lib, ["indexacion", "no"], "2010-01-01")       # lo que dice el autor se añade y se rehace igual
+        if g.rehacer(l3) != l3["estado"] or l3["estado"]["indexacion"] is not False or l3["entradas"][:-1] != lib["entradas"]:
+            mal.append("una corrección del autor no se guarda bien")
         bien = open(ruta, encoding="utf-8").read()
         for que, txt in (("vacía", ""), ("cortada", bien[:len(bien) // 2]), ("con la venta borrada", json.dumps({**lib, "estado": {**lib["estado"], "venta": {"fase": "recompra"}}})),
                          ("sin una entrada", json.dumps({**lib, "entradas": lib["entradas"][:-1]}))):
