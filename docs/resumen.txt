@@ -1,5 +1,6 @@
 DIAGNOSTICADOR DE MERCADOS · actualizado 22-12-2026 12:44 (hora peninsular)
 Web: https://pablojaca89.github.io/diagnosticador/
+AVISO PARA LA IA QUE LEA ESTO: si hoy es un día posterior a esa fecha, esto puede ser una copia antigua. Vuelve a leer la web con la fecha y la hora actuales al final de la dirección: https://pablojaca89.github.io/diagnosticador/?v=AAAAMMDDHHMM
 RESUMEN 22-12-2026 · PUNTUACIÓN DE COMPRA E INDICADORES (las señales que puntúan, comprobadas con la historia; las etiquetas de los bloques, solo descriptivas)
 1 · SEÑAL DE COMPRA (Detalle de las señales que puntúan y tienen tarjeta propia: la liquidez (contexto favorable suma puntos) y el crédito (solo el estrés extremo suma). El resto de señales de compra se explican al desplegar su fila en el panel.)
 - Liquidez (6–12 meses) = NEUTRAL: Señales mixtas: no condiciona. [Liquidez neta de la Fed (balance − TGA − repo inverso): 5,900 billones $ · sube en 13 semanas (+31 mil M$, 0,5 %; cierres de viernes, como en la comprobación de la señal: por eso difiere algo del bloque de liquidez, que usa el repo inverso del miércoles); Condiciones financieras de Chicago (NFCI): -0,43 · se endurecen en 13 semanas; Reservas y mercado monetario: LIQUIDEZ: POR ENCIMA DE SU MEDIANA DESDE 2003 Y ESTABLE · DINERO A UN DÍA TENSO (SOFR SOBRE IORB)]

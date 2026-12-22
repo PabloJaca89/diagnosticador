@@ -4988,7 +4988,8 @@ def main():
         R.append(FALLOS_LARGOS["txt"])
     R.append(cupo_txt)
     TXT = ([f"DIAGNOSTICADOR DE MERCADOS · actualizado {AHORA_MADRID:%d-%m-%Y %H:%M} (hora peninsular)",
-            "Web: https://pablojaca89.github.io/diagnosticador/"]
+            "Web: https://pablojaca89.github.io/diagnosticador/",
+            "AVISO PARA LA IA QUE LEA ESTO: si hoy es un día posterior a esa fecha, esto puede ser una copia antigua. Vuelve a leer la web con la fecha y la hora actuales al final de la dirección: https://pablojaca89.github.io/diagnosticador/?v=AAAAMMDDHHMM"]
            + R + [""] + bloques.texto_resumen())
     txt_html = ('<details class="resumen-txt"><summary>Resumen completo en texto (para copiar o enviar)'
                 '</summary><pre>'
@@ -5213,6 +5214,7 @@ svg.historico{max-width:760px;width:100%;background:var(--panel);border-radius:8
 .b100-rank li{break-inside:avoid;margin:1px 0}
 .b100-rank li.ref{font-weight:700}
 .b100-rank .v{font-variant-numeric:tabular-nums;font-weight:600}
+.copiar-enlace{font:inherit;font-size:.92em;margin-left:6px;padding:5px 11px;border:1px solid var(--acento);border-radius:8px;background:none;color:var(--acento);cursor:pointer}
 .pie-web{margin:26px 0 12px;padding-top:10px;border-top:1px solid var(--b);font-size:.82em;color:var(--s)}
 .largos{border:1px solid #d9a441;border-left:4px solid #d9a441;border-radius:8px;padding:6px 12px;margin:0 0 12px;font-size:1.1em;color:var(--t,inherit)}.largos ul{margin:4px 0;padding-left:20px}
 .b100-rank .mas{color:#1f7a45}.b100-rank .menos{color:#c0392b}
@@ -5220,7 +5222,7 @@ svg.historico{max-width:760px;width:100%;background:var(--panel);border-radius:8
 <script>try{var t=localStorage.getItem('tema');if(t){document.documentElement.className='tema-'+t;}}catch(e){}</script>
 </head><body>
 <header><h1>Diagnosticador de mercados</h1>
-<span class="fecha">Actualizado <span class="fd">{{FECHA}}</span> (hora peninsular){{REHECHA}}</span>
+<span class="fecha">Actualizado <span class="fd">{{FECHA}}</span> (hora peninsular){{REHECHA}} <button type="button" id="copiar-enlace" class="copiar-enlace">Copiar enlace para la IA</button></span>
 <label class="apariencia">Apariencia
 <select id="tema"><option value="azul">Azul suave</option><option value="gris">Gris claro</option><option value="arena">Arena</option><option value="blanco">Blanco</option></select></label>
 <!--INSTRUCCIONES-->
@@ -5343,6 +5345,19 @@ window.addEventListener('scroll',function(){var t0=document.getElementById('tip'
   requestAnimationFrame(function(){pend=false;dibujar();});});});
  var r0=document.querySelector('input[name="vista-motores"]:checked');if(r0&&r0.value==='b100')vista('b100');
  else if(!r0)dibujar();})();
+</script>
+<script>
+/* Enlace siempre nuevo: las herramientas de lectura de las IA guardan copias por dirección; con la hora al final, cada enlace es distinto y leen la última versión */
+(function(){function nuevo(){var d=new Date(),p=function(n){return ("0"+n).slice(-2);};
+ return location.origin+location.pathname+"?v="+d.getFullYear()+p(d.getMonth()+1)+p(d.getDate())+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds());}
+ function barra(){try{history.replaceState(null,"",nuevo()+location.hash);}catch(e){}}
+ barra();document.addEventListener("visibilitychange",function(){if(!document.hidden)barra();});window.addEventListener("pageshow",barra);
+ var b=document.getElementById("copiar-enlace");if(!b)return;var t0=b.textContent;
+ function dicho(x){b.textContent=x;setTimeout(function(){b.textContent=t0;},2500);}
+ function aMano(u){var c=document.createElement("textarea");c.value=u;c.style.position="fixed";c.style.opacity="0";document.body.appendChild(c);c.select();
+  var ok=false;try{ok=document.execCommand("copy");}catch(e){}c.remove();if(ok)dicho("✔ Enlace copiado");else window.prompt("Copia este enlace:",u);}
+ b.addEventListener("click",function(){var u=nuevo();if(navigator.clipboard&&navigator.clipboard.writeText)
+  navigator.clipboard.writeText(u).then(function(){dicho("✔ Enlace copiado");},function(){aMano(u);});else aMano(u);});})();
 </script>
 <footer class="pie-web"><!--FALLOS_LARGOS--><p><a href="manual.html"><b>PLAN MANUAL</b>: qué hacer si esta web deja de funcionar</a> · <a href="https://github.com/PabloJaca89/diagnosticador#readme">Guía para continuar el proyecto</a></p>
 <p>This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. (Esta web usa la API de FRED®, pero el Banco de la Reserva Federal de San Luis no la avala ni la certifica.) <a href="https://fred.stlouisfed.org/docs/api/terms_of_use.html" target="_blank" rel="noopener">Condiciones de uso</a></p></footer>
