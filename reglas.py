@@ -359,6 +359,8 @@ def avanzar(est, viernes, aviso, compra, punt, ecy, punt_max=None):
             est["indexacion"] = True
         if cuenta and ecy < ECY_GAMMA and ga["fase"] == "vendida":
             m["falta"].append("gamma")
+    if m["mes"] == mes and m["compra"] is None:
+        m["compra"] = compra
     if m["falta"] and m["mes"] == mes and compra is not None:       # lo que además depende de la señal de compra: el primer viernes del mes en que se sepa
         if not primera_vez and hoy != m["viernes"]:
             m["fechas"] = dict.fromkeys(m["falta"], hoy)
