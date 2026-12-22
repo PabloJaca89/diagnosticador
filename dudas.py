@@ -1,4 +1,4 @@
-"""DUDAS DE HOY (petición de Pablo, 10-12-2026).
+"""DUDAS DE HOY (petición del autor, 10-12-2026).
 
 Dudas razonables según la situación del día, con la respuesta que dan las reglas de «INSTRUCCIONES»,
 y un texto listo para copiar y pegar a Claude. Sin IA: todo sale de las mismas reglas y datos de la web.
@@ -9,11 +9,11 @@ import os
 
 import pandas as pd
 
-# Composición de ANTIFRÁGIL (Pablo, 14-12-2026; descripción, 15-12-2026). Única fuente del texto: la usan la web, INSTRUCCIONES, DUDAS y el resumen.
+# Composición de ANTIFRÁGIL (14-12-2026; descripción, 15-12-2026). Única fuente del texto: la usan la web, INSTRUCCIONES, DUDAS y el resumen.
 COMPOSICION = ("4 bloques del 25 %: Global Allocation R FI (fondo de inversión macro, contrarian), DBMFE (CTA: sigue tendencias), "
                "market neutral (Jupiter Merian GEAR EUR y AQR Style Premia UCITS EUR acc, 12,5 % cada uno) y ETF de oro en euros")
-PESOS = (("Global Allocation", 1 / 4), ("DBMFE", 1 / 4), ("market neutral (GEAR + AQR, a medias)", 1 / 4), ("ETF de oro", 1 / 4))   # ANTIFRÁGIL (Pablo, 14-12-2026)
-# Regla de reparto dentro de ANTIFRÁGIL (Pablo, 14-12-2026). Comprobada en sonda/retro_cartera20.py (rama pruebas-amplitud).
+PESOS = (("Global Allocation", 1 / 4), ("DBMFE", 1 / 4), ("market neutral (GEAR + AQR, a medias)", 1 / 4), ("ETF de oro", 1 / 4))   # ANTIFRÁGIL (14-12-2026)
+# Regla de reparto dentro de ANTIFRÁGIL (14-12-2026). Comprobada en sonda/retro_cartera20.py (rama pruebas-amplitud).
 REPARTO = ("Regla de reparto de ANTIFRÁGIL (" + COMPOSICION + "; "
            "peso de un bloque = su valor entre el total de ANTIFRÁGIL): "
            "1) cada aportación de 1.000 €, entera al bloque que menos pese; "
@@ -22,7 +22,7 @@ REPARTO = ("Regla de reparto de ANTIFRÁGIL (" + COMPOSICION + "; "
            "3) lo que sale (paso al S&P 500 o recompra), primero de lo que sobra en los bloques que pesan más del 25 %, empezando por el que más "
            "pese; si hace falta más, de cada bloque en proporción a lo que tenga; "
            "4) nunca se vende un bloque solo para cuadrar los pesos. El mínimo de 1.001 € cuenta para el total del movimiento, no para cada bloque.")
-# APORTACIONES (Pablo, 22-12-2026): 1.000 € dos veces al año, en vez de 100 € al mes y 100 € extra. Única fuente: web, INSTRUCCIONES, DUDAS y resumen.
+# APORTACIONES (22-12-2026): 1.000 € dos veces al año, en vez de 100 € al mes y 100 € extra. Única fuente: web, INSTRUCCIONES, DUDAS y resumen.
 MESES_APORTACION = (3, 10)
 APORTACIONES = ("APORTACIONES: 1.000 € el primer viernes de marzo y otros 1.000 € el primer viernes de octubre. Destino: con bolsa barata (ECY por encima "
                 "de 2,5), enteros a la indexación (al fondo que diga la regla del dólar); con bolsa cara o muy cara, enteros al bloque de ANTIFRÁGIL que "
@@ -30,7 +30,7 @@ APORTACIONES = ("APORTACIONES: 1.000 € el primer viernes de marzo y otros 1.00
                 "y puntuación de compra de 40 o más, se adelanta la siguiente aportación a ese día, y en su fecha normal ya no se hace (solo una "
                 "adelantada cada vez). Las aportaciones no cuentan para el mínimo de 1.001 €")
 REPARTO_CORTO = "con la regla de reparto (primero al bloque que menos pese)"
-# BLOQUE FIJO (Pablo, 21-12-2026): Tercio Capital A 10 % + Gamma Global 10 %. Única fuente del texto: web, INSTRUCCIONES, DUDAS y resumen.
+# BLOQUE FIJO (21-12-2026): Tercio Capital A 10 % + Gamma Global 10 %. Única fuente del texto: web, INSTRUCCIONES, DUDAS y resumen.
 FIJO = ("BLOQUE FIJO (20 % de la cartera, fuera de las reglas de valoración y de venta): Tercio Capital A (ES0174115040) el 10 % y "
         "Gamma Global FI A (ES0140794001) el 10 %. El 10 % es el tamaño inicial: no se reajusta, cada uno sube o baja con su valor. Ninguno recibe "
         "aportaciones, ninguno se vende con el aviso de venta ni se mueve con el ECY. TOPE DE TERCIO: si llega al 20 % del total (ha doblado), se "
@@ -105,7 +105,7 @@ def _reparto(total):
 
 def texto_cape(sh):
     """« (CAPE 38,3, percentil 98 desde 1881 · CAPE total return 41,0, percentil 97 desde 1881)» del mismo mes que el ECY.
-    Percentil = % de los meses de toda la historia de Shiller con un valor igual o inferior al de ese mes. Petición de Pablo (13-12-2026)."""
+    Percentil = % de los meses de toda la historia de Shiller con un valor igual o inferior al de ese mes. Petición del autor (13-12-2026)."""
     if sh is None or "ECY" not in sh or not sh["ECY"].notna().any():
         return ""
     mes = sh["ECY"].dropna().index[-1]
@@ -317,7 +317,7 @@ def construir(hoy, ecy, fecha_ecy, sh, punt, aviso_v, sahm_v, sahm_s, dist40, sp
                       "Según las INSTRUCCIONES, no: con la bolsa cara o muy cara la señal de compra solo sirve para no vender con el aviso y para "
                       "recomprar después de una venta. La aportación solo se adelanta con bolsa barata."))
 
-    # --- Gamma Global (bloque fijo; Pablo, 21-12-2026)
+    # --- Gamma Global (bloque fijo; 21-12-2026)
     if cod == 2 and punt >= 50:
         D.append(("¿Vendo Gamma Global?",
                   f"Sí: hay chollazo en bolsa (ECY {ecy_t}, por encima de 2,5, y puntuación {punt}, de 50 o más). Si aún no lo has hecho, vende la MITAD de "

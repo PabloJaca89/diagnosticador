@@ -1,4 +1,4 @@
-"""Blackout de recompras estimado empresa por empresa (petición de Pablo, 13-12-2026).
+"""Blackout de recompras estimado empresa por empresa (petición del autor, 13-12-2026).
 
 Cada empresa del S&P 500 deja de recomprar acciones por iniciativa propia desde unas 5 semanas (35 días) antes de publicar resultados
 hasta unas 48 horas (2 días) después (Goldman Sachs). Con la fecha de resultados de cada empresa y su capitalización se calcula qué

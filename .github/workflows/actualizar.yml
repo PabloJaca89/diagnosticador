@@ -60,7 +60,7 @@ jobs:
           # para no gastar consultas de Tiingo, Yahoo, FRED... en reintentos.
           FD=ninguna; EST=; N=0; [ -f docs/programada.txt ] && read FD EST N < docs/programada.txt
           echo "Hora en Madrid: $(TZ=Europe/Madrid date +%H:%M) · evento: ${{ github.event_name }} · última programada: $FD $EST $N"
-          # FRENO (Pablo, 22-12-2026): UNA actualización al día, sea automática o a mano. Lo que sobra se para aquí, sin descargar nada.
+          # FRENO (22-12-2026): UNA actualización al día, sea automática o a mano. Lo que sobra se para aquí, sin descargar nada.
           # Los cambios de textos o de reglas NO se lanzan a mano: salen con la actualización diaria.
           FORZAR="${{ github.event.inputs.forzar }}"; PRUEBA="${{ github.event.inputs.prueba_sin }}${{ github.event.inputs.prueba_sin_copia }}${{ github.event.inputs.prueba_copia_dias }}${{ github.event.inputs.prueba_sin_segunda }}"
           [ "$FD" = "$HOY" ] && N=$(( ${N:-0} + 1 )) || N=1

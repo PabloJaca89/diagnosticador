@@ -222,7 +222,7 @@ T.append("Aviso: los pesos se fijaron en diciembre de 2026 mirando estos mismos 
 open(os.path.join("docs", "comprobacion.txt"), "w", encoding="utf-8").write("\n".join(T) + "\n")
 
 # Página
-H = ['<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">',
+H = ['<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow, noarchive, nosnippet"><meta name="viewport" content="width=device-width,initial-scale=1">',
      '<title>Comprobación histórica de las señales</title><style>',
      'body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;margin:0;padding:14px;color:#1d2a3a;'
      'background:linear-gradient(160deg,#eaf2fb 0%,#dce9f7 55%,#cfe0f3 100%);min-height:100vh}',
@@ -239,8 +239,7 @@ H = ['<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="vie
      + '</div>',
      '<p class="nota">Se repite, con las mismas reglas que usa la web y los datos de hoy, la comprobación de la puntuación de compra y del aviso de venta. '
      '«Resultado ideal» de una semana: el S&amp;P 500 (con dividendos) está más alto 12 meses y 3 años después, y en esos 12 meses nunca cae más de un 10 %. '
-     'No comprueba la estrategia completa de la cartera (ANTIFRÁGIL, paso progresivo). Texto para copiar o pasar a una IA: '
-     '<a href="comprobacion.txt">comprobacion.txt</a>.</p>',
+     'No comprueba la estrategia completa de la cartera (ANTIFRÁGIL, paso progresivo).</p>',
      '<h2>Cada señal de la puntuación de compra</h2><table><tr><th>Señal</th><th>Desde</th><th>Semanas activa</th><th>Resultado ideal activa</th>'
      '<th>Semana cualquiera</th><th>Eficacia (puntos)</th><th>Peso en la web</th><th>Peso con los datos de hoy</th></tr>']
 for s_ in senales:

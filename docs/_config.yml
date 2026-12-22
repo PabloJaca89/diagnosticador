@@ -1,0 +1,2 @@
+# No publicar en la web los archivos que un buscador podría mostrar (en ellos no se puede poner «noindex»). Siguen en el repositorio.
+exclude: [resumen.txt, datos.json, comprobacion.txt, comprobacion.json, programada.txt]

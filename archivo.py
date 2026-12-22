@@ -1,4 +1,4 @@
-"""Archivo propio de los datos que deciden (Pablo, 22-12-2026: que la web dure años aunque una fuente cambie o desaparezca).
+"""Archivo propio de los datos que deciden (22-12-2026: que la web dure años aunque una fuente cambie o desaparezca).
 
 Carpeta «privado/»: precios de los fondos, diferencial high yield y las series que deciden (ECY, Baa, VIX, Sahm, liquidez, flujos de la Fed).
 NUNCA se publica en claro: Tiingo prohíbe redistribuir sus datos y varias series de FRED son de terceros (Moody's, ICE, Cboe). Vive en la

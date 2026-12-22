@@ -35,7 +35,7 @@ FRED = "https://fred.stlouisfed.org/series/"
 
 INFO = {
     "estrategia": ("Estrategia fijada", """
-<p>Decidida por Pablo el 10-12-2026 tras comprobarla con datos de 1998 a 2026, en euros. Todo progresivo:</p>
+<p>Decidida el 10-12-2026 tras comprobarla con datos de 1998 a 2026, en euros. Todo progresivo:</p>
 <ul><li><b>Bolsa barata</b> (ECY por encima de 2,5): las aportaciones a la indexación (con puntuación de compra de 40 o más, se adelanta la siguiente) y ANTIFRÁGIL
 pasa al S&amp;P 500 en 6 meses.</li>
 <li><b>Aportaciones</b> (22-12-2026): 1.000 € el primer viernes de marzo y otros 1.000 € el de octubre.</li>
@@ -583,7 +583,7 @@ def tipo_aviso(a):
     return "AVISO (ver detalle)"
 TIINGO_LIMITE_HORA = 50
 TIINGO_USO = []   # momentos (UTC) de las peticiones a Tiingo de esta ejecución
-# Consumo de las fuentes (Pablo, 20-12-2026): cuántas consultas hace la web a cada servidor, para estimar cuánto cupo queda
+# Consumo de las fuentes (20-12-2026): cuántas consultas hace la web a cada servidor, para estimar cuánto cupo queda
 CONSULTAS = {}         # servidor -> {"n": peticiones, "bytes": bytes recibidos, "t": [momentos]}
 CUPO_AGOTADO = {}      # servidor -> lo que respondió al agotarse el cupo (HTTP 429)
 TIINGO_SIMBOLOS = set()
@@ -926,7 +926,7 @@ def consumo_fuentes():
     return html_, txt
 
 
-# ===== FUENTES QUE LLEVAN MUCHO TIEMPO FALLANDO (Pablo, 22-12-2026): mensaje abajo de la página; NUNCA se oculta un dato sin decirlo.
+# ===== FUENTES QUE LLEVAN MUCHO TIEMPO FALLANDO (22-12-2026): mensaje abajo de la página; NUNCA se oculta un dato sin decirlo.
 # datos/fallos_seguidos.json guarda desde qué día falla cada uno sin interrupción; un solo día bueno lo borra.
 FALLOS_DIAS = 30
 FALLOS_LARGOS = {"html": ""}
@@ -1524,7 +1524,7 @@ def shiller():
     idx = pd.to_datetime(pd.DataFrame({"year": anio, "month": mes, "day": 1}))
     out = pd.DataFrame({"P": col(1).values, "CPI": col(k_cpi).values,
                         "GS10": col(k_gs10).values, "CAPE": col(k_cape).values}, index=idx.values)
-    out["CAPE_TR"] = col(k_cape_tr).values if k_cape_tr is not None else np.nan   # CAPE total return (Pablo, 13-12-2026)
+    out["CAPE_TR"] = col(k_cape_tr).values if k_cape_tr is not None else np.nan   # CAPE total return (13-12-2026)
     e_col = col(3).values                      # E: beneficios por acción de los últimos 12 meses
     pe = pd.Series(col(1).values / e_col).replace([np.inf, -np.inf], np.nan).dropna()
     if len(pe) and 3 < pe.iloc[-1] < 150:
@@ -1546,7 +1546,7 @@ def shiller():
     return out
 
 
-# ===== SEGUNDAS FUENTES DEL ECY Y DEL CAPE (Pablo, 22-12-2026)
+# ===== SEGUNDAS FUENTES DEL ECY Y DEL CAPE (22-12-2026)
 # 1) Copia pública y mensual del archivo de Shiller en GitHub (datasets/s-and-p-500): sirve si falla la web de Shiller.
 # 2) Cálculo propio: sirve si Shiller deja de publicar. Mantiene la media de beneficios reales de 10 años del último mes guardado y actualiza el
 #    precio del S&P 500, el IPC y el bono a 10 años. Comprobado con 1960-2026: el error máximo crece 0,04 puntos de ECY por mes. Se suman 3 meses
@@ -2153,7 +2153,7 @@ def descargar_move():
     return s
 
 
-# ===== DÓLAR (DXY) FRENTE A SU MEDIA DE 10 AÑOS (Pablo, 20-12-2026; estudio en el proyecto: claude/dxy-acwi-sp500.md, sonda/bt_dxy.py)
+# ===== DÓLAR (DXY) FRENTE A SU MEDIA DE 10 AÑOS (20-12-2026; estudio en el proyecto: claude/dxy-acwi-sp500.md, sonda/bt_dxy.py)
 # Decide a qué fondo va el dinero NUEVO de indexación: «dólar caro» (cierre de mes un 5 % o más por encima de la media de sus 120 cierres de
 # mes anteriores, incluido el último) -> ACWI; «dólar barato» (un 5 % o más por debajo) -> S&P 500; entre medias sigue el estado anterior
 # (colchón contra idas y venidas: con él, 3 cambios en 31 años). Lo ya invertido no se rota.
@@ -2247,7 +2247,7 @@ def descargar_dxy():
     return s
 
 
-# ===== CAPE Y ECY MUNDIALES (Pablo, 21-12-2026): SOLO INFORMATIVOS, acompañan al ECY del S&P 500 y no mueven ninguna regla.
+# ===== CAPE Y ECY MUNDIALES (21-12-2026): SOLO INFORMATIVOS, acompañan al ECY del S&P 500 y no mueven ninguna regla.
 # Fuente: Siblis Research, «World CAPE ratio» (índice propio de las 3.000 mayores empresas de países desarrollados y emergentes, EE. UU.
 # incluido; es lo más parecido gratuito al MSCI ACWI IMI de SPYI / IE0003PI5332). Publica el dato de fin de mes hacia el día 10 del mes
 # siguiente, con su percentil desde 1980 (la serie mensual completa es de pago). No hay segunda fuente gratuita con el mismo dato: si
@@ -2343,7 +2343,7 @@ def texto_mundial(cm, em, largo=True):
     return f"mundo, solo informativo (no mueve ninguna regla): {cab} ({ctx}; dato de {cm['fecha']:%m-%Y}, Siblis Research)"
 
 
-# ===== TERCIO CAPITAL CLASE A (ES0174115040) EN LA VISTA EN BASE 100 (Pablo, 21-12-2026): solo para verlo junto a los motores; no es
+# ===== TERCIO CAPITAL CLASE A (ES0174115040) EN LA VISTA EN BASE 100 (21-12-2026): solo para verlo junto a los motores; no es
 # motor ni entra en ninguna regla. Fuente: Yahoo Finance (0P0001OR4G.F, valor liquidativo diario en euros, desde el 21-03-2022; el mismo
 # servidor que el respaldo de precios). Comprobación: quefondos (VDOS) publica el último valor liquidativo con su fecha; si ese día está en
 # Yahoo, tienen que coincidir (0,5 %). Segunda fuente: si Yahoo falla, el valor de quefondos se añade al histórico propio (datos/tercio_a.csv),
@@ -2734,7 +2734,7 @@ def calendario(dias=120):
                                                f"Reunión de la Fed (FOMC): decisión; empieza el {a[8:]}-{a[5:7]}"), "Fed"))
     for f in IPC_EEUU:
         ev.append((dt.date.fromisoformat(f), "IPC EE. UU.", "Datos"))
-    # Blackout de recompras estimado empresa por empresa (recompras.py, petición de Pablo, 13-12-2026)
+    # Blackout de recompras estimado empresa por empresa (recompras.py, petición del autor, 13-12-2026)
     bk = seguro("Blackout de recompras (Nasdaq)", recompras.calcular, hoy, AVISOS)
     if bk:
         for d, sentido in bk["cruces"]:
@@ -3086,8 +3086,8 @@ def main():
     move = seguro("MOVE (CNBC)", descargar_move)
     if move is not None:
         registrar("Volatilidad de los tipos (MOVE)", move)
-    cm = seguro("CAPE mundial (Siblis Research)", cape_mundial)      # solo informativo (Pablo, 21-12-2026)
-    tercio = seguro("Tercio Capital A (valor liquidativo)", descargar_tercio)   # solo para la vista en base 100 (Pablo, 21-12-2026)
+    cm = seguro("CAPE mundial (Siblis Research)", cape_mundial)      # solo informativo (21-12-2026)
+    tercio = seguro("Tercio Capital A (valor liquidativo)", descargar_tercio)   # solo para la vista en base 100 (21-12-2026)
     # --- Bloques ampliados (ronda 13) y estado de cada dato
     bloques.iniciar(globals())
     for n, s_ in cb.items():
@@ -3287,8 +3287,8 @@ def main():
             ecy = float(ss["ECY"].iloc[-1])
             cape = float(ss["CAPE"].iloc[-1])
             fecha_ecy = ss.index[-1]
-    _cape_p = dudas.texto_cape(sh)          # «(CAPE …, percentil … · CAPE total return …, percentil …)» junto a cada ECY (Pablo, 13-12-2026)
-    em = ecy_mundial(cm, sh)                # ECY mundial: solo informativo, acompaña al del S&P 500 (Pablo, 21-12-2026)
+    _cape_p = dudas.texto_cape(sh)          # «(CAPE …, percentil … · CAPE total return …, percentil …)» junto a cada ECY (13-12-2026)
+    em = ecy_mundial(cm, sh)                # ECY mundial: solo informativo, acompaña al del S&P 500 (21-12-2026)
     _mundo = texto_mundial(cm, em)
     _mundo_c = ("ECY mundial " + (fmt(em["ecy"], 2, " %") if em is not None else "sin dato")
                 + (f" (CAPE mundial {fmt(cm['cape'], 1)}, percentil {fmt(cm['percentil'], 0)} desde 1980; {cm['fecha']:%m-%Y}; solo informativo)" if cm is not None else " (solo informativo)"))
@@ -3339,7 +3339,7 @@ def main():
                 if len(v_):
                     w_ = (w_ / v_.iloc[0] * 100).round(2)
                     ser[TERCIO_CLAVE] = [None if pd.isna(a) else float(a) for a in w_.values]
-        # Misma vista en euros (botón «En euros», Pablo 21-12-2026): cada precio en dólares dividido por el cambio euro-dólar del BCE de ese
+        # Misma vista en euros (botón «En euros», 21-12-2026): cada precio en dólares dividido por el cambio euro-dólar del BCE de ese
         # día (o el último publicado); Tercio, en su euro original; referencia: liquidez en euros (€STR, antes EONIA) en vez de las letras.
         ser_e = {}
         if fx_d is not None and len(fx_d):
@@ -3987,7 +3987,7 @@ def main():
                           f"{fmt(ratio_vix_w.iloc[-1], 2) if ratio_vix_w is not None else '—'}", "Señal de suelo", "ind-4", True))
     filas_p.append(fila_p("Corto", "Capitulación a corto", bool(sc) if cap_c else None, f"{cap_c['n'] if cap_c else '—'} de 8 indicios (salta con 6)",
                           "Rebote 1–3 meses (parte especulativa)", "ind-6", True))
-    # Aviso de venta: regla de Sahm en tiempo real + S&P 500 bajo su media de 40 semanas. Desde el 10-12-2026 es regla de la estrategia (antes, solo consulta: decisión de Pablo, 07-12-2026;
+    # Aviso de venta: regla de Sahm en tiempo real + S&P 500 bajo su media de 40 semanas. Desde el 10-12-2026 es regla de la estrategia (antes, solo consulta: decisión del autor, 07-12-2026;
     # comprobaciones 29–32: ninguna puntuación de salida superó la prueba fuera de muestra; esta es la regla de la literatura que mejor salió)
     sahm_s = fr.get("SAHMREALTIME")
     sahm_v = float(sahm_s.iloc[-1]) if sahm_s is not None and len(sahm_s) else None
@@ -4017,7 +4017,7 @@ def main():
                  '<p>Comprobación (1998–2026): vender al saltar y recomprar con la puntuación de compra en 40 o más daba un 11,0 % anual frente '
                  'al 9,05 % de comprar y mantener, con una caída máxima del −32 % frente al −55 %, fuera de la bolsa el 11 % del tiempo. Acertó en '
                  '2001 y 2008; falsas alarmas en 2010 y 2020 (costaron poco). Desde 2012, casi igual que comprar y mantener (14,0 % frente a 14,4 %).</p>'
-                 '<p><b>Si coincide con una señal de compra (puntuación de 40 o más), no se vende</b> (decisión de Pablo, 08-12-2026): por la asimetría de la '
+                 '<p><b>Si coincide con una señal de compra (puntuación de 40 o más), no se vende</b> (decisión del autor, 08-12-2026): por la asimetría de la '
                  'bolsa manda la compra.</p>'
                  '<p><b>En la estrategia</b> (10-12-2026; bloque fijo, 21-12-2026): vender la mitad de la indexación (a ANTIFRÁGIL, primero al bloque que menos pese) y la otra mitad '
                  'si el aviso sigue 4 semanas después; ANTIFRÁGIL y el bloque fijo (Tercio y Gamma Global) no se venden. Resultados en «INSTRUCCIONES».</p>'
@@ -4027,7 +4027,7 @@ def main():
                           f"{txt_sahm} · S&P 500 " + (f"{_con_signo(dist40)} respecto a su media de 40 sem." if dist40 is not None else "sin dato")
                           + (f" · NO SE PUEDE COMPROBAR: falta {falta_av}" if aviso_v is None else ""),
                           "Vender la indexación en dos mitades (no el bloque fijo)", None, False, det_venta))
-    # Conclusión «Hoy»: lo que dicen las INSTRUCCIONES (Pablo, 10-12-2026)
+    # Conclusión «Hoy»: lo que dicen las INSTRUCCIONES (10-12-2026)
     punt = round(sum(PUNT))
     punt_max = punt + sum(p_ for _, p_ in PUNT_FALTA)
     # señal de compra: True / False / None (faltan señales que podrían llevarla a 40 o más)
@@ -4078,11 +4078,11 @@ def main():
     except Exception as ex:  # noqa
         AVISOS.append(("Panel de señales", f"no se pudo comparar con la semana anterior: {str(ex)[:80]}",
                        "SIN COMPARACIÓN con la semana anterior"))
-    # Estrategia fijada por Pablo (10-12-2026): paso progresivo entre ANTIFRÁGIL y el S&P 500. Qué toca este mes,
+    # Estrategia fijada (10-12-2026): paso progresivo entre ANTIFRÁGIL y el S&P 500. Qué toca este mes,
     # en orden lógico: de bolsa barata (con señal de compra) a bolsa muy cara, y después aviso de venta y recompra
     vende_hoy = bool(aviso_v is True and compra is False)
 
-    # ===== REGISTRO DE ACIERTOS EN VIVO (petición de Pablo, 18-12-2026): lo que decía la web cada día y qué hizo después el S&P 500.
+    # ===== REGISTRO DE ACIERTOS EN VIVO (petición del autor, 18-12-2026): lo que decía la web cada día y qué hizo después el S&P 500.
     # Es la única comprobación con datos que no existían al fijar las reglas. Una fila por cierre del S&P 500 (la última lectura de ese cierre).
     def registro_vivo():
         ruta_ = os.path.join(CARPETA_DATOS, "registro_vivo.csv")
@@ -4184,7 +4184,7 @@ def main():
         cj_ = json.load(open(os.path.join(CARPETA_WEB, "comprobacion.json"), encoding="utf-8"))
         res_ = ("ATENCIÓN: " + " ".join(cj_["avisos"])) if cj_.get("avisos") else "todo en orden: ninguna señal que suma puntos ha dejado de funcionar."
         COMP_TXT.append(f"ÚLTIMA COMPROBACIÓN HISTÓRICA DE LAS SEÑALES: hecha el {cj_['hecha_txt']}, con datos hasta el cierre del "
-                        f"{cj_['datos_hasta_txt']}: {res_} Detalle: https://pablojaca89.github.io/diagnosticador/comprobacion.txt")
+                        f"{cj_['datos_hasta_txt']}: {res_} Detalle: https://pablojaca89.github.io/diagnosticador/comprobacion.html")
         COMP_HTML = (f'<p>Última: <b>{e(cj_["hecha_txt"])}</b>, con datos hasta el cierre del {e(cj_["datos_hasta_txt"])}: '
                      f'<span class="{"det-web mal" if cj_.get("avisos") else "det-web bien"}">{e(res_)}</span> '
                      f'<a href="comprobacion.html">Ver la comprobación</a>.</p>')
@@ -4230,7 +4230,7 @@ def main():
                 "hasta 66 %; a las 8, compra S&P hasta 100 % (si no salta el aviso de venta). Si no vendiste, no hay nada que recomprar y esto no te afecta." if (compra is True and not vende_hoy) else
                 f"no: no hay señal de compra (puntuación {punt}" + (f", incompleta: como mucho {punt_max}" if PUNT_FALTA else "") + "; hace falta 40 o más). Solo afectaría si hubieras vendido el S&P 500 por un aviso de "
                 "venta: lo vendido seguiría en ANTIFRÁGIL hasta la señal de compra.")]
-    # Bloque fijo (Pablo, 21-12-2026): Gamma Global solo se vende con chollazo (ECY > 2,5 y puntuación ≥ 50); se recupera en sextos con ECY ≤ 2,5
+    # Bloque fijo (21-12-2026): Gamma Global solo se vende con chollazo (ECY > 2,5 y puntuación ≥ 50); se recupera en sextos con ECY ≤ 2,5
     EST_HOY.append(("Venta de Gamma Global (solo con chollazo: ECY por encima de 2,5 y puntuación de 50 o más)",
                     f"SÍ, CHOLLAZO (ECY {_ecy_t} y puntuación {punt}): si aún no lo has hecho, vender la MITAD de Gamma Global y pasarla a la "
                     "indexación (al fondo que diga la regla del dólar); la otra mitad, 4 semanas después, si entonces el ECY sigue en 2,5 o más y la "
@@ -4249,7 +4249,7 @@ def main():
                     "La web no conoce tu cartera: compruébalo tú. Si Tercio pesa el 20 % o más del total, venderlo hasta el 10 %, de una vez, y "
                     + ("a la indexación (bolsa barata)." if dca_si else "a ANTIFRÁGIL, primero al bloque que menos pese (bolsa cara o muy cara).")
                     + " Si pesa menos, nada."))
-    # Regla del dólar (Pablo, 20-12-2026): a qué fondo va el dinero nuevo de indexación
+    # Regla del dólar (20-12-2026): a qué fondo va el dinero nuevo de indexación
     def _sg2(x_):
         return ("+" if x_ >= 0 else "−") + fmt(abs(x_) * 100, 1) + " %"
     if dxy_r is None:
@@ -4329,7 +4329,7 @@ def main():
                 '<p class="nota">Detalle y justificación: desplegable «INSTRUCCIONES» de la cabecera.</p>'
                 '<table class="p-tabla"><tr><th>Qué toca este mes</th><th></th></tr>' +
                 "".join(f'<tr><td>{e(a_)}</td><td><b>{e(b_)}</b></td></tr>' for a_, b_ in EST_HOY) + '</table></details>')
-    # INSTRUCCIONES (cabecera). Decididas por Pablo el 10-12-2026; comprobación en claude/diagnosticador-comprobacion-cartera.md
+    # INSTRUCCIONES (cabecera). Decididas el 10-12-2026; comprobación en claude/diagnosticador-comprobacion-cartera.md
     # (rama pruebas-amplitud, sonda/retro_cartera3.py, retro_cartera6.py, retro_cartera7.py y retro_cartera8.py)
     def _tabla(cab, filas, marca=None):
         return ('<table><tr>' + "".join(f'<th>{c_}</th>' for c_ in cab) + '</tr>'
@@ -4343,7 +4343,7 @@ def main():
         + "".join(f'<li>{e(a_)}: <b>{e(b_)}</b></li>' for a_, b_ in EST_HOY) + '</ul>'
         + (f'<p class="nota"><b>{e(TXT_COPIAS)}</b> Ver el detector de fallos.</p>' if TXT_COPIAS else '') + '</div>'
         '<p><b>COMPOSICIÓN DE ANTIFRÁGIL:</b> ' + e(dudas.COMPOSICION) + '.</p>'
-        '<div class="hoy dos"><p><b>0 · BLOQUE FIJO: 20 % QUE NO SE MUEVE</b> (Pablo, 21-12-2026)</p><ol>'
+        '<div class="hoy dos"><p><b>0 · BLOQUE FIJO: 20 % QUE NO SE MUEVE</b> (21-12-2026)</p><ol>'
         '<li><b>Tercio Capital A</b> (ES0174115040): empieza en el 10 % del total. No se vende con el aviso de venta. '
         'El Tercio que haya hoy por encima de ese 10 %: primero completa el 10 % inicial de Gamma Global; lo que sobre pasa a ANTIFRÁGIL en sextos, una sola vez.</li>'
         '<li><b>Tope de Tercio</b> (primer viernes de cada mes): si Tercio llega al <b>20 % del total</b> (ha doblado), se vende hasta volver al <b>10 %</b>, de una vez '
@@ -4383,7 +4383,7 @@ def main():
         'mueve junto con el siguiente cuando sumen esa cifra. Ejemplo: con 4.800 € en el S&amp;P 500, el sexto es 800 €; ese mes nada y el '
         'siguiente, 1.600 €. Las aportaciones no cuentan como movimiento. La valoración se mira el '
         'primer viernes de cada mes; el aviso de venta y la señal de compra, cada viernes.</p>'
-        '<div class="hoy dos"><p><b>APORTACIONES: 1.000 € EN MARZO Y 1.000 € EN OCTUBRE</b> (Pablo, 22-12-2026)</p><ol>'
+        '<div class="hoy dos"><p><b>APORTACIONES: 1.000 € EN MARZO Y 1.000 € EN OCTUBRE</b> (22-12-2026)</p><ol>'
         '<li><b>Cuándo:</b> el primer viernes de marzo y el primer viernes de octubre.</li>'
         '<li><b>Bolsa barata</b> (ECY por encima de 2,5): enteros a la indexación, al fondo que diga la regla del dólar (punto 7).</li>'
         '<li><b>Bolsa cara o muy cara</b> (ECY de 2,5 o menos): enteros al bloque de ANTIFRÁGIL que menos pese (punto 6).</li>'
@@ -4503,7 +4503,7 @@ def main():
         'medidos con el equivalente; por eso es solo un bloque de cuatro. En 2022 no saltó el aviso de venta: ninguna regla protegió ese año. Reglas elegidas '
         'mirando esta historia: no es una garantía.</p>'
         '</details>')
-    # DUDAS DE HOY (petición de Pablo, 10-12-2026): dudas según la situación, con la respuesta de las reglas, y texto para Claude
+    # DUDAS DE HOY (petición del autor, 10-12-2026): dudas según la situación, con la respuesta de las reglas, y texto para Claude
     try:
         dudas_html, dudas_pregs, _ = dudas.construir(HOY, ecy, fecha_ecy, sh, punt, aviso_v, sahm_v, sahm_s, dist40, spy_pr, EST_HOY, CARPETA_DATOS,
                                                        faltan=[x for x, f_ in (("el ECY (valoración de Shiller)", ecy is None),
@@ -4826,7 +4826,7 @@ def main():
             if not len(s):
                 continue
             m10 = s.rolling(10).mean().dropna()
-            # sin percentil con poca historia (criterio de Pablo): hace falta un mínimo de 3 años de datos propios
+            # sin percentil con poca historia (criterio del autor): hace falta un mínimo de 3 años de datos propios
             pp = fmt(pct(m10), 0) if (m10.index[-1] - m10.index[0]).days >= 3 * 365 else "sin percentil (menos de 3 años de historia)"
             m5 = s.rolling(5).mean().dropna()
             H.append(f'<tr><td>{nom}</td><td>{fmt(s.iloc[-1], 2)}</td><td>{fmt(m5.iloc[-1] if len(m5) else None, 2)}</td>'
@@ -4918,7 +4918,7 @@ def main():
         H.append(f'<tr><td>{e(k)}</td><td>{fd(txt_k)}</td></tr>')
     H.append('</table></details></section>')
 
-    # ===== DETECTOR DE FALLOS (petición de Pablo, 11-12-2026): parte inferior de la pestaña principal
+    # ===== DETECTOR DE FALLOS (petición del autor, 11-12-2026): parte inferior de la pestaña principal
     det_html, det_txt = detector_fallos(precios)
     try:
         cupo_html, cupo_txt = consumo_fuentes()
@@ -4936,13 +4936,13 @@ def main():
             R.append(f"- {nom} ({plazo}) = {v}: {a_}" + (" [" + "; ".join(f"{k}: {x}" for k, x in det) + "]" if det else ""))
     R.append(f"Puntuación de compra: {punt}/100" + (f" (INCOMPLETA: sin dato de {falta_c}; podría llegar a {punt_max})" if PUNT_FALTA else "")
              + f". Valoración: {c_idx}. {TRAMO_PUNT(punt)}")
-    R.append("INSTRUCCIONES (Pablo, 10-12-2026; ANTIFRÁGIL y su reparto, 14-12-2026), todo progresivo. " + dudas.APORTACIONES + ". ECY > 2,5: aportaciones a la indexación, y ANTIFRÁGIL (" + dudas.COMPOSICION + ") pasa al S&P 500 en 6 meses (cada mes, empezando por el primero, 1/6 de lo que había ese primer mes; pausa si el ECY baja de nuevo). ECY ≤ 2,5: aportaciones a ANTIFRÁGIL; el bloque fijo no recibe "
+    R.append("INSTRUCCIONES (10-12-2026; ANTIFRÁGIL y su reparto, 14-12-2026), todo progresivo. " + dudas.APORTACIONES + ". ECY > 2,5: aportaciones a la indexación, y ANTIFRÁGIL (" + dudas.COMPOSICION + ") pasa al S&P 500 en 6 meses (cada mes, empezando por el primero, 1/6 de lo que había ese primer mes; pausa si el ECY baja de nuevo). ECY ≤ 2,5: aportaciones a ANTIFRÁGIL; el bloque fijo no recibe "
              "nada. ECY < 1,5: además, el S&P 500 pasa a ANTIFRÁGIL en 6 meses. "
              "Aviso de venta (Sahm ≥ 0,5 y S&P 500 bajo su media de 40 semanas, salvo puntuación ≥ 40): vender la mitad de la indexación "
              "(a ANTIFRÁGIL) y la otra mitad si sigue el aviso 4 semanas después; ANTIFRÁGIL y el bloque fijo no se venden. " + dudas.REPARTO + " "
              "Recompra: compra S&P hasta 33 %, 66 % y 100 % (0, 4 y 8 semanas) desde la primera semana con puntuación ≥ 40 sin aviso. Ningún movimiento de menos de 1.001 €: ese mes queda sin efecto y se acumula al siguiente.")
     R.append(dudas.FIJO + ".")
-    R.append("REGLA DEL DÓLAR (Pablo, 20-12-2026): el dinero nuevo de indexación va al ACWI (L&G MSCI ACWI IMI Equity Index Fund, clase I EUR Acc, sin cubrir (IE0003PI5332)) "
+    R.append("REGLA DEL DÓLAR (20-12-2026): el dinero nuevo de indexación va al ACWI (L&G MSCI ACWI IMI Equity Index Fund, clase I EUR Acc, sin cubrir (IE0003PI5332)) "
              "con dólar caro (cierre de mes del DXY un 5 % o más sobre su media de 10 años) y al S&P 500 con dólar barato (un 5 % o más por debajo); "
              "entre medias, sigue el estado anterior; lo ya invertido no se rota.")
     R.append("Qué toca este mes: " + " · ".join(f"{a_}: {b_}" for a_, b_ in EST_HOY))
@@ -4987,10 +4987,10 @@ def main():
         R.append(FALLOS_LARGOS["txt"])
     R.append(cupo_txt)
     TXT = ([f"DIAGNOSTICADOR DE MERCADOS · actualizado {AHORA_MADRID:%d-%m-%Y %H:%M} (hora peninsular)",
-            "Web: https://pablojaca89.github.io/diagnosticador/ · texto: https://pablojaca89.github.io/diagnosticador/resumen.txt"]
+            "Web: https://pablojaca89.github.io/diagnosticador/"]
            + R + [""] + bloques.texto_resumen())
-    txt_html = ('<details class="resumen-txt"><summary>Resumen completo en texto (para copiar o enviar; también en '
-                '<a href="resumen.txt">resumen.txt</a> y <a href="datos.json">datos.json</a>)</summary><pre>'
+    txt_html = ('<details class="resumen-txt"><summary>Resumen completo en texto (para copiar o enviar)'
+                '</summary><pre>'
                 + con_fechas("\n".join(TXT)) + '</pre></details>')
     H[H.index("<!--RESUMEN_TEXTO-->")] = txt_html
     with open(os.path.join(CARPETA_WEB, "resumen.txt"), "w", encoding="utf-8") as f_t:
@@ -5061,7 +5061,7 @@ def _hojas(x):
 
 
 CABECERA = """<!DOCTYPE html>
-<html lang="es" class="tema-azul"><head><meta charset="utf-8">
+<html lang="es" class="tema-azul"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow, noarchive, nosnippet">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Diagnosticador de mercados</title>
 <style>

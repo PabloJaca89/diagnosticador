@@ -1,4 +1,4 @@
-"""Rehacer la web SIN CONSULTAS (Pablo, 22-12-2026).
+"""Rehacer la web SIN CONSULTAS (22-12-2026).
 
 GRABAR=1   (actualización diaria): guarda en «grabacion/» cada respuesta recibida, la hora de inicio y el estado de datos/, copias/ y privado/ ANTES de empezar.
 REHACER=1  (al cambiar textos o reglas): repite la ejecución con esas respuestas, esa hora y ese estado. Con la red cortada: 0 consultas.

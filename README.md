@@ -2,7 +2,7 @@
 
 Web: https://pablojaca89.github.io/diagnosticador/ · Texto: [docs/resumen.txt](docs/resumen.txt) · Reglas en una hoja: [docs/manual.html](docs/manual.html)
 
-Web personal de Pablo. Una vez al día descarga datos públicos, calcula unas pocas señales comprobadas con la historia (1998–2026) y dice qué toca hacer con la cartera. Está pensada para durar décadas. Pablo no programa: quien la continúe (persona o IA) escribe y sube todo el código.
+Web personal del autor. Una vez al día descarga datos públicos, calcula unas pocas señales comprobadas con la historia (1998–2026) y dice qué toca hacer con la cartera. Está pensada para durar décadas. El autor no programa: quien la continúe (persona o IA) escribe y sube todo el código.
 
 ## Cómo funciona
 | Archivo | Qué hace |
@@ -26,9 +26,10 @@ Secretos de GitHub: `TIINGO_API_KEY` y `FRED_API_KEY`. Las dos cuentas son gratu
 3. **Ninguna afirmación sin su cifra, su fecha y su fuente.**
 4. **Pocas señales y comprobadas.** Lo que no aporta, fuera.
 5. **Los precios de Tiingo y las series de terceros no se publican.** Tiingo prohíbe redistribuirlos y varias series de FRED son de Moody's, ICE o Cboe. Van en `privado/`, que no se sube.
-6. El aviso de FRED al pie de la web es obligatorio por sus condiciones de uso.
-7. **Nada desaparece de la web sin que Pablo lo sepa.** Si algo falla 30 días seguidos, sale un mensaje al pie (`datos/fallos_seguidos.json`).
-8. Los fallos se corrigen en su causa, no frase a frase. Fechas en formato dd-mm-aaaa.
+6. La web no debe salir en buscadores: las páginas llevan `noindex` y los `.txt` y `.json` no se publican (`docs/_config.yml`), solo están aquí. No añadir `.nojekyll` ni quitar esa etiqueta.
+7. El aviso de FRED al pie de la web es obligatorio por sus condiciones de uso.
+8. **Nada desaparece de la web sin que el autor lo sepa.** Si algo falla 30 días seguidos, sale un mensaje al pie (`datos/fallos_seguidos.json`).
+9. Los fallos se corrigen en su causa, no frase a frase. Fechas en formato dd-mm-aaaa.
 
 ## Fuentes de lo que decide
 | Dato | Habitual | Si falla |
