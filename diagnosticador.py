@@ -2181,7 +2181,7 @@ def _dxy_cnbc(desde):
 
 def _dxy_yahoo(desde):
     rango = "3mo" if desde >= HOY - pd.Timedelta(days=80) else "max"
-    r = get("https://query1.finance.yahoo.com/v8/finance/chart/DX-Y.NYB", params={"range": rango, "interval": "1d"},
+    r = get("https://query1.finance.yahoo.com/v8/finance/chart/DX-Y.NYB", params=_yahoo_todo("1990-01-01") if rango == "max" else {"range": rango, "interval": "1d"},
             intentos=2, cabeceras={"User-Agent": "Mozilla/5.0"}, timeout=(10, 60))
     res = r.json()["chart"]["result"][0]
     idx = pd.to_datetime(res["timestamp"], unit="s", utc=True).tz_convert("America/New_York").tz_localize(None).normalize()
@@ -2353,8 +2353,14 @@ TERCIO_QUEFONDOS = "https://www.quefondos.com/es/fondos/ficha/index.html?isin=" 
 TERCIO_INFO = {}
 
 
+def _yahoo_todo(desde):
+    """Historia completa de Yahoo Finance día a día. Con range=max da un dato por semana o por mes aunque se pidan días (21 y 22-12-2026:
+    248 datos de Tercio en casi 5 años, y la serie se rechazaba); con las fechas de inicio y fin, no."""
+    return {"period1": int(pd.Timestamp(desde).timestamp()), "period2": int((HOY_NY + pd.Timedelta(days=2)).timestamp()), "interval": "1d"}
+
+
 def _tercio_yahoo(rango):
-    r = get(f"https://query1.finance.yahoo.com/v8/finance/chart/{TERCIO_YAHOO}", params={"range": rango, "interval": "1d"},
+    r = get(f"https://query1.finance.yahoo.com/v8/finance/chart/{TERCIO_YAHOO}", params=_yahoo_todo("2022-03-01") if rango == "max" else {"range": rango, "interval": "1d"},
             intentos=2, cabeceras={"User-Agent": "Mozilla/5.0"}, timeout=(10, 60))
     res = r.json()["chart"]["result"][0]
     meta = res.get("meta") or {}

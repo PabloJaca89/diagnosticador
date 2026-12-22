@@ -27,7 +27,8 @@ Secretos de GitHub: `TIINGO_API_KEY` y `FRED_API_KEY`. Las dos cuentas son gratu
 4. **Pocas señales y comprobadas.** Lo que no aporta, fuera.
 5. **Los precios de Tiingo y las series de terceros no se publican.** Tiingo prohíbe redistribuirlos y varias series de FRED son de Moody's, ICE o Cboe. Van en `privado/`, que no se sube.
 6. El aviso de FRED al pie de la web es obligatorio por sus condiciones de uso.
-7. Los fallos se corrigen en su causa, no frase a frase. Fechas en formato dd-mm-aaaa.
+7. **Nada desaparece de la web sin que Pablo lo sepa.** Si algo falla 30 días seguidos, sale un mensaje al pie (`datos/fallos_seguidos.json`).
+8. Los fallos se corrigen en su causa, no frase a frase. Fechas en formato dd-mm-aaaa.
 
 ## Fuentes de lo que decide
 | Dato | Habitual | Si falla |
