@@ -359,7 +359,7 @@ def que_toca(hoy, viernes, ecy, punt, punt_max, compra, falta_c, aviso, falta_av
     elif dudoso and _paso(sit):
         fo.append((t, FALTA, "Depende del aviso de venta: espera."))
     elif hoy <= pv:
-        fo.append((t, SI, f"{sit.capitalize()}: {_paso(sit)}, el {f(pv)}{fes(pv)}." + (" Si no te queda ANTIFRÁGIL, nada." if barata else " Si no te queda indexación, nada.")) if _paso(sit) else
+        fo.append((t, SI, f"{sit.capitalize()}: {_paso(sit)}, el {f(pv)}{fes(pv)}, si ese viernes sigue igual." + (" Si no te queda ANTIFRÁGIL, nada." if barata else " Si no te queda indexación, nada.")) if _paso(sit) else
                   (t, NO, "Bolsa cara: todo se queda como está. Si había un paso empezado, queda en pausa."))
     else:
         s_ = foto["situacion"] if foto else sit
@@ -379,7 +379,7 @@ def que_toca(hoy, viernes, ecy, punt, punt_max, compra, falta_c, aviso, falta_av
         if not foto and (ecy is None or (barata and dudoso)) and not fuera and not vende:
             fo.append((t, FALTA, falta("el ECY de Shiller para saber a dónde va") if ecy is None else "Depende del aviso de venta: espera."))
         elif (hoy - pv).days <= 7:
-            fo.append((t, SI, f"{'Toca' if hoy <= pv else 'Tocaba'} el {f(pv)}, {dest}. Si ya la adelantaste, nada."))
+            fo.append((t, SI, f"{'Toca' if hoy <= pv else 'Tocaba'} el {f(pv)}, {dest}{' (con los datos de hoy)' if hoy <= pv else ''}. Si ya la adelantaste, nada."))
         else:
             fo.append((t, MIRA, f"Tocaba el {f(pv)}, {dest}. Si no la hiciste ni la adelantaste, hazla ahora."))
     elif foto and foto["adelanto"]:

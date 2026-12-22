@@ -19,6 +19,7 @@ C = {
  "sin_precio": {"sin": "precio spy"},
  "sin_dxy": {"sin": "dxy (índice"},
  "aviso_vendida": {"sahm": 0.6, "venta": {"fase": "vendida", "primera": "2026-11-27", "segunda": "2026-12-25", "hecha": None, "anulada": False}},
+ "danado": {"danado": 1},
  "roto": {"rompe": ["reglas.que_toca", "svg_medidor", "bloques.b_credito", "resumen_amplitud", "bloques.estado_html"]},
  "roto2": {"rompe": ["detector_fallos", "reglas.leer_estado", "estacionalidad", "dxy_regla", "puerta_comun"]},
  "recompra": {"ecy": 1.8, "venta": {"fase": "recompra", "tramos": ["2026-11-27", "2026-12-25", "2027-01-22"], "hechos": 1, "ultimo": "2026-11-27"}},
@@ -62,6 +63,8 @@ if "venta" in C:
     import reglas
     est = json.loads(json.dumps(reglas.NUEVO)); est["venta"] = C["venta"]; est["semana"] = "2026-12-11"; est["desde"] = "2026-11-27"
     os.makedirs("datos", exist_ok=True); json.dump(est, open("datos/estrategia.json", "w"))
+if C.get("danado"):
+    os.makedirs("datos", exist_ok=True); open("datos/estrategia.json", "w").write('{"desde": "2026-12-18", "venta": {"fa')
 g.main()
 g.grabadora.cerrar(g._INI)
 os.makedirs("salida", exist_ok=True)

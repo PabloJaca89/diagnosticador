@@ -1,1 +1,1 @@
-base roto roto2 aviso aviso_barata aviso_dudoso aviso_dudoso_barata aviso_vendida recompra chollazo barata40 cara22 sin_ecy sin_sahm sin_precio sin_dxy
+base danado aviso aviso_barata aviso_dudoso aviso_dudoso_barata aviso_vendida recompra chollazo barata40 cara22 sin_ecy sin_sahm sin_precio sin_dxy
