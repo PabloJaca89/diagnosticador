@@ -1,4 +1,4 @@
-"""¿SE VE BIEN LA PÁGINA? Abre en un navegador, en tamaño de móvil y de ordenador, todas las páginas de salida/ (las deja pruebas/escenarios.py) y docs/.
+"""¿SE VE BIEN LA PÁGINA? Abre en un navegador, en tamaño de móvil y de ordenador, todas las páginas de salida/ (las deja pruebas/escenarios.py; «hoy.html» es la que se va a publicar).
 
 En cada una: sin errores del navegador, sin textos que se salgan de la pantalla, cada pestaña enseña lo suyo, las órdenes del día están a la vista y enteras,
 los botones de información abren, y nada de lo prohibido (que salga en buscadores, el nombre del autor). Uso: python pruebas/paginas.py [página…]
@@ -83,7 +83,9 @@ def texto(ruta):
 
 
 if __name__ == "__main__":
-    rutas = sys.argv[1:] or sorted(x for x in glob.glob(os.path.join(RAIZ, "salida", "*.html")) if not x.endswith("_manual.html")) + [os.path.join(RAIZ, "docs", "index.html")]
+    rutas = sys.argv[1:] or sorted(x for x in glob.glob(os.path.join(RAIZ, "salida", "*.html")) if not x.endswith("_manual.html"))
+    if not rutas:
+        sys.exit("No hay páginas en salida/: antes, python pruebas/escenarios.py situaciones")
     peor = 0
     with sync_playwright() as p:
         nav = p.chromium.launch()
