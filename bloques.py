@@ -25,7 +25,7 @@ def iniciar(ctx):
     """Recibe las utilidades del programa principal (get, fmt, e, fd, pct, INFO, HOY...)."""
     for k in ("get", "seguro", "fmt", "e", "fd", "pct", "i", "INFO", "registrar", "ERRORES", "AVISOS", "leer_hist", "FOMC", "FOMC_SIN_DECISION",
               "guardar_hist", "HOY", "HOY_NY", "AHORA", "CARPETA_DATOS", "CARPETA_WEB", "_con_signo", "semanal",
-              "mensual", "_num", "CNBC_Q", "NoEncontrado", "con_fechas", "COPIA_IDS", "COPIAS", "SEGUNDA_IDS", "SEGUNDAS_USADAS"):
+              "mensual", "_num", "CNBC_Q", "NoEncontrado", "con_fechas", "COPIA_IDS", "COPIAS", "SEGUNDA_IDS", "SEGUNDAS_USADAS", "parte", "intento"):
         globals()[k] = ctx[k]
     ctx["INFO"].update(INFO_BLOQUES)
     f0, c0 = ctx["fmt"], ctx["_con_signo"]
@@ -135,10 +135,10 @@ def serie_fred(sid):
 def descargar_fred_nuevas():
     out = {}
     for sid, nom in FRED_NUEVAS.items():
-        s = seguro(nom, serie_fred, sid)
+        s = intento(nom, seguro, nom, serie_fred, sid)
         if s is not None:
             out[sid] = s
-            registrar(nom, s)
+            intento(f"Fecha de {nom}", registrar, nom, s)
     return out
 
 
@@ -2208,8 +2208,9 @@ details.resumen-txt pre{white-space:pre-wrap;font-size:.86em;background:var(--pa
 def detalle_html():
     o = [f'<h2 class="primero">Datos de apoyo{i("panorama")}</h2><p class="nota">Para consultar: lo que decide está en la primera pestaña. Estado de cada dato{i("estado_datos")}</p>']
     for b in BLOQUES:
-        o.append(f'<details class="bloque" id="{b["id"]}"><summary>{e(b["titulo"])}{i(b["info"]) if b.get("info") else ""}'
-                 f'<span class="v">{e(b["etiqueta"])}</span><span class="s">{e(b["linea"][:1].upper() + b["linea"][1:])}</span></summary>{b["html"]}</details>')
+        with parte(f"Página del bloque {b.get('titulo')}", o):
+            o.append(f'<details class="bloque" id="{b["id"]}"><summary>{e(b["titulo"])}{i(b["info"]) if b.get("info") else ""}'
+                     f'<span class="v">{e(b["etiqueta"])}</span><span class="s">{e(b["linea"][:1].upper() + b["linea"][1:])}</span></summary>{b["html"]}</details>')
     return "".join(o)
 
 
@@ -2217,10 +2218,11 @@ def estado_html(sin_estado=()):
     """Tabla con la fecha, la publicación y el estado de cada serie. sin_estado: (nombre, fecha) de los datos que solo tienen fecha."""
     filas = [f'<tr><td>{e(k)}</td><td>—</td><td>—</td><td>{fd(_f(f))}</td><td>—</td><td>—</td><td></td></tr>' for k, f in sin_estado]
     for k, m in sorted(META.items(), key=lambda x: (x[1].get("fuente", ""), x[0])):
-        nombre = m.get("publicacion") or ""
-        filas.append(f'<tr><td>{e(m.get("fuente", ""))}</td><td>{e(m.get("id", k))}</td><td>{e(nombre)}</td><td>{fd(f_obs(m))}</td>'
-                     f'<td>{fd(f_pub(m))}</td><td>{fd(_f(m.get("prox"))) if m.get("prox") is not None else "—"}</td>'
-                     f'<td>{chips(m)}</td></tr>')
+        with parte(f"Estado de {k}"):
+            nombre = m.get("publicacion") or ""
+            filas.append(f'<tr><td>{e(m.get("fuente", ""))}</td><td>{e(m.get("id", k))}</td><td>{e(nombre)}</td><td>{fd(f_obs(m))}</td>'
+                         f'<td>{fd(f_pub(m))}</td><td>{fd(_f(m.get("prox"))) if m.get("prox") is not None else "—"}</td>'
+                         f'<td>{chips(m)}</td></tr>')
     return (f'<details><summary>Fecha, publicación y estado de cada serie{i("estado_datos")}</summary><table class="ord"><tr><th>Fuente</th>'
             '<th>Serie</th><th>Publicación</th><th>Fecha del dato</th><th>Publicado</th><th>Próxima publicación</th><th>Estado</th></tr>'
             + "".join(filas) + '</table></details>')
@@ -2237,26 +2239,23 @@ def texto_resumen():
 
 
 def descargar(fr):
-    D = {"nv": descargar_fred_nuevas()}
-    D["ofr"] = seguro("Estrés financiero (OFR)", ofr_fsi)
-    D["deuda"] = seguro("Deuda del Tesoro (Debt to the Penny)", tesoro_deuda)
-    D["hhdc"] = seguro("Deuda de los hogares (Fed de Nueva York)", hhdc)
-    D["hicp"] = seguro("IPCA de la zona euro (Eurostat)", eurostat_hicp)
-    D["bonos"] = seguro("Bonos a 10 años de EE. UU. y Europa (CNBC)", cnbc_bonos)
-    D["eur"] = seguro("Tipos de cambio, €STR, SPF y BLS (BCE)", ecb_europa)
-    D["fs"] = seguro("Beneficios (FactSet Earnings Insight)", factset)
-    D["tga"] = seguro("Cuenta del Tesoro diaria (Daily Treasury Statement)", tga_diaria)
-    D["kalshi"] = seguro("Expectativas de la Fed (Kalshi)", kalshi_fed)
-    D["msci"] = seguro("Valoración por regiones (MSCI)", msci_valoracion)
-    D["esi"] = seguro("Sentimiento económico europeo (Eurostat)", eurostat_esi)
-    D["subastas"] = seguro("Subastas del Tesoro (TreasuryDirect)", subastas_tesoro)
+    D = {"nv": intento("Series de FRED de los datos de apoyo", descargar_fred_nuevas, defecto={})}
+    for clave, nombre, fn in (("ofr", "Estrés financiero (OFR)", ofr_fsi), ("deuda", "Deuda del Tesoro (Debt to the Penny)", tesoro_deuda),
+                              ("hhdc", "Deuda de los hogares (Fed de Nueva York)", hhdc), ("hicp", "IPCA de la zona euro (Eurostat)", eurostat_hicp),
+                              ("bonos", "Bonos a 10 años de EE. UU. y Europa (CNBC)", cnbc_bonos), ("eur", "Tipos de cambio, €STR, SPF y BLS (BCE)", ecb_europa),
+                              ("fs", "Beneficios (FactSet Earnings Insight)", factset), ("tga", "Cuenta del Tesoro diaria (Daily Treasury Statement)", tga_diaria),
+                              ("kalshi", "Expectativas de la Fed (Kalshi)", kalshi_fed), ("msci", "Valoración por regiones (MSCI)", msci_valoracion),
+                              ("esi", "Sentimiento económico europeo (Eurostat)", eurostat_esi), ("subastas", "Subastas del Tesoro (TreasuryDirect)", subastas_tesoro)):
+        D[clave] = intento(nombre, seguro, nombre, fn)
     for clave, nombre in (("ofr", "Estrés financiero (OFR)"), ("deuda", "Deuda del Tesoro (Debt to the Penny)")):
-        x = D.get(clave)
-        if x is not None:
-            registrar(nombre, x if isinstance(x, pd.Series) else x.iloc[:, 0].dropna())
-    if D.get("fs") is not None:
-        registrar("Beneficios (FactSet Earnings Insight)", pd.Series([1.0], index=[D["fs"].index[-1]]))
-    seguro("Calendario y versiones de FRED", metas_fred, {**fr, **D["nv"]})
+        with parte(f"Fecha de {nombre}"):
+            x = D.get(clave)
+            if x is not None:
+                registrar(nombre, x if isinstance(x, pd.Series) else x.iloc[:, 0].dropna())
+    with parte("Fecha de los beneficios"):
+        if D.get("fs") is not None:
+            registrar("Beneficios (FactSet Earnings Insight)", pd.Series([1.0], index=[D["fs"].index[-1]]))
+    intento("Calendario y versiones de FRED", seguro, "Calendario y versiones de FRED", metas_fred, {**fr, **D["nv"]})
     return D
 
 
@@ -2296,17 +2295,16 @@ def calcular(D, fr, precios, sh, move):
         USADAS.clear()
         PRUEBAS.clear()
         USADAS.extend(OTRAS.get(nom, []))
-        try:
+        with parte(f"Bloque {nom}"):          # un bloque que falla no tumba la web
             fn(*args)
-        except Exception as ex:  # noqa  un bloque que falla no tumba la web
-            import traceback
-            traceback.print_exc()
-            ERRORES.append((f"Bloque {nom}", f"{type(ex).__name__}: {str(ex)[:150]}"))
     # Bloques que hablan de lo mismo, en uno solo: el primero da el título; cada parte conserva su etiqueta y su tabla
-    _unir("Crédito bancario: cuánto se presta y qué lo frena", ("b-credito", "b-transmision", "b-sloos"),
-          ("Préstamos y depósitos (H.8)", "Por tipo de préstamo: oferta y demanda", "Encuesta a los bancos (SLOOS)"), ("EN CONJUNTO, ", "POR TIPOS, "))
-    _unir("Riesgo de crédito: morosidad y deuda privada", ("b-riesgo", "b-privada"), ("Morosidad por tipo de préstamo", "Deuda privada y CLO"))
-    _unir("Tesoro: prima por plazo, emisión y subastas", ("b-tesoro", "b-subastas"), ("Prima por plazo y emisión", "Demanda en las subastas"))
+    with parte("Unir bloques, Crédito bancario"):
+        _unir("Crédito bancario: cuánto se presta y qué lo frena", ("b-credito", "b-transmision", "b-sloos"),
+              ("Préstamos y depósitos (H.8)", "Por tipo de préstamo: oferta y demanda", "Encuesta a los bancos (SLOOS)"), ("EN CONJUNTO, ", "POR TIPOS, "))
+    with parte("Unir bloques, Riesgo de crédito"):
+        _unir("Riesgo de crédito: morosidad y deuda privada", ("b-riesgo", "b-privada"), ("Morosidad por tipo de préstamo", "Deuda privada y CLO"))
+    with parte("Unir bloques, Tesoro"):
+        _unir("Tesoro: prima por plazo, emisión y subastas", ("b-tesoro", "b-subastas"), ("Prima por plazo y emisión", "Demanda en las subastas"))
 
 
 def _unir(titulo, ids, apartados, prefijos=None):

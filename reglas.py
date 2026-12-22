@@ -198,12 +198,14 @@ NUEVO = {"desde": None, "semana": None, "mes": None, "venta": {"fase": "normal"}
 
 
 def leer_estado(ruta):
-    try:
-        e = json.load(open(ruta, encoding="utf-8"))
-        assert e["venta"]["fase"] in ("normal", "vendida", "recompra") and e["gamma"]["fase"] in ("normal", "mitad", "vendida")
-        return e
-    except Exception:  # noqa  (no hay archivo todavía, o está dañado)
+    """El estado guardado. Sin archivo (la primera vez), el inicial. Si está dañado, error: no se puede decidir (nunca se da por hecho que no hubo venta)."""
+    if not os.path.exists(ruta):
         return json.loads(json.dumps(NUEVO))
+    with open(ruta, encoding="utf-8") as g:
+        e = json.load(g)
+    if e["venta"]["fase"] not in ("normal", "vendida", "recompra") or e["gamma"]["fase"] not in ("normal", "mitad", "vendida"):
+        raise ValueError("datos/estrategia.json está dañado")
+    return e
 
 
 def avanzar(est, viernes, aviso, compra, punt, ecy):
@@ -260,8 +262,9 @@ def avanzar(est, viernes, aviso, compra, punt, ecy):
 
 def guardar_estado(ruta, est):
     os.makedirs(os.path.dirname(ruta), exist_ok=True)
+    txt = json.dumps(est, ensure_ascii=False, indent=1)
     with open(ruta, "w", encoding="utf-8") as g:
-        json.dump(est, g, ensure_ascii=False, indent=1)
+        g.write(txt)
 
 
 # ---------------------------------------------------------------- qué toca ahora

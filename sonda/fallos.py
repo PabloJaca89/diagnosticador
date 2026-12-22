@@ -20,7 +20,7 @@ def baja(cuerpo):
 baja(prin.body)
 hechas, hijos, t0 = set(), {}, time.time()
 os.makedirs("/tmp/fallos", exist_ok=True)
-MAX = int(os.environ.get("HIJOS", "4"))
+MAX = int(os.environ.get("HIJOS", "5"))
 cod = getattr(g, FN).__code__
 def recoge(espera):
     while hijos and (len(hijos) >= MAX or espera):
