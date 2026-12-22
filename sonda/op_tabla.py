@@ -50,5 +50,25 @@ linea("todo a la vez: ECY del mes anterior y NFCI con retraso", punt_n - 12 * S[
 linea("100.000 € al empezar", punt_n, capital=100000.0)
 for i in INI:
     z, r, v = corre(i, punt_n); print("TABLA", i[:4], f"{z['anual']:.3f} {z['caida']:.3f} final {z['final']:.0f} aportado {z['aportado']:.0f} mov {z['mov']}")
+# --- S&P 500 sin vender, en euros, con los mismos gastos
+for i in INI:
+    k = next(j for j, w in enumerate(sem) if w >= pd.Timestamp(i)); x = pd.Series(1 + np.r_[0.0, RD["index"][k + 1:]], index=S.index[k:]).cumprod()
+    an = (x.index[-1] - x.index[0]).days / 365.25
+    print("SP500", i[:4], f"{100 * (x.iloc[-1] ** (1 / an) - 1):.3f} {100 * (x / x.cummax() - 1).min():.3f}")
+# --- cada orden, cumplida k semanas después
+def tarde(k, ini):
+    i = next(j for j, w in enumerate(sem) if w >= pd.Timestamp(ini)); n = len(sem) - k; v = [w.date() for w in sem[i:n]]
+    rend = [{q: RD[q][t + k] for q in RD} for t in range(i, n)]
+    return Z.resultado(v, Z.simular(v, S["ecy"].values[i:n], punt_n[i:n], ((S["sahm"] >= 0.5) & S["bajo40"]).values[i:n], rend))
+for k in (0, 1, 2, 3, 4):
+    x = [tarde(k, i) for i in INI]; print(f"órdenes {k} semanas después", " | ".join(f"{z['anual']:.2f} {z['caida']:.1f}" for z in x))
+# --- lo mismo, siguiendo al pie de la letra las órdenes de la web
+import prueba_ordenes as P, seguidor
+for i in INI:
+    k = next(j for j, w in enumerate(sem) if w >= pd.Timestamp(i)); v = [w.date() for w in sem[k:]]
+    fin = {}
+    for cap in (10000.0, 100000.0):
+        n, mal, hecho = P.seguir(reglas, v, [float(q) for q in S["ecy"].values[k:]], [int(q) for q in punt_n[k:]], [bool(q) for q in ((S["sahm"] >= 0.5) & S["bajo40"]).values[k:]], cap, 1, r=[{q: RD[q][t] for q in RD} for t in range(k, len(sem))])
+        print("WEB", i[:4], f"{cap:.0f} €: órdenes {n}, distintas de la simulación {len(mal)}")
 z, r, v = corre("1998-01-02", punt_n)
 print("ÓRDENES 1998:", [(f"{d:%d-%m-%Y}", q) for d, h in zip(v, r["hechos"]) for q, _ in h if not q.startswith("aportación")])

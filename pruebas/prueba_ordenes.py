@@ -1,0 +1,282 @@
+"""¿LAS ÓRDENES DE LA WEB SON LAS DE LAS INSTRUCCIONES? Sin consultas ni datos de pago. Uso: python pruebas/prueba_ordenes.py [historias]
+
+1. Un seguidor que cumple al pie de la letra lo que dice la web (seguidor.py) tiene que acabar cada semana con la misma cartera que la simulación con la que
+   se calculó «Qué habría pasado» (simulacion.py, escrita aparte a partir de las INSTRUCCIONES): con las señales reales de 1998 a 2026 y con historias
+   inventadas que pasan por todas las combinaciones. Las rentabilidades son inventadas: aquí solo se compara quién hace qué y cuánto.
+2. Con un dato perdido, la web no puede dar una orden que dependa de él, ni decir «NO» si con él podría ser «SÍ».
+3. La libreta de órdenes: se rehace desde el principio y sale lo mismo, y dañada se detecta.
+4. La tabla «Qué habría pasado» corresponde a estas reglas y no a otras (pasado.json).
+5. Las pruebas sirven: con errores metidos a propósito en las reglas, tienen que fallar.
+"""
+import collections
+import csv
+import datetime as dt
+import hashlib
+import json
+import os
+import random
+import sys
+import tempfile
+import types
+
+AQUI = os.path.dirname(os.path.abspath(__file__))
+sys.path[:0] = [AQUI, os.path.dirname(AQUI)]
+import seguidor  # noqa
+import simulacion as Z  # noqa
+
+MOV = {"index": (.0018, .024), "tercio": (.002, .028), "gamma": (.0004, .002), "ga": (.001, .012), "tendencia": (.0009, .015), "neutral": (.0011, .008), "oro": (.0014, .022)}
+fecha = lambda v: f"{v:%Y-%m-%d}"
+
+
+def reales():
+    with open(os.path.join(AQUI, "senales.csv"), encoding="utf-8") as g:
+        f = list(csv.DictReader(g))
+    return ([dt.date.fromisoformat(x["viernes"]) for x in f], [float(x["ecy"]) for x in f], [int(x["puntos"]) for x in f],
+            [float(x["sahm"]) >= 0.5 and x["bajo40"] == "1" for x in f])
+
+
+def historia(R, n=520):
+    """n viernes, desde un primer viernes de mes, con el ECY, los puntos y el aviso en rachas al azar."""
+    v0 = Z.primer_viernes_de(2000, R.randint(1, 12))
+    e, p, a = [], [], []
+    ec, meta, av, q = R.uniform(0.5, 3.5), 2.0, False, 0
+    rap, pa, pp = R.choice([.02, .06, .15]), R.choice([.01, .03, .08]), R.choice([.02, .05, .12])
+    for _ in range(n):
+        meta = R.uniform(.5, 3.8) if R.random() < rap else meta
+        ec += (meta - ec) * R.choice([.1, .3, .6]) + R.gauss(0, .03)
+        av = not av if R.random() < pa else av
+        q = R.choice([0, 0, 10, 20, 35, 40, 45, 50, 60, 80]) if R.random() < pp else q
+        e.append(ec), a.append(av), p.append(q)
+    return [v0 + dt.timedelta(weeks=i) for i in range(n)], e, p, a
+
+
+def rentas(n, semilla, viva=1.0):
+    R = random.Random(semilla)
+    return [{k: max(-.5, R.gauss(m * (viva if k == "tercio" else 1), s * (viva if k == "tercio" else 1))) for k, (m, s) in MOV.items()} for _ in range(n)]
+
+
+def web(g, est, v, e, p, pmax, compra, aviso, dolar="caro", dias=1):
+    """Las órdenes que enseña la web «dias» después del viernes v."""
+    return g.que_toca(v + dt.timedelta(days=dias), v, e, p, pmax, compra, "dato", aviso, "dato", "0,60" if aviso else "0,10", "1,0 % por debajo" if aviso else "1,0 % por encima", dolar, est)
+
+
+def seguir(g, v, e, p, a, capital, semilla, viva=1.0, cada=None, r=None):
+    """El seguidor contra la simulación. Devuelve (órdenes cumplidas, diferencias, qué se hizo cada día). cada(t, estado antes): para probar otras cosas.
+    r: las rentabilidades de cada viernes; si no se dan, inventadas."""
+    r, s = r or rentas(len(v), semilla, viva), seguidor.Seguidor(capital)
+    caja = {"est": g.libreta_nueva(False)["estado"], "n": 0, "mal": [], "hecho": []}
+
+    def dentro(t, c, h):
+        if t:
+            s.crece(r[t])
+        antes, compra = caja["est"], p[t] >= 40
+        est = g.avanzar(antes, v[t], a[t], compra, p[t], e[t], p[t])
+        try:
+            hs = s.cumple(web(g, est, v[t], e[t], p[t], p[t], compra, a[t]), v[t])
+            ve = est["venta"]
+            if ve["fase"] == "vendida" and ve["primera"] == fecha(v[t]) and not s.vendio:         # la mitad no llegaba al mínimo: no se vendió nada
+                est = {**est, "venta": antes["venta"], "paso": antes["paso"]}
+        except Exception as ex:  # noqa
+            hs = [(f"error: {type(ex).__name__}: {str(ex)[:150]}", 0)]
+        caja["est"] = est
+        caja["n"] += len(h)
+        caja["hecho"] += [[fecha(v[t]), sorted(q for q, _ in hs)]] if hs else []
+        if max(abs(s.x[k] - c.x[k]) for k in c.x) > 1e-6 * c.total():
+            caja["mal"].append(f"{v[t]:%d-%m-%Y}: por las INSTRUCCIONES {[(q, round(m)) for q, m in h]}, por la web {[(q, round(m)) for q, m in hs]}")
+            s.x = dict(c.x)
+        if cada:
+            cada(t, antes)
+
+    Z.simular(v, e, p, a, r, capital, 0.0, dentro)
+    return caja["n"], caja["mal"], caja["hecho"]
+
+
+def _es_orden(b, c, v):
+    return b == "SÍ" or b == "COMPRUÉBALO" and f"Tocaba el {v:%d-%m-%Y}" in c
+
+
+def sin_dato(g, est, v, e, p, a, R):
+    """Quita datos un viernes y compara con todo lo que podría salir si estuvieran. Devuelve los fallos."""
+    mal = []
+    compra, pmax = p >= 40, min(100, p + R.choice([10, 20, 40, 60]))
+    casos = [(e, p, p, compra, None), (e, p, pmax, True if compra else None if pmax >= 40 else False, a), (None, p, p, compra, a),
+             (e, p, pmax, True if compra else None if pmax >= 40 else False, None), (None, p, pmax, True if compra else None if pmax >= 40 else False, None)]
+    for ec, lo, hi, co, av in casos:
+        falta = web(g, g.avanzar(est, v, av, co, lo, ec, hi), v, ec, lo, hi, co, av)
+        f = {x: (b, c.split(". ")[0]) for x, b, c in falta if _es_orden(b, c, v)}
+        dudas = {x for x, b, _ in falta if b == g.FALTA}
+        for e2 in ([ec] if ec is not None else [0.9, 1.7, 2.3, 3.0]):
+            for p2 in sorted({lo, hi, *[q for q in (40, 50) if lo <= q <= hi]}):
+                for a2 in ([av] if av is not None else [True, False]):
+                    lleno = web(g, g.avanzar(est, v, a2, p2 >= 40, p2, e2, p2), v, e2, p2, p2, p2 >= 40, a2)
+                    ll = {x: (b, c.split(". ")[0]) for x, b, c in lleno if _es_orden(b, c, v)}
+                    for x in f:
+                        if x not in ll or ll[x][1] != f[x][1]:
+                            mal.append(f"{v:%d-%m-%Y}: sin un dato ordena «{x}: {f[x][1]}» y con él no (ecy {ec}, puntos {lo}-{hi}, aviso {av})")
+                    for x in ll:
+                        if x not in f and x not in dudas:
+                            mal.append(f"{v:%d-%m-%Y}: sin un dato no avisa de «{x}: {ll[x][1]}» (ecy {ec}, puntos {lo}-{hi}, aviso {av})")
+                    # y si el dato vuelve el mismo viernes, todo queda como si no hubiera faltado
+                    luego = g.avanzar(g.avanzar(est, v, av, co, lo, ec, hi), v, a2, p2 >= 40, p2, e2, p2)
+                    if {**luego, "historial": 0} != {**g.avanzar(est, v, a2, p2 >= 40, p2, e2, p2), "historial": 0}:
+                        mal.append(f"{v:%d-%m-%Y}: al volver el dato no queda igual (ecy {ec}, puntos {lo}-{hi}, aviso {av})")
+    return mal
+
+
+def libreta(g):
+    """Se rehace, se guarda, se daña y se recupera."""
+    v, e, p, a = historia(random.Random(5), 120)
+    mal, lib = [], g.libreta_nueva(False)
+    with tempfile.TemporaryDirectory() as d:
+        ruta = os.path.join(d, "x", "estrategia.json")
+        copia = ruta.replace(".json", "_copia.json")
+        if g.leer_libreta(ruta)[0] != g.libreta_nueva():
+            mal.append("sin libreta no empieza una nueva")
+        for t in range(120):
+            lib = g.apuntar(lib, v[t], a[t], p[t] >= 40, p[t], e[t], p[t])
+            if g.apuntar(lib, v[t], a[t], p[t] >= 40, p[t], e[t], p[t]) != lib:
+                mal.append("el mismo viernes apuntado dos veces cambia la libreta")
+            anterior = g.leer_libreta(ruta)[0]
+            g.guardar_libreta(ruta, lib)
+            if g.leer_libreta(ruta) != (lib, None) or t and json.load(open(copia, encoding="utf-8")) != anterior:
+                mal.append("lo guardado no es lo leído")
+        bien = open(ruta, encoding="utf-8").read()
+        for que, txt in (("vacía", ""), ("cortada", bien[:len(bien) // 2]), ("con la venta borrada", json.dumps({**lib, "estado": {**lib["estado"], "venta": {"fase": "recompra"}}})),
+                         ("sin una entrada", json.dumps({**lib, "entradas": lib["entradas"][:-1]}))):
+            open(ruta, "w", encoding="utf-8").write(txt)
+            l2, av = g.leer_libreta(ruta)
+            if l2 != anterior or not av:
+                mal.append(f"libreta {que}: no usa la copia o no avisa")
+        open(copia, "w", encoding="utf-8").write("{")
+        try:
+            g.leer_libreta(ruta)
+            mal.append("las dos dañadas y no da error")
+        except ValueError:
+            pass
+        os.remove(ruta)
+        try:
+            g.leer_libreta(ruta)
+            mal.append("sin libreta y con la copia dañada empieza una nueva")
+        except ValueError:
+            pass
+    return mal
+
+
+def huella(g):
+    """Qué días se hace qué con las señales reales de 1998 a 2026."""
+    v, e, p, a = reales()
+    return hashlib.sha256(json.dumps(seguir(g, v, e, p, a, 1e6, 1)[2], ensure_ascii=False).encode()).hexdigest()[:16]
+
+
+def todo(g, historias=60, corto=False):
+    """Todas las comprobaciones: (cuentas, fallos). corto: para en el primer fallo."""
+    cta, mal = collections.Counter(), []
+    v, e, p, a = reales()
+    lote = [(v[i:], e[i:], p[i:], a[i:], ini, 1.0) for ini in ((1998, 2003, 2009, 2012, 2015) if not corto else (1998,)) for i in [next(k for k, x in enumerate(v) if x.year >= ini and x.day <= 7)]]
+    for s in range(historias):
+        R = random.Random(s)
+        lote.append((*historia(R, 520 if not corto else 300), s, R.choice([1.0, 1.0, 1.6])))
+    for k, (v, e, p, a, s, viva) in enumerate(lote):
+        R = random.Random(1000 + s)
+        faltas = []
+
+        def cada(t, est):
+            if R.random() < (0.04 if not corto else 0.1):
+                faltas.extend(sin_dato(g, est, v[t], e[t], p[t], a[t], R))
+                cta["semanas sin algún dato"] += 1
+        for cap in ((100000.0, 10000.0) if not corto else (100000.0,)):
+            n, m, _ = seguir(g, v, e, p, a, cap, s, viva, cada if cap == 100000.0 else None)
+            cta["órdenes"] += n
+            cta["historias"] += 1
+            mal += [f"historia {s}, {cap:.0f} €, {x}" for x in m]
+        mal += [f"historia {s}, {x}" for x in faltas]
+        if corto and mal:
+            return cta, mal
+    mal += [f"libreta: {x}" for x in libreta(g)]
+    with open(os.path.join(AQUI, "pasado.json"), encoding="utf-8") as f:
+        pas = json.load(f)
+    if huella(g) != pas["huella"] or [list(x) for x in g.PASADO] != pas["tabla"]:
+        mal.append("«Qué habría pasado» no corresponde a estas reglas: hay que repetir la simulación con dinero (sonda/op_tabla.py) y poner su resultado en PASADO y en pasado.json")
+    return cta, mal
+
+
+# Errores metidos a propósito: (qué, texto del programa, texto cambiado). Todos tienen que ser detectados.
+AVERIAS = [
+    ("vende con señal de compra", 'vende = bool(aviso and compra is False)\n    # ---', 'vende = bool(aviso)\n    # ---'),
+    ("segunda mitad a las 5 semanas", '"segunda": mas(ESPERA), "hecha": None, "anulada"', '"segunda": mas(5), "hecha": None, "anulada"'),
+    ("no anula la segunda mitad", 've["anulada"] = True', 'pass'),
+    ("recompra con 50 puntos", 'elif ve["fase"] == "vendida" and compra:', 'elif ve["fase"] == "vendida" and compra and punt >= 50:'),
+    ("tercer tercio olvidado", 'if ve["hechos"] == 3:                   #', 'if ve["hechos"] == 2:                   #'),
+    ("el ECY cuenta durante la recompra", 'cuenta = ve["fase"] == "normal" and ve.get("fin") != hoy and not vende', 'cuenta = ve["fase"] != "vendida" and not vende'),
+    ("el ECY cuenta con aviso", 'and ve.get("fin") != hoy and not vende', 'and ve.get("fin") != hoy'),
+    ("vende sin saber si hay compra", 'if "paso" in m["falta"] and not compra:', 'if "paso" in m["falta"]:'),
+    ("adelanta sin señal de compra", 'if "adelanto" in m["falta"] and compra:', 'if "adelanto" in m["falta"]:'),
+    ("adelanta dos veces", 'elif m["entra"] and not est["adelantada"]:', 'elif m["entra"]:'),
+    ("olvida que ya se adelantó", 'm["aportacion"] = "ya" if est["adelantada"] else ', 'm["aportacion"] = '),
+    ("aportación siempre a la indexación", '"indexación" if m["entra"] else "ANTIFRÁGIL"', '"indexación"'),
+    ("aportación en abril", 'if v.month in MESES:', 'if v.month in (4, 10):'),
+    ("siete sextos", 'if p["van"] < PARTES:\n                p["van"] += 1', 'if p["van"] <= PARTES:\n                p["van"] += 1'),
+    ("no empieza otra serie", 'p = est["paso"] if est["paso"] and est["paso"]["dir"] == "sube" else', 'p = est["paso"] if est["paso"] else'),
+    ("la serie completa no se cierra", 'est["paso"] = None                      # la serie terminó', 'pass                                    # la serie terminó'),
+    ("sigue vendiendo sin indexación", 'elif cuenta and sit == "bolsa muy cara" and est["indexacion"] is not False:', 'elif cuenta and sit == "bolsa muy cara":'),
+    ("chollazo con 40 puntos", 'sabe = punt >= CHOLLAZO', 'sabe = punt >= COMPRA'),
+    ("chollazo repetido", 'or ga["fase"] == "vendida" and ga["bajo2"]) and ecy', 'or ga["fase"] == "vendida") and ecy'),
+    ("segunda mitad de Gamma sin mirar", 'ok = bool(ecy > ECY_BARATA and compra)', 'ok = True'),
+    ("no recupera Gamma Global", 'm["falta"].append("gamma")', 'pass'),
+    ("recupera Gamma con señal de compra", 'if "gamma" in m["falta"] and not compra and', 'if "gamma" in m["falta"] and'),
+    ("Gamma Global nunca se da por completa", 'if ga["van"] == PARTES:\n', 'if ga["van"] == 7:\n'),
+    ("olvida completar Gamma al vender", 'completa = _COMPLETA if ga["fase"] != "normal" else ""', 'completa = ""'),
+    ("olvida completar Gamma en los sextos", 'completa = _COMPLETA if est["gamma"]["fase"] != "normal" else ""', 'completa = ""'),
+    ("tope de Tercio al revés", "'a la indexación' if m['entra'] else 'a ANTIFRÁGIL'}. No cuenta", "'a ANTIFRÁGIL' if m['entra'] else 'a la indexación'}. No cuenta"),
+    ("tope de Tercio cada semana", '<= 7:          # se mira', '<= 40:          # se mira'),
+    ("dice NO sin saber si hay aviso", 'elif dudoso and est["indexacion"] is not False:', 'elif False:'),
+    ("sin ECY sigue como si nada", 'if ecy is None:\n        return est', 'if ecy is None:\n        ecy = 2.0\n    if False:\n        return est'),
+    ("sin dato da el viernes por visto", 've["fase"] != "vendida"):\n            return est', 've["fase"] != "vendida"):\n            est["semana"] = hoy\n            return est'),
+    ("no avisa de que falta el dato para recuperar Gamma", 'elif sin_r:', 'elif False:'),
+    ("no avisa de que falta el dato del adelanto", 'elif not est["adelantada"] and compra is not False and situacion(ecy) in', 'elif False and situacion(ecy) in'),
+    ("no avisa de que falta el dato del chollazo", 'elif sin_g:', 'elif False:'),
+    ("libreta dañada dada por buena", 'raise ValueError("las órdenes apuntadas no salen de sus datos")', 'pass'),
+    ("barata desde 2,0", 'ECY_BARATA, ', 'ECY_BARATA, '),
+]
+
+
+def averias():
+    """Cada avería tiene que hacer fallar las pruebas. Devuelve (cuántas, las que no se detectan)."""
+    with open(os.path.join(os.path.dirname(AQUI), "reglas.py"), encoding="utf-8") as f:
+        src = f.read()
+    libres = []
+    for que, a, b in AVERIAS:
+        if a == b:                                          # umbral: se cambia en el módulo ya cargado
+            m = types.ModuleType("reglas_averiadas")
+            exec(compile(src, "reglas.py", "exec"), m.__dict__)
+            m.ECY_BARATA = 2.0
+        else:
+            if src.count(a) != 1:
+                libres.append(f"{que} (el texto de la avería ya no está en reglas.py: hay que ponerla al día)")
+                continue
+            m = types.ModuleType("reglas_averiadas")
+            exec(compile(src.replace(a, b), "reglas.py", "exec"), m.__dict__)
+        try:
+            mal = todo(m, 14, corto=True)[1]
+        except Exception as ex:  # noqa
+            mal = [str(ex)]
+        if not mal:
+            libres.append(que)
+    return len(AVERIAS), libres
+
+
+if __name__ == "__main__":
+    import reglas
+    N = int(sys.argv[1]) if len(sys.argv) > 1 else 60
+    if "--huella" in sys.argv:
+        print(huella(reglas))
+        sys.exit()
+    cta, mal = todo(reglas, N)
+    print(f"Órdenes: {cta['órdenes']} en {cta['historias']} historias; {cta['semanas sin algún dato']} semanas con datos perdidos; fallos: {len(mal)}")
+    for x in mal[:12]:
+        print("  ·", x[:700])
+    n, libres = averias()
+    print(f"Averías metidas a propósito: {n}; sin detectar: {len(libres)}")
+    for x in libres:
+        print("  ·", x)
+    sys.exit(1 if mal or libres else 0)
