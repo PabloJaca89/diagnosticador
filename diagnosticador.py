@@ -3702,6 +3702,7 @@ def main():
 
     D_TEND = H[_i0:]
     del H[_i0:]
+    _n = int(BRUTO["SPY"].index[-1].year)
     # ---- Segundo cálculo de todo lo que decide, por otro camino (verificacion.py). Lo que no salga igual, o no se haya podido repetir, hoy no decide
     VERIF = {}
     with parte("Segundo cálculo de las señales"):
