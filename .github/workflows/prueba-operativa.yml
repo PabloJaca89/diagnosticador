@@ -2,7 +2,7 @@ name: Prueba operativa (0 consultas)
 on:
   push:
     branches: [prueba-supervision]
-    paths: ["sonda/op_*.py", ".github/workflows/prueba-operativa.yml"]
+    paths: ["sonda/op_*.py", "pruebas/simulacion.py", ".github/workflows/prueba-operativa.yml"]
 permissions:
   contents: read
 jobs:
@@ -28,5 +28,5 @@ jobs:
           FRED_API_KEY: sin-consultas
         run: |
           echo "=====INICIO====="
-          python sonda/op_senales.py 2>&1 | tail -120
+          python sonda/op_tabla.py 2>&1 | tail -120
           echo "=====FIN====="
