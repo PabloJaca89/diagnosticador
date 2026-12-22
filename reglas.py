@@ -253,7 +253,9 @@ def avanzar(est, viernes, aviso, compra, punt, ecy):
         elif ga["fase"] == "vendida" and ecy < ECY_GAMMA:
             ga["sin_recuperar"] = False              # ya se está recuperando: otro chollazo volvería a contar
     if v == primer_viernes(v.year, v.month) and ecy is not None:       # lo que tocaba este mes, aunque luego cambie el ECY
-        est["mes"] = {"viernes": hoy, "situacion": situacion(ecy), "cuenta": est["venta"]["fase"] == "normal" and est["venta"].get("fin") != hoy and not vende}
+        cuenta = est["venta"]["fase"] == "normal" and est["venta"].get("fin") != hoy and not vende
+        entra = cuenta and ecy > ECY_BARATA
+        est["mes"] = {"viernes": hoy, "situacion": situacion(ecy), "cuenta": cuenta, "entra": entra, "adelanto": bool(entra and compra)}
     est["semana"] = hoy
     est["desde"] = est["desde"] or hoy
     est["historial"] = est["historial"][-200:]
@@ -311,7 +313,8 @@ def que_toca(hoy, viernes, ecy, punt, punt_max, compra, falta_c, aviso, falta_av
     # Venta por el aviso
     t = "Venta por el aviso"
     if ve["fase"] == "vendida" and ve["primera"] == v:
-        fo.append((t, SI, f"Vende la mitad de la indexación y pásala a ANTIFRÁGIL (cierre del viernes {f(v)}). La otra mitad, el {f(ve['segunda'])}, si sigue el aviso."))
+        fo.append((t, SI, f"Vende la mitad de la indexación y pásala a ANTIFRÁGIL (cierre del viernes {f(v)}). La otra mitad, el {f(ve['segunda'])}, si sigue el aviso. "
+                          "Si no te queda indexación, nada; y entonces tampoco habrá recompra."))
     elif ve["fase"] == "vendida" and ve["hecha"] == v:
         fo.append((t, SI, f"Vende la otra mitad de la indexación y pásala a ANTIFRÁGIL: el aviso sigue {ESPERA} semanas después."))
     elif ve["fase"] == "vendida" and ve["hecha"]:
@@ -341,7 +344,7 @@ def que_toca(hoy, viernes, ecy, punt, punt_max, compra, falta_c, aviso, falta_av
         que = ("Pasa un tercio de ANTIFRÁGIL a la indexación.", "Pasa otro tercio a la indexación (la mitad de lo que queda en ANTIFRÁGIL).",
                "Pasa el resto de ANTIFRÁGIL a la indexación.")[k - 1]
         ahora = k == 3 or ve["ultimo"] == v
-        fo.append((t, SI if ahora else MARCHA, (que if ahora else f"Van {k} de 3 tercios.") + (f" El siguiente, el {f(sig)}." if sig else " Después vuelve a mandar el ECY.")))
+        fo.append((t, SI if ahora else MARCHA, ("Solo si vendiste por el aviso. " + que if ahora else f"Van {k} de 3 tercios.") + (f" El siguiente, el {f(sig)}." if sig else " Después vuelve a mandar el ECY.")))
 
     # Paso de cada mes, según el ECY: lo que tocaba el primer viernes (si ya pasó) o lo que tocará
     t, pv, prox_r = "Paso de cada mes", primer_viernes(hoy.year, hoy.month), proxima_revision(hoy)
@@ -350,13 +353,13 @@ def que_toca(hoy, viernes, ecy, punt, punt_max, compra, falta_c, aviso, falta_av
     if vende:
         fo.append((t, NO, "Con aviso de venta, el ECY no cuenta."))
     elif fuera:
-        fo.append((t, NO, "El ECY no cuenta hasta terminar la recompra." + ("" if ve["fase"] != "vendida" else " Si no tenías indexación que vender, sí: sigue el punto 2 de las INSTRUCCIONES.")))
+        fo.append((t, NO, "El ECY no cuenta hasta terminar la recompra." + " Si no tenías indexación que vender, sí: sigue el punto 2 de las INSTRUCCIONES."))
     elif ecy is None:
         fo.append((t, FALTA, falta("el ECY de Shiller")))
     elif dudoso and _paso(sit):
         fo.append((t, FALTA, "Depende del aviso de venta: espera."))
     elif hoy <= pv:
-        fo.append((t, SI, f"{sit.capitalize()}: {_paso(sit)}, el {f(pv)}{fes(pv)}." + ("" if barata else " Si no te queda indexación, nada.")) if _paso(sit) else
+        fo.append((t, SI, f"{sit.capitalize()}: {_paso(sit)}, el {f(pv)}{fes(pv)}, si ese viernes sigue igual." + (" Si no te queda ANTIFRÁGIL, nada." if barata else " Si no te queda indexación, nada.")) if _paso(sit) else
                   (t, NO, "Bolsa cara: todo se queda como está. Si había un paso empezado, queda en pausa."))
     else:
         s_ = foto["situacion"] if foto else sit
@@ -364,29 +367,30 @@ def que_toca(hoy, viernes, ecy, punt, punt_max, compra, falta_c, aviso, falta_av
         sig = f" El siguiente, el {f(prox_r)}{fes(prox_r)}" + (f": con el ECY de hoy, {_paso(sit) or 'nada'}." if s_ != sit or (_paso(sit) and not que) else ".")
         if que:
             fo.append((t, SI if (hoy - pv).days <= 7 else MIRA, f"{s_.capitalize()}: {que}. Tocaba el {f(pv)}" + ("." if (hoy - pv).days <= 7 else "; si no lo hiciste, hazlo ahora.")
-                       + sig + ("" if s_ == "bolsa barata" else " Si no te queda indexación, nada.")))
+                       + sig + (" Si no te queda ANTIFRÁGIL, nada." if s_ == "bolsa barata" else " Si no te queda indexación, nada.")))
         else:
             fo.append((t, NO, ("Bolsa cara: este mes todo se queda como está." if s_ == "bolsa cara" else "Este mes no toca: el primer viernes había aviso de venta o recompra.") + sig))
 
-    # Aportación
+    # Aportación: cuenta lo que había el primer viernes del mes (la foto), no lo de cada semana
     t, prox = f"Aportación de {_A} €", proxima_aportacion(hoy)
-    dest = "a la indexación" if entra else "al bloque de ANTIFRÁGIL que menos pese"
+    dest = "a la indexación" if (foto["entra"] if foto else entra) else "al bloque de ANTIFRÁGIL que menos pese"
+    recien = not foto and v == f"{pv:%Y-%m-%d}"           # el primer viernes ya cerró, pero faltaba un dato para decidir
     if hoy.month in MESES:
-        if (ecy is None or (barata and dudoso)) and not fuera and not vende:
+        if not foto and (ecy is None or (barata and dudoso)) and not fuera and not vende:
             fo.append((t, FALTA, falta("el ECY de Shiller para saber a dónde va") if ecy is None else "Depende del aviso de venta: espera."))
         elif (hoy - pv).days <= 7:
-            fo.append((t, SI, f"{'Toca' if hoy <= pv else 'Tocaba'} el {f(pv)}, {dest}. Si ya la adelantaste, nada."))
+            fo.append((t, SI, f"{'Toca' if hoy <= pv else 'Tocaba'} el {f(pv)}, {dest}{' (con los datos de hoy)' if hoy <= pv else ''}. Si ya la adelantaste, nada."))
         else:
             fo.append((t, MIRA, f"Tocaba el {f(pv)}, {dest}. Si no la hiciste ni la adelantaste, hazla ahora."))
-    elif entra and compra is True:
-        fo.append((t, SI, f"Adelanta la del {f(prox)}, a la indexación: bolsa barata y {punt} puntos. Si ya la adelantaste, no adelantes otra."))
-    elif entra and compra is None:
-        fo.append((t, FALTA, falta(f"saber si toca adelantarla ({podria})") + f" En su fecha, el {f(prox)}."))
-    elif compra is not False and not fuera and not vende and (ecy is None or (barata and dudoso)):
-        fo.append((t, FALTA, falta("el ECY de Shiller para saber si toca adelantarla" if ecy is None else "saber si hay aviso de venta, que decide si toca adelantarla")
-                   + f" En su fecha, el {f(prox)}."))
+    elif foto and foto["adelanto"]:
+        fo.append((t, SI if (hoy - pv).days <= 7 else MIRA, f"Adelanta la del {f(prox)}, a la indexación: el {f(pv)} había bolsa barata y {COMPRA} puntos o más. Si ya la adelantaste, "
+                   "no adelantes otra."))
+    elif recien and compra is not False and not fuera and not vende and (ecy is None or barata):
+        que = "el ECY de Shiller para saber si toca adelantarla" if ecy is None else f"saber si toca adelantarla ({podria})" if compra is None else "saber si hay aviso de venta, que decide si toca adelantarla"
+        fo.append((t, FALTA, falta(que) + f" En su fecha, el {f(prox)}."))
     else:
-        fo.append((t, NO, f"La próxima, el {f(prox)}." + ("" if ecy is None or (barata and dudoso and not fuera) else f" Con la bolsa como hoy iría {dest}.")))
+        fo.append((t, NO, f"La próxima, el {f(prox)}." + (f" Se adelantaría si el {f(prox_r)} sigue habiendo bolsa barata y {COMPRA} puntos o más." if entra and compra is True else
+                   "" if ecy is None or (barata and dudoso and not fuera) else f" Con la bolsa como hoy iría {'a la indexación' if entra else 'al bloque de ANTIFRÁGIL que menos pese'}.")))
 
     # Gamma Global (solo si hay o hubo un chollazo)
     t = "Gamma Global"
