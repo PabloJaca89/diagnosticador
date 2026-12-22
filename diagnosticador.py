@@ -308,8 +308,8 @@ INFO["curvas_mp"] = ("Curvas de futuros de materias primas", """
 <ul><li><b>Backwardation</b> (el futuro lejano más barato): el mercado paga más por tener la materia ya. Suele indicar escasez y existencias bajas.</li>
 <li><b>Contango</b> (el futuro lejano más caro): hay oferta de sobra y cuesta almacenarla y financiarla.</li></ul>
 <p><b>Por qué importa para la cartera.</b> Un fondo de materias primas (DBC, CPER, USO...) no tiene la materia: tiene futuros y los renueva. Con backwardation, cada renovación compra más barato y suma rentabilidad; con contango, la resta. Aproximación de esa ganancia o pérdida en un año <b>si el contado no cambia</b>: precio del 1.<sup>er</sup> vencimiento ÷ precio a 12 meses − 1. DBC no usa siempre el primer vencimiento (elige el contrato con mejor renovación), así que su coste real puede ser menor.</p>
-<p><b>En esta web.</b> Diferencia del primer vencimiento al de 12 meses después: por debajo de −2 %, backwardation; por encima de +2 %, contango; entre medias, plana (umbral de criterio, solo descriptivo). La columna «Renovación a 12 meses» es la ganancia o pérdida aproximada de renovar durante un año <b>si el contado no cambia</b>. Al lado, el percentil de esa diferencia en el histórico propio (se guarda cada día desde el 27-11-2026). Solo información: no cambia ninguna regla.</p>
-<p><b>Datos.</b> Brent, WTI, gas de EE. UU. (Henry Hub) y cobre: precio de liquidación oficial de cada vencimiento (publicado por el mercado y difundido por CNBC) o, si aún no está publicado, el último precio negociado (la tabla dice cuál de los dos se usa). Gas europeo (TTF): último precio negociado del día en ICE Endex, con 15 minutos de retraso, gratuito según la política de datos de ICE. Si CNBC falla, el Brent se toma de ICE.</p>
+<p><b>En esta web.</b> Diferencia del primer vencimiento al de 12 meses después: por debajo de −2 %, backwardation; por encima de +2 %, contango; entre medias, plana (umbral de criterio, solo descriptivo). La columna «Renovación a 12 meses» es la ganancia o pérdida aproximada de renovar durante un año <b>si el contado no cambia</b>. Solo información: no cambia ninguna regla.</p>
+<p><b>Datos.</b> Brent, WTI, gas de EE. UU. (Henry Hub) y cobre: precio de liquidación oficial de cada vencimiento (publicado por el mercado y difundido por CNBC) o, si aún no está publicado, el último precio negociado (la nota de la gráfica dice cuál). Gas europeo (TTF): último precio negociado del día en ICE Endex, con 15 minutos de retraso, gratuito según la política de datos de ICE. Si CNBC falla, el Brent se toma de ICE.</p>
 <p><b>Por qué no el oro.</b> Está casi siempre en contango por el coste de financiarlo (aprox. el tipo de interés): su curva dice poco.</p>""",
     [("ICE: Brent, precios por vencimiento", "https://www.ice.com/products/219/Brent-Crude-Futures/data"),
      ("ICE Endex: gas TTF, precios por vencimiento", "https://www.ice.com/products/27996665/Dutch-TTF-Natural-Gas-Futures/data"),
@@ -951,7 +951,7 @@ def resumen_amplitud(amp, spy_d):
     if caida is None:
         lect = "Sin el cierre del S&P 500 de ese día no se puede medir la caída desde su máximo."
     elif caida > -10:
-        lect = "El S&P 500 no ha caído un 10 % desde su máximo de 12 meses: la referencia de BTIG no aplica."
+        lect = f"El S&P 500 no ha caído un 10 % desde su máximo de 12 meses: la referencia de suelo de BTIG ({AMPLITUD_SUELO} % o menos) no se aplica."
     elif m50 <= AMPLITUD_SUELO:
         lect = (f"Caída de más del 10 % y {AMPLITUD_SUELO} % o menos de valores sobre su media de 50 sesiones: es la zona en la que estuvieron "
                 "los 11 suelos de la tabla de BTIG desde 1997. No garantiza que sea el suelo.")
@@ -3247,7 +3247,7 @@ def main():
     # ------------------------------------------------------------------------
     bloques.calcular(DB, fr, W, sh, move)
     H = []
-    H.append(CABECERA.replace("{{FECHA}}", f"{AHORA_MADRID:%d-%m-%Y %H:%M}").replace("{{REHECHA}}", grabadora.nota())
+    H.append(CABECERA.replace("{{FECHA}}", f"{AHORA_MADRID:%d-%m-%Y %H:%M}").replace("{{REHECHA}}", con_fechas(grabadora.nota()))
              .replace("</style>", bloques.CSS + "</style>"))
     H.append("<!--RESUMEN_TEXTO-->")
 
@@ -3420,9 +3420,9 @@ def main():
     card_a = ""
     if amp_r:
         card_a = (f'<div class="ind" id="ind-7"><div class="t"><b>Amplitud del S&amp;P 500</b> <span class="nota">· solo consulta</span>{i("amplitud_sp")}</div><table class="val">'
-                  f'<tr><td>Valores sobre su media de 50 sesiones</td><td><b>{fmt(amp_r["m50"], 1, " %")}</b></td></tr>'
-                  f'<tr><td>Valores sobre su media de 200 sesiones</td><td>{fmt(amp_r["m200"], 1, " %")}</td></tr>'
-                  f'<tr><td>S&amp;P 500 desde su máximo de 12 meses</td><td>{e(_con_signo(amp_r["caida"], 1)) if amp_r["caida"] is not None else "—"}</td></tr>'
+                  f'<tr><td>Valores sobre su media de 50 sesiones</td><td class="nw"><b>{fmt(amp_r["m50"], 1, " %")}</b></td></tr>'
+                  f'<tr><td>Valores sobre su media de 200 sesiones</td><td class="nw">{fmt(amp_r["m200"], 1, " %")}</td></tr>'
+                  f'<tr><td>S&amp;P 500 desde su máximo de 12 meses</td><td class="nw">{e(_con_signo(amp_r["caida"], 1)) if amp_r["caida"] is not None else "—"}</td></tr>'
                   f'</table><div class="nota">{e(amp_r["lect"])} Cierre del {fd(format(amp_r["fecha"], "%d-%m-%Y"))}; fuente: {e(amp_r["fuente"])}.</div>'
                   + (svg_linea(amp_r["hist"], ref=AMPLITUD_SUELO) + f'<div class="nota">Media de 50 sesiones desde el {fd(format(amp_r["desde"], "%d-%m-%Y"))}; línea discontinua, '
                      f'{AMPLITUD_SUELO} %.</div>' if len(amp_r["hist"]) >= 10 else "") + '</div>')
@@ -3758,7 +3758,7 @@ def main():
         res_ = ("ATENCIÓN: " + " ".join(cj_["avisos"])) if cj_.get("avisos") else "todo en orden: ninguna señal que suma puntos ha dejado de funcionar."
         COMP_TXT.append(f"ÚLTIMA COMPROBACIÓN HISTÓRICA DE LAS SEÑALES: hecha el {cj_['hecha_txt']}, con datos hasta el cierre del "
                         f"{cj_['datos_hasta_txt']}: {res_} Detalle: https://pablojaca89.github.io/diagnosticador/comprobacion.html")
-        COMP_HTML = (f'{con_fechas(cj_["hecha_txt"])}, con datos hasta el cierre del {con_fechas(cj_["datos_hasta_txt"])}: '
+        COMP_HTML = (f'hecha el {con_fechas(cj_["hecha_txt"])}, con datos hasta el cierre del {con_fechas(cj_["datos_hasta_txt"])}: '
                      f'<span class="{"det-web mal" if cj_.get("avisos") else "det-web bien"}">{e(res_)}</span> '
                      '<a href="comprobacion.html">Ver la comprobación</a>.')
     except FileNotFoundError:
@@ -3782,7 +3782,7 @@ def main():
     CHIPS = [(situ_v.upper() if ecy is not None else "VALORACIÓN SIN DATO", col_v),
              (f"{punt} PUNTOS DE COMPRA" + (f" (PODRÍAN SER {punt_max})" if PUNT_FALTA else ""), {"amarillo": "ambar", "verdeint": "verde"}.get(col_pt, col_pt)),
              (("SIN AVISO DE VENTA", "verde") if aviso_v is False else ("AVISO DE VENTA: SIN DATO", "gris") if aviso_v is None else
-              ("AVISO DE VENTA ANULADO", "ambar") if compra is True else ("AVISO DE VENTA", "rojo")),
+              ("AVISO DE VENTA ANULADO", "ambar") if compra is True else ("AVISO DE VENTA SIN CONFIRMAR", "ambar") if compra is None else ("AVISO DE VENTA", "rojo")),
              (f"DÓLAR {dxy_r['estado'].upper()}" if dxy_r else "DÓLAR SIN DATO", "azul" if dxy_r else "gris")]
     CLS_T = {reglas.SI: "si", reglas.NO: "no", reglas.MIRA: "mira", reglas.MARCHA: "marcha", reglas.FALTA: "falta"}
     H.append('<div class="hoy toca"><h2 class="primero">Qué toca ahora</h2><p>' + " ".join(f'<span class="etq {c_}">{e(t_)}</span>' for t_, c_ in CHIPS) + '</p>'
@@ -3840,29 +3840,33 @@ def main():
                  f'<td>{fmt(v["nivel"], 0)} <span class="nota">desde {fd(v["desde"])}</span></td><td>{"+" if round(v["impulso"], 2) > 0 else ""}{fmt(v["impulso"], 2, unidad)} ({per})</td></tr>')
     H.append('</table>')
     if curvas_mp:
+        con_p_mp = len(h_mp) > 1 and (h_mp.index[-1] - h_mp.index[0]).days >= 3 * 365      # sin percentil con menos de 3 años de historia (criterio del autor)
+        fte_mp = {}
+        CORTO_MP = lambda t_: t_.replace("Petróleo ", "").replace("Gas natural", "Gas")
         H.append(f'<h2>Curvas de futuros de materias primas{i("curvas_mp")}</h2>'
                  '<table><tr><th>Materia</th><th>1.<sup>er</sup> vencimiento</th><th>A unos 12 meses</th><th>Diferencia</th>'
-                 '<th>Estructura</th><th>Renovación a 12 meses (si el contado no cambia)</th><th>Percentil (histórico propio)</th>'
-                 '<th>Fuente · fecha</th></tr>')
+                 '<th>Estructura</th><th>Renovación a 12 meses (si el contado no cambia)</th>' + ('<th>Percentil (histórico propio)</th>' if con_p_mp else '') + '</tr>')
         series_mp, max_m = [], 0
         for cl, *_ in MATERIAS_CURVA:
             if cl not in curvas_mp:
                 continue
             c, rs = curvas_mp[cl], curvas_mp[cl]["res"]
             hc = h_mp[cl].dropna() if cl in h_mp else pd.Series(dtype=float)
-            p_txt = f"{fmt(pct(hc), 0)} ({len(hc)} días)" if len(hc) >= 20 else f"histórico aún corto ({len(hc)} días)"
+            fte_mp.setdefault((c["fuente"], f"{pd.Timestamp(c['fecha']):%d-%m-%Y}"), []).append(CORTO_MP(c["nombre"]))
             uni = e(c["unidad"])
             H.append(f'<tr><td>{e(c["nombre"])}</td><td>{etq_mes(rs["m1"])}: {fmt(rs["p1"], 2)} {uni}</td>'
                      f'<td>{etq_mes(rs["m12"])}: {fmt(rs["p12"], 2)} {uni}</td>'
-                     f'<td>{_con_signo(rs["dif"])}</td><td><b>{rs["estado"]}</b></td><td>{_con_signo(rs["renov"])}</td><td>{p_txt}</td>'
-                     f'<td>{e(c["fuente"])} · {fd(format(pd.Timestamp(c["fecha"]), "%d-%m-%Y"))}</td></tr>')
+                     f'<td>{_con_signo(rs["dif"])}</td><td><b>{rs["estado"]}</b></td><td>{_con_signo(rs["renov"])}</td>'
+                     + (f'<td>{fmt(pct(hc), 0) if len(hc) else "—"}</td>' if con_p_mp else '') + '</tr>')
             pts_n = [((m.year - rs["m1"].year) * 12 + m.month - rs["m1"].month, (p / rs["p1"] - 1) * 100) for m, p in c["pts"]]
             pts_n = [(x, y) for x, y in pts_n if x <= 13]
             max_m = max(max_m, max(x for x, _ in pts_n))
-            series_mp.append((c["nombre"], COLOR_MATERIA.get(cl, "#555"), pts_n, False))
+            series_mp.append((CORTO_MP(c["nombre"]), COLOR_MATERIA.get(cl, "#555"), pts_n, False))
         H.append('</table>')
         H.append(svg_curvas(series_mp, [(k, "1.º" if k == 0 else f"+{k} m") for k in range(0, max_m + 1)], unidad=" %", ref=0))
-        H.append('<p class="nota">Precio de cada vencimiento frente al primero, en %. Por encima de la línea discontinua, contango; por debajo, backwardation.</p>')
+        H.append('<p class="nota">Precio de cada vencimiento frente al primero, en %. Por encima de la línea discontinua, contango; por debajo, backwardation. Fuentes: '
+                 + "; ".join(f'{", ".join(v_)}, {e(f_)}, {fd(d_)}' for (f_, d_), v_ in fte_mp.items()) + '.'
+                 + ('' if con_p_mp or not len(h_mp) else f' El percentil saldrá con 3 años de datos ({fd(format(h_mp.index[0] + pd.DateOffset(years=3), "%m-%Y"))}).') + '</p>')
     H.append('</section>')
 
     # ===== GAMMA: qué se sabe hoy (mismas cifras en la web y en resumen.txt)
@@ -3894,7 +3898,7 @@ def main():
         hay = [x for x in (sg_sq, sg_il) if x is not None]
         efecto = {1: "positiva: los creadores de mercado, al cubrirse, amortiguan los movimientos de la bolsa", -1: "negativa: los creadores de mercado, al cubrirse, amplifican los movimientos de la bolsa"}
         if len(set(hay)) == 1:
-            L_.append(("Las dos coinciden: gamma " if len(hay) == 2 else "Gamma ") + efecto[hay[0]] + ".")
+            L_.append(("Las dos coinciden en que es " if len(hay) == 2 else "Es ") + efecto[hay[0]] + ".")
         elif hay:
             L_.append("No coinciden en el signo: cada una supone de forma distinta qué opciones tienen los creadores de mercado y ninguna es «la buena». Lo más útil es el percentil de cada una.")
         if ilv:
@@ -4014,7 +4018,8 @@ def main():
                  'complacencia.' + ('' if con_p else f' El percentil saldrá con 3 años de datos ({fd(format(pc.index[0] + pd.DateOffset(years=3), "%m-%Y"))}).') + '</p>')
         if "acciones" in pc.columns:
             H.append(svg_linea(pc["acciones"].rolling(10).mean().dropna().iloc[-250:]))
-            H.append('<p class="nota">Put/call de acciones, media de 10 días, último año.</p>')
+            d10_ = pc["acciones"].rolling(10).mean().dropna().iloc[-250:]
+            H.append(f'<p class="nota">Put/call de acciones, media de 10 días, desde el {fd(format(d10_.index[0], "%d-%m-%Y"))}.</p>' if len(d10_) else '')
 
     if cot_series:
         H.append(f'<h2>Posicionamiento (CFTC, semanal){i("cot")}</h2><table><tr><th>Mercado · grupo</th><th>Neto (% del interés abierto)</th>'
@@ -4022,9 +4027,9 @@ def main():
         for k, s in cot_series.items():
             s3 = s[s.index >= s.index[-1] - pd.Timedelta(days=3 * 365)]
             ch = s.iloc[-1] - s.iloc[-5] if len(s) > 5 else np.nan
-            p3 = pct(s3)
+            p3 = round(pct(s3))                       # lo que se resalta es lo que se lee
             cls = "extremo" if (p3 >= 90 or p3 <= 10) else ""
-            H.append(f'<tr><td>{e(k)}</td><td>{fmt(s.iloc[-1], 1, " %")}</td><td>{fmt(ch, 1)}</td>'
+            H.append(f'<tr><td>{e(k)}</td><td>{fmt(s.iloc[-1], 1, " %")}</td><td>{_con_signo(ch, 1, "")}</td>'
                      f'<td class="{cls}">{fmt(p3, 0)}</td><td>{fd(format(s.index[-1], "%d-%m-%Y"))}</td></tr>')
         H.append('</table><p class="nota">Percentil de los últimos 3 años ≥ 90 o ≤ 10 = posicionamiento extremo (resaltado).</p>')
     H.append('</section>')
@@ -4259,12 +4264,11 @@ tr.p-compra td{background:#d9f2df;font-weight:700}tr.p-compra .p-ico{color:#1b5e
 .ind{background:var(--panel);border:1px solid var(--b);border-radius:12px;padding:12px 14px}
 .ind .v{font-size:1.2em;margin:4px 0}.ind .ev{font-size:.82em;color:var(--s);margin-top:6px}
 .ind details{margin-top:6px;font-size:.82em}.ind table{font-size:.95em}.ind details td{white-space:normal;vertical-align:top}.ind details summary{cursor:pointer}
-.val{display:table;width:100%;margin:4px 0}.val td,.val th{white-space:normal;vertical-align:top}
+.val{display:table;width:100%;margin:4px 0}.val td,.val th{white-space:normal;vertical-align:top}.val td.nw{white-space:nowrap}
 .medidor{text-align:center;margin:2px 0 6px}.medidor-svg{width:100%;max-width:220px;display:block;margin:0 auto}
 .checks{list-style:none;margin:6px 0 4px;padding:0;font-size:.85em}.checks li{display:flex;align-items:center;gap:6px;padding:3px 0;border-bottom:1px dotted var(--b)}
 .checks .cb{flex:0 0 16px;height:16px;border:1.5px solid #6b7a8c;border-radius:3px;display:inline-flex;align-items:center;justify-content:center;font-size:12px;line-height:1;background:#fff}
 .checks li.on .cb{background:#2e7d32;border-color:#2e7d32;color:#fff}.checks li.on .cn{font-weight:600}.checks .cn{flex:1}.checks .cv{color:var(--s);white-space:nowrap;font-size:.95em}
-.amp{margin:10px 0 4px;padding:6px 8px;border:1px dashed #9aa7b5;border-radius:8px;font-size:.85em}.amp table{display:table;width:100%;margin:4px 0;background:none}.amp td{padding:2px 4px;white-space:normal}
 .tarjetas{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
 .tarjeta{background:var(--panel);border:1px solid var(--b);border-radius:10px;padding:10px 12px}
 .tarjeta .t{font-size:.8em;color:var(--s)}.tarjeta .v{font-size:1.5em;font-weight:700;margin:2px 0}.tarjeta .s{font-size:.8em;color:var(--s)}

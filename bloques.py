@@ -2209,7 +2209,7 @@ details.resumen-txt pre{white-space:pre-wrap;font-size:.86em;background:var(--pa
 
 
 def detalle_html():
-    o = [f'<h2 class="primero">Datos de apoyo{i("panorama")}</h2><p class="nota">Contexto: nada de esta pestaña decide. Estado de cada dato{i("estado_datos")}</p>']
+    o = [f'<h2 class="primero">Datos de apoyo{i("panorama")}</h2><p class="nota">Para consultar: lo que decide está en la primera pestaña. Estado de cada dato{i("estado_datos")}</p>']
     for b in BLOQUES:
         o.append(f'<details class="bloque" id="{b["id"]}"><summary>{e(b["titulo"])}{i(b["info"]) if b.get("info") else ""}'
                  f'<span class="v">{e(b["etiqueta"])}</span><span class="s">{e(b["linea"][:1].upper() + b["linea"][1:])}</span></summary>{b["html"]}</details>')
