@@ -3689,6 +3689,8 @@ def main():
     def fila_p(nombre, estado, txt, det=None, cifra=None, clase=None, reg=None):
         """estado: True (se cumple), False (no), None (sin dato) o «nivel» (no es sí o no: lleva clase de color). cifra: la corta, para «Cambios».
         reg: cómo se apunta en el registro y en las fotos (por defecto, la clase)."""
+        if estado is None and PARTES_ROTAS and txt.startswith("sin dato: falta"):      # puede no faltar el dato, sino haber fallado su cálculo
+            txt = "sin dato (ver el detector de fallos)"
         ico = {True: "✔", False: "✘", None: "?"}.get(estado, "●")
         cls = clase or {True: "compra", False: "no"}.get(estado, "gris")
         pts = ""

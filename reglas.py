@@ -214,7 +214,7 @@ def avanzar(est, viernes, aviso, compra, punt, ecy):
     v = pd.Timestamp(viernes).normalize()
     if est["semana"] and v <= pd.Timestamp(est["semana"]):
         return est
-    if aviso is None or compra is None and (aviso or est["venta"]["fase"] != "normal" or ecy is None or ecy > ECY_BARATA):
+    if (aviso is None and compra is not True) or compra is None and (aviso or est["venta"]["fase"] != "normal" or ecy is None or ecy > ECY_BARATA):
         return est                                  # falta un dato que decide: ese viernes se vuelve a mirar cuando vuelva
     mas = lambda sem: f"{v + pd.Timedelta(weeks=sem):%Y-%m-%d}"
     hoy = f"{v:%Y-%m-%d}"
@@ -253,7 +253,7 @@ def avanzar(est, viernes, aviso, compra, punt, ecy):
         elif ga["fase"] == "vendida" and ecy < ECY_GAMMA:
             ga["sin_recuperar"] = False              # ya se está recuperando: otro chollazo volvería a contar
     if v == primer_viernes(v.year, v.month) and ecy is not None:       # lo que tocaba este mes, aunque luego cambie el ECY
-        est["mes"] = {"viernes": hoy, "situacion": situacion(ecy), "cuenta": est["venta"]["fase"] == "normal" and est["venta"].get("fin") != hoy and not aviso}
+        est["mes"] = {"viernes": hoy, "situacion": situacion(ecy), "cuenta": est["venta"]["fase"] == "normal" and est["venta"].get("fin") != hoy and not vende}
     est["semana"] = hoy
     est["desde"] = est["desde"] or hoy
     est["historial"] = est["historial"][-200:]
@@ -300,7 +300,7 @@ def que_toca(hoy, viernes, ecy, punt, punt_max, compra, falta_c, aviso, falta_av
     hoy, v = pd.Timestamp(hoy).normalize(), f"{pd.Timestamp(viernes):%Y-%m-%d}"
     sit, ve, ga = situacion(ecy), est["venta"], est["gamma"]
     vende = bool(aviso is True and compra is False)
-    dudoso = aviso is None or (aviso is True and compra is None)
+    dudoso = (aviso is None and compra is not True) or (aviso is True and compra is None)       # con señal de compra, el aviso no cuenta: da igual no saberlo
     fuera = ve["fase"] != "normal" or ve.get("fin") == v
     barata = sit == "bolsa barata"
     entra = barata and not fuera and not vende and not dudoso          # hoy puede entrar dinero en la indexación
@@ -323,6 +323,8 @@ def que_toca(hoy, viernes, ecy, punt, punt_max, compra, falta_c, aviso, falta_av
                               f"{'sigue' if vende else 'no se puede saber' if dudoso else 'no sigue'})."))
     elif dudoso:
         fo.append((t, FALTA, falta(f"un dato para saber si hay aviso ({falta_av})" if aviso is None else f"saber si la señal de compra anula el aviso ({podria})")))
+    elif aviso is None:
+        fo.append((t, NO, f"No se puede saber si hay aviso (falta {falta_av}), pero la señal de compra ({punt} puntos) lo anularía."))
     elif aviso:
         fo.append((t, NO, f"Hay aviso, pero lo anula la señal de compra ({punt} puntos)."))
     else:
@@ -380,8 +382,11 @@ def que_toca(hoy, viernes, ecy, punt, punt_max, compra, falta_c, aviso, falta_av
         fo.append((t, SI, f"Adelanta la del {f(prox)}, a la indexación: bolsa barata y {punt} puntos. Si ya la adelantaste, no adelantes otra."))
     elif entra and compra is None:
         fo.append((t, FALTA, falta(f"saber si toca adelantarla ({podria})") + f" En su fecha, el {f(prox)}."))
+    elif compra is not False and not fuera and not vende and (ecy is None or (barata and dudoso)):
+        fo.append((t, FALTA, falta("el ECY de Shiller para saber si toca adelantarla" if ecy is None else "saber si hay aviso de venta, que decide si toca adelantarla")
+                   + f" En su fecha, el {f(prox)}."))
     else:
-        fo.append((t, NO, f"La próxima, el {f(prox)}." + ("" if ecy is None else f" Con la bolsa como hoy iría {dest}.")))
+        fo.append((t, NO, f"La próxima, el {f(prox)}." + ("" if ecy is None or (barata and dudoso and not fuera) else f" Con la bolsa como hoy iría {dest}.")))
 
     # Gamma Global (solo si hay o hubo un chollazo)
     t = "Gamma Global"

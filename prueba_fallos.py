@@ -86,7 +86,7 @@ L = src.split("\n"); R = []
 def leer(t):
     return {"punt": (re.findall(r"^PUNTUACIÓN DE COMPRA: [^.]*", t, re.M) or [""])[0], "toca": [x[:140] for x in re.search(r"QUÉ TOCA AHORA.*?(?=\nPUNTU|\n  · sin dato)", t, re.S).group(0).split("\n")]}
 # De una orden se compara el texto entero; de un «NO», solo que siga siendo «NO»
-estado = lambda x: x if not re.search(r": NO\.(?: |$)", x) else re.split(r"\.(?: |$)", x, maxsplit=1)[0]
+estado = lambda x: re.sub(r"\d+ puntos", "N puntos", x) if not re.search(r": NO\.(?: |$)", x) else re.split(r"\.(?: |$)", x, maxsplit=1)[0]
 b = leer(open("docs/resumen.txt", encoding="utf-8").read())
 for l in sorted(hechas):
     f_ = f"/tmp/fallos/{l}.json"
