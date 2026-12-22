@@ -18,7 +18,7 @@ PRIMERO = np.array([k == 0 or MES[k] != MES[k - 1] for k in range(len(semw))])
 FASES = [PRIMERO] + [np.array([k >= j and PRIMERO[k - j] for k in range(len(semw))]) for j in (1, 2, 3)]      # primer, segundo, tercer y cuarto viernes
 BASE = dict(revision="semanal", retraso=0, pasos=6, partes_venta=2, partes_compra=3, venta=True, veto=True, recompra="puntuacion", adelanto=True,
             chollazo=True, fijo_t=.10, fijo_g=.10, tope=True, reparto="regla", alto=2.5, bajo=1.5, minimo=1001.0, aporte=1000.0, meses=(3, 10),
-            segunda="una", capital=10000.0, valoracion=True, tras="ecy", espera=4, fase=0)
+            segunda="una", capital=10000.0, valoracion=True, tras="ecy", espera=4, fase=0, sin_indice="nada")
 
 
 def sim(ini, **k):
@@ -97,7 +97,9 @@ def sim(ini, **k):
         aviso = c["venta"] and AVISO0[s] and not (c["veto"] and verde)
         # ---------- señales de cada revisión
         if mira:
-            if aviso and not fuera and x["I"] > 0:
+            if aviso and not fuera and c["sin_indice"] == "cuenta" and x["I"] / c["partes_venta"] < c["minimo"]:
+                fuera, rp = True, []; paso["sube"] = paso["baja"] = None; v2 = None
+            elif aviso and not fuera and x["I"] > 0:
                 if x["I"] / c["partes_venta"] >= c["minimo"]:
                     fuera, rp = True, []; paso["sube"] = paso["baja"] = None
                     imp = x["I"] / c["partes_venta"]; de_indice(imp); ops.append((w, "venta", imp))
@@ -140,7 +142,7 @@ def sim(ini, **k):
                         g2 = t + (4 if c["revision"] == "semanal" else 1)
         # ---------- primer viernes de mes
         if mes1:
-            barata = ecy > c["alto"]
+            barata = ecy > c["alto"] and not (c["sin_indice"] == "bloquea" and aviso)
             # aportación
             ap = False
             if MES[t] in c["meses"] and t > i0:
@@ -206,40 +208,25 @@ INI = ["1998-01-02", "2003-01-03", "2009-01-02", "2012-01-06", "2015-01-02"]
 SP = {"veto": False, "recompra": "media", "adelanto": False, "chollazo": False}
 MENS = {"revision": "mensual"}
 V = {
-    "hoy": {},
-    "hoy, recompra con puntuación o media": {"recompra": "cualquiera"},
-    "hoy, recompra con media": {"recompra": "media"},
-    "mensual": MENS,
-    "mensual, recompra con media": {**MENS, "recompra": "media"},
-    "mensual, recompra con puntuación o media": {**MENS, "recompra": "cualquiera"},
-    "semanal sin puntuación": SP,
-    "mensual sin puntuación": {**SP, **MENS},
-    "mensual sin puntuación, recompra de una vez": {**SP, **MENS, "partes_compra": 1},
-    "mensual sin puntuación, venta y recompra de una vez": {**SP, **MENS, "partes_compra": 1, "partes_venta": 1},
-    "mensual sin puntuación, todo de una vez (también valoración)": {**SP, **MENS, "partes_compra": 1, "partes_venta": 1, "pasos": 1},
-    "mensual sin puntuación, valoración en 3": {**SP, **MENS, "pasos": 3},
-    "mensual sin puntuación, sin salida por bolsa muy cara": {**SP, **MENS, "bajo": -99},
-    "hoy, sin salida por bolsa muy cara": {"bajo": -99},
-    "hoy, sin aviso de venta": {"venta": False},
-    "siempre indexación salvo aviso (sin valoración)": {**SP, **MENS, "alto": -99, "bajo": -100},
+    "hoy (con 0 indexación, el aviso no cuenta)": {},
+    "con aviso no entra dinero en la indexación": {"sin_indice": "bloquea"},
+    "el aviso cuenta aunque no haya nada que vender": {"sin_indice": "cuenta"},
 }
-print("MEDIA DE LAS 4 SEMANAS DEL MES (primer, segundo, tercer y cuarto viernes): rentabilidad anual media [mín, máx], peor caída media, movimientos medios")
+print("MEDIA DE LAS 4 SEMANAS DEL MES")
 for nom, k in V.items():
     out = []
     for i_ in INI:
         r = [sim(i_, **{**k, "fase": j}) for j in range(4)]
         a_ = [z["anual"] for z in r]
         out.append(f"{np.mean(a_):5.2f} [{min(a_):5.2f},{max(a_):5.2f}] {np.mean([z['caida'] for z in r]):6.1f} m{np.mean([z['mov'] for z in r]):4.1f} {np.mean([z['final'] for z in r]) / 1000:6.0f}k")
-    print(f"{nom:<62}", " | ".join(out), flush=True)
-print("CAPITAL 100.000 € (para que el chollazo de Gamma supere el mínimo)")
-for nom, k in {"hoy": {}, "sin chollazo": {"chollazo": False}, "sin adelanto": {"adelanto": False}, "sin tope": {"tope": False}, "sin nada de eso": {"chollazo": False, "adelanto": False, "tope": False},
-               "sin Gamma": {"fijo_g": 0.0, "chollazo": False}, "Gamma en ANTIFRÁGIL y Tercio 10": {"fijo_g": 0.0, "chollazo": False}, "sin bloque fijo": {"fijo_g": 0.0, "fijo_t": 0.0, "chollazo": False, "tope": False}}.items():
-    out = []
-    for i_ in INI:
-        r = [sim(i_, capital=100000.0, **{**k, "fase": j}) for j in range(4)]
-        a_ = [z["anual"] for z in r]
-        out.append(f"{np.mean(a_):5.2f} {np.mean([z['caida'] for z in r]):6.1f} m{np.mean([z['mov'] for z in r]):4.1f} {np.mean([z['final'] for z in r]) / 1000:6.0f}k")
-    print(f"{nom:<40}", " | ".join(out), flush=True)
+    print(f"{nom:<50}", " | ".join(out), flush=True)
+print("PRIMER VIERNES, con capital 10.000 y 100.000")
+for cap in (10000.0, 100000.0):
+    for nom, k in V.items():
+        for i_ in INI:
+            z = sim(i_, capital=cap, **k); print(int(cap), nom, i_[:4], z["final"], z["aportado"], z["anual"], z["caida"], z["f_caida"], "mov", z["mov"])
+for i_ in INI: print("REF", i_[:4], ref(i_))
+z = sim("1998-01-02", **V["con aviso no entra dinero en la indexación"]); print([(str(o[0].date()), o[1], round(o[2])) for o in z["ops"] if o[0].year < 2004 and o[1] != "aportación"])
 b = sim("1998-01-02", capital=100000.0)
 print("Movimientos de Gamma y Tercio con 100.000 €:", [(str(o[0].date()), o[1], round(o[2])) for o in b["ops"] if "holl" in o[1] or "Gamma" in o[1] or "Tercio" in o[1]])
 # ¿cuánto se tarda en recomprar tras cada aviso y qué se pierde?
