@@ -118,14 +118,13 @@ def prepara(caso):
         return corta(nombre, a, x) if D is not None and x is not None else cambia(nombre, a, x)
     g.seguro = seguro
 
-    class Precios(dict):
+    class Precios(dict):                                            # los cierres sin ajustar de cada fondo
         def __setitem__(self, t, s):
-            if D is not None:
-                s = s[s.index <= D]
-            elif t == "SPY" and "spy" in C and not getattr(self, "_hecho", False):
-                pass
-            super().__setitem__(t, s)
+            super().__setitem__(t, s[s.index <= D] if D is not None else s)
     g.BRUTO = Precios()
+    if "precio" in C.get("sin", ""):                                # tampoco la copia de los precios
+        _copia = g.copia_precios_leer
+        g.copia_precios_leer = lambda: {t: x for t, x in _copia().items() if t != "SPY"}
     if D is not None:
         g.al_archivo = lambda k, n, s: s                            # el archivo propio llega hasta hoy
     for r_ in C.get("rompe", ()):
@@ -198,7 +197,9 @@ def revisa(g, caso, espera, fecha):
             s = next(x for x in csv.DictReader(f) if x["viernes"] == fecha)
         av = float(s["sahm"]) >= 0.5 and s["bajo40"] == "1"
         for k, a, b in [("aviso", R["aviso"], av), ("puntos", R["punt"], int(s["puntos"])), ("ECY", round(R["ecy"] or -99, 4), float(s["ecy"]))] + [(n, R["senales"].get(n), s[k] == "1") for k, n in SENAL.items()]:
-            if (a if a is not None else "sin dato") != b:
+            if a is None and b is False:                             # esa serie aún no existía
+                continue
+            if a != b:
                 mal.append(f"{k}: la web decide {a} y la simulación {b}")
     if not espera.get("sin_ordenes") and caso not in ("sin_segundo",) and [x for x in g.PARTES_ROTAS] and not fecha:
         mal.append(f"partes con error: {g.PARTES_ROTAS[:3]}")

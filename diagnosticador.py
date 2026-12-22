@@ -1015,7 +1015,7 @@ def detector_fallos(precios):
                                          f"{n_r} con retraso anómalo" if n_r else "") if t_)
     html_ = (f'<div class="detector mal"><h2>Detector de fallos{i("detector")}</h2>{js}<p><b>⚠ {e(resumen)}</b>, de {n_rev} fuentes y series comprobadas.</p>'
              '<table class="det-t"><tr><th>Dato</th><th>Qué pasa</th><th>Fuente</th></tr>' + cuerpo + '</table></div>')
-    return html_, f"DETECTOR DE FALLOS: {resumen}. " + "; ".join(f"{d}: {q}" + (f" ({det})" if g == 2 else "") for g, d, q, det, _ in filas) + "."
+    return html_, f"DETECTOR DE FALLOS: {resumen}. " + "; ".join(f"{d}: {q}" + (f" ({det})" if g == 2 or "CÁLCULOS" in q else "") for g, d, q, det, _ in filas) + "."
 
 
 def resumen_amplitud(amp, spy_d):
