@@ -1,8 +1,8 @@
 name: Rehacer la web sin consultas
 
 # Al subir un cambio de textos o de reglas, la web se rehace con lo que descargó la última actualización diaria: 0 CONSULTAS (la red está
-# cortada para el programa, ver grabadora.py). La fecha y hora de los datos no cambian. Si no hay grabación de la web publicada, o el
-# cambio necesita un dato que no se descargó, no se publica nada: sale con la próxima actualización diaria.
+# cortada para el programa, ver grabadora.py). La fecha y hora de los datos no cambian. Si no hay grabación de la web publicada, o con el
+# cambio se perdería un dato (no se descargó y la web publicada sí lo tenía), no se publica nada: sale con la próxima actualización diaria.
 on:
   push:
     branches: [main]
@@ -73,7 +73,23 @@ jobs:
         if: steps.ver.outputs.seguir == 'si'
         run: |
           if [ -s rehacer_faltan.txt ]; then
-            echo "::notice::El cambio necesita datos que no se descargaron: saldrá con la próxima actualización diaria."; cat rehacer_faltan.txt; exit 0
+            # Falta alguna respuesta: solo se publica si la web no pierde nada, es decir, si lo que falla ya fallaba en la web publicada
+            cat rehacer_faltan.txt; echo
+            python - <<'PY' || { echo "::notice::El cambio necesita datos que no se descargaron: saldrá con la próxima actualización diaria."; exit 0; }
+          import re, subprocess, sys
+
+          def fallos(t):
+              m = re.search(r"^DETECTOR DE FALLOS: (.*)$", t, re.M)
+              if not m:
+                  return None
+              return set() if m.group(1).startswith("todo en orden") else {
+                  re.sub(r"\d+", "N", x.split(": ")[0].strip()) for x in m.group(1).split(". ", 1)[1].split("; ")}
+          antes = fallos(subprocess.run(["git", "show", "HEAD:docs/resumen.txt"], capture_output=True, text=True).stdout)
+          ahora = fallos(open("docs/resumen.txt", encoding="utf-8").read())
+          if antes is None or ahora is None or ahora - antes:
+              sys.exit(f"Se perdería: {sorted((ahora or set()) - (antes or set())) or 'no se puede comprobar'}")
+          print("Lo que falta tampoco estaba en la web publicada: se publica.")
+          PY
           fi
           git checkout -- datos; git clean -fdq datos; rm -rf privado
           git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
