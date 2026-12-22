@@ -199,8 +199,9 @@ def proxima_revision(hoy):
 # La libreta de la web (datos/estrategia.json). «estado»: qué se ha ordenado hasta ahora. «entradas»: los datos de cada viernes con los que se ordenó.
 # Al leerla se rehacen las órdenes desde el principio: si no sale el mismo estado, está dañada y se usa la copia del día anterior; si tampoco vale, no se
 # decide nada. Un paso por viernes cerrado; lo que ya pasó no se reescribe aunque luego cambie un dato.
-INICIO = {"semana": None, "indexacion": None, "venta": {"fase": "normal"}, "gamma": {"fase": "normal"}, "paso": None, "adelantada": None, "mes": None, "historial": []}
+INICIO = {"semana": None, "indexacion": None, "venta": {"fase": "normal"}, "gamma": {"fase": "normal"}, "paso": None, "adelantada": None, "debe": 0, "mes": None, "historial": []}
 # indexacion: ¿hay algo que vender? True, False o None (no se sabe) · paso: sextos por el ECY {"dir": "sube" o "baja", "van": de 6} · adelantada: aportación ya adelantada
+# debe: aportaciones que no se pudieron ordenar en su fecha por falta de datos (una por mes hasta ponerse al día)
 _copia = lambda x: json.loads(json.dumps(x))
 
 
@@ -331,12 +332,16 @@ def avanzar(est, viernes, aviso, compra, punt, ecy, punt_max=None):
     if not m or m["mes"] != mes:
         ve, sit = est["venta"], situacion(ecy)
         cuenta = ve["fase"] == "normal" and ve.get("fin") != hoy and not vende
-        m = est["mes"] = {"mes": mes, "dia": hoy, "viernes": f"{primer_viernes(v.year, v.month):%Y-%m-%d}" if primera_vez else hoy, "situacion": sit, "cuenta": cuenta,
-                          "entra": cuenta and sit == "bolsa barata", "aviso": vende, "aportacion": None, "paso": None, "gamma": None, "falta": []}
-        if v.month in MESES:
-            m["aportacion"] = "ya" if est["adelantada"] else "indexación" if m["entra"] else "ANTIFRÁGIL"
-            m["antes"], est["adelantada"] = est["adelantada"], None
-        elif m["entra"] and not est["adelantada"]:
+        d = f"{primer_viernes(v.year, v.month):%Y-%m-%d}" if primera_vez else hoy
+        sin_mirar = pd.period_range(pd.Period(m["mes"], "M") + 1, pd.Period(mes, "M")) if m else [v]        # si un mes entero faltó un dato, su aportación se da ahora
+        m = est["mes"] = {"mes": mes, "viernes": d, "situacion": sit, "cuenta": cuenta, "entra": cuenta and sit == "bolsa barata", "aviso": vende, "aportacion": None, "paso": None,
+                          "gamma": None, "falta": [], "fechas": {}}
+        est["debe"] += sum(x.month in MESES for x in sin_mirar)
+        if est["debe"] and est["adelantada"]:
+            m["aportacion"], m["antes"], est["adelantada"], est["debe"] = "ya", est["adelantada"], None, est["debe"] - 1
+        if est["debe"]:
+            m["aportacion"], est["debe"] = "indexación" if m["entra"] else "ANTIFRÁGIL", est["debe"] - 1
+        elif m["entra"] and not est["adelantada"] and not m["aportacion"]:
             m["falta"].append("adelanto")
         if est["paso"] and est["paso"]["van"] == PARTES and sit != {"sube": "bolsa barata", "baja": "bolsa muy cara"}[est["paso"]["dir"]]:
             est["paso"] = None                      # la serie terminó y el ECY ha salido de su tramo: la próxima vez empieza otra
@@ -354,7 +359,11 @@ def avanzar(est, viernes, aviso, compra, punt, ecy, punt_max=None):
             est["indexacion"] = True
         if cuenta and ecy < ECY_GAMMA and ga["fase"] != "normal":
             m["falta"].append("gamma")
-    if m["falta"] and m["dia"] == hoy and compra is not None:       # lo que además depende de la señal de compra
+    if m["falta"] and m["mes"] == mes and compra is not None:       # lo que además depende de la señal de compra: el primer viernes del mes en que se sepa
+        if not primera_vez and hoy != m["viernes"]:
+            m["fechas"] = dict.fromkeys(m["falta"], hoy)
+            if situacion(ecy) != m["situacion"] or est["venta"]["fase"] != "normal" or vende:       # entretanto ha cambiado todo: este mes ya no
+                m["falta"] = []
         if "adelanto" in m["falta"] and compra:
             m["aportacion"], est["adelantada"] = "adelanto", f"{proxima_aportacion(v):%Y-%m-%d}"
             apunta(f"aportación del {f(est['adelantada'])}, adelantada")
@@ -403,11 +412,16 @@ def _sin_aviso(sahm_t, d40_t):
     return f"No hay aviso: la regla de Sahm está en {sahm_t} y salta con {u(SAHM)}" + (f"; además, {sp}." if "por encima" in d40_t else ".")
 
 
-def _del_mes(m, est, tarde):
-    """(paso, aportación) de una revisión mensual ya hecha: [estado, texto] de cada una. tarde: han pasado más de 7 días."""
-    cuando = f"Tocaba el {f(m['viernes'])}" + (_TARDE if tarde else "")
-    st, sit = MIRA if tarde else SI, m["situacion"]
-    completa = _COMPLETA if est["gamma"]["fase"] != "normal" else ""
+def _del_mes(m, est, hoy):
+    """(paso, aportación) de una revisión mensual ya hecha: [estado, texto] de cada una."""
+    def fecha(que):
+        """(SÍ o COMPRUÉBALO, «Tocaba el…»): pasados 7 días, la orden se recuerda."""
+        d = m["fechas"].get(que, m["viernes"])
+        tarde = (hoy - pd.Timestamp(d)).days > 7
+        return MIRA if tarde else SI, f"Tocaba el {f(d)}" + (_TARDE if tarde else "")
+    sit = m["situacion"]
+    st, cuando = fecha("paso")
+    completa = _COMPLETA if est["gamma"]["fase"] != "normal" or m["gamma"] == PARTES else ""        # el último sexto para recuperarla se da el mismo día
     # --- paso por el ECY
     if m["paso"] == "sube":
         que = "todo lo que quede en ANTIFRÁGIL, a la indexación" if m["van"] == PARTES else f"1/{PARTES} de ANTIFRÁGIL a la indexación"
@@ -419,7 +433,7 @@ def _del_mes(m, est, tarde):
             que = f"1/{PARTES} de la indexación a ANTIFRÁGIL (el sexto mes, todo lo que quede). Si no tienes indexación, nada"
         paso = [st, f"Bolsa muy cara: {que}.{completa} {cuando}."]
     elif "paso" in m["falta"]:
-        paso = [FALTA if not tarde else NO, "Bolsa muy cara, pero falta saber si hay señal de compra: con ella no se vende."]
+        paso = [FALTA, "Bolsa muy cara, pero falta saber si hay señal de compra: con ella no se vende."]
     elif m["aviso"]:
         paso = [NO, "Con aviso de venta, el ECY no cuenta."]
     elif not m["cuenta"]:
@@ -436,6 +450,7 @@ def _del_mes(m, est, tarde):
                     f"Si algo se quedó sin pasar por no llegar a {_MIN}, pásalo cuando llegue."]
     # --- aportación
     ap, menor = m["aportacion"], "al bloque de ANTIFRÁGIL que menos pese"
+    st, cuando = fecha("adelanto")
     if ap in ("indexación", "ANTIFRÁGIL"):
         otra = sit == "bolsa barata" and not m["cuenta"] and not m["aviso"]
         apor = [st, f"{'A la indexación' if ap == 'indexación' else menor[0].upper() + menor[1:]}" + (" (a la indexación si no vendiste nada por el aviso)" if otra else "") + f". {cuando}."]
@@ -444,7 +459,7 @@ def _del_mes(m, est, tarde):
     elif ap == "adelanto":
         apor = [st, f"Adelanta la del {f(est['adelantada'])}, a la indexación: hay bolsa barata y {COMPRA} puntos o más. {cuando}."]
     elif "adelanto" in m["falta"]:
-        apor = [FALTA, "Falta saber si hay señal de compra, que la adelantaría."] if not tarde else [NO, f"El {f(m['viernes'])} faltó un dato para saber si tocaba adelantarla: no se adelanta."]
+        apor = [FALTA, f"Falta saber si hay señal de compra, que adelantaría la del {f(proxima_aportacion(hoy))}."]
     else:
         apor = None
     return paso, apor
@@ -507,10 +522,9 @@ def que_toca(hoy, viernes, ecy, punt, punt_max, compra, falta_c, aviso, falta_av
     # --- Paso de cada mes y aportación: lo que se ordenó el primer viernes de este mes; antes de ese viernes, lo que saldría con los datos de hoy
     pv, prox_r, ta = primer_viernes(hoy.year, hoy.month), proxima_revision(hoy), f"Aportación de {_A} €"
     fes = lambda d: " (festivo: la orden saldrá el siguiente día hábil)" if _festivo(d) else ""
-    hecho = bool(m) and m["mes"] == f"{hoy:%Y-%m}"
+    hecho = bool(m) and (m["mes"] == f"{hoy:%Y-%m}" or v in (m["viernes"], *m["fechas"].values()))        # lo segundo: se dio el último viernes del mes y hoy ya es el siguiente
     if hecho:
-        tarde = (hoy - pd.Timestamp(m["viernes"])).days > 7
-        paso, apor = _del_mes(m, est, tarde)
+        paso, apor = _del_mes(m, est, hoy)
         fo.append(("Paso de cada mes", paso[0], paso[1] + f" El siguiente, el {f(prox_r)}{fes(prox_r)}."))
         prox = proxima_aportacion(hoy, despues=True)
         if apor and apor[0] != NO:
@@ -533,7 +547,7 @@ def que_toca(hoy, viernes, ecy, punt, punt_max, compra, falta_c, aviso, falta_av
     else:
         fut = avanzar(est, pv, aviso, compra, punt, ecy, punt_max)
         listo = bool(fut["mes"]) and fut["mes"]["mes"] == f"{hoy:%Y-%m}"
-        paso, apor = _del_mes(fut["mes"], fut, False) if listo else (None, None)
+        paso, apor = _del_mes(fut["mes"], fut, pv) if listo else (None, None)
         limpia = lambda x: x.split(" Tocaba el ")[0].rstrip(".")
         fo.append(("Paso de cada mes", NO, f"Se mira el {f(pv)}{fes(pv)}." + (f" Con los datos de hoy: {limpia(paso[1])[0].lower()}{limpia(paso[1])[1:]}." if listo else " Hoy falta un dato para saber qué saldría.")))
         if hoy.month in MESES and not (listo and fut["mes"]["aportacion"] == "ya"):
@@ -549,7 +563,7 @@ def que_toca(hoy, viernes, ecy, punt, punt_max, compra, falta_c, aviso, falta_av
     sin_g = (ga.get("semana") != v and (ga["fase"] == "normal" or ga["fase"] == "vendida" and ga["bajo2"])                                 # no se puede saber si hay chollazo
              and punt_max >= CHOLLAZO and (ecy is None or ecy > ECY_BARATA and punt < CHOLLAZO))
     sin_r = (ga["fase"] != "normal" and est["indexacion"] is not False and compra is not True and (ecy is None or ecy < ECY_GAMMA)         # ni si toca un sexto de recuperarla
-             and (hoy > pv and not hecho or hecho and "gamma" in m["falta"] and m["dia"] == v))
+             and (hoy > pv and not hecho or hecho and "gamma" in m["falta"]))
     if ga["fase"] == "mitad" and ga["primera"] == v:
         fo.append((t, SI, f"Chollazo: pasa la mitad a la indexación. La otra mitad, el {f(ga['segunda'])}, {seg}."))
     elif ga["fase"] == "mitad" and v >= ga["segunda"]:
@@ -563,9 +577,9 @@ def que_toca(hoy, viernes, ecy, punt, punt_max, compra, falta_c, aviso, falta_av
     elif sin_r:
         fo.append((t, FALTA, falta(f"{'el ECY de Shiller' if ecy is None else por_que}") + " Decide si toca un sexto para recuperarla."))
     elif hecho and m["gamma"]:
-        tarde = (hoy - pd.Timestamp(m["viernes"])).days > 7
+        d_g = m["fechas"].get("gamma", m["viernes"])
         que = "lo que le falte" if m["gamma"] == PARTES else f"1/{PARTES} de lo que le faltaba al empezar"
-        fo.append((t, MIRA, f"Si no se ha completado desde el chollazo, pasa de la indexación {que} para su {FIJO} % ({m['gamma']}.º de {PARTES}). Tocaba el {f(m['viernes'])}{_TARDE if tarde else ''}."))
+        fo.append((t, MIRA, f"Si no se ha completado desde el chollazo, pasa de la indexación {que} para su {FIJO} % ({m['gamma']}.º de {PARTES}). Tocaba el {f(d_g)}{_TARDE if (hoy - pd.Timestamp(d_g)).days > 7 else ''}."))
     elif ga["fase"] == "vendida":
         fo.append((t, NO, f"Se vendió en el chollazo del {f(ga['primera'])}. Se recupera con el ECY por debajo de {_G}."))
 

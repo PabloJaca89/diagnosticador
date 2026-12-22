@@ -51,7 +51,7 @@ class Seguidor(Z.Cartera):
         def toca(que):
             """(texto) si es una orden de este viernes: SÍ, o COMPRUÉBALO con su fecha."""
             b, c = o.get(que, ("NO", ""))
-            assert b in ("SÍ", "NO", "COMPRUÉBALO", "EN MARCHA"), (que, b, c)
+            assert b in ("SÍ", "NO", "COMPRUÉBALO", "EN MARCHA", "NO SE PUEDE DECIDIR HOY"), (que, b, c)
             return c if b == "SÍ" or b == "COMPRUÉBALO" and (f"Tocaba el {dia}." in c or que == "Tope de Tercio") else None
 
         c = toca("Venta por el aviso")

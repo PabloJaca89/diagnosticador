@@ -25,7 +25,7 @@ def baja(cuerpo):
 baja(prin.body)
 # Instrucciones que no pueden fallar por un dato: cabeceras, valores por defecto y montaje de textos ya hechos. El resto tiene que ir dentro de un «parte».
 SEGURAS = {"list", "parte", "intento", "completa", "tarjeta_rota", "detector_minimo", "len", "bool", "min", "max", "sum", "e", "i", "fd", "con_fechas", "format", "append", "extend", "update", "join", "get",
-           "replace", "index", "rindex", "upper", "fromkeys", "path", "makedirs", "globals", "iniciar", "nota", "DataFrame", "Timestamp", "Timedelta", "open", "write", "items", "situacion", "sort"}
+           "replace", "index", "rindex", "upper", "fromkeys", "path", "makedirs", "globals", "iniciar", "nota", "DataFrame", "Timestamp", "Timedelta", "open", "write", "items", "situacion", "sort", "str"}
 nodos = {}
 for x in ast.walk(prin):
     if isinstance(x, ast.stmt): nodos.setdefault(x.lineno, x)

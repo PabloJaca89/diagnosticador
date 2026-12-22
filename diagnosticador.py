@@ -3716,7 +3716,10 @@ def main():
                                                                          "el segundo cálculo ha dado error")))
         return None
 
-    ecy = intento("Doble cálculo del ECY", doble, "ECY", None if ecy is None else float(ecy), VERIF.get("ecy"), lambda x: fmt(x, 2, " %"))
+    with parte("Doble cálculo del ECY") as p_:
+        ecy = doble("ECY", None if ecy is None else float(ecy), VERIF.get("ecy"), lambda x: fmt(x, 2, " %"))
+    if p_.fallo:
+        ecy = None
     if dxy_r and intento("Doble cálculo del dólar", doble, "Regla del dólar", dxy_r["estado"], VERIF.get("dolar")) is None:
         dxy_r = None
     # ---- Panel de señales: qué se cumple y qué no, de un vistazo. Los puntos de cada señal están en reglas.PESOS

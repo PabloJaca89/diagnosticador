@@ -3,10 +3,12 @@
 1. Un seguidor que cumple al pie de la letra lo que dice la web (seguidor.py) tiene que acabar cada semana con la misma cartera que la simulación con la que
    se calculó «Qué habría pasado» (simulacion.py, escrita aparte a partir de las INSTRUCCIONES): con las señales reales de 1998 a 2026 y con historias
    inventadas que pasan por todas las combinaciones. Las rentabilidades son inventadas: aquí solo se compara quién hace qué y cuánto.
-2. Con un dato perdido, la web no puede dar una orden que dependa de él, ni decir «NO» si con él podría ser «SÍ».
+2. Con un dato perdido, la web no puede dar una orden que dependa de él, ni decir «NO» si con él podría ser «SÍ». Y con cortes de semanas o de meses, al
+   volver el dato no se pierde ni se repite ninguna aportación ni ningún sexto.
 3. La libreta de órdenes: se rehace desde el principio y sale lo mismo, y dañada se detecta.
-4. La tabla «Qué habría pasado» corresponde a estas reglas y no a otras (pasado.json).
-5. Las pruebas sirven: con errores metidos a propósito en las reglas, tienen que fallar.
+4. Unas cuantas situaciones, contadas una a una (CASOS).
+5. La tabla «Qué habría pasado» corresponde a estas reglas y no a otras (pasado.json).
+6. Las pruebas sirven: con errores metidos a propósito en las reglas, tienen que fallar.
 """
 import collections
 import csv
@@ -75,7 +77,7 @@ def seguir(g, v, e, p, a, capital, semilla, viva=1.0, cada=None, r=None):
             hs = s.cumple(web(g, est, v[t], e[t], p[t], p[t], compra, a[t]), v[t])
             ve = est["venta"]
             if ve["fase"] == "vendida" and ve["primera"] == fecha(v[t]) and not s.vendio:         # la mitad no llegaba al mínimo: no se vendió nada
-                est = {**est, "venta": antes["venta"], "paso": antes["paso"]}
+                est = {**est, "venta": {"fase": "normal"}, "paso": antes["paso"]}
         except Exception as ex:  # noqa
             hs = [(f"error: {type(ex).__name__}: {str(ex)[:150]}", 0)]
         caja["est"] = est
@@ -120,6 +122,85 @@ def sin_dato(g, est, v, e, p, a, R):
                     luego = g.avanzar(g.avanzar(est, v, av, co, lo, ec, hi), v, a2, p2 >= 40, p2, e2, p2)
                     if {**luego, "historial": 0} != {**g.avanzar(est, v, a2, p2 >= 40, p2, e2, p2), "historial": 0}:
                         mal.append(f"{v:%d-%m-%Y}: al volver el dato no queda igual (ecy {ec}, puntos {lo}-{hi}, aviso {av})")
+    return mal
+
+
+def cortes(g, semilla):
+    """Datos que faltan durante semanas o meses: ni órdenes perdidas ni repetidas. Devuelve los fallos."""
+    R = random.Random(semilla)
+    v, e, p, a = historia(R, 520)
+    r, s, est, mal = rentas(520, semilla), seguidor.Seguidor(100000.0), g.libreta_nueva(False)["estado"], []
+    quedan, debidas, dadas, sextos, orden_mes = {"ecy": 0, "aviso": 0, "puntos": 0}, 0, 0, [], {}
+    for t in range(520):
+        if t:
+            s.crece(r[t])
+        for k in quedan:
+            quedan[k] = quedan[k] - 1 if quedan[k] > 0 else R.randint(1, 11) if t > 8 and R.random() < 0.03 else 0
+        ec, av = None if quedan["ecy"] else e[t], None if quedan["aviso"] else a[t]
+        pmax = min(100, p[t] + 45) if quedan["puntos"] else p[t]
+        compra = True if p[t] >= 40 else None if pmax >= 40 else False
+        est = g.avanzar(est, v[t], av, compra, p[t], ec, pmax)
+        try:
+            toca = web(g, est, v[t], ec, p[t], pmax, compra, av, dias=1)
+            for d in (3, 6, 7):                                     # los demás días de la semana también tiene que haber órdenes, sin errores
+                web(g, est, v[t], ec, p[t], pmax, compra, av, dias=d)
+            hs = s.cumple(toca, v[t])
+        except Exception as ex:  # noqa
+            return [f"cortes {semilla}, {v[t]:%d-%m-%Y}: {type(ex).__name__}: {str(ex)[:200]}"]
+        debidas += Z.primer_viernes(v[t]) and v[t].month in (3, 10)
+        dadas += sum(q.startswith(("aportación", "adelanto")) for q, _ in hs)
+        for x, b, c in toca:
+            m = c.split("(")[1][0] if x == "Paso de cada mes" and _es_orden(b, c, v[t]) and ".º de 6)" in c else None
+            if m:
+                k = (v[t].year, v[t].month)
+                if k in orden_mes:
+                    mal.append(f"cortes {semilla}, {v[t]:%d-%m-%Y}: dos sextos el mismo mes")
+                orden_mes[k] = 1
+                d = c.startswith("Bolsa barata")
+                if sextos and sextos[-1][0] == d and int(m) not in (sextos[-1][1] + 1, 1):
+                    mal.append(f"cortes {semilla}, {v[t]:%d-%m-%Y}: del sexto {sextos[-1][1]} pasa al {m}")
+                sextos.append((d, int(m)))
+        if dadas > debidas + 1:
+            return mal + [f"cortes {semilla}, {v[t]:%d-%m-%Y}: {dadas} aportaciones y solo tocaban {debidas}"]
+        if not any(quedan.values()) and est["mes"]["mes"] == f"{v[t]:%Y-%m}" and not est["mes"]["falta"] and dadas != debidas + bool(est["adelantada"]) - est["debe"]:
+            return mal + [f"cortes {semilla}, {v[t]:%d-%m-%Y}: con todos los datos, {dadas} aportaciones y tocaban {debidas} (adelantada: {est['adelantada']})"]
+    return mal
+
+
+# Situaciones contadas una a una: (qué es, ¿hay indexación?, [(viernes, ecy, puntos, puntos que podrían ser, aviso)], fila, lo que tiene que decir el último sábado)
+CASOS = [
+    ("un dato que faltó el primer viernes y vuelve el siguiente", True, [("2027-02-05", 1.0, 20, 60, False), ("2027-02-12", 1.0, 20, 20, False)], "Paso de cada mes", "SÍ. Bolsa muy cara: 1/6 de la indexación a ANTIFRÁGIL (1.º de 6). Tocaba el 12-02-2027."),
+    ("lo mismo, pero al volver el dato hay aviso: se vende por el aviso, no el sexto", True, [("2027-02-05", 1.0, 20, 60, False), ("2027-02-12", 1.0, 20, 20, True)], "Paso de cada mes", "NO. "),
+    ("lo mismo: la venta", True, [("2027-02-05", 1.0, 20, 60, False), ("2027-02-12", 1.0, 20, 20, True)], "Venta por el aviso", "SÍ. Vende la mitad de la indexación"),
+    ("mientras falta el dato", True, [("2027-02-05", 1.0, 20, 60, False)], "Paso de cada mes", "NO SE PUEDE DECIDIR HOY. "),
+    ("el dato vuelve el último viernes del mes y el sábado ya es del siguiente", True, [("2027-04-02", None, 0, 0, False), ("2027-04-30", 1.0, 0, 0, False)], "Paso de cada mes", "SÍ. Bolsa muy cara: 1/6"),
+    ("primer aviso sin indexación: nada que vender", False, [("2027-02-12", 1.0, 0, 0, True)], "Venta por el aviso", "NO. Hay aviso de venta, pero, siguiendo estas órdenes, no tienes indexación que vender."),
+    ("segundo aviso, ya con indexación", False, [("2027-02-12", 1.0, 0, 0, True), ("2027-03-05", 3.0, 0, 0, False), ("2027-03-12", 3.0, 0, 0, True)], "Venta por el aviso", "SÍ. Vende la mitad de la indexación"),
+    ("aviso con señal de compra", True, [("2027-02-12", 1.0, 40, 40, True)], "Venta por el aviso", "NO. Hay aviso, pero lo anula la señal de compra (40 puntos)."),
+    ("bolsa muy cara con señal de compra", True, [("2027-02-05", 1.0, 40, 40, False)], "Paso de cada mes", "NO. Bolsa muy cara, pero con señal de compra no se vende indexación."),
+    ("aportación con bolsa cara", True, [("2027-03-05", 2.0, 0, 0, False)], "Aportación de 1.000 €", "SÍ. Al bloque de ANTIFRÁGIL que menos pese."),
+    ("aportación con bolsa barata", True, [("2027-03-05", 2.51, 0, 0, False)], "Aportación de 1.000 €", "SÍ. A la indexación."),
+    ("justo en 2,5 no es barata", True, [("2027-03-05", 2.5, 0, 0, False)], "Aportación de 1.000 €", "SÍ. Al bloque de ANTIFRÁGIL"),
+    ("justo en 1,5 no es muy cara", True, [("2027-02-05", 1.5, 0, 0, False)], "Paso de cada mes", "NO. Bolsa cara: todo se queda como está."),
+    ("chollazo", True, [("2027-02-12", 2.6, 50, 50, False)], "Gamma Global", "SÍ. Chollazo: pasa la mitad a la indexación. La otra mitad, el 12-03-2027,"),
+    ("sin chollazo con 49 puntos", True, [("2027-02-12", 2.6, 49, 49, False)], "Gamma Global", None),
+]
+
+
+def casos(g):
+    mal = []
+    for que, ind, pasos, fila, dice in CASOS:
+        lib = g.libreta_nueva(ind)
+        lib["inicio"]["semana"] = lib["estado"]["semana"] = "2027-01-01"
+        lib["inicio"]["mes"] = lib["estado"]["mes"] = g.avanzar(g.libreta_nueva(ind)["estado"], "2027-01-01", False, False, 0, 2.0)["mes"]
+        for d, ec, lo, hi, av in pasos:
+            d, co = dt.date.fromisoformat(d), True if lo >= 40 else None if hi >= 40 else False
+            lib = g.apuntar(lib, d, av, co, lo, ec, hi)
+        sale = next((f"{b}. {c}" for a, b, c in web(g, lib["estado"], d, ec, lo, hi, co, av) if a == fila), None)
+        if (dice is None) != (sale is None) or dice and not sale.startswith(dice):
+            mal.append(f"caso «{que}»: dice «{sale}»")
+        if g.rehacer(lib) != lib["estado"]:
+            mal.append(f"caso «{que}»: la libreta no se rehace igual")
     return mal
 
 
@@ -170,7 +251,9 @@ def huella(g):
 
 def todo(g, historias=60, corto=False):
     """Todas las comprobaciones: (cuentas, fallos). corto: para en el primer fallo."""
-    cta, mal = collections.Counter(), []
+    cta, mal = collections.Counter(), casos(g)
+    if corto and mal:
+        return cta, mal
     v, e, p, a = reales()
     lote = [(v[i:], e[i:], p[i:], a[i:], ini, 1.0) for ini in ((1998, 2003, 2009, 2012, 2015) if not corto else (1998,)) for i in [next(k for k, x in enumerate(v) if x.year >= ini and x.day <= 7)]]
     for s in range(historias):
@@ -192,6 +275,11 @@ def todo(g, historias=60, corto=False):
         mal += [f"historia {s}, {x}" for x in faltas]
         if corto and mal:
             return cta, mal
+    for s in range(4 * historias):
+        mal += cortes(g, s)
+        cta["historias con cortes de datos"] += 1
+        if corto and mal:
+            return cta, mal
     mal += [f"libreta: {x}" for x in libreta(g)]
     with open(os.path.join(AQUI, "pasado.json"), encoding="utf-8") as f:
         pas = json.load(f)
@@ -211,10 +299,14 @@ AVERIAS = [
     ("el ECY cuenta con aviso", 'and ve.get("fin") != hoy and not vende', 'and ve.get("fin") != hoy'),
     ("vende sin saber si hay compra", 'if "paso" in m["falta"] and not compra:', 'if "paso" in m["falta"]:'),
     ("adelanta sin señal de compra", 'if "adelanto" in m["falta"] and compra:', 'if "adelanto" in m["falta"]:'),
-    ("adelanta dos veces", 'elif m["entra"] and not est["adelantada"]:', 'elif m["entra"]:'),
-    ("olvida que ya se adelantó", 'm["aportacion"] = "ya" if est["adelantada"] else ', 'm["aportacion"] = '),
+    ("adelanta dos veces", 'elif m["entra"] and not est["adelantada"] and not', 'elif m["entra"] and not'),
+    ("olvida que ya se adelantó", 'if est["debe"] and est["adelantada"]:', 'if False:'),
     ("aportación siempre a la indexación", '"indexación" if m["entra"] else "ANTIFRÁGIL"', '"indexación"'),
-    ("aportación en abril", 'if v.month in MESES:', 'if v.month in (4, 10):'),
+    ("orden perdida al cambiar de mes el sábado", 'm["mes"] == f"{hoy:%Y-%m}" or v in (m["viernes"], *m["fechas"].values())', 'm["mes"] == f"{hoy:%Y-%m}"'),
+    ("aportación en abril", 'sum(x.month in MESES for x in sin_mirar)', 'sum(x.month in (4, 10) for x in sin_mirar)'),
+    ("pierde la aportación si falta un dato todo el mes", 'sum(x.month in MESES for x in sin_mirar)', '(v.month in MESES)'),
+    ("no retoma lo que quedó pendiente", 'if m["falta"] and m["mes"] == mes and compra is not None:', 'if m["falta"] and m["viernes"] == hoy and compra is not None:'),
+    ("retoma un sexto en plena venta", 'or est["venta"]["fase"] != "normal" or vende:', 'or False:'),
     ("siete sextos", 'if p["van"] < PARTES:\n                p["van"] += 1', 'if p["van"] <= PARTES:\n                p["van"] += 1'),
     ("no empieza otra serie", 'p = est["paso"] if est["paso"] and est["paso"]["dir"] == "sube" else', 'p = est["paso"] if est["paso"] else'),
     ("la serie completa no se cierra", 'est["paso"] = None                      # la serie terminó', 'pass                                    # la serie terminó'),
@@ -226,7 +318,7 @@ AVERIAS = [
     ("recupera Gamma con señal de compra", 'if "gamma" in m["falta"] and not compra and', 'if "gamma" in m["falta"] and'),
     ("Gamma Global nunca se da por completa", 'if ga["van"] == PARTES:\n', 'if ga["van"] == 7:\n'),
     ("olvida completar Gamma al vender", 'completa = _COMPLETA if ga["fase"] != "normal" else ""', 'completa = ""'),
-    ("olvida completar Gamma en los sextos", 'completa = _COMPLETA if est["gamma"]["fase"] != "normal" else ""', 'completa = ""'),
+    ("olvida completar Gamma en los sextos", 'completa = _COMPLETA if est["gamma"]["fase"] != "normal" or m["gamma"] == PARTES else ""', 'completa = ""'),
     ("tope de Tercio al revés", "'a la indexación' if m['entra'] else 'a ANTIFRÁGIL'}. No cuenta", "'a ANTIFRÁGIL' if m['entra'] else 'a la indexación'}. No cuenta"),
     ("tope de Tercio cada semana", '<= 7:          # se mira', '<= 40:          # se mira'),
     ("dice NO sin saber si hay aviso", 'elif dudoso and est["indexacion"] is not False:', 'elif False:'),
@@ -272,7 +364,7 @@ if __name__ == "__main__":
         print(huella(reglas))
         sys.exit()
     cta, mal = todo(reglas, N)
-    print(f"Órdenes: {cta['órdenes']} en {cta['historias']} historias; {cta['semanas sin algún dato']} semanas con datos perdidos; fallos: {len(mal)}")
+    print(f"Órdenes: {cta['órdenes']} en {cta['historias']} historias; {cta['semanas sin algún dato']} semanas con datos perdidos y {cta['historias con cortes de datos']} historias con cortes; fallos: {len(mal)}")
     for x in mal[:12]:
         print("  ·", x[:700])
     n, libres = averias()
