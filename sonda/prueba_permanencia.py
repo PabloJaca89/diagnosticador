@@ -39,6 +39,7 @@ t = open("docs/index.html", encoding="utf-8").read()
 r = open("docs/resumen.txt", encoding="utf-8").read()
 v = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", re.sub(r"(?is)<(script|style)\b.*?</\1>", " ", t))))
 print("=== CASO", CASO, "· consultas reales:", len(hechas), "· tamaño", len(t))
+open("/tmp/r_"+CASO+".txt","w").write(r)
 for l in r.split("\n"):
     if re.match(r"(Puntuación de compra|Qué toca|- Valoración|DETECTOR|Aviso de venta)", l): print("·", l[:1500])
 for m in re.finditer(r"Cómo se calcula el ECY.{0,900}", v): print("ECY>", m.group(0)[:900]); break

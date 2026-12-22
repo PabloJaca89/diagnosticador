@@ -28,4 +28,4 @@ jobs:
           md5sum datos/hy.csv datos/precios_tiingo.csv; python archivo.py abrir; python archivo.py cerrar; ls -la datos | grep -E "privado|hy|precios"
           rm -rf privado; TIINGO_API_KEY= python archivo.py abrir; md5sum privado/*; rm -rf privado; FRED_API_KEY= python archivo.py abrir; md5sum privado/*
       - run: python sonda/prueba_permanencia.py comparar
-      - run: for c in normal github propio; do rm -rf copias; cp -r /tmp/copias copias; python sonda/prueba_permanencia.py $c > /tmp/$c.txt 2>&1 && echo "SALIDA BIEN $c" || echo "SALIDA MAL $c"; tail -30 /tmp/$c.txt; done
+      - run: for c in github propio; do rm -rf copias; cp -r /tmp/copias copias; python sonda/prueba_permanencia.py $c > /tmp/$c.txt 2>&1 && echo "SALIDA BIEN $c" || echo "SALIDA MAL $c"; grep -E "^(===|·|ECY>|Trace|[A-Za-z]*Error)" /tmp/$c.txt; done

@@ -1641,7 +1641,8 @@ def tiingo_guardar_uso():
             viejo = pd.read_csv(ruta, parse_dates=["momento"])["momento"]
         except Exception:  # noqa
             pass
-    u = pd.concat([viejo, pd.Series(TIINGO_USO, dtype="datetime64[ns]")])
+    # pd.to_datetime: con el registro vacío (dos actualizaciones seguidas sin usar Tiingo) las fechas llegaban como texto y se paraba toda la web
+    u = pd.to_datetime(pd.concat([viejo.astype("datetime64[ns]"), pd.Series(TIINGO_USO, dtype="datetime64[ns]")]))
     u = u[u >= AHORA - pd.Timedelta(hours=3)].sort_values()
     pd.DataFrame({"momento": u.dt.strftime("%Y-%m-%d %H:%M:%S")}).to_csv(ruta, index=False)
 
