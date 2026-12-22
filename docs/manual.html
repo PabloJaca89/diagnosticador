@@ -4,78 +4,43 @@
 <style>
 :root{--t:#1b2a3a;--s:#51637a;--b:#cfd9e6;--a:#2f6fdb;--f:#eef4fb}
 *{box-sizing:border-box}body{margin:0 auto;max-width:820px;padding:18px 16px 40px;color:var(--t);background:#fff;font:15.5px/1.42 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
-h1{font-size:1.5em;margin:0 0 2px}h2{font-size:1.08em;margin:16px 0 5px;color:#1f4f9e;border-bottom:1px solid var(--b);padding-bottom:3px}
-p{margin:4px 0}ol,ul{margin:4px 0;padding-left:21px}li{margin:2.5px 0}a{color:var(--a)}.n{color:var(--s);font-size:.9em}
+h1{font-size:1.5em;margin:0 0 2px}h2{font-size:1.08em;margin:14px 0 4px;color:#1f4f9e;border-bottom:1px solid var(--b);padding-bottom:3px}
+p{margin:4px 0}ul{margin:4px 0;padding-left:21px}li{margin:2.5px 0}a{color:var(--a)}.n{color:var(--s);font-size:.9em}
 .c{background:var(--f);border-left:4px solid var(--a);border-radius:6px;padding:7px 11px;margin:8px 0}
 table{border-collapse:collapse;width:100%;font-size:.94em}th,td{border-bottom:1px solid var(--b);padding:4px 7px;text-align:left;vertical-align:top}th{color:var(--s);font-weight:600}td.p{text-align:right;font-weight:700;white-space:nowrap}
-.tb{overflow-x:auto}
-@media print{@page{size:A4;margin:12mm 13mm}body{font-size:10.4pt;line-height:1.32;padding:0;max-width:none}h1{font-size:15pt}h2{margin:9px 0 3px;break-after:avoid}.cara2{break-before:page;margin-top:0}li,tr{break-inside:avoid}a{color:inherit}}
+.tb{overflow-x:auto}.fuentes td:nth-child(1){width:19%}.fuentes td:nth-child(2){width:40%}.puntos td:nth-child(1){width:32%}
+@media print{@page{size:A4;margin:10mm 12mm}body{font-size:9.7pt;line-height:1.27;padding:0;max-width:none}h1{font-size:14pt}h2{margin:7px 0 2px;break-after:avoid}li,tr{break-inside:avoid}li{margin:1.5px 0}p,ul{margin:3px 0}th,td{padding:2.5px 6px}a{color:inherit}}
 @media(max-width:600px){.fuentes tr{display:block;border-bottom:1px solid var(--b);padding:5px 0}.fuentes tr:first-child{display:none}.fuentes td{display:block;border:0;padding:1px 0}}
 </style></head><body>
 <h1>Plan manual</h1>
 <p class="n">Para seguir la estrategia si la web del diagnosticador deja de funcionar. Reglas a 22-12-2026. Imprímelo o guárdalo en PDF.</p>
-<div class="c"><b>Si te falta un dato, no muevas nada hasta tenerlo.</b> Es la misma norma que sigue la web.</div>
-
 <h2>Qué mirar</h2>
-<div class="tb"><table class="fuentes">
-<tr><th>Dato</th><th>Dónde</th><th>Cómo se lee</th></tr>
-<tr><td><b>ECY</b></td><td><a href="https://shillerdata.com/">shillerdata.com</a>, archivo «ie_data», columna Excess CAPE Yield (0,0096 = 0,96)</td><td>Más de 2,5: barata · 1,5 a 2,5: cara · menos de 1,5: muy cara</td></tr>
-<tr><td><b>Regla de Sahm</b></td><td><a href="https://fred.stlouisfed.org/series/SAHMREALTIME">fred.stlouisfed.org/series/SAHMREALTIME</a></td><td>Alarma con 0,5 o más</td></tr>
-<tr><td><b>S&amp;P 500 y su media de 40 semanas</b></td><td>TradingView u otra gráfica: SPX, velas semanales, media simple de 40</td><td>Alarma si el cierre del viernes queda por debajo</td></tr>
-<tr><td><b>Dólar (DXY)</b></td><td>La misma gráfica: DXY, velas mensuales, media simple de 120</td><td>Último cierre de mes: 5 % o más por encima, caro; 5 % o más por debajo, barato; entre medias, sigue como estaba (hoy, caro)</td></tr>
-</table></div>
+<div class="tb"><table class="fuentes"><tr><th>Dato</th><th>Dónde</th><th>Cómo se lee</th></tr><tr><td><b>ECY</b></td><td><a href="https://shillerdata.com/">shillerdata.com</a>, archivo «ie_data», columna Excess CAPE Yield (0,0096 = 0,96)</td><td>Más de 2,5, barata · de 1,5 a 2,5, cara · menos de 1,5, muy cara</td></tr><tr><td><b>Regla de Sahm</b></td><td><a href="https://fred.stlouisfed.org/series/SAHMREALTIME">fred.stlouisfed.org/series/SAHMREALTIME</a></td><td>Alarma con 0,5 o más</td></tr><tr><td><b>S&amp;P 500 y su media de 40 semanas</b></td><td>TradingView u otra gráfica: SPX, velas semanales, media simple de 40</td><td>Alarma si el cierre del viernes queda por debajo</td></tr><tr><td><b>Dólar (DXY)</b></td><td>La misma gráfica: DXY, velas mensuales, media simple de 120</td><td>Último cierre de mes: 5 % o más por encima, caro; 5 % o más por debajo, barato; entre medias, como estaba (última lectura de la web: caro, a 11-2026)</td></tr></table></div>
 <p class="n">ECY sin Shiller: 100 ÷ CAPE − (interés del bono de EE. UU. a 10 años − inflación media anual de los últimos 10 años). El CAPE sale en multpl.com/shiller-pe.</p>
-
-<h2>Cada viernes: ¿hay que vender?</h2>
-<ol>
-<li><b>Aviso de venta</b> = Sahm en 0,5 o más <b>y</b> S&amp;P 500 bajo su media de 40 semanas, las dos a la vez. Sin aviso, no hay nada que hacer.</li>
-<li>Con aviso, calcula la puntuación de compra (segunda parte de esta hoja). Si es de 40 o más, no vendas.</li>
-<li>Si es menor, vende la mitad de la indexación y pásala a ANTIFRÁGIL. A las 4 semanas, si sigue el aviso, la otra mitad.</li>
-<li>El bloque fijo y ANTIFRÁGIL no se venden con el aviso.</li>
-<li><b>Recompra</b>, solo después de una venta: la primera semana con 40 puntos o más y sin aviso, 1/3 de lo que está fuera vuelve a la indexación; a las 4 semanas, otro tercio; a las 8, el resto. Si en la semana de un tramo hay aviso, ese tramo espera.</li>
-</ol>
-
-<h2>Primer viernes de cada mes: ¿dónde va el dinero?</h2>
-<ul>
-<li><b>Barata</b> (ECY más de 2,5): ANTIFRÁGIL pasa a la indexación, 1/6 al mes durante 6 meses.</li>
-<li><b>Cara</b> (1,5 a 2,5): todo se queda como está.</li>
-<li><b>Muy cara</b> (menos de 1,5): la indexación pasa a ANTIFRÁGIL, 1/6 al mes durante 6 meses. Espera si hay una recompra en marcha.</li>
-<li>El sexto se calcula con lo que había el primer mes. Si el ECY cambia de tramo, el paso se pausa y lo ya pasado no se deshace.</li>
-<li>Con la indexación vendida por un aviso, el ECY no cuenta hasta terminar la recompra.</li>
-</ul>
-<p><b>Aportaciones:</b> 1.000 € el primer viernes de marzo y 1.000 € el de octubre. Con bolsa barata, a la indexación; si no, o con la indexación vendida, al bloque de ANTIFRÁGIL que menos pese. Si un primer viernes hay bolsa barata y 40 puntos o más, se adelanta la siguiente (solo una).</p>
-<p><b>Mínimo:</b> ningún movimiento de menos de 1.001 €; se acumula con el siguiente. Las aportaciones no cuentan para ese mínimo.</p>
-
-<h2 class="cara2">Puntuación de compra (sobre 100), a mano</h2>
+<h2>Qué es cada cosa</h2>
+<ul><li><b>Indexación:</b> los fondos del S&amp;P 500 y del ACWI, juntos. Las reglas la tratan como un solo bloque.</li><li><b>ANTIFRÁGIL:</b> 4 bloques del 25 %: Global Allocation R FI (fondo macro, contrarian), DBMFE (CTA: sigue tendencias), market neutral (Jupiter Merian GEAR EUR y AQR Style Premia UCITS EUR acc, 12,5 % cada uno) y oro físico en euros (ETC).</li><li><b>Bloque fijo:</b> Tercio Capital A (ES0174115040) y Gamma Global FI A (ES0140794001). Empiezan en el 10 % del total cada uno.</li><li><b>ECY:</b> ventaja que ofrece la bolsa de EE. UU. sobre el bono a 10 años, según el CAPE de Shiller. Dice si la bolsa está barata, cara o muy cara (punto 2).</li><li><b>Puntuación de compra:</b> de 0 a 100; suma las señales de suelo que se cumplen. Con 40 o más hay señal de compra.</li><li><b>Aviso de venta:</b> regla de Sahm en 0,5 o más y S&amp;P 500 por debajo de su media de 40 semanas al cierre del viernes, las dos cosas a la vez. Con señal de compra queda anulado.</li></ul>
+<h2>1 · Cuándo se mira</h2>
+<ul><li><b>Cada viernes:</b> el aviso de venta y la puntuación de compra (puntos 3, 4 y 8).</li><li><b>El primer viernes de cada mes:</b> el ECY, el dólar y el peso de Tercio (puntos 2, 5, 7 y 8).</li></ul>
+<h2>2 · Cada mes: dónde va el dinero</h2>
+<ul><li><b>Bolsa barata</b> (ECY por encima de 2,5): ANTIFRÁGIL pasa a la indexación, 1/6 al mes.</li><li><b>Bolsa cara</b> (de 1,5 a 2,5): todo se queda como está.</li><li><b>Bolsa muy cara</b> (por debajo de 1,5): la indexación pasa a ANTIFRÁGIL, 1/6 al mes.</li><li><b>Cuánto es un sexto:</b> la sexta parte de lo que había el mes en que empezó el paso, todos los meses lo mismo; el sexto mes, todo lo que quede. Si el ECY sale de su tramo, el paso se pausa y lo ya pasado no se deshace.</li><li>Con la indexación vendida por un aviso, o con una recompra en marcha, el ECY no cuenta.</li></ul>
+<h2>3 · Venta por el aviso</h2>
+<ul><li>Con aviso de venta, <b>vende la mitad de la indexación</b> y pásala a ANTIFRÁGIL, con cualquier ECY.</li><li><b>4 semanas después</b>, si sigue el aviso, vende la otra mitad. Si no sigue, esa mitad se queda, y ya no se vende nada más hasta haber recomprado.</li><li>Mientras haya aviso no entra dinero en la indexación. ANTIFRÁGIL y el bloque fijo no se venden.</li></ul>
+<h2>4 · Recompra, solo después de una venta</h2>
+<ul><li>Empieza la primera semana con 40 puntos o más.</li><li>Pasa a la indexación <b>un tercio de ANTIFRÁGIL</b> (que ya incluye lo vendido); a las 4 semanas, otro tercio; a las 8, el resto.</li><li>Si entre medias vuelve el aviso (con menos de 40 puntos), la recompra se anula y se vende como en el punto 3.</li><li>Al terminar, vuelve a mandar el ECY. Si no tenías indexación que vender, no hay recompra: manda el ECY en cuanto se va el aviso.</li></ul>
+<h2>5 · Aportaciones</h2>
+<ul><li><b>1.000 €</b> el primer viernes de marzo y <b>1.000 €</b> el primer viernes de octubre.</li><li>Con bolsa barata, a la indexación. Si no, o con aviso de venta o la indexación vendida, enteros al bloque de ANTIFRÁGIL que menos pese.</li><li><b>Adelanto:</b> si un primer viernes de mes hay bolsa barata y 40 puntos o más, se adelanta la siguiente aportación y en su fecha ya no se hace. Solo una cada vez.</li></ul>
+<h2>6 · Reparto dentro de ANTIFRÁGIL</h2>
+<ul><li><b>Lo que entra de golpe</b> completa primero los bloques por debajo del 25 %, empezando por el que menos pese; lo que sobre, a partes iguales.</li><li><b>Lo que sale</b> se toma primero de lo que sobra en los bloques por encima del 25 %, empezando por el que más pese; si hace falta más, de todos en proporción.</li><li>Nunca se vende un bloque solo para cuadrar pesos.</li></ul>
+<h2>7 · A qué fondo de indexación: regla del dólar</h2>
+<ul><li><b>Dólar caro</b> (último cierre de mes del DXY un 5 % o más por encima de su media de 10 años): al ACWI, L&amp;G MSCI ACWI IMI Equity Index Fund, clase I EUR Acc, sin cubrir (IE0003PI5332).</li><li><b>Dólar barato</b> (un 5 % o más por debajo): al S&amp;P 500, iShares US Equity Index, clase S (IE000N4ZYX28).</li><li>Entre medias, sigue como estaba. Solo cuenta para el dinero que entra; lo ya invertido no se cambia de fondo. Los dos están en MyInvestor.</li></ul>
+<h2>8 · Bloque fijo</h2>
+<ul><li>El 10 % es el tamaño inicial: no se reajusta, no recibe aportaciones y no se mueve con el ECY ni con el aviso.</li><li><b>Al empezar:</b> el Tercio que pase del 10 % completa primero el 10 % de Gamma Global; lo que sobre, a ANTIFRÁGIL en sextos, una sola vez.</li><li><b>Tope de Tercio:</b> si llega al 20 % del total, véndelo hasta el 10 %, de una vez: a la indexación con bolsa barata; si no, a ANTIFRÁGIL.</li><li><b>Si Tercio cambia</b> de gestor, de gestora o de estilo, sale entero, en sextos, con ese mismo destino.</li><li><b>Chollazo</b> (ECY por encima de 2,5 y 50 puntos o más): la mitad de Gamma Global a la indexación; la otra mitad, a las 4 semanas, si el ECY sigue por encima de 2,5 y la puntuación en 40 o más.</li><li><b>Recuperar Gamma Global:</b> con el ECY por debajo de 2, lo que le falte para el 10 % sale de la indexación en sextos; se pausa con el ECY en 2 o más. Mientras le falte, lo que salga de la indexación lo completa primero.</li></ul>
+<h2>9 · Siempre</h2>
+<ul><li>Ningún movimiento de menos de 1.001 €: se deja para el mes siguiente y se suma. Cuenta el total, no cada fondo. Las aportaciones no tienen mínimo.</li><li>Nunca se vende con señal de compra.</li><li>Si falta un dato, no se mueve nada hasta tenerlo.</li></ul>
+<h2>La puntuación de compra, a mano</h2>
 <p>Suma los puntos de cada señal que se cumpla. Las series están en <a href="https://fred.stlouisfed.org/">fred.stlouisfed.org</a>, buscando el código. «Reciente» = se ha cumplido en alguna de las últimas 13 semanas.</p>
-<div class="tb"><table>
-<tr><th>Señal</th><th>Se cumple si…</th><th>Puntos</th></tr>
-<tr><td>Salidas de fondos</td><td>BOGZ1FA653064100Q + BOGZ1FA563064100Q, dividido entre 4.000: −26 mil M$ o menos en el último trimestre (sube con la inflación)</td><td class="p">29</td></tr>
-<tr><td>Estrés de crédito extremo</td><td>BAA10Y más alto que hace 13 semanas y VIX por encima del VIX3M</td><td class="p">14</td></tr>
-<tr><td>Cerca de la media de 200 semanas</td><td>S&amp;P 500 a menos de un 5 % por encima, o por debajo (reciente)</td><td class="p">14</td></tr>
-<tr><td>Crédito girando</td><td>BAA10Y subió un 40 % o más sobre su mínimo de un año, ya ha bajado un 15 % desde ese pico y su media de 4 semanas está bajo la de 13 (reciente)</td><td class="p">12</td></tr>
-<tr><td>Liquidez favorable</td><td>En 13 semanas sube WALCL − WTREGEN − RRPONTSYD (este último, por 1.000) y baja NFCI</td><td class="p">12</td></tr>
-<tr><td>Capitulación a largo</td><td>No se puede calcular a mano: déjala en 0</td><td class="p">10</td></tr>
-<tr><td>VIX vuelve a la calma</td><td>Tras estar por encima del VIX3M, dos viernes seguidos por debajo de 0,95 veces (reciente)</td><td class="p">5</td></tr>
-<tr><td>Confirmación</td><td>S&amp;P 500 por encima de su media de 40 semanas</td><td class="p">4</td></tr>
-</table></div>
-<p>Si te salen entre 30 y 39, la capitulación podría llevarte a 40: no lo des por seguro ni en un sentido ni en otro y espera.</p>
-
-<h2>Qué hay en cada bloque</h2>
-<ul>
-<li><b>Bloque fijo:</b> Tercio Capital A (ES0174115040) y Gamma Global FI A (ES0140794001), que empiezan en el 10 % del total cada uno. No reciben aportaciones ni se reajustan.</li>
-<li><b>Indexación, dinero nuevo:</b> con dólar caro, L&amp;G MSCI ACWI IMI Equity Index Fund I EUR Acc (IE0003PI5332); con dólar barato, iShares US Equity Index clase S (IE000N4ZYX28). Lo ya invertido no se cambia.</li>
-<li><b>ANTIFRÁGIL, 4 bloques del 25 %:</b> Global Allocation R FI · DBMFE · market neutral (mitad Jupiter Merian GEAR, mitad AQR Style Premia) · oro en euros.</li>
-<li><b>Reparto en ANTIFRÁGIL:</b> lo que entra completa primero los bloques por debajo del 25 %; lo que sale, sale primero de los que lo superan. Nunca se vende un bloque solo para cuadrar pesos.</li>
-</ul>
-
-<h2>Casos poco frecuentes</h2>
-<ul>
-<li><b>Tercio llega al 20 % del total:</b> véndelo hasta el 10 %, de una vez. Con bolsa barata, a la indexación; si no, a ANTIFRÁGIL.</li>
-<li><b>Tercio cambia de gestor, de gestora o de estilo:</b> traspásalo entero en sextos, con ese mismo destino.</li>
-<li><b>Chollazo</b> (ECY más de 2,5 y 50 puntos o más, cualquier viernes): la mitad de Gamma Global a la indexación. La otra mitad a las 4 semanas, si el ECY sigue en 2,5 o más y la puntuación en 40 o más.</li>
-<li><b>Recuperar Gamma Global:</b> solo con el ECY por debajo de 2, desde la indexación y en sextos, hasta su 10 %. Tiene prioridad sobre ANTIFRÁGIL.</li>
-<li><b>Un fondo desaparece:</b> busca otro que haga lo mismo; las reglas no cambian.</li>
-</ul>
+<div class="tb"><table class="puntos"><tr><th>Señal</th><th>Se cumple si…</th><th>Puntos</th></tr><tr><td>Salidas de fondos (Fed)</td><td>BOGZ1FA653064100Q + BOGZ1FA563064100Q, dividido entre 4.000: −26 mil M$ o menos en el último trimestre (sube con la inflación)</td><td class="p">29</td></tr><tr><td>Estrés de crédito extremo</td><td>BAA10Y más alto que hace 13 semanas y VIX por encima del VIX3M</td><td class="p">14</td></tr><tr><td>Precio cerca de su media de 200 semanas</td><td>S&amp;P 500 a menos de un 5 % por encima, o por debajo (reciente)</td><td class="p">14</td></tr><tr><td>Crédito girando a la baja desde un pico</td><td>BAA10Y subió un 40 % o más sobre su mínimo de un año, ya ha bajado un 15 % desde ese pico y su media de 4 semanas está bajo la de 13 (reciente)</td><td class="p">12</td></tr><tr><td>Liquidez</td><td>En 13 semanas sube WALCL − WTREGEN − RRPONTSYD (este último, por 1.000) y baja NFCI</td><td class="p">12</td></tr><tr><td>Capitulación a largo</td><td>No se puede calcular a mano: déjala en 0</td><td class="p">10</td></tr><tr><td>VIX vuelve a contango</td><td>Tras estar por encima del VIX3M, dos viernes seguidos por debajo de 0,95 veces (reciente)</td><td class="p">5</td></tr><tr><td>Confirmación (S&amp;P 500 sobre su media de 40 sem.)</td><td>S&amp;P 500 por encima de su media de 40 semanas</td><td class="p">4</td></tr></table></div>
+<p>Si te salen entre 30 y 39, la capitulación podría llevarte a 40: no lo des por seguro en ningún sentido y espera.</p>
+<p><b>Si un fondo desaparece</b>, busca otro que haga lo mismo; las reglas no cambian.</p>
 <p class="n">El código, los datos guardados y la guía para reconstruir la web están en github.com/PabloJaca89/diagnosticador. Este documento recoge las reglas del autor de la web; no es asesoramiento financiero.</p>
 </body></html>

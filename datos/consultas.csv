@@ -28,7 +28,7 @@ fecha,servidor,peticiones,bytes
 2026-12-21,www.treasurydirect.gov,9,57527119
 2026-12-22,api.elections.kalshi.com,10,83153
 2026-12-22,api.fiscaldata.treasury.gov,2,2801172
-2026-12-22,api.stlouisfed.org,140,9685084
+2026-12-22,api.stlouisfed.org,138,9146744
 2026-12-22,api.tiingo.com,1,0
 2026-12-22,app2.msci.com,2,780413
 2026-12-22,cdn-api.cboe.com,5,1236223
@@ -38,7 +38,7 @@ fecha,servidor,peticiones,bytes
 2026-12-22,ilovevol.app,1,66820
 2026-12-22,img1.wsimg.com,1,1666560
 2026-12-22,publicreporting.cftc.gov,11,48852228
-2026-12-22,query1.finance.yahoo.com,43,660777
+2026-12-22,query1.finance.yahoo.com,41,588655
 2026-12-22,quote.cnbc.com,3,56050
 2026-12-22,shillerdata.com,1,121558
 2026-12-22,siblisresearch.com,1,49101

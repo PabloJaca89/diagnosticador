@@ -752,51 +752,63 @@
 "2026-12-22": {
 "Salidas de fondos (Fed)": [
 "no",
-"✘ +49 mil M$ (09-2026; salta con −26)"
-],
-"Capitulación a largo": [
-"no",
-"✘ sentimiento 65 (salta por debajo de 20)"
+"✘ +49 mil M$ en el trimestre de 09-2026 (salta con −26 o menos)",
+"+49 mil M$"
 ],
 "Precio cerca de su media de 200 semanas": [
 "no",
-"✘ S&P 500 a 24,6 % de ella (cuenta si ha estado a menos de un 5 % en las últimas 13 semanas)"
-],
-"Crédito girando a la baja desde un pico": [
-"no",
-"✘ diferencial Baa tras un pico (cuenta si se ha dado en las últimas 13 semanas)"
-],
-"VIX vuelve a contango": [
-"no",
-"✘ VIX/VIX3M 0,86 (cuenta si se ha dado en las últimas 13 semanas)"
-],
-"RSI semanal en sobreventa": [
-"no",
-"✘ RSI 47 (cuenta si ha estado por debajo de 30 en las últimas 13 semanas)"
-],
-"Confirmación (S&P 500 sobre su media de 40 sem.)": [
-"no",
-"✘ −1,3 %"
-],
-"Valoración (ECY)": [
-"rojo",
-"● ECY 0,96 % (CAPE 38,3, percentil 98 desde 1881 · CAPE total return 40,8, percentil 97 desde 1881): bolsa muy cara: a ANTIFRÁGIL y S&P 500 → ANTIFRÁGIL · ECY mundial 2,10 % (CAPE mundial 27,4, percentil 87 desde 1980; 11-2026; solo informativo)"
-],
-"Liquidez": [
-"ambar",
-"● neutral"
+"✘ no se ha dado en las últimas 13 semanas: el S&P 500 está un 24,6 % por encima (cuenta a menos de un 5 %)",
+"+24,6 %"
 ],
 "Estrés de crédito extremo": [
 "no",
-"✘ Baa sube en 13 sem. · VIX/VIX3M 0,86"
+"✘ en 13 semanas, el diferencial Baa sube (1,40 → 1,57 puntos); el VIX no está invertido (VIX/VIX3M 0,86; hace falta más de 1)",
+"Baa 1,57; VIX/VIX3M 0,86"
+],
+"Crédito girando a la baja desde un pico": [
+"no",
+"✘ no se ha dado en las últimas 13 semanas",
+null
+],
+"Liquidez": [
+"ambar",
+"✘ neutral: en 13 semanas, la liquidez de la Fed sube y las condiciones financieras se endurecen",
+"neutral"
+],
+"Capitulación a largo": [
+"no",
+"✘ sentimiento 65 (salta por debajo de 20)",
+"sentimiento 65"
+],
+"VIX vuelve a contango": [
+"no",
+"✘ no se ha dado en las últimas 13 semanas (VIX/VIX3M 0,86)",
+"VIX/VIX3M 0,86"
+],
+"Confirmación (S&P 500 sobre su media de 40 sem.)": [
+"no",
+"✘ −1,3 % respecto a su media",
+"−1,3 %"
+],
+"Valoración (ECY)": [
+"rojo",
+"● bolsa muy cara: ECY 0,96 % (CAPE 38,3, percentil 98 desde 1881 · CAPE total return 40,8, percentil 97 desde 1881)",
+"ECY 0,96"
+],
+"Dólar (DXY)": [
+"caro",
+"● caro desde 09-2014: 104,39 a fin de 11-2026, un 5,6 % por encima de su media de 10 años (98,82)",
+"106,16"
 ],
 "Capitulación a corto": [
 "no",
-"✘ 0 de 8 indicios (salta con 6)"
+"✘ 0 de 8 indicios (salta con 6)",
+"0 indicios"
 ],
 "Aviso de venta (Sahm + tendencia rota)": [
 "no",
-"✘ Sahm -0,03 (11-2026; salta con 0,5) · S&P 500 −1,3 % respecto a su media de 40 sem."
+"✘ Sahm −0,03 (11-2026; salta con 0,5) · S&P 500 −1,3 % respecto a su media de 40 semanas · para que llegue, el paro (media de 3 meses) tendría que subir al menos 0,50 puntos",
+"Sahm −0,03; S&P 500 −1,3 %"
 ]
 }
 }
