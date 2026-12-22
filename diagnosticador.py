@@ -1300,6 +1300,18 @@ SEGUNDAS.update({
     "BOGZ1LM653064100Q": (z1_fed, "Fed (archivo de las cuentas financieras Z.1)", None),
     "BOGZ1LM563064100Q": (z1_fed, "Fed (archivo de las cuentas financieras Z.1)", None),
 })
+
+
+def sahm_distancia(v):
+    """Cuánto tendría que subir la media de 3 meses del paro, desde su nivel actual, para que la regla de Sahm llegue a 0,5 (22-12-2026).
+    La regla compara esa media con su mínimo de los 12 meses ANTERIORES. Si hoy es 0 o negativa, la media actual ya es el nuevo mínimo con el que se
+    comparará el mes que viene: hacen falta 0,50 puntos enteros (no 0,50 más lo negativo). Es un mínimo: si el mes más bajo sale de la ventana de
+    12 meses, la referencia sube y haría falta más. None si no hay dato o si ya ha llegado a 0,5."""
+    if v is None or v != v or v >= 0.5:
+        return None
+    return round(0.5 - max(float(v), 0.0), 2)
+
+
 SAHM_MARGEN = 0.13    # máxima diferencia medida (2018–2026) entre la regla de Sahm calculada con el BLS y la de tiempo real
 
 
@@ -4012,9 +4024,15 @@ def main():
                 f"Sahm {fmt(float(sahm_s.iloc[-1]), 2)} calculada con el paro del BLS (no es la de FRED): a menos de {fmt(SAHM_MARGEN, 2)} de 0,5, no se puede comprobar" if sahm_dudosa else "Sahm sin dato")
     if sahm_seg and sahm_v is not None:
         txt_sahm += f" [NO es la de FRED (hoy no se pudo descargar): {sahm_seg[0]}; {sahm_seg[1]}]"
+    # Distancia hasta el aviso (petición del autor, 22-12-2026): solo informativa, no cambia ninguna regla
+    dist_sahm = sahm_distancia(sahm_v)
+    txt_dist = f"para que llegue, el paro (media de 3 meses) tendría que subir al menos {fmt(dist_sahm, 2)} puntos porcentuales" if dist_sahm is not None else ""
     det_venta = ('<p>Salta cuando se cumplen <b>las dos</b> a la vez: la <b>regla de Sahm</b> en tiempo real llega a 0,5 (la media de 3 meses del paro '
                  'de EE. UU. sube medio punto sobre su mínimo de los 12 meses anteriores: suele marcar el inicio de una recesión) y el '
                  '<b>S&amp;P 500 cierra la semana por debajo de su media de 40 semanas</b>.</p>'
+                 + (f'<p><b>Cuánto falta:</b> la media de 3 meses del paro de EE. UU. tendría que subir al menos <b>{fmt(dist_sahm, 2)} puntos porcentuales</b> desde su nivel '
+                    f'actual para que la regla de Sahm llegue a 0,5 (dato de {sahm_s.index[-1]:%m-%Y}). Al ser una media de 3 meses, una subida del paro tarda '
+                    '3 meses en contar entera. Es solo informativo: no anticipa una recesión ni cambia la regla.</p>' if dist_sahm is not None else '') +
                  '<p>Comprobación (1998–2026): vender al saltar y recomprar con la puntuación de compra en 40 o más daba un 11,0 % anual frente '
                  'al 9,05 % de comprar y mantener, con una caída máxima del −32 % frente al −55 %, fuera de la bolsa el 11 % del tiempo. Acertó en '
                  '2001 y 2008; falsas alarmas en 2010 y 2020 (costaron poco). Desde 2012, casi igual que comprar y mantener (14,0 % frente a 14,4 %).</p>'
@@ -4025,9 +4043,12 @@ def main():
                  '<p><b>Solo dos aciertos grandes (2001 y 2008): no es una prueba.</b> No suma ni resta puntos. Ninguna puntuación de salida superó '
                  'la prueba fuera de muestra.</p>')
     filas_p.append(fila_p("Venta", "Aviso de venta (Sahm + tendencia rota)", "rojo" if aviso_v else (None if aviso_v is None else False),
-                          f"{txt_sahm} · S&P 500 " + (f"{_con_signo(dist40)} respecto a su media de 40 sem." if dist40 is not None else "sin dato")
+                          f"{txt_sahm} · " + (f"{txt_dist} · " if txt_dist else "") + "S&P 500 "
+                          + (f"{_con_signo(dist40)} respecto a su media de 40 sem." if dist40 is not None else "sin dato")
                           + (f" · NO SE PUEDE COMPROBAR: falta {falta_av}" if aviso_v is None else ""),
                           "Vender la indexación en dos mitades (no el bloque fijo)", None, False, det_venta))
+    if txt_dist:     # la distancia sale de la propia cifra de Sahm: no se cuenta como otro cambio en «cambios desde la semana anterior»
+        filas_p[-1] = filas_p[-1][:2] + (filas_p[-1][2].replace(f"{txt_dist} · ", ""),) + filas_p[-1][3:]
     # Conclusión «Hoy»: lo que dicen las INSTRUCCIONES (10-12-2026)
     punt = round(sum(PUNT))
     punt_max = punt + sum(p_ for _, p_ in PUNT_FALTA)
@@ -4966,7 +4987,7 @@ def main():
                  f"sobre su media de 50 sesiones y {fmt(amp_r['m200'], 1, ' %')} sobre la de 200; caída del S&P 500 desde su máximo de 12 meses "
                  f"{_con_signo(amp_r['caida'], 1) if amp_r['caida'] is not None else '—'}. {amp_r['lect']}")
     R.append(f"Aviso de venta (regla de Sahm ≥ 0,5 y S&P 500 bajo su media de 40 semanas): {'ACTIVO' if aviso_v else ('no' if aviso_v is False else 'NO SE PUEDE COMPROBAR')} · "
-             f"{txt_sahm} · S&P 500 {_con_signo(dist40)} respecto a su media de 40 sem.")
+             f"{txt_sahm} · " + (f"{txt_dist} · " if txt_dist else "") + f"S&P 500 {_con_signo(dist40)} respecto a su media de 40 sem.")
     if vx_txt:
         R.append(f"Curva VIX={vx_txt}")
     if curvas_mp:

@@ -1,0 +1,38 @@
+name: Prueba distancia Sahm (0 consultas)
+on:
+  push:
+    branches: [prueba-distancia-sahm]
+permissions:
+  contents: read
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/cache/restore@v5
+        with:
+          path: grabacion
+          key: grabacion-ninguna
+          restore-keys: grabacion-
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -q -r requirements.txt
+      - name: Rehacer sin red y comparar con la web publicada
+        env:
+          REHACER: "1"
+          PYTHONHASHSEED: "0"
+          TIINGO_API_KEY: sin-consultas
+          FRED_API_KEY: sin-consultas
+        run: |
+          cp docs/index.html /tmp/a.html; cp docs/resumen.txt /tmp/a.txt
+          python diagnosticador.py > /tmp/sal.txt 2>&1 || { tail -30 /tmp/sal.txt; exit 1; }
+          grep REHECHA /tmp/sal.txt; echo "FALTAN:"; cat rehacer_faltan.txt
+          echo "=== RESUMEN"; diff /tmp/a.txt docs/resumen.txt | cut -c1-600 || true
+          python - <<'E'
+          import difflib,re
+          a,b=(re.sub(r'(<|\. )',r'\n\1',open(x,encoding='utf-8').read()).split('\n') for x in ('/tmp/a.html','docs/index.html'))
+          d=[l for l in difflib.unified_diff(a,b,lineterm='',n=0) if l[0] in '+-']
+          print('=== WEB, LINEAS DISTINTAS',len(d)); print('\n'.join(x[:500] for x in d[:40]))
+          E
