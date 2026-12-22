@@ -20,6 +20,7 @@ import pandas as pd
 import requests
 
 import grabadora          # primero: graba o repite las consultas (ver grabadora.py)
+import archivo             # archivo propio y privado de los datos que deciden (ver archivo.py)
 import bloques
 import dudas
 import recompras
@@ -772,6 +773,8 @@ def seguro(nombre, fn, *a, **k):
                 r = f_alt(*a, **k)
                 if r is None or (hasattr(r, "__len__") and len(r) == 0):
                     raise RuntimeError("sin datos")
+                _at = getattr(r, "attrs", None) or {}          # una segunda fuente con varias opciones dice cuál ha usado
+                fuente_alt, dif_alt = _at.get("fuente_alt", fuente_alt), _at.get("dif_alt", dif_alt)
                 SEGUNDAS_USADAS[nombre] = (fuente_alt, dif_alt)
                 if a and isinstance(a[0], str):
                     SEGUNDA_IDS[a[0]] = (fuente_alt, dif_alt)
@@ -1488,7 +1491,117 @@ def shiller():
     ult = out["ECY"].dropna()
     if ult.empty or not (-5 <= ult.iloc[-1] <= 15):
         raise RuntimeError("valor de ECY fuera de rango")
+    if _meses_desde(ult.index[-1]) > 2:           # la web responde, pero ya no se actualiza: no es un dato vigente
+        raise RuntimeError(f"su archivo no se actualiza desde {ult.index[-1]:%m-%Y}")
     return out
+
+
+# ===== SEGUNDAS FUENTES DEL ECY Y DEL CAPE (Pablo, 22-12-2026)
+# 1) Copia pública y mensual del archivo de Shiller en GitHub (datasets/s-and-p-500): sirve si falla la web de Shiller.
+# 2) Cálculo propio: sirve si Shiller deja de publicar. Mantiene la media de beneficios reales de 10 años del último mes guardado y actualiza el
+#    precio del S&P 500, el IPC y el bono a 10 años. Comprobado con 1960-2026: el error máximo crece 0,04 puntos de ECY por mes. Se suman 3 meses
+#    porque Shiller tarda unos 3 meses en tener los beneficios. Con más de 12 meses, o si el ECY cae más cerca de un umbral (1,5, 2 o 2,5) que
+#    ese error, no se da: la web dice «NO SE PUEDE DECIDIR HOY».
+URL_SHILLER_GITHUB = "https://raw.githubusercontent.com/datasets/s-and-p-500/main/data/data.csv"
+ECY_ERROR_MES, ECY_MAX_MESES, ECY_UMBRALES = 0.04, 12, (1.5, 2.0, 2.5)
+FR_HOY = {}      # series de FRED descargadas hoy (para el cálculo propio)
+
+
+def _meses_desde(f):
+    return (HOY.year - f.year) * 12 + HOY.month - f.month
+
+
+def shiller_github():
+    d = pd.read_csv(io.StringIO(get(URL_SHILLER_GITHUB, timeout=(10, 60)).text), parse_dates=["Date"]).set_index("Date").sort_index()
+    falta = {"SP500", "Earnings", "Consumer Price Index", "Long Interest Rate", "PE10"} - set(d.columns)
+    if falta or len(d) < 1700:
+        raise RuntimeError("formato no reconocido")
+    n = {c: pd.to_numeric(d[c], errors="coerce").replace(0, np.nan) for c in d.columns}
+    out = pd.DataFrame({"P": n["SP500"], "CPI": n["Consumer Price Index"], "GS10": n["Long Interest Rate"], "CAPE": n["PE10"]})
+    out["CAPE_TR"] = np.nan
+    out["E"] = n["Earnings"]
+    out["ECY"] = 100 / out["CAPE"] - (out["GS10"] - 100 * ((out["CPI"] / out["CPI"].shift(120)) ** 0.1 - 1))
+    ult = out["ECY"].dropna()
+    if ult.empty or not (-5 <= ult.iloc[-1] <= 15) or not (5 <= out["CAPE"].dropna().iloc[-1] <= 80):
+        raise RuntimeError("valor fuera de rango")
+    if _meses_desde(ult.index[-1]) > 1:
+        raise RuntimeError(f"no se actualiza desde {ult.index[-1]:%m-%Y}")
+    out.attrs.update(ecy_propio=True, ecy_como="Calculada por esta web, con la misma fórmula, sobre la copia pública de los datos de Shiller en GitHub "
+                     "(datasets/s-and-p-500), porque hoy no se pudo usar la web de Shiller, ", ecy_corto="datos de Shiller, copia pública en GitHub",
+                     fuente_alt="copia pública y mensual del archivo de Shiller en GitHub (datasets/s-and-p-500), con el ECY calculado por esta web", dif_alt=None)
+    return out
+
+
+def ecy_calculado():
+    b = archivo.leer("shiller")
+    if b is None or b["CAPE"].dropna().empty:
+        raise RuntimeError("sin archivo propio")
+    m0 = b.dropna(subset=["CAPE", "CPI", "P", "ECY"]).index[-1]
+    h = _meses_desde(m0)
+    if h > ECY_MAX_MESES:
+        raise RuntimeError(f"el último dato guardado de Shiller es de {m0:%m-%Y}: demasiado antiguo para calcular el ECY")
+    margen = ECY_ERROR_MES * (max(h, 0) + 3)
+    spy = BRUTO.get("SPY")
+    ipc = FR_HOY.get("CPIAUCSL")
+    if spy is None or ipc is None:
+        raise RuntimeError("falta el precio del S&P 500 o el IPC")
+    spy_m = spy[spy.index <= HOY].resample("MS").mean()
+    k = (b["P"] / spy_m).dropna()
+    k = float(k[k.index < m0].tail(12).median())                          # puntos del índice por dólar de SPY (el último mes de Shiller es provisional)
+    meses = pd.date_range(m0, pd.Timestamp(HOY.year, HOY.month, 1), freq="MS")[1:]
+    ipc = ipc.dropna()
+    crec = float((ipc.iloc[-1] / ipc.iloc[-13]) ** (1 / 12))
+    ref = ipc.index[ipc.index <= m0][-1]
+    nivel = lambda m: (float(ipc[m]) if m in ipc.index else float(ipc.iloc[-1]) * crec ** ((m.year - ipc.index[-1].year) * 12 + m.month - ipc.index[-1].month))
+    cpi0 = float(b["CPI"][m0]) / (nivel(m0) if ref != m0 else float(ipc[m0]))
+    bono = fred("DGS10").resample("MS").mean()
+    e10 = float(b["P"][m0]) / float(b["CPI"][m0]) / float(b["CAPE"][m0])   # beneficios reales medios de 10 años (en unidades del IPC)
+    meses = [m for m in meses if pd.notna(spy_m.get(m)) and pd.notna(bono.get(m))]      # los primeros días de un mes puede no haber sesiones
+    out = b.copy()
+    for m in meses:
+        p, c = float(spy_m[m]) * k, cpi0 * nivel(m)
+        out.loc[m, ["P", "CPI", "GS10", "CAPE"]] = [p, c, float(bono[m]), p / c / e10]
+        c10 = float(out["CPI"][m - pd.DateOffset(years=10)])
+        out.loc[m, "ECY"] = 100 / float(out["CAPE"][m]) - (float(bono[m]) - 100 * ((c / c10) ** 0.1 - 1))
+    v = float(out["ECY"].dropna().iloc[-1])
+    if not (-5 <= v <= 15):
+        raise RuntimeError("valor fuera de rango")
+    cerca = [u for u in ECY_UMBRALES if abs(v - u) <= margen]
+    if cerca:
+        raise RuntimeError(f"cálculo propio {fmt(v, 2)}, demasiado cerca del umbral {fmt(cerca[0], 1)} para fiarse (error de hasta {fmt(margen, 2)})")
+    out.attrs.update(ecy_propio=True, ecy_como=f"CÁLCULO PROPIO de esta web, porque hoy no hay ningún dato reciente de Shiller: parte de su último dato guardado ({m0:%m-%Y}), mantiene su "
+                     "media de beneficios de 10 años y actualiza el precio, la inflación y el bono, ", ecy_corto=f"cálculo propio con la base de Shiller de {m0:%m-%Y}",
+                     fuente_alt=f"cálculo propio de esta web con la última base de Shiller ({m0:%m-%Y})", dif_alt=f"puede diferir hasta {fmt(margen, 2)} puntos del ECY de Shiller")
+    return out
+
+
+def ecy_segunda():
+    fallos = []
+    for corto, fn in (("github", shiller_github), ("propio", ecy_calculado)):
+        try:
+            if f"ecy_{corto}" in PRUEBA_SIN:
+                raise RuntimeError("PRUEBA: fuente anulada a propósito")
+            return fn()
+        except Exception as ex:  # noqa
+            fallos.append(f"{corto}: {str(ex)[:110]}")
+    raise RuntimeError("; ".join(fallos))
+
+
+SEGUNDAS["CAPE / ECY (Shiller)"] = (ecy_segunda, "copia pública del archivo de Shiller en GitHub o cálculo propio", None)
+
+
+def al_archivo(sid, nombre, s):
+    """Guarda una serie que decide en el archivo propio (privado/series) y, si la fuente ha recortado su historia, la completa con él."""
+    if s is None or PRUEBA_SIN or sid in SEGUNDA_IDS or nombre in SEGUNDAS_USADAS or nombre in COPIAS:
+        return s
+    try:
+        s2, aviso = archivo.unir(sid, s)
+        if aviso:
+            AVISOS.append((nombre, aviso, "HISTORIA COMPLETADA CON EL ARCHIVO PROPIO" if "sale del archivo" in aviso else "HISTORIA RECORTADA POR LA FUENTE"))
+        return s2
+    except Exception as ex:  # noqa  (el archivo nunca detiene la actualización)
+        print(f"   (archivo propio de {sid}: {str(ex)[:80]})", flush=True)
+        return s
 
 
 def cot(dataset, codigo, largo, corto):
@@ -1528,14 +1641,15 @@ def tiingo_guardar_uso():
             viejo = pd.read_csv(ruta, parse_dates=["momento"])["momento"]
         except Exception:  # noqa
             pass
-    u = pd.concat([viejo, pd.Series(TIINGO_USO, dtype="datetime64[ns]")])
+    # pd.to_datetime: con el registro vacío (dos actualizaciones seguidas sin usar Tiingo) las fechas llegaban como texto y se paraba toda la web
+    u = pd.to_datetime(pd.concat([viejo.astype("datetime64[ns]"), pd.Series(TIINGO_USO, dtype="datetime64[ns]")]))
     u = u[u >= AHORA - pd.Timedelta(hours=3)].sort_values()
     pd.DataFrame({"momento": u.dt.strftime("%Y-%m-%d %H:%M:%S")}).to_csv(ruta, index=False)
 
 
 def copia_precios_leer():
     """Copia guardada de los precios de Tiingo: ticker -> (ajustado, sin ajustar)."""
-    ruta = os.path.join(CARPETA_DATOS, "precios_tiingo.csv")
+    ruta = archivo.ruta("precios_tiingo.csv")
     if not os.path.exists(ruta):
         return {}
     try:
@@ -1560,7 +1674,7 @@ def copia_precios_guardar(copia):
     df = pd.concat(filas)
     df.index.name = "fecha"
     os.makedirs(CARPETA_DATOS, exist_ok=True)
-    df.reset_index()[["fecha", "ticker", "adj", "close"]].to_csv(os.path.join(CARPETA_DATOS, "precios_tiingo.csv"), index=False,
+    df.reset_index()[["fecha", "ticker", "adj", "close"]].to_csv(archivo.ruta("precios_tiingo.csv", escribir=True), index=False,
                                                                   date_format="%Y-%m-%d")
 
 
@@ -1582,7 +1696,7 @@ def _sin_repetidos(df, clave, nombre):
 
 
 def leer_hist(nombre, clave=None):
-    ruta = os.path.join(CARPETA_DATOS, nombre)
+    ruta = archivo.ruta(nombre)
     if os.path.exists(ruta):
         df = pd.read_csv(ruta, parse_dates=["fecha"]).set_index("fecha").sort_index()
         return _sin_repetidos(df, clave, nombre)
@@ -1593,7 +1707,7 @@ def guardar_hist(nombre, df, clave=None):
     os.makedirs(CARPETA_DATOS, exist_ok=True)
     df = _sin_repetidos(df, clave, nombre)
     df.index.name = "fecha"
-    df.to_csv(os.path.join(CARPETA_DATOS, nombre))
+    df.to_csv(archivo.ruta(nombre, escribir=True))
 
 
 
@@ -2832,8 +2946,16 @@ def main():
     for sid in FRED_SERIES:
         s = seguro(FRED_SERIES[sid], fred, sid)
         if s is not None:
-            fr[sid] = s
+            fr[sid] = s = al_archivo(sid, FRED_SERIES[sid], s)
             registrar(FRED_SERIES[sid], s)
+    FR_HOY.update(fr)
+    # Lo que decide se descarga PRIMERO (22-12-2026): los flujos de la Fed (29 puntos) iban los últimos y se quedaban sin tiempo los días en
+    # que otra fuente tardaba mucho (16 y 21-12-2026: BCE y Nasdaq, unos 5 minutos cada una).
+    z1_hoy = {}
+    for k in ("BOGZ1FA653064100Q", "BOGZ1FA563064100Q", "BOGZ1LM653064100Q", "BOGZ1LM563064100Q"):
+        z1_hoy[k] = seguro(f"Fed Z.1 {k}", fred, k)
+        if z1_hoy[k] is not None:
+            z1_hoy[k] = al_archivo(k, f"Fed Z.1 {k}", z1_hoy[k])
     cb = {}
     for n in CBOE_INDICES:
         s = seguro(f"Cboe {n}", cboe_indice, n)
@@ -2846,11 +2968,18 @@ def main():
                 except Exception as ex:  # noqa
                     AVISOS.append((f"Cboe {n} de hoy", f"cotización del cierre no disponible ({str(ex)[:60]}); se usa el último cierre publicado",
                                    "Se usa el ÚLTIMO CIERRE PUBLICADO (sin el de hoy)"))
-            cb[n] = s
+            cb[n] = s = al_archivo(n, f"Cboe {n}", s) if n in ("VIX", "VIX3M") else s
             registrar(f"Cboe {n}", s)
     sh = seguro("CAPE / ECY (Shiller)", shiller)
     if sh is not None:
+        if "CAPE / ECY (Shiller)" not in SEGUNDAS_USADAS and not PRUEBA_SIN:      # base del cálculo propio si Shiller dejara de publicar
+            try:
+                archivo.guardar("shiller", sh)
+            except Exception as ex:  # noqa
+                AVISOS.append(("Archivo propio del ECY", f"no se pudo guardar ({str(ex)[:60]})", "NO SE PUDO GUARDAR"))
         registrar("CAPE / ECY (Shiller)", sh["CAPE"].dropna())
+    dxy = seguro("DXY (índice del dólar)", descargar_dxy)
+    dxy_r = dxy_regla(dxy)
     pc = seguro("Ratio put/call (Cboe)", actualizar_putcall)
     if pc is not None:
         registrar("Ratio put/call (Cboe)", pc)
@@ -2901,8 +3030,6 @@ def main():
     move = seguro("MOVE (CNBC)", descargar_move)
     if move is not None:
         registrar("Volatilidad de los tipos (MOVE)", move)
-    dxy = seguro("DXY (índice del dólar)", descargar_dxy)
-    dxy_r = dxy_regla(dxy)
     cm = seguro("CAPE mundial (Siblis Research)", cape_mundial)      # solo informativo (Pablo, 21-12-2026)
     tercio = seguro("Tercio Capital A (valor liquidativo)", descargar_tercio)   # solo para la vista en base 100 (Pablo, 21-12-2026)
     # --- Bloques ampliados (ronda 13) y estado de cada dato
@@ -3320,7 +3447,7 @@ def main():
     # --- Salidas de dinero de fondos y ETF de bolsa de EE. UU. (Fed, cuentas financieras Z.1, trimestral; ~10 semanas de retraso)
     flujos = None
     try:
-        _z = {k: seguro(f"Fed Z.1 {k}", fred, k) for k in ("BOGZ1FA653064100Q", "BOGZ1FA563064100Q", "BOGZ1LM653064100Q", "BOGZ1LM563064100Q")}
+        _z = z1_hoy
         if all(v is not None for v in _z.values()):
             fq = _z["BOGZ1FA653064100Q"].add(_z["BOGZ1FA563064100Q"], fill_value=0) / 4 / 1000      # mil M$ en el trimestre
             tq = _z["BOGZ1LM653064100Q"].add(_z["BOGZ1LM563064100Q"], fill_value=0) / 1000          # patrimonio en acciones, mil M$
@@ -3466,7 +3593,7 @@ def main():
 
     # --- 5. Valoración (rentabilidad esperada a 10 años)
     f_ecy = f"{fecha_ecy:%m-%Y}" if fecha_ecy is not None else "sin fecha"
-    partes5 = [(f"EE. UU. {val_txt.lower()} (ECY {fmt(ecy, 2, ' %')}{_cape_p}, dato de {f_ecy}, Shiller)" if ecy is not None else "EE. UU. sin dato (falta el ECY de Shiller: ver el detector de fallos)"),
+    partes5 = [(f"EE. UU. {val_txt.lower()} (ECY {fmt(ecy, 2, ' %')}{_cape_p}, dato de {f_ecy}, {(sh.attrs.get('ecy_corto') if sh is not None else None) or 'Shiller'})" if ecy is not None else "EE. UU. sin dato (falta el ECY de Shiller: ver el detector de fallos)"),
                _mundo]
     # Otra medida que puede decir lo contrario: PER sobre beneficios esperados (FactSet). Se muestra para no ocultarla.
     fs_ = DB.get("fs") if isinstance(DB, dict) else None
@@ -3504,7 +3631,7 @@ def main():
                + " Por eso decide, cada mes, dónde va el dinero: S&P 500 o ANTIFRÁGIL.")
     ind5_det = [("Cómo se calcula el ECY", f"1/CAPE menos la rentabilidad real del bono de EE. UU. a 10 años. CAPE = precio del S&P 500 / media de los "
                  f"beneficios reales de los últimos 10 años ({fmt(cape, 1)} → 1/CAPE {fmt(100 / cape if cape else None, 2, ' %')}); rentabilidad real = "
-                 f"rentabilidad del bono a 10 años menos la inflación media de los 10 años anteriores. " + ("Cifra calculada por esta web con los datos de Shiller (su archivo no trae hoy la columna del ECY), " if sh is not None and sh.attrs.get("ecy_propio") else "Cifra publicada por Shiller (shillerdata.com), ")
+                 f"rentabilidad del bono a 10 años menos la inflación media de los 10 años anteriores. " + (sh.attrs.get("ecy_como") or "Cifra calculada por esta web con los datos de Shiller (su archivo no trae hoy la columna del ECY), " if sh is not None and sh.attrs.get("ecy_propio") else "Cifra publicada por Shiller (shillerdata.com), ")
                  + f"mensual; último mes: {f_ecy}. Tramos de la estrategia: muy cara por debajo de 1,5 · cara de 1,5 a 2,5 · barata por encima de 2,5"),
                 ("ECY mundial (solo informativo)", "1/CAPE mundial menos el mismo tipo real que usa Shiller ese mes para el ECY del S&P 500"
                  + (f" ({fmt(em['real'], 2, ' %')})" if em is not None else "") + ", para que los dos se puedan comparar. CAPE mundial de Siblis Research "
@@ -3925,8 +4052,8 @@ def main():
         return reg_, None
 
     def evaluar_vivo(reg_):
-        # Rentabilidad del S&P 500 con dividendos (SPY ajustado, datos/precios_tiingo.csv) 1, 3, 6 y 12 meses después de cada cierre registrado
-        px_ = pd.read_csv(os.path.join(CARPETA_DATOS, "precios_tiingo.csv"), parse_dates=["fecha"])
+        # Rentabilidad del S&P 500 con dividendos (SPY ajustado, privado/precios_tiingo.csv) 1, 3, 6 y 12 meses después de cada cierre registrado
+        px_ = pd.read_csv(archivo.ruta("precios_tiingo.csv"), parse_dates=["fecha"])
         px_ = px_[px_["ticker"] == "SPY"].set_index("fecha").sort_index()["adj"].astype(float)
         d_ = reg_.copy()
         d_["f"] = pd.to_datetime(d_["datos_hasta"])
@@ -4115,6 +4242,10 @@ def main():
     if ecy is not None and _cop_ecy is not None:
         for n_ in ("Aportación de 1.000 €", "Adelantar la siguiente", "Paso de ANTIFRÁGIL al S&P 500", "Paso del S&P 500 a ANTIFRÁGIL"):
             _anotar(n_, f"OJO: ECY de la copia guardada el {_cop_ecy:%d-%m-%Y} (hoy no se pudo descargar); compruébalo en la fuente antes de mover dinero.")
+    _seg_ecy = SEGUNDAS_USADAS.get("CAPE / ECY (Shiller)")
+    if ecy is not None and _seg_ecy and _seg_ecy[1]:
+        for n_ in ("Aportación de 1.000 €", "Adelantar la siguiente", "Paso de ANTIFRÁGIL al S&P 500", "Paso del S&P 500 a ANTIFRÁGIL"):
+            _anotar(n_, f"OJO: hoy el ECY no es el de Shiller: {_seg_ecy[0]}; {_seg_ecy[1]}.")
     if aviso_v is not None and _cop_sahm is not None:
         _anotar("Venta del S&P 500", f"OJO: regla de Sahm de la copia guardada el {_cop_sahm:%d-%m-%Y} (hoy no se pudo descargar).")
     if aviso_v is not None and sahm_seg:
@@ -5023,6 +5154,7 @@ svg.historico{max-width:760px;width:100%;background:var(--panel);border-radius:8
 .b100-rank li{break-inside:avoid;margin:1px 0}
 .b100-rank li.ref{font-weight:700}
 .b100-rank .v{font-variant-numeric:tabular-nums;font-weight:600}
+.pie-web{margin:26px 0 12px;padding-top:10px;border-top:1px solid var(--b);font-size:.82em;color:var(--s)}
 .b100-rank .mas{color:#1f7a45}.b100-rank .menos{color:#c0392b}
 </style>
 <script>try{var t=localStorage.getItem('tema');if(t){document.documentElement.className='tema-'+t;}}catch(e){}</script>
@@ -5152,6 +5284,8 @@ window.addEventListener('scroll',function(){var t0=document.getElementById('tip'
  var r0=document.querySelector('input[name="vista-motores"]:checked');if(r0&&r0.value==='b100')vista('b100');
  else if(!r0)dibujar();})();
 </script>
+<footer class="pie-web"><p><a href="manual.html"><b>PLAN MANUAL</b>: qué hacer si esta web deja de funcionar</a> · <a href="https://github.com/PabloJaca89/diagnosticador#readme">Guía para continuar el proyecto</a></p>
+<p>This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. (Esta web usa la API de FRED®, pero el Banco de la Reserva Federal de San Luis no la avala ni la certifica.) <a href="https://fred.stlouisfed.org/docs/api/terms_of_use.html" target="_blank" rel="noopener">Condiciones de uso</a></p></footer>
 </body></html>
 """
 

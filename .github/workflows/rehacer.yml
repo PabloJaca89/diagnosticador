@@ -6,7 +6,7 @@ name: Rehacer la web sin consultas
 on:
   push:
     branches: [main]
-    paths: [diagnosticador.py, bloques.py, dudas.py, recompras.py, grabadora.py, .github/workflows/rehacer.yml]
+    paths: [diagnosticador.py, bloques.py, dudas.py, recompras.py, grabadora.py, archivo.py, .github/workflows/rehacer.yml]
   workflow_dispatch:
 
 permissions:
@@ -22,12 +22,12 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           ref: ${{ github.ref_name }}
 
       - name: Recuperar lo descargado
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v5
         with:
           path: grabacion
           key: grabacion-ninguna
@@ -49,14 +49,14 @@ jobs:
           open(os.environ["GITHUB_OUTPUT"], "a").write(f"seguir={'si' if ok else 'no'}\n")
           PY
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         if: steps.ver.outputs.seguir == 'si'
         with:
           python-version: "3.12"
 
       - name: Instalar librerías
         if: steps.ver.outputs.seguir == 'si'
-        run: pip install pandas numpy requests xlrd openpyxl pypdf
+        run: pip install -r requirements.txt
 
       # Sin las claves de verdad: aunque algo se escapara, no podría consultar Tiingo ni FRED
       - name: Rehacer la web
@@ -75,7 +75,7 @@ jobs:
           if [ -s rehacer_faltan.txt ]; then
             echo "::notice::El cambio necesita datos que no se descargaron: saldrá con la próxima actualización diaria."; cat rehacer_faltan.txt; exit 0
           fi
-          git checkout -- datos; git clean -fdq datos
+          git checkout -- datos; git clean -fdq datos; rm -rf privado
           git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
           git add docs
           git commit -m "Web rehecha sin consultas (textos y reglas)" || { echo "Sin cambios"; exit 0; }

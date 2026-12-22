@@ -1514,7 +1514,7 @@ def vol_realizada(s, n=21):
 
 
 def serie_hy(fr):
-    """Diferencial high yield (FRED solo da 3 años): se guarda un histórico propio que crece cada día (datos/hy.csv)."""
+    """Diferencial high yield (FRED solo da 3 años): se guarda un histórico propio que crece cada día (privado/hy.csv)."""
     s = fr.get("BAMLH0A0HYM2")
     h = leer_hist("hy.csv")
     viejo = h["hy"].dropna() if "hy" in h else pd.Series(dtype=float)
@@ -2045,7 +2045,7 @@ lleva «SIN CONFIRMAR» y se dice qué dato es: puede no describir la situación
 <li><b>PENDIENTE:</b> debería haber un dato más nuevo (por calendario o, sin calendario, por antigüedad) y aún no está.</li>
 <li><b>COPIA GUARDADA:</b> hoy no se pudo descargar de la fuente, pero la copia guardada sigue siendo el dato vigente (comprobado: sin publicaciones nuevas desde la copia, o del mismo cierre o mes que lo descargado hoy). Nunca se usa una copia desfasada: si no se puede comprobar, el dato queda como falta.</li>
 <li><b>RESPALDO:</b> el dato viene de otra fuente (Yahoo Finance en lugar de Tiingo), con su fecha real.</li>
-<li><b>SEGUNDA FUENTE:</b> la fuente habitual falló y el dato viene de otra: VIX, VIX3M, COR3M y DSPX de CNBC (mismas cifras de Cboe); IPC del BLS; flujos Z.1 del archivo de la propia Fed; regla de Sahm calculada con el paro del BLS (puede diferir hasta 0,13 de la de tiempo real: a esa distancia de 0,5, el aviso de venta sale «NO SE PUEDE COMPROBAR»). Sin segunda fuente: ECY de Shiller y diferencial Baa (no hay otra fuente pública accesible) y SKEW (Yahoo da otras cifras).</li>
+<li><b>SEGUNDA FUENTE:</b> la fuente habitual falló y el dato viene de otra: VIX, VIX3M, COR3M y DSPX de CNBC (mismas cifras de Cboe); IPC del BLS; ECY y CAPE de la copia pública del archivo de Shiller en GitHub o, si Shiller deja de publicar, calculados por esta web; flujos Z.1 del archivo de la propia Fed; regla de Sahm calculada con el paro del BLS (puede diferir hasta 0,13 de la de tiempo real: a esa distancia de 0,5, el aviso de venta sale «NO SE PUEDE COMPROBAR»). Sin segunda fuente: ECY de Shiller y diferencial Baa (no hay otra fuente pública accesible) y SKEW (Yahoo da otras cifras).</li>
 <li><b>PROVISIONAL:</b> primera estimación de una serie que la fuente suele revisar.</li>
 <li><b>REVISADO:</b> la fuente ha cambiado el valor desde su primera publicación.</li></ul>
 <p>Para las series de la Reserva Federal de San Luis (FRED) se usan su calendario de publicaciones y su archivo de versiones (ALFRED).
