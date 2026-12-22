@@ -69,6 +69,9 @@ jobs:
           pip install -q playwright==1.63.0
           python -m playwright install --with-deps chromium > /dev/null
           python pruebas/paginas.py
+      - name: Ensayar la actualización diaria
+        if: matrix.que == 'historia'
+        run: pip install -q pyyaml==6.0.3 && python pruebas/ensayo_diaria.py
       - name: Comprobación histórica
         if: matrix.que == 'historia'
         env:

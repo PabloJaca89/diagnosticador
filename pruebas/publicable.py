@@ -67,7 +67,7 @@ if __name__ == "__main__":
     elif que == "ordenes":
         a, b = ordenes(publicado()), ordenes(rehecho())
         dif = [f"{k}: «{a.get(k, 'no salía')}» → «{b.get(k, 'ya no sale')}»" for k in dict.fromkeys([*a, *b]) if a.get(k) != b.get(k)]
-        dicho = "[cambia órdenes]" in git("log", "--format=%B", f"{leer().get('commit', 'HEAD~1')}..HEAD")
+        dicho = "[cambia órdenes]" in (git("log", "--format=%B", f"{leer().get('commit', 'no')}..HEAD") or git("log", "-1", "--format=%B"))      # desde el último programa comprobado
         print("Las órdenes de hoy no cambian." if not dif else "Cambian las órdenes de hoy:\n  · " + "\n  · ".join(dif))
         if dif and not dicho:
             sys.exit("El cambio no lo dice: si es a propósito, su mensaje tiene que llevar «[cambia órdenes]».")
