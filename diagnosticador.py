@@ -39,7 +39,7 @@ INFO = {
     "puntuacion": ("Puntuación de compra (sobre 100)", """
 <p>Suma los puntos de las señales de suelo que se cumplen. Cada una pesa según su <b>eficacia</b>: cuánto sube, con la señal activa, la probabilidad de un
 <b>resultado ideal</b> (S&amp;P 500 más alto a 12 meses y a 3 años, sin caídas de más del 10 % en los 12 meses siguientes) frente a una semana cualquiera (1998–2026).</p>
-<p><b>Para qué sirve:</b> con 40 o más hay señal de compra: anula el aviso de venta, pone en marcha la recompra y, con bolsa barata, adelanta la siguiente aportación.
+<p><b>Para qué sirve:</b> con 40 o más hay señal de compra: anula el aviso de venta, pone en marcha la recompra y, si es el primer viernes del mes y la bolsa está barata, adelanta la siguiente aportación.
 Con 50 o más y bolsa barata hay chollazo. Por debajo de 40 no cambia nada.</p>
 <p><b>Resultado por franja</b> (resultado ideal · S&amp;P 500 a 12 meses · semanas): <b>rojo</b>, 0–19: 43 %, +7 % (832; con 0 puntos, 22 % y −1 %); <b>gris</b>, 20–29: 68 %, +11 % (243);
 <b>amarillo</b>, 30–39: 62 %, +13 % (142); <b>verde</b>, 40–59: 88 %, +22 % (92); <b>verde intenso</b>, 60 o más: 100 %, +22 % y +40 % a 3 años (44). Máximo: 86, en junio de 2020.</p>

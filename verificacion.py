@@ -1,0 +1,171 @@
+"""SEGUNDO CÁLCULO de todo lo que decide (22-12-2026).
+
+Vuelve a calcular, por otro camino y sin usar ninguna función del programa principal, las ocho señales de compra, el aviso de venta, el ECY y la regla
+del dólar. Está escrito a partir de las definiciones de la web, con listas y sumas, para que un error de un cálculo no esté también en el otro.
+Si los dos no coinciden, el programa principal no da por buena esa señal: «NO SE PUEDE DECIDIR HOY». Lo comprueban pruebas/.
+"""
+import datetime as dt
+
+SALIDAS, ESTRES, CERCA, CREDITO, LIQUIDEZ, CAPITULACION, CONTANGO, CONFIRMACION = (
+    "Salidas de fondos (Fed)", "Estrés de crédito extremo", "Precio cerca de su media de 200 semanas", "Crédito girando a la baja desde un pico", "Liquidez",
+    "Capitulación a largo", "VIX vuelve a contango", "Confirmación (S&P 500 sobre su media de 40 sem.)")
+MEMORIA = 13            # semanas que se mantiene una señal «reciente»
+
+
+def _lista(serie):
+    """[(día, valor)] ordenada y sin huecos, de una serie con fechas."""
+    if serie is None:
+        return []
+    out = [(d.date() if hasattr(d, "date") else d, float(x)) for d, x in serie.items() if x is not None and float(x) == float(x)]
+    return sorted(out)
+
+
+def _viernes_de(d):
+    """El viernes que cierra la semana de ese día (sábado y domingo cuentan para el viernes siguiente)."""
+    return d + dt.timedelta(days=(4 - d.weekday()) % 7)
+
+
+def por_semanas(serie, viernes):
+    """[(viernes, último valor de esa semana)] hasta el viernes indicado, incluido."""
+    sem = {}
+    for d, x in _lista(serie):
+        sem[_viernes_de(d)] = x
+    return sorted((v, x) for v, x in sem.items() if v <= viernes)
+
+
+def _media(xs):
+    return sum(xs) / len(xs)
+
+
+def _parte_por_debajo(xs, x):
+    """% de los valores iguales o menores que x."""
+    return 100.0 * sum(1 for y in xs if y <= x) / len(xs)
+
+
+def salidas_de_fondos(etf, fondos, ipc):
+    """¿Salió en el último trimestre más dinero que el umbral? 20 mil M$ de diciembre de 2018 actualizados con el IPC medio de cada trimestre."""
+    a, b = dict(_lista(etf)), dict(_lista(fondos))
+    if not a or not b:
+        return None
+    tri = lambda d: (d.year, (d.month - 1) // 3)
+    flujo = {}
+    for s in (a, b):
+        for d, x in s.items():
+            flujo[tri(d)] = flujo.get(tri(d), 0.0) + x / 4000.0        # millones al año -> miles de millones en el trimestre
+    precios = {}
+    for d, x in _lista(ipc):
+        precios.setdefault(tri(d), []).append(x)
+    base = precios.get((2018, 3))
+    ult = max(flujo)
+    con_ipc = [q for q in precios if q <= ult]
+    if not base or not con_ipc:
+        return None
+    return flujo[ult] <= -20.0 * _media(precios[max(con_ipc)]) / _media(base)
+
+
+def credito_girando(baa):
+    """baa: lista semanal. En alguna de las 13 últimas semanas: pico de medio año un 40 % sobre el mínimo del año anterior a ese pico, ya un 15 % por debajo
+    de él y con la media de 4 semanas bajo la de 13."""
+    if len(baa) <= 120:
+        return None
+    for k in range(len(baa) - MEMORIA, len(baa)):
+        ventana = baa[max(0, k - 25):k + 1]
+        pico = max(ventana)
+        j = max(0, k - 25) + ventana.index(pico)
+        antes = baa[max(0, j - 52):j]
+        if antes and pico >= 1.4 * min(antes) and baa[k] <= 0.85 * pico and _media(baa[k - 3:k + 1]) < _media(baa[k - 12:k + 1]):
+            return True
+    return False
+
+
+def vuelve_contango(ratio):
+    """ratio: VIX entre VIX a 3 meses, semanal. En alguna de las 13 últimas semanas: dos seguidas por debajo de 0,95 después de haber pasado de 1."""
+    if len(ratio) <= 40:
+        return None
+    for k in range(len(ratio) - MEMORIA, len(ratio)):
+        if k >= 15 and ratio[k] < 0.95 and ratio[k - 1] < 0.95 and max(ratio[k - 14:k - 1]) > 1:
+            return True
+    return False
+
+
+def dolar(serie, hoy_ny):
+    """«caro» o «barato»: cierres de mes terminados frente a la media de los últimos 120; solo cambia al pasar el 5 % por el otro lado."""
+    meses = {}
+    for d, x in _lista(serie):
+        if (d.year, d.month) < (hoy_ny.year, hoy_ny.month):
+            meses[(d.year, d.month)] = x
+    c = [meses[m] for m in sorted(meses)]
+    estado = None
+    for k in range(119, len(c)):
+        dist = c[k] / _media(c[k - 119:k + 1]) - 1
+        if estado is None:
+            estado = "caro" if dist > 0 else "barato"
+        elif dist >= 0.05:
+            estado = "caro"
+        elif dist <= -0.05:
+            estado = "barato"
+    return estado
+
+
+def calcular(viernes, spy=None, vix=None, vix3m=None, fred=None, ecy=None, etf=None, fondos=None, dxy=None, hoy_ny=None, pesos=None):
+    """Todo con los datos hasta el viernes indicado (el último cerrado). Lo que no se puede calcular sale como None (nunca como «no»).
+    spy: S&P 500 (SPY) sin ajustar; ecy: serie de Shiller en %; etf y fondos: flujos Z.1 de la Fed; fred: series por su código."""
+    viernes = viernes.date() if hasattr(viernes, "date") else viernes
+    fred = fred or {}
+    r = {"senales": {}, "ecy": None, "sahm": None, "dist40": None, "dist200": None, "sentimiento": None, "aviso": None, "dolar": None}
+    s = r["senales"]
+    px = [x for _, x in por_semanas(spy, viernes)]
+    e = [x for _, x in _lista(ecy)]
+    if e:
+        r["ecy"] = e[-1]
+    sahm = _lista(fred.get("SAHMREALTIME"))
+    if sahm:
+        r["sahm"] = sahm[-1][1]
+    # --- precio del S&P 500 y sus medias
+    if len(px) > 41:
+        r["dist40"] = 100 * (px[-1] / _media(px[-40:]) - 1)
+    s[CONFIRMACION] = None if r["dist40"] is None else r["dist40"] > 0
+    d200 = []
+    if len(px) > 210:
+        suma = sum(px[:200])
+        for k in range(199, len(px)):
+            if k > 199:
+                suma += px[k] - px[k - 200]
+            d200.append(px[k] / (suma / 200) - 1)
+        r["dist200"] = 100 * d200[-1]
+    s[CERCA] = None if not d200 else min(d200[-MEMORIA:]) <= 0.05
+    # --- aviso de venta sin contar la señal de compra: las dos condiciones a la vez
+    if r["dist40"] is not None and r["dist40"] > 0 or r["sahm"] is not None and r["sahm"] < 0.5:
+        r["aviso"] = False
+    elif r["dist40"] is not None and r["sahm"] is not None:
+        r["aviso"] = True
+    # --- VIX y crédito
+    v, v3 = por_semanas(vix, viernes), dict(por_semanas(vix3m, viernes))
+    ratio = [x / v3[d] for d, x in v if d in v3]
+    baa = [x for _, x in por_semanas(fred.get("BAA10Y"), viernes)]
+    s[CONTANGO] = vuelve_contango(ratio)
+    s[CREDITO] = credito_girando(baa)
+    s[ESTRES] = None if len(baa) <= 45 or not ratio else baa[-1] > baa[-14] and ratio[-1] > 1
+    # --- capitulación a largo: media de tres percentiles
+    if v and d200 and e:
+        r["sentimiento"] = _media([100 - _parte_por_debajo(e, e[-1]), 100 - _parte_por_debajo([x for _, x in v], v[-1][1]), _parte_por_debajo(d200, d200[-1])])
+    s[CAPITULACION] = None if r["sentimiento"] is None else r["sentimiento"] < 20
+    # --- liquidez neta de la Fed y condiciones financieras
+    tres = [dict(por_semanas(fred.get(k), viernes)) for k in ("WALCL", "WTREGEN", "RRPONTSYD")]
+    nfci = [x for _, x in por_semanas(fred.get("NFCI"), viernes)]
+    s[LIQUIDEZ] = None
+    if all(tres) and len(nfci) >= 14:
+        ult, liq = [None] * 3, []
+        for d in sorted(set().union(*tres)):
+            ult = [t.get(d, u) for t, u in zip(tres, ult)]
+            if None not in ult:
+                liq.append(ult[0] - ult[1] - 1000 * ult[2])
+        if len(liq) >= 14:
+            s[LIQUIDEZ] = liq[-1] > liq[-14] and nfci[-1] < nfci[-14]
+    s[SALIDAS] = salidas_de_fondos(etf, fondos, fred.get("CPIAUCSL"))
+    if dxy is not None and hoy_ny is not None:
+        r["dolar"] = dolar(dxy, hoy_ny)
+    if pesos:
+        r["puntos"] = sum(p for k, p in pesos.items() if s.get(k))
+        r["puntos_max"] = r["puntos"] + sum(p for k, p in pesos.items() if s.get(k) is None)
+    return r
