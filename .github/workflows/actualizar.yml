@@ -45,10 +45,10 @@ concurrency:
 jobs:
   actualizar:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 40
     steps:
       # Siempre la última versión de la rama: si esta ejecución ha esperado a otra, tiene que ver que la de hoy ya está hecha.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           ref: ${{ github.ref_name }}
 
@@ -89,20 +89,36 @@ jobs:
       # Copias guardadas de cada descarga (salvoconducto si una fuente falla). Viven en la caché de GitHub, no en el repositorio.
       - name: Recuperar copias guardadas
         if: steps.hora.outputs.seguir == 'si'
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v5
         with:
           path: copias
           key: copias-${{ github.run_id }}
           restore-keys: copias-
 
-      - uses: actions/setup-python@v5
+      # Archivo privado (precios de los fondos y series que deciden): caché de GitHub y, si falta, la copia cifrada del repositorio (archivo.py)
+      - name: Recuperar el archivo privado
+        if: steps.hora.outputs.seguir == 'si'
+        uses: actions/cache/restore@v5
+        with:
+          path: privado
+          key: privado-${{ github.run_id }}
+          restore-keys: privado-
+
+      - uses: actions/setup-python@v6
         if: steps.hora.outputs.seguir == 'si'
         with:
           python-version: "3.12"
 
       - name: Instalar librerías
         if: steps.hora.outputs.seguir == 'si'
-        run: pip install pandas numpy requests xlrd openpyxl pypdf
+        run: pip install -r requirements.txt
+
+      - name: Abrir el archivo privado
+        if: steps.hora.outputs.seguir == 'si'
+        env:
+          TIINGO_API_KEY: ${{ secrets.TIINGO_API_KEY }}
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+        run: python archivo.py abrir
 
       - name: Ejecutar diagnosticador
         if: steps.hora.outputs.seguir == 'si'
@@ -120,10 +136,24 @@ jobs:
 
       - name: Guardar copias
         if: steps.hora.outputs.seguir == 'si' && github.event.inputs.prueba_sin == ''
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v5
         with:
           path: copias
           key: copias-${{ github.run_id }}
+
+      - name: Copia cifrada del mes y retirada de lo que no debe ser público
+        if: steps.hora.outputs.seguir == 'si' && github.event.inputs.prueba_sin == ''
+        env:
+          TIINGO_API_KEY: ${{ secrets.TIINGO_API_KEY }}
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+        run: python archivo.py cerrar
+
+      - name: Guardar el archivo privado
+        if: steps.hora.outputs.seguir == 'si' && github.event.inputs.prueba_sin == ''
+        uses: actions/cache/save@v5
+        with:
+          path: privado
+          key: privado-${{ github.run_id }}
 
       - name: Guardar resultados
         if: steps.hora.outputs.seguir == 'si' && github.event.inputs.prueba_sin == ''
@@ -132,7 +162,7 @@ jobs:
           git config user.email "github-actions@users.noreply.github.com"
           if [ "${{ steps.hora.outputs.programada }}" = "si" ]; then echo "$(TZ=Europe/Madrid date +%Y-%m-%d) hecha" > docs/programada.txt; fi
           git add docs
-          if [ -d datos ]; then git add datos; fi
+          if [ -d datos ]; then git add -A datos; fi
           git commit -m "Actualización $(TZ=Europe/Madrid date +%Y-%m-%d)" || echo "Sin cambios"
           git pull --rebase -X theirs origin main
           git push
@@ -141,7 +171,7 @@ jobs:
       - name: Guardar lo descargado (para rehacer la web sin consultas)
         if: steps.hora.outputs.seguir == 'si' && hashFiles('grabacion/meta.json') != ''
         continue-on-error: true
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v5
         with:
           path: grabacion
           key: grabacion-${{ github.run_id }}
@@ -156,7 +186,7 @@ jobs:
       # Prueba: no publica; deja la web generada para revisarla
       - name: Resultado de la prueba
         if: steps.hora.outputs.seguir == 'si' && github.event.inputs.prueba_sin != ''
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: prueba
           path: |

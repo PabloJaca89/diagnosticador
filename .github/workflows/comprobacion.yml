@@ -24,7 +24,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
 
       - name: Comprobar si ya se hizo hoy
         id: hoy
@@ -38,14 +38,30 @@ jobs:
             echo "seguir=si" >> "$GITHUB_OUTPUT"
           fi
 
-      - uses: actions/setup-python@v5
+      # Archivo privado (precios de los fondos y series que deciden): caché de GitHub y, si falta, la copia cifrada del repositorio (archivo.py)
+      - name: Recuperar el archivo privado
+        if: steps.hoy.outputs.seguir == 'si'
+        uses: actions/cache/restore@v5
+        with:
+          path: privado
+          key: privado-${{ github.run_id }}
+          restore-keys: privado-
+
+      - uses: actions/setup-python@v6
         if: steps.hoy.outputs.seguir == 'si'
         with:
           python-version: "3.12"
 
       - name: Instalar librerías
         if: steps.hoy.outputs.seguir == 'si'
-        run: pip install pandas numpy requests xlrd openpyxl pypdf
+        run: pip install -r requirements.txt
+
+      - name: Abrir el archivo privado
+        if: steps.hoy.outputs.seguir == 'si'
+        env:
+          TIINGO_API_KEY: ${{ secrets.TIINGO_API_KEY }}
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+        run: python archivo.py abrir
 
       - name: Comprobar
         if: steps.hoy.outputs.seguir == 'si'

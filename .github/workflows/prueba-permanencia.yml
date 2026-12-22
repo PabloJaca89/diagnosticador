@@ -1,0 +1,31 @@
+name: Prueba permanencia (0 consultas)
+on:
+  push:
+    branches: [prueba-permanencia]
+permissions:
+  contents: read
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/cache/restore@v5
+        with:
+          path: copias
+          key: copias-ninguna
+          restore-keys: copias-
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: ls -la copias | head -5; ls copias | wc -l; cp -r copias /tmp/copias
+      - name: Cifrado con las claves de verdad
+        env:
+          TIINGO_API_KEY: ${{ secrets.TIINGO_API_KEY }}
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+        run: |
+          md5sum datos/hy.csv datos/precios_tiingo.csv; python archivo.py abrir; python archivo.py cerrar; ls -la datos | grep -E "privado|hy|precios"
+          rm -rf privado; TIINGO_API_KEY= python archivo.py abrir; md5sum privado/*; rm -rf privado; FRED_API_KEY= python archivo.py abrir; md5sum privado/*
+      - run: python sonda/prueba_permanencia.py comparar
+      - run: for c in normal github propio; do rm -rf copias; cp -r /tmp/copias copias; python sonda/prueba_permanencia.py $c > /tmp/$c.txt 2>&1; echo "salida $?"; tail -45 /tmp/$c.txt; done

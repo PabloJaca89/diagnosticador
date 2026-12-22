@@ -1,6 +1,6 @@
 """Rehacer la web SIN CONSULTAS (Pablo, 22-12-2026).
 
-GRABAR=1   (actualización diaria): guarda en «grabacion/» cada respuesta recibida, la hora de inicio y el estado de datos/ y copias/ ANTES de empezar.
+GRABAR=1   (actualización diaria): guarda en «grabacion/» cada respuesta recibida, la hora de inicio y el estado de datos/, copias/ y privado/ ANTES de empezar.
 REHACER=1  (al cambiar textos o reglas): repite la ejecución con esas respuestas, esa hora y ese estado. Con la red cortada: 0 consultas.
            Si el código nuevo pide algo que no se grabó, se apunta en FALTAN y la web no se publica (espera a la actualización diaria).
 Sin ninguna de las dos variables, no hace nada. Un fallo al grabar nunca detiene la actualización diaria.
@@ -154,7 +154,7 @@ if GRABAR:
     try:
         shutil.rmtree(CARPETA, ignore_errors=True)
         os.makedirs(os.path.join(CARPETA, "respuestas"))
-        for c_ in ("datos", "copias"):
+        for c_ in ("datos", "copias", "privado"):
             if os.path.isdir(c_):
                 shutil.copytree(c_, os.path.join(CARPETA, c_))
         requests.get, requests.post = _grabando("GET", _get), _grabando("POST", _post)
@@ -167,7 +167,8 @@ if REHACER:
     if _meta["version"] != VERSION:
         raise SystemExit("La grabación es de otra versión: espera a la actualización diaria.")
     shutil.rmtree("copias", ignore_errors=True)
-    for c_ in ("datos", "copias"):
+    shutil.rmtree("privado", ignore_errors=True)
+    for c_ in ("datos", "copias", "privado"):
         if os.path.isdir(os.path.join(CARPETA, c_)):
             shutil.copytree(os.path.join(CARPETA, c_), c_, dirs_exist_ok=True)
     requests.get, requests.post = _repitiendo("GET"), _repitiendo("POST")

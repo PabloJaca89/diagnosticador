@@ -4,7 +4,7 @@ Repite, con las mismas reglas que usa la web (las funciones salen de diagnostica
 (eficacia de cada señal y resultado por franjas) y la del aviso de venta (regla de Sahm en tiempo real + S&P 500 bajo su media de 40 semanas).
 No comprueba la estrategia completa de la cartera (ANTIFRÁGIL, paso progresivo): eso necesita muchos más datos.
 
-Consumo: precios del S&P 500 del propio repositorio (datos/precios_tiingo.csv: ninguna consulta a Tiingo ni a Yahoo), 12 series de FRED,
+Consumo: precios del S&P 500 del propio repositorio (privado/precios_tiingo.csv: ninguna consulta a Tiingo ni a Yahoo), 12 series de FRED,
 2 archivos de Cboe (VIX y VIX3M) y 1 de Shiller. Salida: docs/comprobacion.json, docs/comprobacion.html y docs/comprobacion.txt.
 """
 import importlib.util
@@ -45,7 +45,7 @@ def pc(x):
 
 
 # ---------------------------------------------------------------- datos
-df = pd.read_csv(os.path.join("datos", "precios_tiingo.csv"), parse_dates=["fecha"])
+df = pd.read_csv(dg.archivo.ruta("precios_tiingo.csv"), parse_dates=["fecha"])
 g = df[df.ticker == "SPY"].set_index("fecha").sort_index()
 spy_adj, spy_clo = g["adj"].astype(float), g["close"].astype(float)
 ultimo = spy_adj.index[-1]
