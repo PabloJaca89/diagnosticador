@@ -2,6 +2,7 @@ name: Prueba supervisión (0 consultas)
 on:
   push:
     branches: [prueba-supervision]
+    paths: ["*.py", "sonda/esc.py", "sonda/casos.txt", ".github/workflows/prueba-supervision.yml"]
 permissions:
   contents: read
 jobs:
