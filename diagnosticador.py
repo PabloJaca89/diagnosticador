@@ -359,8 +359,6 @@ OTROS_TIINGO = ["CPER",
                 "BIZD", "JBBB", "JAAA",                                   # crédito privado (aproximación)
                 "XLK", "XLF", "XLV", "XLY", "XLP", "XLI", "XLB", "XLU", "XLRE", "XLC"]   # amplitud por sectores (XLE ya es motor)
 
-# Índices para las condiciones de indexación: (ticker, nombre, ¿EE. UU.?)
-
 GRUPO = {
     "ACWI": "Renta variable", "SPY": "Renta variable", "RSP": "Renta variable", "VGK": "Renta variable", "WXUS": "Renta variable",
     "EEM": "Renta variable", "QQQ": "Renta variable", "IWM": "Renta variable",

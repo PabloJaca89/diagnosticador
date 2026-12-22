@@ -1310,7 +1310,7 @@ def b_sloos(nv):
                      ("STDSAUTO", "coches")):
         if sid in nv:
             partes.append(f"{nom} {sg(ultimo(nv[sid]))}")
-    texto = (f"{enc.capitalize()}: {linea[0].lower() + linea[1:]}. Endurecimiento en " + "; ".join(partes) + ". "
+    texto = (f"{enc.capitalize()}: {(linea[0].lower() + linea[1:]).rstrip('.')}. Endurecimiento en " + "; ".join(partes) + ". "
              + (f"Picos de endurecimiento para grandes empresas en recesiones anteriores: {', '.join(picos)}." if picos else ""))
     graf = svg_multi([("Endurecen C&I grandes", PALETA[1], nv.get("DRTSCILM")), ("Endurecen C&I pequeñas", PALETA[3], nv.get("DRTSCIS")),
                       ("Demanda C&I grandes", PALETA[0], nv.get("DRSDCILM"))], ref=0, unidad=" %", desde="1990-01-01")
