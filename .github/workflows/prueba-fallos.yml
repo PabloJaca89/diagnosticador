@@ -29,8 +29,8 @@ jobs:
           TIINGO_API_KEY: sin-consultas
           FRED_API_KEY: sin-consultas
         run: |
-          python prueba_fallos.py > /tmp/f.log 2>&1; echo "código $?"
-          echo "=====INICIO====="; sed -n "/^RESULTADO/,\$p" /tmp/f.log | head -80; [ -s fallos.json ] || tail -20 /tmp/f.log
+          python prueba_fallos.py > /tmp/f.log 2>&1 || echo "código $?"
+          echo "=====INICIO====="; sed -n "/^RESULTADO/,\$p" /tmp/f.log | head -80; [ -s fallos.json ] || tail -20 /tmp/f.log | cut -c1-400
           python - <<'PY'
           import json
           for r in json.load(open("fallos.json")):
