@@ -1,0 +1,42 @@
+name: Prueba supervisión (0 consultas)
+on:
+  push:
+    branches: [prueba-supervision]
+permissions:
+  contents: read
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/cache/restore@v5
+        with:
+          path: grabacion
+          key: grabacion-ninguna
+          restore-keys: grabacion-
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -q -r requirements.txt
+      - name: Casos
+        env:
+          REHACER: "1"
+          PYTHONHASHSEED: "0"
+          TIINGO_API_KEY: sin-consultas
+          FRED_API_KEY: sin-consultas
+        run: |
+          for c in $(cat sonda/casos.txt); do
+            rm -rf /tmp/w_$c; cp -r . /tmp/w_$c
+            ( cd /tmp/w_$c; python sonda/esc.py $c > /tmp/$c.log 2>&1; echo "$?" > /tmp/$c.cod ) &
+            while [ $(jobs -r | wc -l) -ge 4 ]; do sleep 1; done
+          done; wait
+          mkdir -p /tmp/sal
+          for c in $(cat sonda/casos.txt); do
+            echo "### $c código $(cat /tmp/$c.cod) · $(grep -h REHECHA /tmp/$c.log) · $(grep -h 'COMPROBACIÓN AUTOMÁTICA' /tmp/$c.log | cut -c1-600)"
+            [ "$(cat /tmp/$c.cod)" = "0" ] || tail -15 /tmp/$c.log
+            [ -s /tmp/w_$c/rehacer_faltan.txt ] && { echo "FALTAN:"; sort -u /tmp/w_$c/rehacer_faltan.txt | cut -c1-200; }
+            cp /tmp/w_$c/salida/* /tmp/sal/ 2>/dev/null || true
+          done
+          tar -C /tmp/sal -cJf /tmp/sal.tar.xz . ; ls -la /tmp/sal.tar.xz
+          echo "=====INICIO====="; base64 -w 3000 /tmp/sal.tar.xz; echo "=====FIN====="
