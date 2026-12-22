@@ -186,8 +186,8 @@ def sim(ini, **k):
         else: hi = m
     dd = ix / ix.cummax() - 1
     mov = [o for o in ops if o[1] != "aportación"]
-    return {"final": round(fin), "aportado": round(sum(a for _, a in flujos)), "anual": round(100 * (ix.iloc[-1] ** (1 / anios) - 1), 2), "tir": round(100 * m, 2),
-            "caida": round(100 * dd.min(), 1), "f_caida": str(dd.idxmin().date()), "mov": len(mov), "dias": len({o[0] for o in mov}), "ops": ops, "ix": ix,
+    return {"final": round(fin), "aportado": round(sum(a for _, a in flujos)), "anual": round(100 * (ix.iloc[-1] ** (1 / anios) - 1), 3), "tir": round(100 * m, 2),
+            "caida": round(100 * dd.min(), 2), "f_caida": str(dd.idxmin().date()), "mov": len(mov), "dias": len({o[0] for o in mov}), "ops": ops, "ix": ix,
             "I_fin": round(100 * x["I"] / fin, 1), "G_fin": round(100 * x["G"] / fin, 1), "fuera_fin": fuera}
 
 
@@ -197,7 +197,7 @@ def ref(ini, clave="I"):
         v *= 1 + RR[clave][t]; ix.append(ix[-1] * (1 + RR[clave][t]))
         if PRIMERO[t] and MES[t] in (3, 10): v += 1000; fl.append((semw[t], 1000.0))
     ix = pd.Series(ix, index=semw[i0:]); dd = ix / ix.cummax() - 1; anios = (semw[-1] - semw[i0]).days / 365.25
-    return {"final": round(v), "aportado": round(sum(a for _, a in fl)), "anual": round(100 * (ix.iloc[-1] ** (1 / anios) - 1), 2), "caida": round(100 * dd.min(), 1), "f_caida": str(dd.idxmin().date())}
+    return {"final": round(v), "aportado": round(sum(a for _, a in fl)), "anual": round(100 * (ix.iloc[-1] ** (1 / anios) - 1), 3), "caida": round(100 * dd.min(), 2), "f_caida": str(dd.idxmin().date())}
 
 
 def f(r):
@@ -205,34 +205,53 @@ def f(r):
 
 
 INI = ["1998-01-02", "2003-01-03", "2009-01-02", "2012-01-06", "2015-01-02"]
-SP = {"veto": False, "recompra": "media", "adelanto": False, "chollazo": False}
+B = {"sin_indice": "bloquea"}
+SINP = {**B, "veto": False, "recompra": "media", "adelanto": False, "chollazo": False}
 MENS = {"revision": "mensual"}
+UNA = {"partes_venta": 1, "partes_compra": 1}
 V = {
-    "hoy (con 0 indexación, el aviso no cuenta)": {},
-    "con aviso no entra dinero en la indexación": {"sin_indice": "bloquea"},
-    "el aviso cuenta aunque no haya nada que vender": {"sin_indice": "cuenta"},
+    "0 reglas publicadas": B,
+    "1 recompra: 40 puntos O S&P sobre su media": {**B, "recompra": "cualquiera"},
+    "2 recompra: solo S&P sobre su media": {**B, "recompra": "media"},
+    "3 publicadas, todo una vez al mes": {**B, **MENS},
+    "4 sin chollazo ni adelanto": {**B, "chollazo": False, "adelanto": False},
+    "5 sin puntuación, semanal": SINP,
+    "6 sin puntuación, mensual, mitades y tercios": {**SINP, **MENS},
+    "7 SENCILLA: sin puntuación, mensual, venta y recompra de una vez": {**SINP, **MENS, **UNA},
+    "8 publicadas con venta y recompra de una vez": {**B, **UNA},
+    "9 publicadas sin la salida por muy cara": {**B, "bajo": -99},
+    "10 SENCILLA sin la salida por muy cara": {**SINP, **MENS, **UNA, "bajo": -99},
+    "11 publicadas sin aviso de venta": {**B, "venta": False},
+    "12 publicadas, sexto cada mes pero en 3 pasos": {**B, "pasos": 3},
+    "13 SENCILLA con 0,5 % por movimiento": {**SINP, **MENS, **UNA, "coste": .005},
+    "14 publicadas con 0,5 % por movimiento": {**B, "coste": .005},
 }
-print("MEDIA DE LAS 4 SEMANAS DEL MES")
+print("PRIMER VIERNES (anual con 3 decimales)")
+for i_ in INI:
+    z = sim(i_, **B); r = ref(i_); print(i_[:4], z["final"], z["aportado"], z["anual"], z["caida"], z["f_caida"], z["mov"], "| S&P", r["final"], r["anual"], r["caida"], r["f_caida"])
+print("MEDIA DE LAS 4 SEMANAS DEL MES: anual, peor caída, movimientos, final (miles)")
 for nom, k in V.items():
+    k = dict(k); co = k.pop("coste", None); COSTE = co or 0.001
     out = []
     for i_ in INI:
         r = [sim(i_, **{**k, "fase": j}) for j in range(4)]
-        a_ = [z["anual"] for z in r]
-        out.append(f"{np.mean(a_):5.2f} [{min(a_):5.2f},{max(a_):5.2f}] {np.mean([z['caida'] for z in r]):6.1f} m{np.mean([z['mov'] for z in r]):4.1f} {np.mean([z['final'] for z in r]) / 1000:6.0f}k")
-    print(f"{nom:<50}", " | ".join(out), flush=True)
-print("PRIMER VIERNES, con capital 10.000 y 100.000")
-for cap in (10000.0, 100000.0):
-    for nom, k in V.items():
-        for i_ in INI:
-            z = sim(i_, capital=cap, **k); print(int(cap), nom, i_[:4], z["final"], z["aportado"], z["anual"], z["caida"], z["f_caida"], "mov", z["mov"])
-for i_ in INI: print("REF", i_[:4], ref(i_))
-z = sim("1998-01-02", **V["con aviso no entra dinero en la indexación"]); print([(str(o[0].date()), o[1], round(o[2])) for o in z["ops"] if o[0].year < 2004 and o[1] != "aportación"])
-b = sim("1998-01-02", capital=100000.0)
-print("Movimientos de Gamma y Tercio con 100.000 €:", [(str(o[0].date()), o[1], round(o[2])) for o in b["ops"] if "holl" in o[1] or "Gamma" in o[1] or "Tercio" in o[1]])
-# ¿cuánto se tarda en recomprar tras cada aviso y qué se pierde?
-for nom, k in {"puntuación": {}, "media": {"recompra": "media"}}.items():
-    r = sim("1998-01-02", **k); print("RECOMPRA", nom, [(str(o[0].date()), o[1]) for o in r["ops"] if o[1].startswith(("venta", "recompra"))])
-# Peso medio en indexación
+        out.append(f"{np.mean([z['anual'] for z in r]):6.2f} {np.mean([z['caida'] for z in r]):6.1f} m{np.mean([z['mov'] for z in r]):4.1f} {np.mean([z['final'] for z in r]) / 1000:5.0f}k")
+    print(f"{nom:<66}", " | ".join(out), flush=True)
+COSTE = 0.001
+print("PRIMER VIERNES, mismas versiones")
+for nom, k in V.items():
+    k = dict(k); co = k.pop("coste", None); COSTE = co or 0.001
+    print(f"{nom:<66}", " | ".join(f"{z['anual']:6.2f} {z['caida']:6.1f} m{z['mov']:3d}" for z in (sim(i_, **k) for i_ in INI)), flush=True)
+COSTE = 0.001
+ixsp = pd.Series((1 + pd.Series(RR["I"], index=semw)).cumprod(), index=semw)
+for nom, k in {"publicadas": B, "recompra con la media": {**B, "recompra": "media"}, "SENCILLA": {**SINP, **MENS, **UNA}}.items():
+    r = sim("1998-01-02", **k); ev = [(o[0], o[1]) for o in r["ops"] if o[1].startswith(("venta", "recompra"))]
+    print("EPISODIOS", nom)
+    for d_, q in ev: print("   ", d_.date(), q, f"S&P en euros, base 100 en 1998: {100 * ixsp[d_] / ixsp.iloc[0]:.0f}")
+z = sim("1998-01-02", **{**SINP, **MENS, **UNA}); print("SENCILLA, movimientos:", [(str(o[0].date()), o[1], round(o[2])) for o in z["ops"] if o[1] != "aportación"], z["I_fin"])
+# ¿cuántas semanas de aviso hay y cuántas veces se apaga y vuelve en menos de 8 semanas?
+av = pd.Series(AVISO0, index=semw); cam = av.astype(int).diff().fillna(0); on = list(av.index[cam == 1]); off = list(av.index[cam == -1])
+print("AVISOS (sin anular):", [(str(a.date()), str(next((b_ for b_ in off if b_ > a), semw[-1]).date())) for a in on])
 # ---------------------------------------------------------------- 1960-2026, mensual, dólares: ¿cuándo volver a comprar tras el aviso?
 txt = zipfile.ZipFile(D + "french_F-F_Research_Data_Factors_CSV.zip"); L = txt.read(txt.namelist()[0]).decode("latin-1").splitlines()
 i0 = next(i for i, l in enumerate(L) if "Mkt-RF" in l); fr = {}

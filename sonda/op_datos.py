@@ -58,7 +58,7 @@ comp = []
 for w in W:
     rv = ratio_w.loc[:w]
     com = dg.puerta_comun(baa_w.loc[:w], rv if len(rv) > 40 else None)
-    pu = dg.puerta_indice(clo.loc[:w], com)
+    pu = dg.puerta_indice(clo.loc[:w])
     comp.append((bool(pu["ma200"]), bool(com["credito"]), bool(com["vix"])))
 S["media200"], S["credito_giro"], S["vix_contango"] = [x[0] for x in comp], [x[1] for x in comp], [x[2] for x in comp]
 m40 = clo.rolling(40).mean()
