@@ -17,6 +17,10 @@ def anotar(lib, que, dia=None):
     est = lib["estado"]
     if que in (["indexacion", "si"], ["indexacion", "no"]):
         cambio = {"indexacion": que[1] == "si"}
+        if que[1] == "no" and est["paso"] and est["paso"]["dir"] == "baja":             # no hay sextos que sacar
+            cambio["paso"] = None
+            if est["mes"] and est["mes"]["paso"] == "baja":
+                cambio["mes"] = {**est["mes"], "paso": None}
     elif que == ["sin-venta"] and est["venta"]["fase"] == "vendida":
         cambio = {"venta": {"fase": "normal"}, "indexacion": False}
     else:

@@ -177,6 +177,7 @@ CASOS = [
     ("el dato vuelve el último viernes del mes y el sábado ya es del siguiente", True, [("2027-04-02", None, 0, 0, False), ("2027-04-30", 1.0, 0, 0, False)], "Paso de cada mes", "SÍ. Bolsa muy cara: 1/6"),
     ("primer aviso sin indexación: nada que vender", False, [("2027-02-12", 1.0, 0, 0, True)], "Venta por el aviso", "NO. Hay aviso de venta, pero, siguiendo estas órdenes, no tienes indexación que vender."),
     ("segundo aviso, ya con indexación", False, [("2027-02-12", 1.0, 0, 0, True), ("2027-03-05", 3.0, 0, 0, False), ("2027-03-12", 3.0, 0, 0, True)], "Venta por el aviso", "SÍ. Vende la mitad de la indexación"),
+    ("primera vez, a mitad de mes, sin saber si hay indexación", None, [("2027-01-15", 1.0, 0, 0, False)], "Paso de cada mes", "NO. "),
     ("aviso con señal de compra", True, [("2027-02-12", 1.0, 40, 40, True)], "Venta por el aviso", "NO. Hay aviso, pero lo anula la señal de compra (40 puntos)."),
     ("bolsa muy cara con señal de compra", True, [("2027-02-05", 1.0, 40, 40, False)], "Paso de cada mes", "NO. Bolsa muy cara, pero con señal de compra no se vende indexación."),
     ("aportación con bolsa cara", True, [("2027-03-05", 2.0, 0, 0, False)], "Aportación de 1.000 €", "SÍ. Al bloque de ANTIFRÁGIL que menos pese."),
