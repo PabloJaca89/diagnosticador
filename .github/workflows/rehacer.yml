@@ -6,7 +6,7 @@ name: Rehacer la web sin consultas
 on:
   push:
     branches: [main]
-    paths: [diagnosticador.py, reglas.py, bloques.py, dudas.py, recompras.py, grabadora.py, archivo.py, .github/workflows/rehacer.yml]
+    paths: [diagnosticador.py, reglas.py, bloques.py, dudas.py, recompras.py, grabadora.py, archivo.py, parada.py, .github/workflows/rehacer.yml]
   workflow_dispatch:
 
 permissions:
@@ -72,10 +72,10 @@ jobs:
       - name: Publicar
         if: steps.ver.outputs.seguir == 'si'
         run: |
-          if [ -s rehacer_faltan.txt ]; then
-            # Falta alguna respuesta: solo se publica si la web no pierde nada, es decir, si lo que falla ya fallaba en la web publicada
+          # Solo se publica si la web no pierde nada: si lo que falla (datos sin descargar o partes que dan error) ya fallaba en la web publicada
+          if [ -s rehacer_faltan.txt ] || ! grep -q "^DETECTOR DE FALLOS: todo en orden" docs/resumen.txt; then
             cat rehacer_faltan.txt; echo
-            python - <<'PY' || { echo "::notice::El cambio necesita datos que no se descargaron: saldrá con la próxima actualización diaria."; exit 0; }
+            python - <<'PY' || { echo "::warning::No se publica: con el cambio se perdería algo que la web tenía, o el programa da error en alguna parte."; exit 0; }
           import re, subprocess, sys
 
           def fallos(t):
@@ -88,9 +88,10 @@ jobs:
           ahora = fallos(open("docs/resumen.txt", encoding="utf-8").read())
           if antes is None or ahora is None or ahora - antes:
               sys.exit(f"Se perdería: {sorted((ahora or set()) - (antes or set())) or 'no se puede comprobar'}")
-          print("Lo que falta tampoco estaba en la web publicada: se publica.")
+          print("Lo que falla tampoco estaba en la web publicada: se publica.")
           PY
           fi
+          python parada.py conservar
           git checkout -- datos; git clean -fdq datos; rm -rf privado
           git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
           git add docs

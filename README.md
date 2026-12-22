@@ -14,10 +14,12 @@ Web personal del autor. Una vez al día descarga datos públicos, calcula unas p
 | `recompras.py` | Blackout de recompras |
 | `archivo.py` | Archivo propio y privado de los datos que deciden, con copia mensual cifrada |
 | `grabadora.py` | Rehacer la web sin consultas al cambiar textos o reglas |
+| `parada.py` | Último recurso: si la actualización se para entera, pone un aviso rojo arriba de la web |
+| `prueba_fallos.py` | Prueba: provoca un error en cada instrucción y comprueba que la web sale igual y lo dice |
 | `comprobacion.py` | Comprobación histórica de las señales (a mano, desde Actions) |
 | `datos/` | Históricos propios, públicos (`estrategia.json`: en qué punto están la venta, la recompra y el chollazo) · `docs/` es la web publicada |
 
-Automatizaciones (`.github/workflows/`): `actualizar.yml`, una al día desde las 06:00 de Madrid; `rehacer.yml`, al subir código, con 0 consultas; `comprobacion.yml`, a mano.
+Automatizaciones (`.github/workflows/`): `actualizar.yml`, una al día desde las 06:00 de Madrid; `rehacer.yml`, al subir código, con 0 consultas; `prueba-fallos.yml`, al subir código, con 0 consultas; `comprobacion.yml`, a mano.
 
 Secretos de GitHub: `TIINGO_API_KEY` y `FRED_API_KEY`. Las dos cuentas son gratuitas y las claves se pueden volver a ver en ellas.
 
@@ -30,7 +32,8 @@ Secretos de GitHub: `TIINGO_API_KEY` y `FRED_API_KEY`. Las dos cuentas son gratu
 6. La web no debe salir en buscadores: las páginas llevan `noindex` y los `.txt` y `.json` no se publican (`docs/_config.yml`), solo están aquí. No añadir `.nojekyll` ni quitar esa etiqueta.
 7. El aviso de FRED al pie de la web es obligatorio por sus condiciones de uso.
 8. **Nada desaparece de la web sin que el autor lo sepa.** Si algo falla 30 días seguidos, sale un mensaje al pie (`datos/fallos_seguidos.json`).
-9. Los fallos se corrigen en su causa, no frase a frase. Fechas en formato dd-mm-aaaa.
+9. **Un error en una parte no para la web.** Todo el programa principal va dentro de `with parte(...)` o `intento(...)`: lo que falla sale «sin dato» y en el detector, y si afecta a una orden, «NO SE PUEDE DECIDIR HOY». El código nuevo, igual (lo vigila `prueba_fallos.py`).
+10. Los fallos se corrigen en su causa, no frase a frase. Fechas en formato dd-mm-aaaa.
 
 ## Fuentes de lo que decide
 | Dato | Habitual | Si falla |
