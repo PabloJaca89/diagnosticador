@@ -926,6 +926,50 @@ def consumo_fuentes():
     return html_, txt
 
 
+# ===== FUENTES QUE LLEVAN MUCHO TIEMPO FALLANDO (Pablo, 22-12-2026): mensaje abajo de la página; NUNCA se oculta un dato sin decirlo.
+# datos/fallos_seguidos.json guarda desde qué día falla cada uno sin interrupción; un solo día bueno lo borra.
+FALLOS_DIAS = 30
+FALLOS_LARGOS = {"html": ""}
+_DECIDE_FRED = ("CPIAUCSL", "SAHMREALTIME", "BAA10Y", "NFCI", "WALCL", "WTREGEN", "RRPONTSYD")
+
+
+def _decide(n):
+    """¿Ese dato interviene en alguna regla? (puntuación, valoración, aviso de venta, regla del dólar). El resto es de consulta."""
+    return (n in {FRED_SERIES[k] for k in _DECIDE_FRED} | {"Cboe VIX", "Cboe VIX3M", "CAPE / ECY (Shiller)", "DXY (índice del dólar)",
+                                                          "Precios de los fondos", "Precio de SPY", "Precio SPY"}
+            or n.startswith("Fed Z.1") or "BOGZ1" in n or any(f", {k})" in n or f":{k})" in n for k in _DECIDE_FRED))
+
+
+def fallos_largos(lista, ruta=None):
+    """lista: (dato, qué pasa) de hoy. Actualiza la cuenta y devuelve (html del pie, línea del resumen) de los que llegan a FALLOS_DIAS."""
+    ruta = ruta or os.path.join(CARPETA_DATOS, "fallos_seguidos.json")
+    try:
+        with open(ruta, encoding="utf-8") as f:
+            antes = json.load(f)
+    except Exception:  # noqa
+        antes = {}
+    hoy = {}
+    for n, que in lista:
+        n = re.sub(r"^Precios de \d+ fondos \(.*\)$", "Precios de los fondos", n)
+        if n.startswith("Futuros:"):
+            n = re.sub(r" \(.*\)$", "", n)                       # el motivo cambia de un día a otro
+        hoy.setdefault(n, {"desde": (antes.get(n) or {}).get("desde") or f"{HOY:%Y-%m-%d}", "que": que})
+    if not PRUEBA_SIN:
+        with open(ruta, "w", encoding="utf-8") as f:
+            json.dump(hoy, f, ensure_ascii=False, indent=1, sort_keys=True)
+    largos = sorted(((n, d, (HOY - pd.Timestamp(d["desde"])).days) for n, d in hoy.items()
+                     if (HOY - pd.Timestamp(d["desde"])).days >= FALLOS_DIAS), key=lambda x: (not _decide(x[0]), -x[2]))
+    if not largos:
+        return "", ""
+    frase = [f"{n}: {d['que']} desde el {pd.Timestamp(d['desde']):%d-%m-%Y} ({dias} días). "
+             + ("INTERVIENE EN LAS DECISIONES: pide que se arregle" if _decide(n) else "Es de consulta: no cambia ninguna decisión")
+             for n, d, dias in largos]
+    tit = f"Fuentes que llevan {FALLOS_DIAS} días o más fallando"
+    return (f'<div class="largos"><p><b>⚠ {tit}</b></p><ul>' + "".join(f"<li>{e(x)}.</li>" for x in frase)
+            + "</ul><p>No se ha quitado nada de la web. Dile a Claude si quieres cambiar la fuente o quitar el dato.</p></div>",
+            tit.upper() + ": " + "; ".join(frase) + ".")
+
+
 def detector_fallos(precios):
     """Lista clara de datos que no se han podido descargar o que llegan con un retraso anómalo, con enlace a su fuente."""
     filas = []   # (gravedad, dato, qué pasa, último dato, lo normal, url)
@@ -971,6 +1015,12 @@ def detector_fallos(precios):
                           f"{pd.Timestamp(s_.index[-1]):%d-%m-%Y} (hace {dias} días)", "cierre semanal; como mucho 10 días",
                           f"https://www.tiingo.com/{t.lower()}/overview", ""))
     filas.sort(key=lambda x: x[0])
+    try:        # lo que falla hoy: sin descargar, fuente habitual caída (copia, respaldo o segunda fuente) o dato que ya no se renueva
+        FALLOS_LARGOS["html"], FALLOS_LARGOS["txt"] = fallos_largos(
+            [(x[1], ("no se puede descargar" if x[0] == 0 else "su fuente habitual falla y se usa otra" if x[2] in EST_AVISO.values()
+                     else "su fuente ya no lo renueva")) for x in filas if x[0] in (0, 2) or x[2] in EST_AVISO.values()])
+    except Exception as ex_fl:  # noqa  (el mensaje nunca detiene la web)
+        FALLOS_LARGOS["html"], FALLOS_LARGOS["txt"] = "", f"FUENTES QUE LLEVAN MUCHO FALLANDO: no se pudo calcular ({str(ex_fl)[:80]})"
     n_rev = len(bloques.META) + len(precios or {})
     gen_ms = int(pd.Timestamp(AHORA).tz_localize("UTC").timestamp() * 1000)
     js = ('<p class="det-web" data-gen="' + str(gen_ms) + '"></p><script>(function(){var p=document.querySelector(".det-web[data-gen]");if(!p)return;'
@@ -4927,6 +4977,8 @@ def main():
     R.extend(VIVO_TXT)
     R.extend(COMP_TXT)
     R.append(det_txt)
+    if FALLOS_LARGOS.get("txt"):
+        R.append(FALLOS_LARGOS["txt"])
     R.append(cupo_txt)
     TXT = ([f"DIAGNOSTICADOR DE MERCADOS · actualizado {AHORA_MADRID:%d-%m-%Y %H:%M} (hora peninsular)",
             "Web: https://pablojaca89.github.io/diagnosticador/ · texto: https://pablojaca89.github.io/diagnosticador/resumen.txt"]
@@ -4945,7 +4997,7 @@ def main():
     H.append('<script id="info-datos" type="application/json">' + info_json() + '</script>')
     H.append('<script id="b100-datos" type="application/json">'
              + json.dumps(b100, ensure_ascii=False, separators=(",", ":")).replace("</", "<\\/") + '</script>')
-    H.append(PIE)
+    H.append(PIE.replace("<!--FALLOS_LARGOS-->", FALLOS_LARGOS["html"]))
     pagina = "".join(H)
     # Comprobación final automática de los textos publicados: si queda algún hueco (None, nan, «sin fecha»...) se avisa
     # arriba de la web y del resumen, para no dar por buena una frase rota
@@ -5155,6 +5207,7 @@ svg.historico{max-width:760px;width:100%;background:var(--panel);border-radius:8
 .b100-rank li.ref{font-weight:700}
 .b100-rank .v{font-variant-numeric:tabular-nums;font-weight:600}
 .pie-web{margin:26px 0 12px;padding-top:10px;border-top:1px solid var(--b);font-size:.82em;color:var(--s)}
+.largos{border:1px solid #d9a441;border-left:4px solid #d9a441;border-radius:8px;padding:6px 12px;margin:0 0 12px;font-size:1.1em;color:var(--t,inherit)}.largos ul{margin:4px 0;padding-left:20px}
 .b100-rank .mas{color:#1f7a45}.b100-rank .menos{color:#c0392b}
 </style>
 <script>try{var t=localStorage.getItem('tema');if(t){document.documentElement.className='tema-'+t;}}catch(e){}</script>
@@ -5284,7 +5337,7 @@ window.addEventListener('scroll',function(){var t0=document.getElementById('tip'
  var r0=document.querySelector('input[name="vista-motores"]:checked');if(r0&&r0.value==='b100')vista('b100');
  else if(!r0)dibujar();})();
 </script>
-<footer class="pie-web"><p><a href="manual.html"><b>PLAN MANUAL</b>: qué hacer si esta web deja de funcionar</a> · <a href="https://github.com/PabloJaca89/diagnosticador#readme">Guía para continuar el proyecto</a></p>
+<footer class="pie-web"><!--FALLOS_LARGOS--><p><a href="manual.html"><b>PLAN MANUAL</b>: qué hacer si esta web deja de funcionar</a> · <a href="https://github.com/PabloJaca89/diagnosticador#readme">Guía para continuar el proyecto</a></p>
 <p>This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. (Esta web usa la API de FRED®, pero el Banco de la Reserva Federal de San Luis no la avala ni la certifica.) <a href="https://fred.stlouisfed.org/docs/api/terms_of_use.html" target="_blank" rel="noopener">Condiciones de uso</a></p></footer>
 </body></html>
 """
