@@ -86,6 +86,18 @@ jobs:
           git add docs/programada.txt; git commit -m "Intento de actualización ${{ steps.hora.outputs.intento }}"
           for n in 1 2 3; do git pull --rebase origin main && git push && exit 0; sleep 10; done; exit 1
 
+      # SOLO SE USA EL ÚLTIMO PROGRAMA QUE HA PASADO TODAS LAS PRUEBAS (comprobar-y-publicar.yml lo apunta en pruebas/comprobado.json). Si en main hay un
+      # cambio posterior sin comprobar, no se ejecuta. El programa va en ../programa; docs/, datos/, copias/ y privado/ siguen siendo los de aquí.
+      - name: Traer el programa comprobado
+        id: programa
+        if: steps.hora.outputs.seguir == 'si'
+        run: |
+          C=$(python3 -c "import json; print(json.load(open('pruebas/comprobado.json'))['commit'])")
+          for n in 1 2 3; do git fetch -q --depth=1 origin "$C" && break; sleep 10; done
+          rm -rf ../programa; git worktree prune; git worktree add -q --detach ../programa "$C"
+          if git diff --quiet "$C" HEAD -- ':(glob)*.py' requirements.txt; then echo "Programa: el de main, comprobado ($C)."
+          else echo "::warning::En main hay un cambio sin comprobar: se usa el último comprobado ($C)."; echo "pendiente=1" >> "$GITHUB_OUTPUT"; fi
+
       # Un fallo en un paso que no es la web (copias, archivo privado, grabación) no impide publicarla: llevan «continue-on-error».
       # Copias guardadas de cada descarga (salvoconducto si una fuente falla). Viven en la caché de GitHub, no en el repositorio.
       - name: Recuperar copias guardadas
@@ -114,7 +126,7 @@ jobs:
 
       - name: Instalar librerías
         if: steps.hora.outputs.seguir == 'si'
-        run: for n in 1 2 3; do pip install -r requirements.txt && exit 0; sleep 20; done; exit 1
+        run: for n in 1 2 3; do pip install -r ../programa/requirements.txt && exit 0; sleep 20; done; exit 1
 
       - name: Abrir el archivo privado
         continue-on-error: true
@@ -122,7 +134,7 @@ jobs:
         env:
           TIINGO_API_KEY: ${{ secrets.TIINGO_API_KEY }}
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
-        run: python archivo.py abrir
+        run: python ../programa/archivo.py abrir
 
       - name: Ejecutar diagnosticador
         if: steps.hora.outputs.seguir == 'si'
@@ -133,11 +145,12 @@ jobs:
           PRUEBA_SIN_COPIA: ${{ github.event.inputs.prueba_sin_copia }}
           PRUEBA_COPIA_DIAS: ${{ github.event.inputs.prueba_copia_dias }}
           PRUEBA_SIN_SEGUNDA: ${{ github.event.inputs.prueba_sin_segunda }}
-          # Se guarda lo descargado para poder rehacer la web sin consultas (rehacer.yml); en las pruebas, no
+          # Se guarda lo descargado para poder rehacer la web sin consultas (comprobar-y-publicar.yml); en las pruebas, no
           GRABAR: ${{ (github.event.inputs.prueba_sin || github.event.inputs.prueba_sin_copia || github.event.inputs.prueba_copia_dias || github.event.inputs.prueba_sin_segunda) && '0' || '1' }}
           PYTHONHASHSEED: "0"
+          CAMBIO_SIN_COMPROBAR: ${{ steps.programa.outputs.pendiente }}
         timeout-minutes: 30
-        run: python diagnosticador.py
+        run: python ../programa/diagnosticador.py
 
       - name: Guardar copias
         continue-on-error: true
@@ -153,7 +166,7 @@ jobs:
         env:
           TIINGO_API_KEY: ${{ secrets.TIINGO_API_KEY }}
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
-        run: python archivo.py cerrar
+        run: python ../programa/archivo.py cerrar
 
       - name: Guardar el archivo privado
         continue-on-error: true
@@ -182,7 +195,7 @@ jobs:
           git rebase --abort 2>/dev/null || true
           git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
           for n in 1 2 3; do
-            git fetch origin main && git reset -q --hard origin/main && python3 parada.py poner && git add docs/index.html docs/resumen.txt \
+            git fetch origin main && git reset -q --hard origin/main && { python3 ../programa/parada.py poner || python3 parada.py poner; } && git add docs/index.html docs/resumen.txt \
               && git commit -qm "La actualización de hoy ha fallado: aviso en la web" && git push && exit 0
             sleep 10
           done; exit 1

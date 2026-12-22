@@ -684,7 +684,7 @@ def seguro(nombre, fn, *a, **k):
 
 # --- Una parte que falla no para la web (22-12-2026). Todo el programa va por partes: si una da error, se apunta aquí, sale «sin dato» en su sitio y
 # en el detector de fallos, y el resto de la web se publica igual. Lo que decide sin poder calcularse sale como «NO SE PUEDE DECIDIR», nunca como «no».
-# Todo código nuevo del programa principal va dentro de un «with parte(...)» o de un «intento(...)»; prueba_fallos.py lo comprueba.
+# Todo código nuevo del programa principal va dentro de un «with parte(...)» o de un «intento(...)»; pruebas/prueba_fallos.py lo comprueba.
 PARTES_ROTAS = []      # (parte, error)
 DETECTADAS = []        # las que ya ha visto el detector
 RESULTADO = {"senales": {}}      # lo que ha decidido la web hoy, para las pruebas (pruebas/escenarios.py)
@@ -925,6 +925,21 @@ def aviso_parada():
           '})();</script>')
 
 
+def programa_comprobado():
+    """(texto, ¿algo mal?): cuándo pasó el programa todas las pruebas (pruebas/comprobado.json, lo escribe comprobar-y-publicar.yml)."""
+    if os.environ.get("COMPROBADO_HOY") == "1":                    # se está publicando justo después de pasarlas
+        return f"Programa comprobado el {pd.Timestamp.now(tz='Europe/Madrid'):%d-%m-%Y}.", False
+    try:
+        with open(os.path.join("pruebas", "comprobado.json"), encoding="utf-8") as f:
+            d = json.load(f)
+        t = f"Programa comprobado el {d['fecha']}."
+    except Exception:  # noqa
+        return "No consta que este programa haya pasado las pruebas.", True
+    if d.get("fallo"):
+        return f"{t} Las pruebas del {d['fallo']} han fallado: pide a Claude que las mire.", True
+    return t + (" Hay un cambio posterior que no las ha pasado y no se usa." if os.environ.get("CAMBIO_SIN_COMPROBAR") == "1" else ""), False
+
+
 def detector_minimo():
     """Si falla el propio detector: al menos, la lista de lo que no se pudo descargar o calcular."""
     DETECTADAS[:] = PARTES_ROTAS
@@ -987,6 +1002,10 @@ def detector_fallos(precios):
     DETECTADAS[:] = PARTES_ROTAS                  # partes de la web que han dado error al prepararse (las demás han salido igual)
     filas += [(0, n, "NO SE HA PODIDO CALCULAR hoy: error del programa", m, "") for n, m in PARTES_ROTAS]
     filas += [(0, n, "LOS DOS CÁLCULOS DE LA WEB NO COINCIDEN: hoy no decide", m, "") for n, m in NO_COINCIDE]
+    t_prog, mal_prog = programa_comprobado()
+    if mal_prog:
+        filas.append((1, "Programa de la web", "PRUEBAS SIN PASAR", t_prog, "https://github.com/PabloJaca89/diagnosticador/actions/workflows/comprobar-y-publicar.yml"))
+        cuenta["otro"] += 1
     filas.sort(key=lambda x: x[0])
     try:        # lo que falla hoy: sin descargar, fuente habitual caída (copia, respaldo o segunda fuente) o dato que ya no se renueva
         FALLOS_LARGOS["html"], FALLOS_LARGOS["txt"] = fallos_largos(
@@ -998,8 +1017,8 @@ def detector_fallos(precios):
     js = aviso_parada()
     if not filas:
         html_ = (f'<div class="detector ok"><h2>Detector de fallos{i("detector")}</h2>{js}<p><b>✔ Todo en orden:</b> {n_rev} fuentes y series '
-                 'comprobadas; ninguna ha fallado ni llega con retraso.</p></div>')
-        return html_, f"DETECTOR DE FALLOS: todo en orden ({n_rev} fuentes y series comprobadas)."
+                 f'comprobadas; ninguna ha fallado ni llega con retraso. {e(t_prog)}</p></div>')
+        return html_, f"DETECTOR DE FALLOS: todo en orden ({n_rev} fuentes y series comprobadas). {t_prog}"
     ETQ_G = {0: "fallo", 1: "copia", 2: "retraso"}
     cuerpo = "".join(
         f'<tr class="{ETQ_G[g]}"><td><b>{e(d)}</b></td><td>{e(q)}' + (f'<div class="nota">{e(det)}</div>' if det else "") + '</td><td>'
@@ -1013,7 +1032,7 @@ def detector_fallos(precios):
                                          f"{cuenta['segunda']} de su segunda fuente" if cuenta["segunda"] else "",
                                          f"{cuenta['otro']} con otros avisos" if cuenta["otro"] else "",
                                          f"{n_r} con retraso anómalo" if n_r else "") if t_)
-    html_ = (f'<div class="detector mal"><h2>Detector de fallos{i("detector")}</h2>{js}<p><b>⚠ {e(resumen)}</b>, de {n_rev} fuentes y series comprobadas.</p>'
+    html_ = (f'<div class="detector mal"><h2>Detector de fallos{i("detector")}</h2>{js}<p><b>⚠ {e(resumen)}</b>, de {n_rev} fuentes y series comprobadas. {e(t_prog)}</p>'
              '<table class="det-t"><tr><th>Dato</th><th>Qué pasa</th><th>Fuente</th></tr>' + cuerpo + '</table></div>')
     return html_, f"DETECTOR DE FALLOS: {resumen}. " + "; ".join(f"{d}: {q}" + (f" ({det})" if g == 2 or "CÁLCULOS" in q else "") for g, d, q, det, _ in filas) + "."
 
@@ -3862,8 +3881,8 @@ def main():
                               '<p>Salta cuando se cumplen <b>las dos cosas</b> a la vez: la <b>regla de Sahm</b> en tiempo real llega a 0,5 (la media de 3 meses del paro de EE. UU. sube medio punto sobre su '
                               'mínimo de los 12 meses anteriores: suele marcar el inicio de una recesión) y el <b>S&amp;P 500 cierra la semana bajo su media de 40 semanas</b>.</p>'
                               '<p>Lo que tendría que subir el paro es un mínimo y solo informa: al ser una media de 3 meses, una subida tarda 3 meses en contar entera.</p>'
-                              '<p>Comprobación (1998–2026): vender al saltar y recomprar con 40 puntos dio un 11,0 % anual frente al 9,05 % de no vender, con una caída máxima del −32 % frente al −55 %. '
-                              'Acertó en 2001 y 2008; falsas alarmas en 2010 y 2020. Desde 2012, casi igual que no vender (14,0 % y 14,4 %). <b>Dos aciertos grandes no son una prueba.</b></p>'
+                              '<p>Comprobación (1998–2026): vender al saltar y recomprar con 40 puntos dio un 11,2 % anual frente al 9,05 % de no vender, con una caída máxima del −32 % frente al −55 % (S&amp;P 500 en dólares, con dividendos). '
+                              'Acertó en 2001 y 2008; falsas alarmas en 2010 y 2020. Desde 2012, casi igual que no vender (14,1 % y 14,3 %). <b>Dos aciertos grandes no son una prueba.</b></p>'
                               '<p class="nota">Fuentes: <a href="https://fred.stlouisfed.org/series/SAHMREALTIME" target="_blank" rel="noopener">FRED, SAHMREALTIME</a>; '
                               '<a href="https://www.hamiltonproject.org/assets/files/Sahm_web_20190506.pdf" target="_blank" rel="noopener">Sahm (2019)</a>.</p>',
                               f"Sahm {_sahm_t}; S&P 500 {_con_signo(dist40) if dist40 is not None else 'sin dato'}", "rojo" if aviso_v else None))

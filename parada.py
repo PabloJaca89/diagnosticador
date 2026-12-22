@@ -3,7 +3,7 @@
     python3 parada.py poner       pone el aviso en docs/index.html y docs/resumen.txt (los datos siguen siendo los de la última actualización)
     python3 parada.py conservar   al rehacer la web sin consultas: si la web publicada (la de git) lo llevaba, se vuelve a poner
 
-Lo usan actualizar.yml y rehacer.yml. No necesita ninguna librería: funciona aunque falle la instalación. La siguiente actualización buena lo quita sola.
+Lo usan actualizar.yml y comprobar-y-publicar.yml. No necesita ninguna librería: funciona aunque falle la instalación. La siguiente actualización buena lo quita sola.
 """
 import datetime as dt
 import os
