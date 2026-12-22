@@ -114,7 +114,7 @@ REGLAS = [
     ("7 · A qué fondo de indexación: regla del dólar", [
         f"**Dólar caro** (último cierre de mes del DXY un {n(100 * DOLAR, 0)} % o más por encima de su media de 10 años): al ACWI, {FONDO_ACWI}.",
         f"**Dólar barato** (un {n(100 * DOLAR, 0)} % o más por debajo): al S&P 500, {FONDO_SP}.",
-        "Entre medias, sigue como estaba. Solo cuenta para el dinero que entra; lo ya invertido no se cambia de fondo."]),
+        "Entre medias, sigue como estaba. Solo cuenta para el dinero que entra; lo ya invertido no se cambia de fondo. Los dos están en MyInvestor."]),
     ("8 · Bloque fijo", [
         f"El {FIJO} % es el tamaño inicial: no se reajusta, no recibe aportaciones y no se mueve con el ECY ni con el aviso.",
         f"**Al empezar:** el Tercio que pase del {FIJO} % completa primero el {FIJO} % de Gamma Global; lo que sobre, a ANTIFRÁGIL en sextos, una sola vez.",

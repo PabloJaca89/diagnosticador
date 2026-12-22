@@ -33,6 +33,7 @@ jobs:
             while [ $(jobs -r | wc -l) -ge 4 ]; do sleep 1; done
           done; wait
           mkdir -p /tmp/sal
+          rm -rf /tmp/w_comp; cp -r . /tmp/w_comp; ( cd /tmp/w_comp; python comprobacion.py > /tmp/comp.log 2>&1; echo "### comprobacion.py código $?"; grep -E "RESULTADO|^  · [A-Z0-9]" /tmp/comp.log | cut -c1-230 | head -20; tail -3 /tmp/comp.log | cut -c1-300; cp docs/comprobacion.html /tmp/sal/ )
           for c in $(cat sonda/casos.txt); do
             echo "### $c código $(cat /tmp/$c.cod) · $(grep -h REHECHA /tmp/$c.log) · $(grep -h 'COMPROBACIÓN AUTOMÁTICA' /tmp/$c.log | cut -c1-600)"
             [ "$(cat /tmp/$c.cod)" = "0" ] || tail -15 /tmp/$c.log

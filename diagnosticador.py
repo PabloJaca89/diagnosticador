@@ -3352,8 +3352,8 @@ def main():
         txt_liq = (f"{cif_liq}: en 13 semanas, la liquidez de la Fed {'sube' if l_sube else 'baja'} y las condiciones financieras "
                    f"{'se relajan' if n_baja else 'se endurecen'}")
         det_liq = ('<p>Se cumple si, en 13 semanas, sube la liquidez neta de la Fed (balance − cuenta del Tesoro − repo inverso) y se relajan las condiciones '
-                   f'financieras de Chicago (NFCI). Liquidez: {fmt(liq_w.iloc[-1], 3)} billones $ ({e(sg_mm((liq_w.iloc[-1] - liq_w.iloc[-14]) * 1000))}, con cierres de '
-                   f'viernes). NFCI: {fmt(nf_.iloc[-14], 2)} → {fmt(nf_.iloc[-1], 2)}.</p>'
+                   f'financieras de Chicago (NFCI). Liquidez: {fmt(liq_w.iloc[-1] * 1000, 0)} mil M$ ({e(sg_mm((liq_w.iloc[-1] - liq_w.iloc[-14]) * 1000))} en 13 '
+                   f'semanas). NFCI: {fmt(nf_.iloc[-14], 2)} → {fmt(nf_.iloc[-1], 2)}.</p>'
                    '<p>Comprobación (2003–2026): favorable, S&amp;P 500 +14,8 % al año siguiente y 7 % de años negativos; desfavorable, +7,6 % y 24 %. Casi todo el '
                    'periodo es de compras de bonos de la Fed: fuera de él hay poca evidencia.</p>'
                    '<p class="nota">Fuentes: Reserva Federal (WALCL, WTREGEN, RRPONTSYD) y <a href="https://www.chicagofed.org/research/data/nfci/current-data" '
