@@ -28,5 +28,5 @@ jobs:
           FRED_API_KEY: sin-consultas
         run: |
           echo "=====INICIO====="
-          python sonda/op_sim.py 2>&1 | tail -250
+          python sonda/op_equiv.py 2>&1 | tail -120
           echo "=====FIN====="
