@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Plan manual del diagnosticador</title>
+<style>
+:root{--t:#1b2a3a;--s:#51637a;--b:#cfd9e6;--a:#2f6fdb;--f:#eef4fb}
+*{box-sizing:border-box}body{margin:0 auto;max-width:820px;padding:18px 16px 40px;color:var(--t);background:#fff;font:15.5px/1.42 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+h1{font-size:1.5em;margin:0 0 2px}h2{font-size:1.08em;margin:16px 0 5px;color:#1f4f9e;border-bottom:1px solid var(--b);padding-bottom:3px}
+p{margin:4px 0}ol,ul{margin:4px 0;padding-left:21px}li{margin:2.5px 0}a{color:var(--a)}.n{color:var(--s);font-size:.9em}
+.c{background:var(--f);border-left:4px solid var(--a);border-radius:6px;padding:7px 11px;margin:8px 0}
+table{border-collapse:collapse;width:100%;font-size:.94em}th,td{border-bottom:1px solid var(--b);padding:4px 7px;text-align:left;vertical-align:top}th{color:var(--s);font-weight:600}td.p{text-align:right;font-weight:700;white-space:nowrap}
+.tb{overflow-x:auto}
+@media print{@page{size:A4;margin:12mm 13mm}body{font-size:10.4pt;line-height:1.32;padding:0;max-width:none}h1{font-size:15pt}h2{margin:9px 0 3px;break-after:avoid}.cara2{break-before:page;margin-top:0}li,tr{break-inside:avoid}a{color:inherit}}
+@media(max-width:600px){.fuentes tr{display:block;border-bottom:1px solid var(--b);padding:5px 0}.fuentes tr:first-child{display:none}.fuentes td{display:block;border:0;padding:1px 0}}
+</style></head><body>
+<h1>Plan manual</h1>
+<p class="n">Para seguir la estrategia si la web del diagnosticador deja de funcionar. Reglas a 22-12-2026. Imprímelo o guárdalo en PDF.</p>
+<div class="c"><b>Si te falta un dato, no muevas nada hasta tenerlo.</b> Es la misma norma que sigue la web.</div>
+
+<h2>Qué mirar</h2>
+<div class="tb"><table class="fuentes">
+<tr><th>Dato</th><th>Dónde</th><th>Cómo se lee</th></tr>
+<tr><td><b>ECY</b></td><td><a href="https://shillerdata.com/">shillerdata.com</a>, archivo «ie_data», columna Excess CAPE Yield (0,0096 = 0,96)</td><td>Más de 2,5: barata · 1,5 a 2,5: cara · menos de 1,5: muy cara</td></tr>
+<tr><td><b>Regla de Sahm</b></td><td><a href="https://fred.stlouisfed.org/series/SAHMREALTIME">fred.stlouisfed.org/series/SAHMREALTIME</a></td><td>Alarma con 0,5 o más</td></tr>
+<tr><td><b>S&amp;P 500 y su media de 40 semanas</b></td><td>TradingView u otra gráfica: SPX, velas semanales, media simple de 40</td><td>Alarma si el cierre del viernes queda por debajo</td></tr>
+<tr><td><b>Dólar (DXY)</b></td><td>La misma gráfica: DXY, velas mensuales, media simple de 120</td><td>Último cierre de mes: 5 % o más por encima, caro; 5 % o más por debajo, barato; entre medias, sigue como estaba (hoy, caro)</td></tr>
+</table></div>
+<p class="n">ECY sin Shiller: 100 ÷ CAPE − (interés del bono de EE. UU. a 10 años − inflación media anual de los últimos 10 años). El CAPE sale en multpl.com/shiller-pe.</p>
+
+<h2>Cada viernes: ¿hay que vender?</h2>
+<ol>
+<li><b>Aviso de venta</b> = Sahm en 0,5 o más <b>y</b> S&amp;P 500 bajo su media de 40 semanas, las dos a la vez. Sin aviso, no hay nada que hacer.</li>
+<li>Con aviso, calcula la puntuación de compra (segunda parte de esta hoja). Si es de 40 o más, no vendas.</li>
+<li>Si es menor, vende la mitad de la indexación y pásala a ANTIFRÁGIL. A las 4 semanas, si sigue el aviso, la otra mitad.</li>
+<li>El bloque fijo y ANTIFRÁGIL no se venden con el aviso.</li>
+<li><b>Recompra</b>, solo después de una venta: la primera semana con 40 puntos o más y sin aviso, 1/3 de lo que está fuera vuelve a la indexación; a las 4 semanas, otro tercio; a las 8, el resto. Si en la semana de un tramo hay aviso, ese tramo espera.</li>
+</ol>
+
+<h2>Primer viernes de cada mes: ¿dónde va el dinero?</h2>
+<ul>
+<li><b>Barata</b> (ECY más de 2,5): ANTIFRÁGIL pasa a la indexación, 1/6 al mes durante 6 meses.</li>
+<li><b>Cara</b> (1,5 a 2,5): todo se queda como está.</li>
+<li><b>Muy cara</b> (menos de 1,5): la indexación pasa a ANTIFRÁGIL, 1/6 al mes durante 6 meses. Espera si hay una recompra en marcha.</li>
+<li>El sexto se calcula con lo que había el primer mes. Si el ECY cambia de tramo, el paso se pausa y lo ya pasado no se deshace.</li>
+<li>Con la indexación vendida por un aviso, el ECY no cuenta hasta terminar la recompra.</li>
+</ul>
+<p><b>Aportaciones:</b> 1.000 € el primer viernes de marzo y 1.000 € el de octubre. Con bolsa barata, a la indexación; si no, o con la indexación vendida, al bloque de ANTIFRÁGIL que menos pese. Si un primer viernes hay bolsa barata y 40 puntos o más, se adelanta la siguiente (solo una).</p>
+<p><b>Mínimo:</b> ningún movimiento de menos de 1.001 €; se acumula con el siguiente. Las aportaciones no cuentan para ese mínimo.</p>
+
+<h2 class="cara2">Puntuación de compra (sobre 100), a mano</h2>
+<p>Suma los puntos de cada señal que se cumpla. Las series están en <a href="https://fred.stlouisfed.org/">fred.stlouisfed.org</a>, buscando el código. «Reciente» = se ha cumplido en alguna de las últimas 13 semanas.</p>
+<div class="tb"><table>
+<tr><th>Señal</th><th>Se cumple si…</th><th>Puntos</th></tr>
+<tr><td>Salidas de fondos</td><td>BOGZ1FA653064100Q + BOGZ1FA563064100Q, dividido entre 4.000: −26 mil M$ o menos en el último trimestre (sube con la inflación)</td><td class="p">29</td></tr>
+<tr><td>Estrés de crédito extremo</td><td>BAA10Y más alto que hace 13 semanas y VIX por encima del VIX3M</td><td class="p">14</td></tr>
+<tr><td>Cerca de la media de 200 semanas</td><td>S&amp;P 500 a menos de un 5 % por encima, o por debajo (reciente)</td><td class="p">14</td></tr>
+<tr><td>Crédito girando</td><td>BAA10Y subió un 40 % o más sobre su mínimo de un año, ya ha bajado un 15 % desde ese pico y su media de 4 semanas está bajo la de 13 (reciente)</td><td class="p">12</td></tr>
+<tr><td>Liquidez favorable</td><td>En 13 semanas sube WALCL − WTREGEN − RRPONTSYD (este último, por 1.000) y baja NFCI</td><td class="p">12</td></tr>
+<tr><td>Capitulación a largo</td><td>No se puede calcular a mano: déjala en 0</td><td class="p">10</td></tr>
+<tr><td>VIX vuelve a la calma</td><td>Tras estar por encima del VIX3M, dos viernes seguidos por debajo de 0,95 veces (reciente)</td><td class="p">5</td></tr>
+<tr><td>Confirmación</td><td>S&amp;P 500 por encima de su media de 40 semanas</td><td class="p">4</td></tr>
+</table></div>
+<p>Si te salen entre 30 y 39, la capitulación podría llevarte a 40: no lo des por seguro ni en un sentido ni en otro y espera.</p>
+
+<h2>Qué hay en cada bloque</h2>
+<ul>
+<li><b>Bloque fijo:</b> Tercio Capital A (ES0174115040) y Gamma Global FI A (ES0140794001), que empiezan en el 10 % del total cada uno. No reciben aportaciones ni se reajustan.</li>
+<li><b>Indexación, dinero nuevo:</b> con dólar caro, L&amp;G MSCI ACWI IMI Equity Index Fund I EUR Acc (IE0003PI5332); con dólar barato, iShares US Equity Index clase S (IE000N4ZYX28). Lo ya invertido no se cambia.</li>
+<li><b>ANTIFRÁGIL, 4 bloques del 25 %:</b> Global Allocation R FI · DBMFE · market neutral (mitad Jupiter Merian GEAR, mitad AQR Style Premia) · oro en euros.</li>
+<li><b>Reparto en ANTIFRÁGIL:</b> lo que entra completa primero los bloques por debajo del 25 %; lo que sale, sale primero de los que lo superan. Nunca se vende un bloque solo para cuadrar pesos.</li>
+</ul>
+
+<h2>Casos poco frecuentes</h2>
+<ul>
+<li><b>Tercio llega al 20 % del total:</b> véndelo hasta el 10 %, de una vez. Con bolsa barata, a la indexación; si no, a ANTIFRÁGIL.</li>
+<li><b>Tercio cambia de gestor, de gestora o de estilo:</b> traspásalo entero en sextos, con ese mismo destino.</li>
+<li><b>Chollazo</b> (ECY más de 2,5 y 50 puntos o más, cualquier viernes): la mitad de Gamma Global a la indexación. La otra mitad a las 4 semanas, si el ECY sigue en 2,5 o más y la puntuación en 40 o más.</li>
+<li><b>Recuperar Gamma Global:</b> solo con el ECY por debajo de 2, desde la indexación y en sextos, hasta su 10 %. Tiene prioridad sobre ANTIFRÁGIL.</li>
+<li><b>Un fondo desaparece:</b> busca otro que haga lo mismo; las reglas no cambian.</li>
+</ul>
+<p class="n">El código, los datos guardados y la guía para reconstruir la web están en github.com/PabloJaca89/diagnosticador. Este documento recoge las reglas de Pablo; no es asesoramiento financiero.</p>
+</body></html>

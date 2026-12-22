@@ -1569,8 +1569,8 @@ def ecy_calculado():
     cerca = [u for u in ECY_UMBRALES if abs(v - u) <= margen]
     if cerca:
         raise RuntimeError(f"cálculo propio {fmt(v, 2)}, demasiado cerca del umbral {fmt(cerca[0], 1)} para fiarse (error de hasta {fmt(margen, 2)})")
-    out.attrs.update(ecy_propio=True, ecy_como=f"CÁLCULO PROPIO de esta web: Shiller no publica desde {m0:%m-%Y}; se mantiene su media de beneficios de 10 años y se "
-                     "actualizan el precio, la inflación y el bono, ", ecy_corto=f"cálculo propio con la base de Shiller de {m0:%m-%Y}",
+    out.attrs.update(ecy_propio=True, ecy_como=f"CÁLCULO PROPIO de esta web, porque hoy no hay ningún dato reciente de Shiller: parte de su último dato guardado ({m0:%m-%Y}), mantiene su "
+                     "media de beneficios de 10 años y actualiza el precio, la inflación y el bono, ", ecy_corto=f"cálculo propio con la base de Shiller de {m0:%m-%Y}",
                      fuente_alt=f"cálculo propio de esta web con la última base de Shiller ({m0:%m-%Y})", dif_alt=f"puede diferir hasta {fmt(margen, 2)} puntos del ECY de Shiller")
     return out
 

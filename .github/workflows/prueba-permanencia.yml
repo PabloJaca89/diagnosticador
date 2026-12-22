@@ -27,5 +27,23 @@ jobs:
         run: |
           md5sum datos/hy.csv datos/precios_tiingo.csv; python archivo.py abrir; python archivo.py cerrar; ls -la datos | grep -E "privado|hy|precios"
           rm -rf privado; TIINGO_API_KEY= python archivo.py abrir; md5sum privado/*; rm -rf privado; FRED_API_KEY= python archivo.py abrir; md5sum privado/*
-      - run: python sonda/prueba_permanencia.py comparar
-      - run: for c in github propio; do rm -rf copias; cp -r /tmp/copias copias; python sonda/prueba_permanencia.py $c > /tmp/$c.txt 2>&1 && echo "SALIDA BIEN $c" || echo "SALIDA MAL $c"; grep -E "^(===|·|ECY>|Trace|[A-Za-z]*Error)" /tmp/$c.txt; done
+      - name: Secuencia completa como la diaria y web rehecha sin red
+        env:
+          TIINGO_API_KEY: ${{ secrets.TIINGO_API_KEY }}
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+          PYTHONHASHSEED: "0"
+        run: |
+          git checkout -- datos; git clean -fdq datos; rm -rf privado copias; cp -r /tmp/copias copias
+          python archivo.py abrir
+          GRABAR=1 python sonda/prueba_permanencia.py normal > /tmp/a.txt 2>&1 || { tail -20 /tmp/a.txt; exit 1; }
+          grep -E "GRABACI|SEGUNDA|PROBLEMAS" /tmp/a.txt; cp docs/index.html /tmp/a.html
+          python archivo.py cerrar; git add -A datos; git status --short | head -20; ls -R privado | head -20
+          rm -rf privado copias; git reset -q; git checkout -- datos; git clean -fdq datos
+          REHACER=1 python sonda/prueba_permanencia.py normal > /tmp/b.txt 2>&1 || { tail -20 /tmp/b.txt; exit 1; }
+          grep -E "REHECHA" /tmp/b.txt
+          python - <<'E'
+          import difflib,re
+          a,b=(re.sub(r'(<|\. )',r'\n\1',open(x,encoding='utf-8').read()).split('\n') for x in ('/tmp/a.html','docs/index.html'))
+          d=[l for l in difflib.unified_diff(a,b,lineterm='',n=0) if l[0] in '+-']
+          print('LINEAS DISTINTAS',len(d)); print('\n'.join(x[:300] for x in d[:12]))
+          E
