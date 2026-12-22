@@ -124,7 +124,7 @@ REGLAS = [
         "**Si Tercio cambia** de gestor, de gestora o de estilo, sale entero, en sextos, con ese mismo destino.",
         f"**Chollazo** (ECY por encima de {_B} y {CHOLLAZO} puntos o más): la mitad de Gamma Global a la indexación; la otra mitad, a las {_E} semanas, si el ECY "
         f"sigue por encima de {_B} y la puntuación en {COMPRA} o más. No hay otro hasta que el ECY haya bajado de {_G}.",
-        f"**Recuperar Gamma Global:** con el ECY por debajo de {_G}, lo que le falte para el {FIJO} % sale de la indexación en sextos; se pausa con el ECY en {_G} o "
+        f"**Recuperar Gamma Global:** terminado el chollazo, con el ECY por debajo de {_G}, lo que le falte para el {FIJO} % sale de la indexación en sextos; se pausa con el ECY en {_G} o "
         "más. Mientras le falte, lo que salga de la indexación lo completa primero, también en una venta por el aviso. Una vez completa, no se reajusta."]),
     ("9 · Siempre", [
         f"Ningún movimiento de menos de {n(MINIMO, 0)} €: se deja para el mes siguiente y se suma. Cuenta el total, no cada fondo. Las aportaciones no tienen mínimo.",
@@ -335,7 +335,7 @@ def avanzar(est, viernes, aviso, compra, punt, ecy, punt_max=None):
         d = f"{primer_viernes(v.year, v.month):%Y-%m-%d}" if primera_vez else hoy
         sin_mirar = pd.period_range(pd.Period(m["mes"], "M") + 1, pd.Period(mes, "M")) if m else [v]        # si un mes entero faltó un dato, su aportación se da ahora
         m = est["mes"] = {"mes": mes, "viernes": d, "situacion": sit, "cuenta": cuenta, "entra": cuenta and sit == "bolsa barata", "aviso": vende, "aportacion": None, "paso": None,
-                          "gamma": None, "falta": [], "fechas": {}}
+                          "gamma": None, "falta": [], "fechas": {}, "compra": compra}
         est["debe"] += sum(x.month in MESES for x in sin_mirar)
         if est["debe"] and est["adelantada"]:
             m["aportacion"], m["antes"], est["adelantada"], est["debe"] = "ya", est["adelantada"], None, est["debe"] - 1
@@ -357,7 +357,7 @@ def avanzar(est, viernes, aviso, compra, punt, ecy, punt_max=None):
             m["falta"].append("paso")
         if m["entra"]:
             est["indexacion"] = True
-        if cuenta and ecy < ECY_GAMMA and ga["fase"] != "normal":
+        if cuenta and ecy < ECY_GAMMA and ga["fase"] == "vendida":
             m["falta"].append("gamma")
     if m["falta"] and m["mes"] == mes and compra is not None:       # lo que además depende de la señal de compra: el primer viernes del mes en que se sepa
         if not primera_vez and hoy != m["viernes"]:
@@ -443,11 +443,11 @@ def _del_mes(m, est, hoy):
     elif sit == "bolsa cara":
         p = est["paso"]
         paso = [NO, "Bolsa cara: todo se queda como está." + (f" El paso empezado queda en pausa ({p['van']} de {PARTES})." if p else "")]
-    elif m.get("compra"):
+    elif m["compra"]:
         paso = [NO, "Bolsa muy cara, pero con señal de compra no se vende indexación."]
     else:
-        paso = [NO, "Bolsa muy cara: no entra dinero en la indexación y, siguiendo estas órdenes, no te queda nada que sacar. "
-                    f"Si algo se quedó sin pasar por no llegar a {_MIN}, pásalo cuando llegue."]
+        paso = [NO, "Bolsa muy cara: no entra dinero en la indexación y, siguiendo estas órdenes, no te queda nada que sacar."
+                    + (f" Si algo se quedó sin pasar por no llegar a {_MIN}, pásalo cuando llegue." if m["compra"] is False else "")]
     # --- aportación
     ap, menor = m["aportacion"], "al bloque de ANTIFRÁGIL que menos pese"
     st, cuando = fecha("adelanto")
@@ -562,7 +562,7 @@ def que_toca(hoy, viernes, ecy, punt, punt_max, compra, falta_c, aviso, falta_av
     seg = f"si el ECY sigue por encima de {_B} y la puntuación en {COMPRA} o más"
     sin_g = (ga.get("semana") != v and (ga["fase"] == "normal" or ga["fase"] == "vendida" and ga["bajo2"])                                 # no se puede saber si hay chollazo
              and punt_max >= CHOLLAZO and (ecy is None or ecy > ECY_BARATA and punt < CHOLLAZO))
-    sin_r = (ga["fase"] != "normal" and est["indexacion"] is not False and compra is not True and (ecy is None or ecy < ECY_GAMMA)         # ni si toca un sexto de recuperarla
+    sin_r = (ga["fase"] == "vendida" and est["indexacion"] is not False and compra is not True and (ecy is None or ecy < ECY_GAMMA)         # ni si toca un sexto de recuperarla
              and (hoy > pv and not hecho or hecho and "gamma" in m["falta"]))
     if ga["fase"] == "mitad" and ga["primera"] == v:
         fo.append((t, SI, f"Chollazo: pasa la mitad a la indexación. La otra mitad, el {f(ga['segunda'])}, {seg}."))
