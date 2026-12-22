@@ -15,15 +15,16 @@ SAHM, BAJO = (S["sahm"] >= 0.5).values, S["bajo40"].values
 AVISO0 = SAHM & BAJO
 ANIO, MES = semw.year.values, semw.month.values
 PRIMERO = np.array([k == 0 or MES[k] != MES[k - 1] for k in range(len(semw))])
+FASES = [PRIMERO] + [np.array([k >= j and PRIMERO[k - j] for k in range(len(semw))]) for j in (1, 2, 3)]      # primer, segundo, tercer y cuarto viernes
 BASE = dict(revision="semanal", retraso=0, pasos=6, partes_venta=2, partes_compra=3, venta=True, veto=True, recompra="puntuacion", adelanto=True,
             chollazo=True, fijo_t=.10, fijo_g=.10, tope=True, reparto="regla", alto=2.5, bajo=1.5, minimo=1001.0, aporte=1000.0, meses=(3, 10),
-            segunda="una", capital=10000.0, valoracion=True, tras="ecy", espera=4)
+            segunda="una", capital=10000.0, valoracion=True, tras="ecy", espera=4, fase=0)
 
 
 def sim(ini, **k):
     c = {**BASE, **k}
     i0 = int(np.argmax(semw >= pd.Timestamp(ini)))
-    n = len(semw)
+    n = len(semw); PRI = FASES[c["fase"]]
     x = {"I": 0.0, "T": c["capital"] * c["fijo_t"], "G": c["capital"] * c["fijo_g"], "D": 0.0, "A": 0.0, "GA": 0.0, "O": 0.0}
     for b in BL:
         x[b] = c["capital"] * (1 - c["fijo_t"] - c["fijo_g"]) / 4
@@ -89,7 +90,7 @@ def sim(ini, **k):
             v = sum(x.values()); ix.append(ix[-1] * v / previo)
         s = t - c["retraso"]
         if s < 0: s = 0
-        mes1 = PRIMERO[t] and t > i0 or t == i0
+        mes1 = PRI[t] and t > i0 or t == i0
         mira = c["revision"] == "semanal" or mes1
         punt, ecy = COMPRA[s], ECY[s]
         verde = punt >= 40
@@ -202,54 +203,49 @@ def f(r):
 
 
 INI = ["1998-01-02", "2003-01-03", "2009-01-02", "2012-01-06", "2015-01-02"]
-print("DATOS", semw[0].date(), semw[-1].date(), len(semw), "· última puntuación", COMPRA[-1], "· ECY", round(float(ECY[-1]), 2))
-print("CHOLLAZO (ECY>2,5 y puntuación>=50), semanas por año:", {int(y): int(((ECY > 2.5) & (COMPRA >= 50) & (ANIO == y)).sum()) for y in sorted(set(ANIO)) if ((ECY > 2.5) & (COMPRA >= 50) & (ANIO == y)).any()})
-print("PUNTUACIÓN>=40, semanas por año:", {int(y): int(((COMPRA >= 40) & (ANIO == y)).sum()) for y in sorted(set(ANIO)) if ((COMPRA >= 40) & (ANIO == y)).any()})
-print("AVISO (sin veto), semanas por año:", {int(y): int((AVISO0 & (ANIO == y)).sum()) for y in sorted(set(ANIO)) if (AVISO0 & (ANIO == y)).any()})
-b = sim("1998-01-02")
-print("BASE", f(b), "I_fin", b["I_fin"], "G_fin", b["G_fin"])
-for o in b["ops"]:
-    if o[1] != "aportación": print("   ", o[0].date(), o[1], round(o[2]))
-print("  aportaciones adelantadas:", [str(o[0].date()) for o in b["ops"] if o[1] == "aportación" and o[0].month not in (3, 10)])
-for i_ in INI: print("REF S&P 500", i_, f(ref(i_)))
+SP = {"veto": False, "recompra": "media", "adelanto": False, "chollazo": False}
+MENS = {"revision": "mensual"}
 V = {
-    "0 reglas de hoy": {},
-    "0b reglas de hoy, ejecutadas 1 semana después": {"retraso": 1},
-    "0c reglas de hoy, ejecutadas 2 semanas después": {"retraso": 2},
-    "1 todo el primer viernes de mes": {"revision": "mensual"},
-    "1b todo el primer viernes de mes, 1 semana después": {"revision": "mensual", "retraso": 1},
-    "2 sin adelanto": {"adelanto": False},
-    "3 sin chollazo de Gamma": {"chollazo": False},
-    "4 sin Tercio ni Gamma (todo ANTIFRÁGIL)": {"fijo_t": 0.0, "fijo_g": 0.0, "chollazo": False, "tope": False},
-    "4b sin Gamma": {"fijo_g": 0.0, "chollazo": False},
-    "4c sin tope de Tercio": {"tope": False},
-    "5 reparto simple (25 % cada bloque)": {"reparto": "simple"},
-    "6 venta de una vez": {"partes_venta": 1},
-    "7 recompra de una vez": {"partes_compra": 1},
-    "7b venta y recompra de una vez": {"partes_venta": 1, "partes_compra": 1},
-    "8a recompra: S&P sobre su media de 40 sem.": {"recompra": "media"},
-    "8b recompra: fin del aviso": {"recompra": "fin"},
-    "8c recompra: puntuación>=40 o S&P sobre su media": {"recompra": "cualquiera"},
-    "8d recompra: puntuación>=40 o (S&P sobre su media y ECY>=1,5)": {"recompra": "cual_ecy"},
-    "8e recompra: Sahm < 0,5": {"recompra": "sahm"},
-    "9 sin veto de la puntuación en la venta": {"veto": False},
-    "10 segunda mitad cuando vuelva el aviso": {"segunda": "vuelve"},
-    "11 SIN PUNTUACIÓN (sin veto, recompra por media, sin adelanto ni chollazo)": {"veto": False, "recompra": "media", "adelanto": False, "chollazo": False},
-    "12 SIN PUNTUACIÓN + mensual": {"veto": False, "recompra": "media", "adelanto": False, "chollazo": False, "revision": "mensual"},
-    "13 SIN PUNTUACIÓN + mensual + una vez": {"veto": False, "recompra": "media", "adelanto": False, "chollazo": False, "revision": "mensual", "partes_venta": 1, "partes_compra": 1},
-    "14 mensual + sin adelanto + sin chollazo + una vez": {"revision": "mensual", "adelanto": False, "chollazo": False, "partes_venta": 1, "partes_compra": 1},
-    "14b mensual + sin adelanto + sin chollazo + recompra doble": {"revision": "mensual", "adelanto": False, "chollazo": False, "recompra": "cualquiera"},
-    "15 sin aviso de venta": {"venta": False},
-    "16 sin valoración (solo aviso)": {"valoracion": False},
-    "17 pasos 1": {"pasos": 1}, "17 pasos 3": {"pasos": 3}, "17 pasos 4": {"pasos": 4}, "17 pasos 8": {"pasos": 8}, "17 pasos 12": {"pasos": 12},
-    "18 umbrales 2,5/1,25": {"bajo": 1.25}, "18 umbrales 2,5/1,75": {"bajo": 1.75}, "18 umbrales 2,5/2": {"bajo": 2.0}, "18 umbrales 2/1,5": {"alto": 2.0}, "18 umbrales 3/1,5": {"alto": 3.0},
-    "19 aportación mensual (166,67 €)": {"meses": tuple(range(1, 13)), "aporte": 2000 / 12, "adelanto": False},
-    "20 mínimo 0 €": {"minimo": 0.0},
+    "hoy": {},
+    "hoy, recompra con puntuación o media": {"recompra": "cualquiera"},
+    "hoy, recompra con media": {"recompra": "media"},
+    "mensual": MENS,
+    "mensual, recompra con media": {**MENS, "recompra": "media"},
+    "mensual, recompra con puntuación o media": {**MENS, "recompra": "cualquiera"},
+    "semanal sin puntuación": SP,
+    "mensual sin puntuación": {**SP, **MENS},
+    "mensual sin puntuación, recompra de una vez": {**SP, **MENS, "partes_compra": 1},
+    "mensual sin puntuación, venta y recompra de una vez": {**SP, **MENS, "partes_compra": 1, "partes_venta": 1},
+    "mensual sin puntuación, todo de una vez (también valoración)": {**SP, **MENS, "partes_compra": 1, "partes_venta": 1, "pasos": 1},
+    "mensual sin puntuación, valoración en 3": {**SP, **MENS, "pasos": 3},
+    "mensual sin puntuación, sin salida por bolsa muy cara": {**SP, **MENS, "bajo": -99},
+    "hoy, sin salida por bolsa muy cara": {"bajo": -99},
+    "hoy, sin aviso de venta": {"venta": False},
+    "siempre indexación salvo aviso (sin valoración)": {**SP, **MENS, "alto": -99, "bajo": -100},
 }
+print("MEDIA DE LAS 4 SEMANAS DEL MES (primer, segundo, tercer y cuarto viernes): rentabilidad anual media [mín, máx], peor caída media, movimientos medios")
 for nom, k in V.items():
-    r = [sim(i_, **k) for i_ in INI]
-    print(f"{nom:<75}", " | ".join(f"{x['final']:>7} {x['anual']:>5} {x['caida']:>5} m{x['mov']}" for x in r), flush=True)
-
+    out = []
+    for i_ in INI:
+        r = [sim(i_, **{**k, "fase": j}) for j in range(4)]
+        a_ = [z["anual"] for z in r]
+        out.append(f"{np.mean(a_):5.2f} [{min(a_):5.2f},{max(a_):5.2f}] {np.mean([z['caida'] for z in r]):6.1f} m{np.mean([z['mov'] for z in r]):4.1f} {np.mean([z['final'] for z in r]) / 1000:6.0f}k")
+    print(f"{nom:<62}", " | ".join(out), flush=True)
+print("CAPITAL 100.000 € (para que el chollazo de Gamma supere el mínimo)")
+for nom, k in {"hoy": {}, "sin chollazo": {"chollazo": False}, "sin adelanto": {"adelanto": False}, "sin tope": {"tope": False}, "sin nada de eso": {"chollazo": False, "adelanto": False, "tope": False},
+               "sin Gamma": {"fijo_g": 0.0, "chollazo": False}, "Gamma en ANTIFRÁGIL y Tercio 10": {"fijo_g": 0.0, "chollazo": False}, "sin bloque fijo": {"fijo_g": 0.0, "fijo_t": 0.0, "chollazo": False, "tope": False}}.items():
+    out = []
+    for i_ in INI:
+        r = [sim(i_, capital=100000.0, **{**k, "fase": j}) for j in range(4)]
+        a_ = [z["anual"] for z in r]
+        out.append(f"{np.mean(a_):5.2f} {np.mean([z['caida'] for z in r]):6.1f} m{np.mean([z['mov'] for z in r]):4.1f} {np.mean([z['final'] for z in r]) / 1000:6.0f}k")
+    print(f"{nom:<40}", " | ".join(out), flush=True)
+b = sim("1998-01-02", capital=100000.0)
+print("Movimientos de Gamma y Tercio con 100.000 €:", [(str(o[0].date()), o[1], round(o[2])) for o in b["ops"] if "holl" in o[1] or "Gamma" in o[1] or "Tercio" in o[1]])
+# ¿cuánto se tarda en recomprar tras cada aviso y qué se pierde?
+for nom, k in {"puntuación": {}, "media": {"recompra": "media"}}.items():
+    r = sim("1998-01-02", **k); print("RECOMPRA", nom, [(str(o[0].date()), o[1]) for o in r["ops"] if o[1].startswith(("venta", "recompra"))])
+# Peso medio en indexación
 # ---------------------------------------------------------------- 1960-2026, mensual, dólares: ¿cuándo volver a comprar tras el aviso?
 txt = zipfile.ZipFile(D + "french_F-F_Research_Data_Factors_CSV.zip"); L = txt.read(txt.namelist()[0]).decode("latin-1").splitlines()
 i0 = next(i for i, l in enumerate(L) if "Mkt-RF" in l); fr = {}
@@ -269,17 +265,17 @@ def larga(modo, ini="1960-01-01", fin="2026-12-01", partes=1, veto_ecy=None):
     for m in idx[(idx >= ini) & (idx <= fin)]:
         p1 = m - pd.DateOffset(months=1); p2 = m - pd.DateOffset(months=2)      # precio medio del mes anterior; paro de hace dos meses (publicado el mes anterior)
         s_ = float(sa.get(p2, np.nan)); bajo = P.get(p1, np.nan) < m10.get(p1, np.nan)
-        av = s_ >= 0.5 and bajo
+        av = (s_ >= 0.5 or modo == "tendencia") and bajo
         if modo != "nunca":
             if av and dentro == 1.0: dentro = 0.0; ven.append(f"{m:%m-%Y}"); v *= 1 - COSTE
             elif dentro < 1.0:
-                ok = {"fin": not av, "media": not bajo, "sahm": not s_ >= 0.5, "media_ecy": (not bajo) and ec.get(p1, 0) >= 1.5}[modo]
+                ok = {"fin": not av, "media": not bajo, "tendencia": not bajo, "sahm": not s_ >= 0.5, "media_ecy": (not bajo) and ec.get(p1, 0) >= 1.5}[modo]
                 if ok: dentro = 1.0; v *= 1 - COSTE
         v *= 1 + dentro * fr.at[m, "m"] + (1 - dentro) * fr.at[m, "rf"]; ser.append(v)
     s = pd.Series(ser); n = len(s) / 12
     return round(100 * (s.iloc[-1] ** (1 / n) - 1), 2), round(100 * (s / s.cummax() - 1).min(), 1), len(ven), ven
 
 
-for a, b_ in (("1960-01-01", "1997-12-01"), ("1998-01-01", "2026-12-01"), ("1960-01-01", "2026-12-01")):
-    for modo in ("nunca", "fin", "media", "sahm"):
-        r = larga(modo, a, b_); print("LARGA", a[:4], b_[:4], modo, r[0], r[1], r[2], r[3] if modo == "fin" else "")
+for a, b_ in (("1960-01-01", "1979-12-01"), ("1980-01-01", "1997-12-01"), ("1960-01-01", "1997-12-01"), ("1998-01-01", "2011-12-01"), ("2012-01-01", "2026-12-01"), ("1960-01-01", "2026-12-01")):
+    for modo in ("nunca", "fin", "media", "tendencia"):
+        r = larga(modo, a, b_); print("LARGA", a[:4], b_[:4], modo, r[0], r[1], r[2], r[3] if modo == "media" else "")
