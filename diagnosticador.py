@@ -2919,7 +2919,8 @@ def _con_signo(x, dec=1, suf=" %"):
 
 def main():
     os.makedirs(CARPETA_WEB, exist_ok=True)
-    open(os.path.join(CARPETA_WEB, ".nojekyll"), "w").close()
+    if os.path.exists(os.path.join(CARPETA_WEB, ".nojekyll")):      # con él, docs/_config.yml no funcionaría y los .txt y .json saldrían en buscadores
+        os.remove(os.path.join(CARPETA_WEB, ".nojekyll"))
 
     # --- Descargas
     precios = {}
