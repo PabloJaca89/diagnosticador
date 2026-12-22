@@ -126,7 +126,7 @@ def dia(caso):
                 mal.append("no se ha guardado la libreta de órdenes")
             if "Qué toca ahora" not in idx or "HA FALLADO" in idx:
                 mal.append("la web publicada no tiene las órdenes")
-            if caso == "cambio sin comprobar" and "Hay un cambio posterior que no las ha pasado" not in txt:
+            if caso == "cambio sin comprobar" and "HAY UN CAMBIO POSTERIOR QUE NO LAS HA PASADO" not in txt:
                 mal.append("la web no dice que hay un cambio sin comprobar")
             if caso == "día normal" and g("git show origin/main:docs/index.html | sha256sum") == antes:
                 mal.append("la web no ha cambiado")
