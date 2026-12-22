@@ -255,6 +255,9 @@ def _escribir(ruta, txt):
 def apuntar(lib, *datos):
     """La libreta con el viernes de hoy ya aplicado (datos: los de avanzar)."""
     lib = _copia(lib)
+    si_no = lambda x: None if x is None else bool(x)
+    v, aviso, compra, punt, ecy, punt_max = datos
+    datos = (v, si_no(aviso), si_no(compra), int(punt), None if ecy is None else float(ecy), int(punt_max))
     est = avanzar(lib["estado"], *datos)
     if est != lib["estado"]:
         lib["entradas"].append([f"{pd.Timestamp(datos[0]):%Y-%m-%d}", *datos[1:]])

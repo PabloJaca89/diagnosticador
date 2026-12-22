@@ -26,6 +26,7 @@ import bloques
 import dudas
 import recompras
 import reglas
+import verificacion
 
 
 # ----------------------------------------------------------------------------
@@ -686,6 +687,8 @@ def seguro(nombre, fn, *a, **k):
 # Todo código nuevo del programa principal va dentro de un «with parte(...)» o de un «intento(...)»; prueba_fallos.py lo comprueba.
 PARTES_ROTAS = []      # (parte, error)
 DETECTADAS = []        # las que ya ha visto el detector
+RESULTADO = {"senales": {}}      # lo que ha decidido la web hoy, para las pruebas (pruebas/escenarios.py)
+NO_COINCIDE = []       # (dato, detalle): lo que decide y no ha salido igual en el segundo cálculo (verificacion.py); hoy no decide
 SIN_CALCULO = "sin dato: no se pudo calcular hoy (ver el detector de fallos)"
 
 
@@ -749,6 +752,17 @@ def pct(s, valor=None):
         return np.nan
     v = s.iloc[-1] if valor is None else valor
     return float((s <= v).mean() * 100)
+
+
+DESDE_SENT = "1993-01-01"      # los percentiles de la capitulación a largo se miden desde aquí: es como se comprobaron los puntos (comprobacion.py usa esta misma función)
+
+
+def sentimiento_largo(ecy_m, vix_s, spy_s):
+    """Los tres percentiles de la capitulación a largo, de 0 (pánico o barata) a 100: valoración, calma y distancia a la media de 200 semanas. None si falta el dato."""
+    desde = lambda s: s.dropna()[lambda x: x.index >= DESDE_SENT] if s is not None else pd.Series(dtype=float)
+    e_, v_, p_ = desde(ecy_m), desde(vix_s), desde(spy_s)
+    d_ = (p_ / p_.rolling(200).mean() - 1).dropna()
+    return 100 - pct(e_) if len(e_) else None, 100 - pct(v_) if len(v_) else None, pct(d_) if len(p_) > 210 else None
 
 
 TOPE_DIAS = {"D": 5, "W": 10, "B": 21, "M": 105, "Q": 200, "S": 400, "A": 500}
@@ -915,6 +929,7 @@ def detector_minimo():
     """Si falla el propio detector: al menos, la lista de lo que no se pudo descargar o calcular."""
     DETECTADAS[:] = PARTES_ROTAS
     filas = [f"{n}: NO SE HA PODIDO DESCARGAR hoy" for n, _ in ERRORES] + [f"{n}: NO SE HA PODIDO CALCULAR hoy: error del programa" for n, _ in PARTES_ROTAS]
+    filas += [f"{n}: LOS DOS CÁLCULOS DE LA WEB NO COINCIDEN, hoy no decide ({m})" for n, m in NO_COINCIDE]
     return ('<div class="detector mal"><h2>Detector de fallos</h2>' + aviso_parada() + "<ul>" + "".join(f"<li>{e(x)}</li>" for x in filas) + "</ul></div>",
             f"DETECTOR DE FALLOS: {len(filas)} fallos. " + "; ".join(filas) + ".")
 
@@ -971,10 +986,11 @@ def detector_fallos(precios):
                               f"https://www.tiingo.com/{t.lower()}/overview"))
     DETECTADAS[:] = PARTES_ROTAS                  # partes de la web que han dado error al prepararse (las demás han salido igual)
     filas += [(0, n, "NO SE HA PODIDO CALCULAR hoy: error del programa", m, "") for n, m in PARTES_ROTAS]
+    filas += [(0, n, "LOS DOS CÁLCULOS DE LA WEB NO COINCIDEN: hoy no decide", m, "") for n, m in NO_COINCIDE]
     filas.sort(key=lambda x: x[0])
     try:        # lo que falla hoy: sin descargar, fuente habitual caída (copia, respaldo o segunda fuente) o dato que ya no se renueva
         FALLOS_LARGOS["html"], FALLOS_LARGOS["txt"] = fallos_largos(
-            [(x[1], ("el programa da error al calcularlo" if "CALCULAR" in x[2] else "no se puede descargar" if x[0] == 0 else "su fuente habitual falla y se usa otra" if x[2] in EST_AVISO.values()
+            [(x[1], ("el programa da error al calcularlo" if "CALCULAR" in x[2] or "CÁLCULOS" in x[2] else "no se puede descargar" if x[0] == 0 else "su fuente habitual falla y se usa otra" if x[2] in EST_AVISO.values()
                      else "su fuente ya no lo renueva")) for x in filas if x[0] in (0, 2) or x[2] in EST_AVISO.values()])
     except Exception as ex_fl:  # noqa  (el mensaje nunca detiene la web)
         FALLOS_LARGOS["html"], FALLOS_LARGOS["txt"] = "", f"FUENTES QUE LLEVAN MUCHO FALLANDO: no se pudo calcular ({str(ex_fl)[:80]})"
@@ -991,6 +1007,7 @@ def detector_fallos(precios):
     n_f = n_des
     n_r = sum(1 for x in filas if x[0] == 2)
     resumen = " · ".join(t_ for t_ in (f"{n_f} sin descargar" if n_f else "", f"{len(DETECTADAS)} sin calcular" if DETECTADAS else "",
+                                         f"{len(NO_COINCIDE)} sin confirmar por el segundo cálculo" if NO_COINCIDE else "",
                                          f"{cuenta['copia']} de la copia guardada" if cuenta["copia"] else "",
                                          f"{cuenta['respaldo']} del respaldo de Yahoo Finance" if cuenta["respaldo"] else "",
                                          f"{cuenta['segunda']} de su segunda fuente" if cuenta["segunda"] else "",
@@ -3355,13 +3372,8 @@ def main():
     p_calma = p_dist = p_ecy = None
     sent_ecy = None
     with parte("Sentimiento (capitulación a largo)") as p_:
-        if vix_w is not None and len(vix_w):
-            p_calma = 100 - pct(vix_w)
         spy_w = precio("SPY") if W.get("SPY") is not None else None
-        if spy_w is not None and len(spy_w) > 210:
-            p_dist = pct((spy_w / spy_w.rolling(200).mean() - 1).dropna())
-        if sh is not None and "ECY" in sh and sh["ECY"].notna().any():
-            p_ecy = 100 - pct(sh["ECY"].dropna())
+        p_ecy, p_calma, p_dist = sentimiento_largo(sh["ECY"] if sh is not None and "ECY" in sh else None, vix_w, spy_w)
         sent_ecy = float(np.mean([p_ecy, p_calma, p_dist])) if None not in (p_ecy, p_calma, p_dist) else None
     if p_.fallo:
         sent_ecy = None
@@ -3671,6 +3683,23 @@ def main():
 
     D_TEND = H[_i0:]
     del H[_i0:]
+    # ---- Segundo cálculo de todo lo que decide, por otro camino (verificacion.py). Lo que no salga igual, o no se haya podido repetir, hoy no decide
+    VERIF = {}
+    with parte("Segundo cálculo de las señales"):
+        VERIF = verificacion.calcular(ULTIMO_VIERNES, BRUTO.get("SPY"), cb.get("VIX"), cb.get("VIX3M"), fr, sh["ECY"].dropna() if sh is not None and "ECY" in sh else None,
+                                      z1_hoy["BOGZ1FA563064100Q"], z1_hoy["BOGZ1FA653064100Q"], dxy, HOY_NY, reglas.PESOS)
+
+    def doble(que, valor, segundo, dice=str):
+        """El valor calculado, solo si el segundo cálculo da lo mismo. Si no, None (sin dato) y al detector de fallos."""
+        if valor is None or (segundo is not None and (abs(valor - segundo) < 1e-6 if isinstance(valor, float) else valor == segundo)):
+            return valor
+        NO_COINCIDE.append((que, "; ".join(VERIF.get("dudosos") or ()) or (f"uno da {dice(valor)} y el otro, {dice(segundo) if segundo is not None else 'ningún resultado'}" if VERIF else
+                                                                         "el segundo cálculo ha dado error")))
+        return None
+
+    ecy = intento("Doble cálculo del ECY", doble, "ECY", None if ecy is None else float(ecy), VERIF.get("ecy"), lambda x: fmt(x, 2, " %"))
+    if dxy_r and intento("Doble cálculo del dólar", doble, "Regla del dólar", dxy_r["estado"], VERIF.get("dolar")) is None:
+        dxy_r = None
     # ---- Panel de señales: qué se cumple y qué no, de un vistazo. Los puntos de cada señal están en reglas.PESOS
     PUNT, PUNT_FALTA = [], []      # puntos conseguidos · (señal, puntos) de las que hoy no se pueden comprobar
 
@@ -3689,6 +3718,10 @@ def main():
     def fila_p(nombre, estado, txt, det=None, cifra=None, clase=None, reg=None):
         """estado: True (se cumple), False (no), None (sin dato) o «nivel» (no es sí o no: lleva clase de color). cifra: la corta, para «Cambios».
         reg: cómo se apunta en el registro y en las fotos (por defecto, la clase)."""
+        if nombre in reglas.PESOS and estado is not None:
+            estado = doble(nombre, bool(estado), (VERIF.get("senales") or {}).get(nombre), lambda x: "que se cumple" if x else "que no se cumple")
+            if estado is None:
+                txt, det, cifra, reg, clase = "sin dato: el segundo cálculo no lo confirma (ver el detector de fallos)", None, None, None, None
         if estado is None and PARTES_ROTAS and txt.startswith("sin dato: falta"):      # puede no faltar el dato, sino haber fallado su cálculo
             txt = "sin dato (ver el detector de fallos)"
         ico = {True: "✔", False: "✘", None: "?"}.get(estado, "●")
@@ -3702,6 +3735,7 @@ def main():
                 "html": f'<tr class="p-{cls}"><td>{e(nombre)}</td>{pts}<td class="p-est">'
                         + (f'<details class="p-det"><summary>{cuerpo}</summary>{det}</details>' if det else cuerpo) + '</td></tr>'}
         if nombre in reglas.PESOS:                 # al final: si la fila falla, no deja puntos a medias
+            RESULTADO["senales"][nombre] = estado
             if estado is None:
                 PUNT_FALTA.append((nombre, reglas.PESOS[nombre]))
             else:
@@ -3729,10 +3763,10 @@ def main():
     with parte("Fila «Capitulación a largo»"):
         F_COMPRA.append(fila_p("Capitulación a largo", bool(cap_l) if sent_ecy is not None else None,
                                f"sentimiento {fmt(sent_ecy, 0)} (salta por debajo de 20)" if sent_ecy is not None else "sin dato: falta el ECY, el VIX o el precio del S&P 500",
-                               '<p>Sentimiento de 0 (pánico y bolsa barata) a 100 (euforia y bolsa cara): media de tres percentiles, cada uno frente a toda su historia.</p>'
+                               '<p>Sentimiento de 0 (pánico y bolsa barata) a 100 (euforia y bolsa cara): media de tres percentiles, cada uno desde 1993.</p>'
                                f'<ul><li>Valoración: {fmt(p_ecy, 0)} (ECY de Shiller; más alto, más cara).</li><li>Calma: {fmt(p_calma, 0)} (VIX semanal; más alto, menos miedo).</li>'
                                f'<li>Distancia a la media de 200 semanas: {fmt(p_dist, 0)} (más alto, más estirado).</li></ul>'
-                               '<p>El umbral de 20 se fijó antes de comprobarlo. Sus 4 avisos acabaron en positivo a 3 y 5 años, aunque puede llegar con un 30–40 % de caída por delante (2008).</p>'
+                               '<p>El umbral de 20 se fijó antes de comprobarlo. Sus 4 avisos desde 1997 (10-2001, 01-2008, 08-2011 y 03-2020) acabaron en positivo a 3 y 5 años, pero después del de 01-2008 la bolsa aún cayó un 48 %.</p>'
                                if sent_ecy is not None else None, f"sentimiento {fmt(sent_ecy, 0)}"))
     _rec = lambda x: "se ha dado en las últimas 13 semanas" if x else "no se ha dado en las últimas 13 semanas"
     with parte("Fila «Precio cerca de su media de 200 semanas»"):
@@ -3788,7 +3822,7 @@ def main():
                                  None, f"{cap_c['n']} indicios" if cap_c else None))
     completa(F_CONTEXTO, ("Valoración (ECY)", "Dólar (DXY)", "Capitulación a corto"))
     # Aviso de venta: regla de Sahm en tiempo real + S&P 500 bajo su media de 40 semanas (regla de la estrategia desde el 10-12-2026)
-    sahm_s, sahm_v, sahm_dudosa, aviso_v = None, None, False, None
+    sahm_s, sahm_v, sahm_dudosa, aviso_v, av_nc = None, None, False, None, False
     with parte("Aviso de venta") as p_:
         sahm_s = fr.get("SAHMREALTIME")
         sahm_v = float(sahm_s.iloc[-1]) if sahm_s is not None and len(sahm_s) else None
@@ -3803,6 +3837,9 @@ def main():
             aviso_v = None
         else:
             aviso_v = True
+        n_nc = len(NO_COINCIDE)
+        aviso_v = doble("Aviso de venta", aviso_v, VERIF.get("aviso"), lambda x: "que hay aviso" if x else "que no hay aviso")
+        av_nc = len(NO_COINCIDE) > n_nc
     if p_.fallo:
         sahm_v, sahm_dudosa, aviso_v = None, False, None
     falta_av = "la regla de Sahm o el precio del S&P 500"
@@ -3811,7 +3848,7 @@ def main():
     with parte("Texto del aviso de venta"):
         falta_av = ", ".join(x for x, f_ in (("la regla de Sahm" + (f": la de FRED no se pudo descargar y la calculada con el paro del BLS da {fmt(float(sahm_s.iloc[-1]), 2)}, a menos de "
                                                                       f"{fmt(SAHM_MARGEN, 2)} de 0,5" if sahm_dudosa else ""), sahm_v is None),
-                                             ("el precio del S&P 500", dist40 is None)) if f_)
+                                             ("el precio del S&P 500", dist40 is None), ("que el segundo cálculo lo confirme", av_nc)) if f_)
         _sahm_t = fmt(sahm_v, 2) if sahm_v is not None else "sin dato"
         _d40_t = f"{fmt(abs(dist40), 1)} % {'por encima' if dist40 >= 0 else 'por debajo'}" if dist40 is not None else "sin dato"
         txt_sahm = f"Sahm {_sahm_t}" + (f" ({sahm_s.index[-1]:%m-%Y}; salta con 0,5)" if sahm_v is not None else "")
@@ -3987,14 +4024,20 @@ def main():
                  + f' <a href="{URL_COMP}" target="_blank" rel="noopener">Repetirla</a> <span class="nota">(en GitHub, con la sesión iniciada, pulsa dos veces «Run workflow»; tarda de 5 a '
                  '15 minutos y se puede hacer una vez al día).</span></p>' + VIVO_HTML)
     # ===== QUÉ TOCA AHORA: las reglas y sus textos están en reglas.py; aquí solo se le dan los datos de hoy
-    # Sin el estado o sin las órdenes no se inventa nada: «NO SE PUEDE DECIDIR HOY»
-    ruta_est, ESTADO = os.path.join(CARPETA_DATOS, "estrategia.json"), None
+    # Sin la libreta de órdenes o sin las órdenes no se inventa nada: «NO SE PUEDE DECIDIR HOY»
+    ruta_est, LIBRETA, ESTADO = os.path.join(CARPETA_DATOS, "estrategia.json"), None, None
     TOCA = [("Órdenes de hoy", reglas.FALTA, "No se han podido preparar por un error del programa (ver el detector de fallos). No muevas nada hasta que vuelvan.")]
     with parte("Órdenes de hoy"):
-        ESTADO = reglas.avanzar(reglas.leer_estado(ruta_est), ULTIMO_VIERNES, aviso_v, compra, punt, ecy)
+        LIBRETA, av_l = reglas.leer_libreta(ruta_est)
+        if av_l:
+            AVISOS.append(("Libreta de órdenes", av_l, "SE USA LA COPIA"))
+        LIBRETA = reglas.apuntar(LIBRETA, ULTIMO_VIERNES, aviso_v, compra, punt, ecy, punt_max)
+        ESTADO = LIBRETA["estado"]
         TOCA = reglas.que_toca(HOY, ULTIMO_VIERNES, ecy, punt, punt_max, compra, falta_c, aviso_v, falta_av, _sahm_t, _d40_t, dxy_r["estado"] if dxy_r else None, ESTADO, sc)
+    RESULTADO.update(ecy=ecy, punt=punt, punt_max=punt_max, compra=compra, aviso=aviso_v, falta_c=falta_c, falta_av=falta_av, sahm=_sahm_t, dist=_d40_t, dolar=dxy_r["estado"] if dxy_r else None,
+                     corto=sc, toca=TOCA, estado=ESTADO, verif=VERIF, viernes=ULTIMO_VIERNES, hoy=HOY)
     if ESTADO is not None:
-        intento("Estado de la estrategia, guardado", reglas.guardar_estado, ruta_est, ESTADO)
+        intento("Libreta de órdenes, guardada", reglas.guardar_libreta, ruta_est, LIBRETA)
     # Si un dato de la decisión no viene hoy de su fuente habitual, se dice junto a las órdenes (el resto, en el detector de fallos)
     OJO = []
     with parte("Datos de las órdenes que no vienen de su fuente"):

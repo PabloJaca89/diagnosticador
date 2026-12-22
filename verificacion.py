@@ -10,6 +10,11 @@ SALIDAS, ESTRES, CERCA, CREDITO, LIQUIDEZ, CAPITULACION, CONTANGO, CONFIRMACION 
     "Salidas de fondos (Fed)", "Estrés de crédito extremo", "Precio cerca de su media de 200 semanas", "Crédito girando a la baja desde un pico", "Liquidez",
     "Capitulación a largo", "VIX vuelve a contango", "Confirmación (S&P 500 sobre su media de 40 sem.)")
 MEMORIA = 13            # semanas que se mantiene una señal «reciente»
+DESDE = dt.date(1993, 1, 1)            # desde cuándo cuentan los percentiles de la capitulación a largo: con ellos se comprobaron los puntos
+# Un dato fuera de lo que ha pasado alguna vez no decide: es más fácil que sea un error de la fuente. (mínimo, máximo, mayor salto entre dos datos seguidos,
+# ¿el salto en %?). Con todos los datos de 1993 a 2026 no salta ni una vez (sonda/op_senales.py).
+CREIBLE = {"S&P 500": (20, 1e5, 25, True), "VIX": (5, 120, 400, True), "VIX a 3 meses": (5, 120, 400, True), "ECY": (-3, 15, 2, False), "regla de Sahm": (-2, 15, 6, False),
+           "crédito (BAA10Y)": (0.5, 10, 1.5, False), "balance de la Fed": (4e5, 3e7, 40, True), "condiciones financieras (NFCI)": (-2, 8, 2.5, False), "dólar (DXY)": (60, 180, 12, True)}
 
 
 def _lista(serie):
@@ -31,6 +36,18 @@ def por_semanas(serie, viernes):
     for d, x in _lista(serie):
         sem[_viernes_de(d)] = x
     return sorted((v, x) for v, x in sem.items() if v <= viernes)
+
+
+def dudoso(que, xs, cuantos=60):
+    """Por qué no es creíble alguno de los últimos valores de esa lista, o None."""
+    lo, hi, salto, en_pct = CREIBLE[que]
+    xs = xs[-cuantos:]
+    for a, b in zip([None] + xs[:-1], xs):
+        if not lo <= b <= hi:
+            return f"{que}: valor imposible ({b:.6g})"
+        if a is not None and abs(b - a) * (100 / abs(a) if en_pct and a else 1) > salto:
+            return f"{que}: salto imposible (de {a:.6g} a {b:.6g})"
+    return None
 
 
 def _media(xs):
@@ -112,13 +129,22 @@ def calcular(viernes, spy=None, vix=None, vix3m=None, fred=None, ecy=None, etf=N
     spy: S&P 500 (SPY) sin ajustar; ecy: serie de Shiller en %; etf y fondos: flujos Z.1 de la Fed; fred: series por su código."""
     viernes = viernes.date() if hasattr(viernes, "date") else viernes
     fred = fred or {}
-    r = {"senales": {}, "ecy": None, "sahm": None, "dist40": None, "dist200": None, "sentimiento": None, "aviso": None, "dolar": None}
+    r = {"senales": {}, "ecy": None, "sahm": None, "dist40": None, "dist200": None, "sentimiento": None, "aviso": None, "dolar": None, "dudosos": []}
     s = r["senales"]
-    px = [x for _, x in por_semanas(spy, viernes)]
-    e = [x for _, x in _lista(ecy)]
+
+    def creible(que, filas):
+        """Los mismos datos, o ninguno si alguno de los últimos no es creíble."""
+        por_que = dudoso(que, [x for _, x in filas])
+        if por_que:
+            r["dudosos"].append(por_que)
+        return [] if por_que else filas
+
+    px = [x for _, x in creible("S&P 500", por_semanas(spy, viernes))]
+    con_dia = creible("ECY", _lista(ecy))
+    e, e93 = [x for _, x in con_dia], [x for d, x in con_dia if d >= DESDE]
     if e:
         r["ecy"] = e[-1]
-    sahm = _lista(fred.get("SAHMREALTIME"))
+    sahm = creible("regla de Sahm", _lista(fred.get("SAHMREALTIME")))
     if sahm:
         r["sahm"] = sahm[-1][1]
     # --- precio del S&P 500 y sus medias
@@ -140,19 +166,21 @@ def calcular(viernes, spy=None, vix=None, vix3m=None, fred=None, ecy=None, etf=N
     elif r["dist40"] is not None and r["sahm"] is not None:
         r["aviso"] = True
     # --- VIX y crédito
-    v, v3 = por_semanas(vix, viernes), dict(por_semanas(vix3m, viernes))
+    v, v3 = creible("VIX", por_semanas(vix, viernes)), dict(creible("VIX a 3 meses", por_semanas(vix3m, viernes)))
     ratio = [x / v3[d] for d, x in v if d in v3]
-    baa = [x for _, x in por_semanas(fred.get("BAA10Y"), viernes)]
+    baa = [x for _, x in creible("crédito (BAA10Y)", por_semanas(fred.get("BAA10Y"), viernes))]
     s[CONTANGO] = vuelve_contango(ratio)
     s[CREDITO] = credito_girando(baa)
     s[ESTRES] = None if len(baa) <= 45 or not ratio else baa[-1] > baa[-14] and ratio[-1] > 1
-    # --- capitulación a largo: media de tres percentiles
-    if v and d200 and e:
-        r["sentimiento"] = _media([100 - _parte_por_debajo(e, e[-1]), 100 - _parte_por_debajo([x for _, x in v], v[-1][1]), _parte_por_debajo(d200, d200[-1])])
+    # --- capitulación a largo: media de tres percentiles, desde 1993
+    v93 = [x for d, x in v if d >= DESDE]
+    if v93 and d200 and e93:
+        r["sentimiento"] = _media([100 - _parte_por_debajo(e93, e93[-1]), 100 - _parte_por_debajo(v93, v93[-1]), _parte_por_debajo(d200, d200[-1])])
     s[CAPITULACION] = None if r["sentimiento"] is None else r["sentimiento"] < 20
     # --- liquidez neta de la Fed y condiciones financieras
     tres = [dict(por_semanas(fred.get(k), viernes)) for k in ("WALCL", "WTREGEN", "RRPONTSYD")]
-    nfci = [x for _, x in por_semanas(fred.get("NFCI"), viernes)]
+    tres[0] = dict(creible("balance de la Fed", sorted(tres[0].items())))
+    nfci = [x for _, x in creible("condiciones financieras (NFCI)", por_semanas(fred.get("NFCI"), viernes))]
     s[LIQUIDEZ] = None
     if all(tres) and len(nfci) >= 14:
         ult, liq = [None] * 3, []
@@ -163,7 +191,7 @@ def calcular(viernes, spy=None, vix=None, vix3m=None, fred=None, ecy=None, etf=N
         if len(liq) >= 14:
             s[LIQUIDEZ] = liq[-1] > liq[-14] and nfci[-1] < nfci[-14]
     s[SALIDAS] = salidas_de_fondos(etf, fondos, fred.get("CPIAUCSL"))
-    if dxy is not None and hoy_ny is not None:
+    if dxy is not None and hoy_ny is not None and creible("dólar (DXY)", _lista(dxy)):
         r["dolar"] = dolar(dxy, hoy_ny)
     if pesos:
         r["puntos"] = sum(p for k, p in pesos.items() if s.get(k))

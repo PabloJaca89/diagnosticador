@@ -1,0 +1,38 @@
+name: Prueba escenarios (0 consultas)
+on:
+  push:
+    branches: [prueba-supervision]
+    paths: ["*.py", "pruebas/*", ".github/workflows/prueba-escenarios.yml"]
+permissions:
+  contents: read
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        que: [situaciones, historia]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/cache/restore@v5
+        with:
+          path: grabacion
+          key: grabacion-ninguna
+          restore-keys: grabacion-
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -q -r requirements.txt
+      - name: Casos
+        env:
+          REHACER: "1"
+          PYTHONHASHSEED: "0"
+          TIINGO_API_KEY: sin-consultas
+          FRED_API_KEY: sin-consultas
+        run: |
+          python pruebas/escenarios.py ${{ matrix.que }} > /tmp/r.txt 2>&1 || true
+          [ -d salida ] || mkdir salida
+          tar -C salida -cJf /tmp/sal.tar.xz .
+          echo "=====PAGINAS-${{ matrix.que }}====="; base64 -w 3000 /tmp/sal.tar.xz; echo "=====FINPAGINAS-${{ matrix.que }}====="
+          echo "=====INICIO-${{ matrix.que }}====="; cat /tmp/r.txt; echo "=====FIN-${{ matrix.que }}====="
