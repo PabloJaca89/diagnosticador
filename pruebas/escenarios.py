@@ -1,6 +1,6 @@
 """LA WEB ENTERA, CON LOS DATOS GRABADOS DE LA ÚLTIMA ACTUALIZACIÓN (0 consultas), en situaciones distintas de la de hoy.
 
-  python pruebas/escenarios.py situaciones      hace la web con los datos cambiados (aviso de venta, chollazo, datos que faltan, errores…)
+  python pruebas/escenarios.py situaciones      hace la web con los datos cambiados (aviso de venta, vuelta, datos que faltan, errores…)
   python pruebas/escenarios.py historia         hace la web «como si fuera» un sábado del pasado y compara lo que decide con pruebas/senales.csv
   python pruebas/escenarios.py CASO             uno solo
 Las páginas quedan en salida/ para revisarlas con pruebas/paginas.py. Necesita la grabación (grabacion/) y REHACER=1.
@@ -17,26 +17,33 @@ from concurrent.futures import ThreadPoolExecutor
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 RAIZ = os.path.dirname(AQUI)
-V_VENDIDA = {"fase": "vendida", "primera": -28, "segunda": 0, "hecha": None, "anulada": False}
-# Los cambios se hacen en los datos de partida, así que pasan por los dos cálculos. «espera»: lo que la web tiene que decidir
+# Los cambios se hacen en los datos de partida, así que pasan por los dos cálculos. «espera»: lo que la web tiene que decidir; «orden»: la que tiene que dar
+# «dia»: el viernes con el que se decide (sin él, el de la última actualización). El 04-12-2026 fue primer viernes de mes: ese sábado salen las órdenes
 C40 = {"flujos": -250, "liquidez": 1}                    # 29 + 12 puntos: siempre 40 o más
+PV = {"dia": "2026-12-04"}
+AVISO = {"sahm": 0.6, "spy": 0.8, "flujos": 100, "liquidez": 0}
+VENDIDA = {"venta": {"fase": "vendida", "partes": 1, "primera": "2026-11-06"}}
+VOLVIENDO = {"venta": {"fase": "vuelta", "partes": 2, "hechas": 1, "primera": "2026-08-07"}}
 SITUACIONES = {
     "hoy": {},
-    "aviso": {"sahm": 0.6, "spy": 0.8, "flujos": 100, "liquidez": 0, "espera": {"aviso": True}},
-    "aviso_anulado": {"sahm": 0.6, "spy": 0.8, **C40, "espera": {"aviso": True, "compra": True}},
-    "aviso_barata": {"sahm": 0.6, "spy": 0.8, "ecy": 3.0, "flujos": 100, "liquidez": 0, "espera": {"aviso": True, "ecy": 3.0}},
-    "barata": {"ecy": 3.0, "sahm": 0.1, "espera": {"aviso": False, "ecy": 3.0}},
-    "barata_compra": {"ecy": 3.0, "sahm": 0.1, **C40, "espera": {"compra": True, "ecy": 3.0}},
-    "chollazo": {"ecy": 3.0, "sahm": 0.1, "credito": 1, **C40, "espera": {"compra": True, "chollazo": True}},
-    "cara": {"ecy": 1.8, "sahm": 0.1, "espera": {"ecy": 1.8}},
-    "sin_ecy": {"sin": "shiller,ecy_github,ecy_propio", "sahm": 0.1, "espera": {"ecy": None}},
-    "sin_sahm": {"sin": "sahm", "spy": 0.8, "espera": {"aviso": None}},
-    "sin_precio": {"sin": "precio spy", "sahm": 0.6, "espera": {"aviso": None}},
-    "sin_dolar": {"sin": "dxy (índice", "espera": {"dolar": None}},
+    "aviso": {**PV, **AVISO, "espera": {"aviso": True}, "orden": ("Venta por el aviso", "Vende la mitad")},
+    "aviso_segundo": {**PV, **AVISO, **VENDIDA, "espera": {"aviso": True}, "orden": ("Venta por el aviso", "Vende el resto")},
+    "aviso_a_mitad": {"dia": "2026-12-18", **AVISO, "mes": "2026-12-04", "espera": {"aviso": True}, "sin_orden": True},
+    "aviso_anulado": {**PV, "sahm": 0.6, "spy": 0.8, **C40, "espera": {"aviso": True, "compra": True}},
+    "aviso_barata": {**PV, **AVISO, "ecy": 3.0, "espera": {"aviso": True, "ecy": 3.0}, "orden": ("Venta por el aviso", "Vende la mitad")},
+    "barata": {**PV, "ecy": 3.0, "sahm": 0.1, "espera": {"aviso": False, "ecy": 3.0}, "orden": ("Paso de cada mes", "Bolsa barata: 1/6")},
+    "barata_compra": {**PV, "ecy": 3.0, "sahm": 0.1, **C40, "espera": {"compra": True, "ecy": 3.0}, "orden": ("Paso de cada mes", "Bolsa barata: 1/6")},
+    "muy_cara": {**PV, "sahm": 0.1, "flujos": 100, "liquidez": 0, "espera": {"aviso": False}, "orden": ("Paso de cada mes", "Bolsa muy cara: 1/6")},
+    "cara": {**PV, "ecy": 1.8, "sahm": 0.1, "espera": {"ecy": 1.8}, "sin_orden": True},
+    "sin_ecy": {**PV, "sin": "shiller,ecy_github,ecy_propio", "sahm": 0.1, "espera": {"ecy": None}, "sin_orden": True},
+    "sin_sahm": {**PV, "sin": "sahm", "spy": 0.8, "flujos": 100, "liquidez": 0, "espera": {"aviso": None}, "sin_orden": True},
+    "sin_precio": {**PV, "sin": "precio spy", "sahm": 0.6, "espera": {"aviso": None}, "sin_orden": True},
+    "sin_dolar": {**PV, "sin": "dxy (índice", "ecy": 3.0, "sahm": 0.1, "espera": {"dolar": None}, "orden": ("Paso de cada mes", "Bolsa barata: 1/6")},
     "sin_flujos": {"sin": "fed z.1", "liquidez": 1, "spy": 0.8, "sahm": 0.6, "espera": {"aviso": True}},
-    "vendida": {"sahm": 0.6, "spy": 0.8, "flujos": 100, "liquidez": 0, "venta": V_VENDIDA, "espera": {"aviso": True}},
-    "vendida_compra": {"sahm": 0.1, **C40, "venta": V_VENDIDA, "espera": {"compra": True}},
-    "recompra": {"ecy": 1.8, "sahm": 0.1, "venta": {"fase": "recompra", "tramos": [-28, 0, 28], "hechos": 1, "ultimo": -28}, "espera": {"ecy": 1.8}},
+    "vuelta_media": {**PV, **VENDIDA, "ecy": 1.8, "sahm": 0.1, "spy": 1.3, "espera": {"sobre": True}, "orden": ("Vuelta a la indexación", "Solo si vendiste por el aviso. Pasa 1/3 de lo que vendiste")},
+    "vuelta_puntos": {**PV, **VOLVIENDO, "ecy": 3.0, "sahm": 0.6, "spy": 0.8, **C40, "espera": {"compra": True, "aviso": True, "sobre": False}, "orden": ("Vuelta a la indexación", "Solo si vendiste por el aviso. Pasa la mitad de lo que quede en ANTIFRÁGIL")},
+    "vuelta_espera": {**PV, **VOLVIENDO, "ecy": 3.0, "sahm": 0.1, "spy": 0.8, "flujos": 100, "liquidez": 0, "espera": {"sobre": False, "aviso": False}, "sin_orden": True},
+    "vuelta_muy_cara": {**PV, **VENDIDA, "sahm": 0.1, "spy": 1.3, "flujos": 100, "liquidez": 0, "espera": {"sobre": True}, "orden": ("Paso de cada mes", "Bolsa muy cara: 1/6")},
     "libreta_danada": {"libreta": "mala", "espera": {"sin_ordenes": True}},
     "libreta_copia": {"libreta": "copia", "espera": {"avisa": "Libreta de órdenes"}},
     "no_coincide": {"cambia_segundo": True, "espera": {"aviso": None, "avisa": "Aviso de venta"}},
@@ -46,8 +53,8 @@ SITUACIONES = {
     "errores_2": {"rompe": ["detector_fallos", "reglas.leer_libreta", "estacionalidad", "dxy_regla", "puerta_comun"], "espera": {"sin_ordenes": True}},
 }
 # Sábados del pasado: crisis, suelos, avisos, recompras y años tranquilos
-FECHAS = ["2003-01-03", "2003-04-04", "2006-06-02", "2008-05-09", "2008-06-20", "2008-10-10", "2009-04-17", "2009-06-26", "2010-05-21", "2011-08-05", "2013-06-07", "2016-02-12",
-          "2018-12-21", "2020-03-13", "2020-05-15", "2020-06-12", "2022-06-17", "2022-10-14", "2025-04-04", "2026-11-27"]
+FECHAS = ["2003-01-03", "2003-04-04", "2006-06-02", "2008-05-09", "2008-06-06", "2008-06-20", "2008-10-10", "2009-05-01", "2009-06-26", "2010-06-04", "2011-08-05", "2013-06-07", "2016-02-12",
+          "2018-12-21", "2020-03-13", "2020-05-15", "2020-06-05", "2022-06-17", "2022-10-14", "2025-04-04", "2026-11-27"]
 SENAL = {"salidas": "Salidas de fondos (Fed)", "estres_extremo": "Estrés de crédito extremo", "media200": "Precio cerca de su media de 200 semanas", "credito_giro": "Crédito girando a la baja desde un pico",
          "liquidez": "Liquidez", "cap_largo": "Capitulación a largo", "vix_contango": "VIX vuelve a contango", "confirmacion": "Confirmación (S&P 500 sobre su media de 40 sem.)"}
 
@@ -62,7 +69,7 @@ def prepara(caso):
     sys.path.insert(0, RAIZ)
     import pandas as pd
     import grabadora
-    D = pd.Timestamp(fecha) if fecha else None
+    D = pd.Timestamp(fecha or C.get("dia")) if fecha or C.get("dia") else None
     if D is not None:
         grabadora.ahora = lambda: (D + pd.Timedelta(days=1, hours=8)).tz_localize("Europe/Madrid").tz_convert("UTC")
     import diagnosticador as g
@@ -81,7 +88,7 @@ def prepara(caso):
         return s if len(s) else None
 
     def cambia(nombre, a, x):
-        if x is None or D is not None:
+        if x is None or fecha:
             return x
         sid = a[0] if a and isinstance(a[0], str) else ""
         if sid == "SAHMREALTIME" and "sahm" in C:
@@ -115,7 +122,7 @@ def prepara(caso):
 
     def seguro(nombre, fn, *a, **k):
         x = _seguro(nombre, fn, *a, **k)
-        return corta(nombre, a, x) if D is not None and x is not None else cambia(nombre, a, x)
+        return cambia(nombre, a, corta(nombre, a, x) if D is not None and x is not None else x)
     g.seguro = seguro
 
     class Precios(dict):                                            # los cierres sin ajustar de cada fondo
@@ -146,12 +153,11 @@ def prepara(caso):
         if os.path.exists(x):
             os.remove(x)
     v = g.ULTIMO_VIERNES
-    if "venta" in C or C.get("libreta") == "copia":
-        d = lambda x: f"{v + pd.Timedelta(days=x):%Y-%m-%d}"
-        ve = {k: d(x) if isinstance(x, int) and not isinstance(x, bool) and k != "hechos" else [d(y) for y in x] if isinstance(x, list) else x for k, x in C.get("venta", {"fase": "normal"}).items()}
+    if "venta" in C or "mes" in C or C.get("libreta") == "copia":
         lib = reglas.libreta_nueva()
-        lib["inicio"] = lib["estado"] = {**lib["estado"], "semana": d(-7), "venta": ve}
-        reglas.guardar_libreta(ruta if "venta" in C else ruta.replace(".json", "_copia.json"), lib)
+        antes = reglas.avanzar(lib["estado"], C.get("mes", v - pd.offsets.MonthBegin(1) - pd.Timedelta(days=3)), False, False, 0, 2.0, 0, True)       # la revisión anterior, sin nada que hacer
+        lib["inicio"] = lib["estado"] = {**antes, "venta": C.get("venta", {"fase": "normal"})}
+        reglas.guardar_libreta(ruta.replace(".json", "_copia.json") if C.get("libreta") == "copia" else ruta, lib)
     if C.get("libreta"):
         with open(ruta, "w", encoding="utf-8") as f:
             f.write('{"entradas": [["2026-12-18", false, fal')
@@ -180,23 +186,26 @@ def revisa(g, caso, espera, fecha):
                     mal.append(f"{k}: la web da {a} y el segundo cálculo {b}")
             if g.NO_COINCIDE and "avisa" not in espera:
                 mal.append(f"no coinciden los dos cálculos: {g.NO_COINCIDE}")
-        toca = reglas.que_toca(R["hoy"], R["viernes"], R["ecy"], R["punt"], R["punt_max"], R["compra"], R["falta_c"], R["aviso"], R["falta_av"], R["sahm"], R["dist"], R["dolar"], R["estado"], R["corto"])
+        toca = reglas.que_toca(R["hoy"], R["viernes"], R["ecy"], R["punt"], R["punt_max"], R["compra"], R["falta_c"], R["aviso"], R["falta_av"], R["sahm"], R["dist"], R["dolar"], R["estado"], R["corto"], R["sobre"])
         if toca != R["toca"]:
             mal.append("las órdenes de la página no son las de las reglas")
     for k, x in espera.items():
         if k == "avisa":
             if x not in txt.split("DETECTOR DE FALLOS", 1)[-1]:
                 mal.append(f"el detector de fallos no avisa de «{x}»")
-        elif k == "chollazo":
-            if not any(a == "Gamma Global" and b == "SÍ" for a, b, _ in R["toca"]):
-                mal.append("no da la orden del chollazo")
         elif k != "sin_ordenes" and R.get(k) != x:
             mal.append(f"{k}: se esperaba {x} y la web decide {R.get(k)}")
+    C = SITUACIONES.get(caso, {})
+    hay = [(a, c) for a, b, c in R["toca"] if b == "SÍ" and a != "Parte especulativa"]
+    if "orden" in C and not any(a == C["orden"][0] and c.startswith(C["orden"][1]) for a, c in hay):
+        mal.append(f"no da la orden «{C['orden'][0]}: {C['orden'][1]}…» sino {hay}")
+    if C.get("sin_orden") and hay:
+        mal.append(f"no tendría que ordenar nada y ordena {hay}")
     if fecha:
         with open(os.path.join(AQUI, "senales.csv"), encoding="utf-8") as f:
             s = next(x for x in csv.DictReader(f) if x["viernes"] == fecha)
         av = float(s["sahm"]) >= 0.5 and s["bajo40"] == "1"
-        for k, a, b in [("aviso", R["aviso"], av), ("puntos", R["punt"], int(s["puntos"])), ("ECY", round(R["ecy"] or -99, 4), float(s["ecy"]))] + [(n, R["senales"].get(n), s[k] == "1") for k, n in SENAL.items()]:
+        for k, a, b in [("aviso", R["aviso"], av), ("puntos", R["punt"], int(s["puntos"])), ("ECY", round(R["ecy"] or -99, 4), float(s["ecy"])), ("sobre su media", R["sobre"], s["bajo40"] == "0")] + [(n, R["senales"].get(n), s[k] == "1") for k, n in SENAL.items()]:
             if a is None and b is False:                             # esa serie aún no existía
                 continue
             if a != b:

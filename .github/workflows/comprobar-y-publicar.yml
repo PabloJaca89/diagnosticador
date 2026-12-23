@@ -84,7 +84,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        caso: [hoy, aviso, chollazo]
+        caso: [hoy, aviso, vuelta_puntos]
     steps:
       - uses: actions/checkout@v6
       - uses: actions/cache/restore@v5

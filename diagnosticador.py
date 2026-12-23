@@ -42,8 +42,8 @@ INFO = {
     "puntuacion": ("Puntuación de compra (sobre 100)", """
 <p>Suma los puntos de las señales de suelo que se cumplen. Cada una pesa según su <b>eficacia</b>: cuánto sube, con la señal activa, la probabilidad de un
 <b>resultado ideal</b> (S&amp;P 500 más alto a 12 meses y a 3 años, sin caídas de más del 10 % en los 12 meses siguientes) frente a una semana cualquiera (1998–2026).</p>
-<p><b>Para qué sirve:</b> con 40 o más hay señal de compra: anula el aviso de venta, pone en marcha la recompra y, si es el primer viernes del mes y la bolsa está barata, adelanta la siguiente aportación.
-Con 50 o más y bolsa barata hay chollazo. Por debajo de 40 no cambia nada.</p>
+<p><b>Para qué sirve:</b> con 40 o más hay señal de compra: con ella nunca se vende indexación, y después de una venta por el aviso pone en marcha la vuelta.
+Solo cuenta la que haya el primer viernes de cada mes. Por debajo de 40 no cambia nada.</p>
 <p><b>Resultado por franja</b> (resultado ideal · S&amp;P 500 a 12 meses · semanas): <b>rojo</b>, 0–19: 43 %, +7 % (832; con 0 puntos, 22 % y −1 %); <b>gris</b>, 20–29: 68 %, +11 % (243);
 <b>amarillo</b>, 30–39: 62 %, +13 % (142); <b>verde</b>, 40–59: 88 %, +22 % (92); <b>verde intenso</b>, 60 o más: 100 %, +22 % y +40 % a 3 años (44). Máximo: 86, en junio de 2020.</p>
 <p><b>Cuidado:</b> los pesos se fijaron con los mismos años con los que se comprueban: en el futuro es probable que funcione algo peor. Las puntuaciones altas tienen pocos casos.</p>""", []),
@@ -3913,8 +3913,9 @@ def main():
                               '<p>Salta cuando se cumplen <b>las dos cosas</b> a la vez: la <b>regla de Sahm</b> en tiempo real llega a 0,5 (la media de 3 meses del paro de EE. UU. sube medio punto sobre su '
                               'mínimo de los 12 meses anteriores: suele marcar el inicio de una recesión) y el <b>S&amp;P 500 cierra la semana bajo su media de 40 semanas</b>.</p>'
                               '<p>Lo que tendría que subir el paro es un mínimo y solo informa: al ser una media de 3 meses, una subida tarda 3 meses en contar entera.</p>'
-                              '<p>Comprobación (1998–2026): vender al saltar y recomprar con 40 puntos dio un 11,2 % anual frente al 9,05 % de no vender, con una caída máxima del −32 % frente al −55 % (S&amp;P 500 en dólares, con dividendos). '
-                              'Acertó en 2001 y 2008; falsas alarmas en 2010 y 2020. Desde 2012, casi igual que no vender (14,1 % y 14,3 %). <b>Dos aciertos grandes no son una prueba.</b></p>'
+                              '<p><b>Solo decide el que haya el primer viernes de cada mes.</b></p>'
+                              '<p>Comprobación (1998–2026): vender y volver como dicen las reglas dio un 11,0 % anual frente al 9,05 % de no vender, con una caída máxima del −32 % frente al −55 % (S&amp;P 500 en dólares, con dividendos; fuera de la bolsa, letras). '
+                              'Acertó en 2001–02 y 2008; falsa alarma en 2010. Desde 2012 no ha mandado vender. <b>Dos aciertos grandes no son una prueba.</b></p>'
                               '<p class="nota">Fuentes: <a href="https://fred.stlouisfed.org/series/SAHMREALTIME" target="_blank" rel="noopener">FRED, SAHMREALTIME</a>; '
                               '<a href="https://www.hamiltonproject.org/assets/files/Sahm_web_20190506.pdf" target="_blank" rel="noopener">Sahm (2019)</a>.</p>',
                               f"Sahm {_sahm_t}; S&P 500 {_con_signo(dist40) if dist40 is not None else 'sin dato'}", "rojo" if aviso_v else None))
@@ -4076,17 +4077,18 @@ def main():
                  '15 minutos y se puede hacer una vez al día).</span></p>' + VIVO_HTML)
     # ===== QUÉ TOCA AHORA: las reglas y sus textos están en reglas.py; aquí solo se le dan los datos de hoy
     # Sin la libreta de órdenes o sin las órdenes no se inventa nada: «NO SE PUEDE DECIDIR HOY»
-    ruta_est, LIBRETA, ESTADO = os.path.join(CARPETA_DATOS, "estrategia.json"), None, None
+    ruta_est, LIBRETA, ESTADO, SOBRE = os.path.join(CARPETA_DATOS, "estrategia.json"), None, None, None
     TOCA = [("Órdenes de hoy", reglas.FALTA, "No se han podido preparar por un error del programa (ver el detector de fallos). No muevas nada hasta que vuelvan.")]
     with parte("Órdenes de hoy"):
         LIBRETA, av_l = reglas.leer_libreta(ruta_est)
         if av_l:
             AVISOS.append(("Libreta de órdenes", av_l, "SE USA LA COPIA"))
-        LIBRETA = reglas.apuntar(LIBRETA, ULTIMO_VIERNES, aviso_v, compra, punt, ecy, punt_max)
+        SOBRE = RESULTADO["senales"].get("Confirmación (S&P 500 sobre su media de 40 sem.)")            # ya comprobada con el segundo cálculo
+        LIBRETA = reglas.apuntar(LIBRETA, ULTIMO_VIERNES, aviso_v, compra, punt, ecy, punt_max, SOBRE)
         ESTADO = LIBRETA["estado"]
-        TOCA = reglas.que_toca(HOY, ULTIMO_VIERNES, ecy, punt, punt_max, compra, falta_c, aviso_v, falta_av, _sahm_t, _d40_t, dxy_r["estado"] if dxy_r else None, ESTADO, sc)
+        TOCA = reglas.que_toca(HOY, ULTIMO_VIERNES, ecy, punt, punt_max, compra, falta_c, aviso_v, falta_av, _sahm_t, _d40_t, dxy_r["estado"] if dxy_r else None, ESTADO, sc, SOBRE)
     RESULTADO.update(ecy=ecy, punt=punt, punt_max=punt_max, compra=compra, aviso=aviso_v, falta_c=falta_c, falta_av=falta_av, sahm=_sahm_t, dist=_d40_t, dolar=dxy_r["estado"] if dxy_r else None,
-                     corto=sc, toca=TOCA, estado=ESTADO, verif=VERIF, viernes=ULTIMO_VIERNES, hoy=HOY)
+                     corto=sc, toca=TOCA, estado=ESTADO, sobre=SOBRE, verif=VERIF, viernes=ULTIMO_VIERNES, hoy=HOY)
     if ESTADO is not None:
         intento("Libreta de órdenes, guardada", reglas.guardar_libreta, ruta_est, LIBRETA)
     # Si un dato de la decisión no viene hoy de su fuente habitual, se dice junto a las órdenes (el resto, en el detector de fallos)
@@ -4102,12 +4104,12 @@ def main():
                  (("SIN AVISO DE VENTA", "verde") if aviso_v is False else ("AVISO DE VENTA: SIN DATO", "gris") if aviso_v is None else
                   ("AVISO DE VENTA ANULADO", "ambar") if compra is True else ("AVISO DE VENTA SIN CONFIRMAR", "ambar") if compra is None else ("AVISO DE VENTA", "rojo")),
                  (f"DÓLAR {dxy_r['estado'].upper()}" if dxy_r else "DÓLAR SIN DATO", "azul" if dxy_r else "gris")]
-    CLS_T = {reglas.SI: "si", reglas.NO: "no", reglas.MIRA: "mira", reglas.MARCHA: "marcha", reglas.FALTA: "falta"}
+    CLS_T = {reglas.SI: "si", reglas.NO: "no", reglas.MIRA: "mira", reglas.FALTA: "falta"}
     with parte("Qué toca ahora", H, TOCA_ROTA):
         H.append('<div class="hoy toca"><h2 class="primero">Qué toca ahora</h2><p>' + " ".join(f'<span class="etq {c_}">{e(t_)}</span>' for t_, c_ in CHIPS) + '</p>'
                  '<table class="p-tabla toca-t">' + "".join(f'<tr class="t-{CLS_T.get(b_, "mira")}"><td>{e(a_)}</td><td><b>{e(b_)}</b></td><td>{con_fechas(c_)}</td></tr>' for a_, b_, c_ in TOCA) + '</table>'
                  + (f'<p class="nota"><b>OJO.</b> {e("; ".join(OJO))}.</p>' if OJO else '')
-                 + '<p class="nota">El cierre de cada viernes sale aquí el sábado. El primer viernes de cada mes, mira también si Tercio llega al '
+                 + '<p class="nota">Solo se decide una vez al mes, con el cierre del primer viernes, que sale aquí el sábado. Ese día, mira también si Tercio llega al '
                  f'{reglas.TOPE_TERCIO} % del total (punto 8). Lo de semanas anteriores, en el REGISTRO DE ÓRDENES; las reglas, en INSTRUCCIONES.</p></div>')
     # Registro de órdenes: las de este viernes se añaden y ya no se tocan. Si el archivo está dañado, se dice y no se escribe encima
     REG = None
@@ -4115,11 +4117,11 @@ def main():
         ordenes_ = registro.anotar(registro.leer(), ESTADO["historial"], ULTIMO_VIERNES, ecy, punt)
         sp_reg = W["SPY"].dropna() if W.get("SPY") is not None else None
         sp_reg = sp_reg[sp_reg.index <= ULTIMO_VIERNES] if sp_reg is not None else None
-        REG = registro.filas(ordenes_, ESTADO, ULTIMO_VIERNES, ecy, punt, compra, aviso_v, sp_reg)
+        REG = registro.filas(ordenes_, ESTADO, ULTIMO_VIERNES, ecy, punt, compra, aviso_v, SOBRE, sp_reg)
         H.append(registro.html_registro(REG, registro.antes(min([x["fecha"] for x in ordenes_] or [f"{HOY:%Y-%m-%d}"])), sp_reg))
         registro.guardar(ordenes_)
     with parte("Simulador", H):         # lo que el autor escribe en él no sale de su navegador
-        H.append(simulador.html(simulador.datos(HOY, ULTIMO_VIERNES, ecy, punt, punt_max, compra, aviso_v, dxy_r["estado"] if dxy_r else None, ESTADO, LIBRETA["entradas"] if LIBRETA else [], TOCA)))
+        H.append(simulador.html(simulador.datos(HOY, ULTIMO_VIERNES, ecy, punt, punt_max, compra, aviso_v, dxy_r["estado"] if dxy_r else None, ESTADO, TOCA, SOBRE)))
     try:
         dudas_html, dudas_pregs = dudas.construir(HOY, ecy, (fmt(ecy, 2) + _cape_p) if ecy is not None else "sin dato", fecha_ecy, sh, punt, compra, aviso_v, sahm_v, _sahm_t, _d40_t,
                                                   TOCA, ESTADO, faltan=[x for x, f_ in (("el ECY de Shiller", ecy is None), (f"para el aviso de venta, {falta_av}", aviso_v is None),
@@ -4622,7 +4624,7 @@ details.instr table{margin:6px 0;display:block;max-width:100%;overflow-x:auto}@m
 .toca{background:var(--panel);border:1px solid var(--b);border-left:5px solid var(--acento);border-radius:12px;padding:8px 14px 6px;margin:6px 0 12px}.toca p{margin:4px 0 8px}
 .p-tabla{display:table;width:100%;table-layout:auto;border-collapse:collapse;background:none}.p-tabla td,.p-tabla th{white-space:normal;padding:5px 6px;border-bottom:1px solid var(--b);text-align:left;vertical-align:top}
 .toca-t{font-size:.95em}.toca-t tr:last-child td{border-bottom:0}.toca-t td:first-child{font-weight:600;width:21%}.toca-t td:nth-child(2){width:15%}
-.t-si td:nth-child(2){color:#1f7a45}.t-si td{background:rgba(46,125,50,.09)}.t-falta td:nth-child(2){color:#c0392b}.t-marcha td:nth-child(2){color:#b7791f}.t-mira td:nth-child(2){color:var(--acento)}.t-no td:nth-child(2){color:var(--s)}
+.t-si td:nth-child(2){color:#1f7a45}.t-si td{background:rgba(46,125,50,.09)}.t-falta td:nth-child(2){color:#c0392b}.t-mira td:nth-child(2){color:var(--acento)}.t-no td:nth-child(2){color:var(--s)}
 .panel-s{background:var(--panel);border:1px solid var(--b);border-radius:12px;padding:10px 12px;margin:6px 0 12px}
 .p-punt{display:flex;align-items:center;gap:12px;margin:0 0 8px}
 .p-punt-n{font-size:2.2em;font-weight:800;color:#fff;border-radius:12px;padding:2px 12px;line-height:1.2;white-space:nowrap}
