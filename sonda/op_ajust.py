@@ -10,11 +10,10 @@ from op_ref import Cartera, MINIMO, APORTE, COSTE, BLOQUES
 import op_ref as M
 
 
-def ajustado(viernes, ecy, puntos, aviso0, bajo, rend, capital=10000.0, indexacion=0.0, fase=0, volver="tercios", muy=1.5, reserva=0.0, partes=2, veto=True, puntos_vuelven=False, alto=2.5, piso=0.0, piso_g=0.0, adelanto=False):
+def ajustado(viernes, ecy, puntos, aviso0, bajo, rend, capital=10000.0, indexacion=0.0, fase=0, volver="tercios", muy=1.5, reserva=0.0, partes=2, veto=True, puntos_vuelven=False, alto=2.5, piso=0.0):
     # piso: si Tercio baja de esa parte del total, se completa hasta el 10 % (de la indexación si la hay; si no, de ANTIFRÁGIL)
     c = Cartera(capital, indexacion); K = M.COSTE
     fuera, mitades, vendido = False, 0, 0.0      # mitades: ventas hechas; vendido: importe
-    adelantada = False
     vuelta = 0                                    # tercios de la vuelta ya hechos
     paso = None
     hechos, serie, flujos = [], [], [(viernes[0], capital)]
@@ -48,12 +47,10 @@ def ajustado(viernes, ecy, puntos, aviso0, bajo, rend, capital=10000.0, indexaci
                         if e > alto: paso = {"dir": "sube", "base": 0.0, "van": 6, "pend": 0.0}
             libre = not aviso and not fuera and not ocupado
             entra = libre and e > alto
-            toca = v.month in (3, 10)
-            if (toca and not adelantada) or (adelanto and not toca and entra and compra and not adelantada):
+            if v.month in (3, 10):
                 if entra: c.x["index"] += APORTE * (1 - K)
                 else: c.al_bloque_menor(APORTE)
-                flujos.append((v, APORTE)); h.append(("aportación" if toca else "aportación adelantada", APORTE)); adelantada = not toca
-            elif toca: adelantada = False
+                flujos.append((v, APORTE)); h.append(("aportación", APORTE))
             if paso and paso["van"] == 6 and not (e > alto if paso["dir"] == "sube" else e < muy): paso = None
             # con la indexación a medio vender y la bolsa muy cara, lo que quede también sale
             d = "sube" if entra else "baja" if e < muy and not compra and not aviso and not ocupado else None
@@ -74,12 +71,6 @@ def ajustado(viernes, ecy, puntos, aviso0, bajo, rend, capital=10000.0, indexaci
                     if c.x["index"] >= m: c.x["index"] -= m
                     else: m = c.sale_de_anti(m)
                     c.x["tercio"] += m * (1 - K); h.append(("completa Tercio", m))
-            if piso_g and c.x["gamma"] < piso_g * c.total():
-                m = 0.05 * c.total() - c.x["gamma"]
-                if m >= MINIMO:
-                    if c.x["index"] >= m: c.x["index"] -= m
-                    else: m = c.sale_de_anti(m)
-                    c.x["gamma"] += m * (1 - K); h.append(("completa Gamma", m))
             if c.x["tercio"] >= 0.20 * c.total():
                 m = c.x["tercio"] - 0.15 * c.total()
                 if m >= MINIMO:
@@ -92,8 +83,7 @@ def ajustado(viernes, ecy, puntos, aviso0, bajo, rend, capital=10000.0, indexaci
 
 
 # ------------------------------------------------ segunda escritura: primero se decide el modo del mes; después se mueve el dinero
-def ajustado_b(viernes, ecy, puntos, aviso0, bajo, rend, capital=10000.0, indexacion=0.0, fase=0, volver="tercios", piso=0.0, piso_g=0.0, adelanto=False, puntos_vuelven=False):
-    hucha = 1          # aportaciones del semestre que quedan por hacer
+def ajustado_b(viernes, ecy, puntos, aviso0, bajo, rend, capital=10000.0, indexacion=0.0, fase=0, volver="tercios"):
     I, T, G, B = capital * indexacion, capital * .15, capital * .05, [capital * (.80 - indexacion) / 4] * 4
     N = ["ga", "tendencia", "neutral", "oro"]; K = M.COSTE
     modo, ventas, quitado, vueltas = "normal", 0, 0.0, 0
@@ -122,7 +112,7 @@ def ajustado_b(viernes, ecy, puntos, aviso0, bajo, rend, capital=10000.0, indexa
             if alarma:
                 if modo == "volviendo": modo, ventas, vueltas = "normal", 0, 0
                 if I >= MINIMO and ventas < 2: que = "vender"
-            elif modo in ("vendido", "volviendo") and (not bajo[t] or (puntos_vuelven and compra)):
+            elif modo in ("vendido", "volviendo") and not bajo[t]:
                 if volver == "sextos" or muycara: modo, ventas, vueltas, quitado = "normal", 0, 0, 0.0; que = "ecy"
                 else: que = "volver"
             elif modo == "normal": que = "ecy"
@@ -140,12 +130,9 @@ def ajustado_b(viernes, ecy, puntos, aviso0, bajo, rend, capital=10000.0, indexa
                 if vueltas == 3 or todo - x < 1:
                     modo, ventas, vueltas, quitado = "normal", 0, 0, 0.0
                     if barata: sentido, base, mes, debe = "+", 0.0, 6, 0.0
-            fecha = v.month in (3, 10)
-            if hucha and (fecha or (adelanto and entra and compra)):
+            if v.month in (3, 10):
                 if entra: I += 1000 * (1 - K)
                 else: B[B.index(min(B))] += 1000
-                hucha = 0
-            if fecha: hucha = 1
             if mes == 6 and ((sentido == "+" and not barata) or (sentido == "-" and not muycara)): sentido = ""
             s = "+" if entra else "-" if que == "ecy" and muycara and not compra else ""
             if s:
@@ -158,14 +145,6 @@ def ajustado_b(viernes, ecy, puntos, aviso0, bajo, rend, capital=10000.0, indexa
                     debe = 0.0
                     if s == "+": B, y = saca(B, x); I += y * (1 - K)
                     else: I -= x; B = mete(B, x * (1 - K))
-            tot = I + T + G + sum(B)
-            for quien, lim, meta in (("T", piso, .10), ("G", piso_g, .05)):
-                tot = I + T + G + sum(B); hay = T if quien == "T" else G; x = meta * tot - hay
-                if lim and hay < lim * tot and x >= MINIMO:
-                    if I >= x: I -= x
-                    else: B, x = saca(B, x)
-                    if quien == "T": T += x * (1 - K)
-                    else: G += x * (1 - K)
             tot = I + T + G + sum(B)
             if T >= .2 * tot and T - .15 * tot >= MINIMO:
                 x = T - .15 * tot; T -= x

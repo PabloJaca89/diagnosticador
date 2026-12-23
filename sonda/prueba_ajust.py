@@ -15,7 +15,7 @@ for s in range(1500):
         E.append(e);Pu.append(p);A.append(av and ba);Bj.append(ba);r.append({k:R.gauss(.001,.025) for k in P})
     for vol in("tercios","sextos"):
         cap=R.choice([1e4,3e4,1e5]);ix=R.choice([0,.4,.85]);f=R.randrange(4)
-        kw=dict(volver=vol,piso=R.choice([0,.08]),piso_g=R.choice([0,.04]),adelanto=R.random()<.5,puntos_vuelven=R.random()<.6); a=ajustado(V,E,Pu,A,Bj,r,cap,ix,f,**kw); b=ajustado_b(V,E,Pu,A,Bj,r,cap,ix,f,**kw)
+        a=ajustado(V,E,Pu,A,Bj,r,cap,ix,f,vol); b=ajustado_b(V,E,Pu,A,Bj,r,cap,ix,f,vol)
         n+=1
         d=[i for i,(x,y) in enumerate(zip(a["serie"],b)) if abs(x-y)>1e-6*x]
         if d: mal+=1; (print(s,vol,V[d[0]],a["serie"][d[0]],b[d[0]]) if mal<6 else 0)
