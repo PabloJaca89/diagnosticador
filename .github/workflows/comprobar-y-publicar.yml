@@ -73,11 +73,6 @@ jobs:
       - name: Ensayar la actualización diaria
         if: matrix.que == 'historia'
         run: pip install -q pyyaml==6.0.3 && python pruebas/ensayo_diaria.py
-      - name: Comprobación histórica
-        if: matrix.que == 'historia'
-        env:
-          REHACER: "1"
-        run: python comprobacion.py | tail -5
 
   # Un error en cualquier instrucción: la web sale igual, lo dice y no cambia ninguna orden
   fallos:

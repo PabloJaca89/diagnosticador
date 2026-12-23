@@ -47,5 +47,8 @@ for n in ("actualizar.yml", "comprobacion.yml"):
 p = F.get("comprobar-y-publicar.yml")
 if not p or not {"ordenes", "web", "fallos"} <= set(p[0]["jobs"]["publicar"]["needs"]):
     mal.append("comprobar-y-publicar.yml: publicar no espera a todas las pruebas")
+for s in pasos(p[0]) if p else ():                                       # «prueba | tail» sale bien aunque la prueba falle
+    if re.search(r"^\s*(?:pip [^\n]*&& )?python[^\n|]*\|(?!\|)", s.get("run", ""), re.M) and "PIPESTATUS" not in s["run"]:
+        mal.append(f"comprobar-y-publicar.yml: un paso puede tapar un fallo ({s['run'].strip()[:60]})")
 print("\n".join(f"  · {x}" for x in mal) or f"{len(F)} trabajos automáticos, sin problemas")
 sys.exit(1 if mal else 0)
