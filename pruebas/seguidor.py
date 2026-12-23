@@ -40,12 +40,12 @@ class Seguidor(Z.Cartera):
         o = {a: (b, c) for a, b, c in ordenes}
         assert len(o) == len(ordenes), "dos órdenes para lo mismo"
         dia = f"{v:%d-%m-%Y}"
-        gamma = "Antes, si Gamma Global no se ha completado desde el chollazo, complétala hasta su 10 %."
+        gamma = "Antes, si Gamma Global no se ha completado desde el chollazo, complétala hasta su 5 %."
 
         def a_anti(m, texto):
             assert not self.debe or gamma in texto, texto            # la orden tiene que recordarlo
             self.index_a_anti(m, self.debe)
-            if self.debe and 0.10 * self.total() - self.x["gamma"] < 1:
+            if self.debe and 0.05 * self.total() - self.x["gamma"] < 1:
                 self.debe = False
 
         def toca(que):
@@ -129,9 +129,9 @@ class Seguidor(Z.Cartera):
                 self._hace("sexto a la indexación" if sube else "sexto a ANTIFRÁGIL", resto)
         c = toca("Gamma Global")
         if c and not c.startswith("Chollazo: "):
-            m = re.match(r"Si no se ha completado desde el chollazo, pasa de la indexación (1/6 de lo que le faltaba al empezar|lo que le falte) para su 10 % \(([1-6])\.º de 6\)\.", c)
+            m = re.match(r"Si no se ha completado desde el chollazo, pasa de la indexación (1/6 de lo que le faltaba al empezar|lo que le falte) para su 5 % \(([1-6])\.º de 6\)\.", c)
             assert m, c
-            falta = max(0.0, 0.10 * self.total() - self.x["gamma"]) if self.debe else 0.0
+            falta = max(0.0, 0.05 * self.total() - self.x["gamma"]) if self.debe else 0.0
             if m.group(2) == "1" or self.rec is None:
                 self.rec = {"base": falta, "pend": 0.0}
             self.rec["pend"] += self.rec["base"] / 6
