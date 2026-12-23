@@ -1,5 +1,14 @@
 {
- "entradas": [],
+ "entradas": [
+  [
+   "2026-12-18",
+   false,
+   false,
+   0,
+   0.9587913269336085,
+   0
+  ]
+ ],
  "inicio": {
   "semana": null,
   "indexacion": false,
@@ -16,18 +25,32 @@
   "historial": []
  },
  "estado": {
-  "semana": null,
+  "semana": "2026-12-18",
   "indexacion": false,
   "venta": {
    "fase": "normal"
   },
   "gamma": {
-   "fase": "normal"
+   "fase": "normal",
+   "semana": "2026-12-18"
   },
   "paso": null,
   "adelantada": null,
   "debe": 0,
-  "mes": null,
+  "mes": {
+   "mes": "2026-12",
+   "viernes": "2026-12-04",
+   "situacion": "bolsa muy cara",
+   "cuenta": true,
+   "entra": false,
+   "aviso": false,
+   "aportacion": null,
+   "paso": null,
+   "gamma": null,
+   "falta": [],
+   "fechas": {},
+   "compra": false
+  },
   "historial": []
  }
 }
