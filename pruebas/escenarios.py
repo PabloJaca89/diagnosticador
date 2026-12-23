@@ -30,20 +30,20 @@ SITUACIONES = {
     "aviso_segundo": {**PV, **AVISO, **VENDIDA, "espera": {"aviso": True}, "orden": ("Venta por el aviso", "Vende el resto")},
     "aviso_a_mitad": {"dia": "2026-12-18", **AVISO, "mes": "2026-12-04", "espera": {"aviso": True}, "sin_orden": True},
     "aviso_anulado": {**PV, "sahm": 0.6, "spy": 0.8, **C40, "espera": {"aviso": True, "compra": True}},
-    "aviso_barata": {**PV, **AVISO, "ecy": 3.0, "espera": {"aviso": True, "ecy": 3.0}, "orden": ("Venta por el aviso", "Vende la mitad")},
-    "barata": {**PV, "ecy": 3.0, "sahm": 0.1, "espera": {"aviso": False, "ecy": 3.0}, "orden": ("Paso de cada mes", "Bolsa barata: 1/6")},
-    "barata_compra": {**PV, "ecy": 3.0, "sahm": 0.1, **C40, "espera": {"compra": True, "ecy": 3.0}, "orden": ("Paso de cada mes", "Bolsa barata: 1/6")},
+    "aviso_barata": {**PV, **AVISO, "ecy": 2.8, "espera": {"aviso": True, "ecy": 2.8}, "orden": ("Venta por el aviso", "Vende la mitad")},
+    "barata": {**PV, "ecy": 2.8, "sahm": 0.1, "espera": {"aviso": False, "ecy": 2.8}, "orden": ("Paso de cada mes", "Bolsa barata: 1/6")},
+    "barata_compra": {**PV, "ecy": 2.8, "sahm": 0.1, **C40, "espera": {"compra": True, "ecy": 2.8}, "orden": ("Paso de cada mes", "Bolsa barata: 1/6")},
     "muy_cara": {**PV, "sahm": 0.1, "flujos": 100, "liquidez": 0, "espera": {"aviso": False}, "orden": ("Paso de cada mes", "Bolsa muy cara: 1/6")},
     "cara": {**PV, "ecy": 1.8, "sahm": 0.1, "espera": {"ecy": 1.8}, "sin_orden": True},
     "sin_ecy": {**PV, "sin": "shiller,ecy_github,ecy_propio", "sahm": 0.1, "espera": {"ecy": None}, "sin_orden": True},
     "sin_sahm": {**PV, "sin": "sahm", "spy": 0.8, "flujos": 100, "liquidez": 0, "espera": {"aviso": None}, "sin_orden": True},
     "sin_precio": {**PV, "sin": "precio spy", "sahm": 0.6, "espera": {"aviso": None}, "sin_orden": True},
-    "sin_dolar": {**PV, "sin": "dxy (índice", "ecy": 3.0, "sahm": 0.1, "espera": {"dolar": None}, "orden": ("Paso de cada mes", "Bolsa barata: 1/6")},
+    "sin_dolar": {**PV, "sin": "dxy (índice", "ecy": 2.8, "sahm": 0.1, "espera": {"dolar": None}, "orden": ("Paso de cada mes", "Bolsa barata: 1/6")},
     "sin_flujos": {"sin": "fed z.1", "liquidez": 1, "spy": 0.8, "sahm": 0.6, "espera": {"aviso": True}},
-    "vuelta_media": {**PV, **VENDIDA, "ecy": 1.8, "sahm": 0.1, "spy": 1.3, "espera": {"sobre": True}, "orden": ("Vuelta a la indexación", "Solo si vendiste por el aviso. Pasa 1/3 de lo que vendiste")},
-    "vuelta_puntos": {**PV, **VOLVIENDO, "ecy": 3.0, "sahm": 0.6, "spy": 0.8, **C40, "espera": {"compra": True, "aviso": True, "sobre": False}, "orden": ("Vuelta a la indexación", "Solo si vendiste por el aviso. Pasa la mitad de lo que quede en ANTIFRÁGIL")},
-    "vuelta_espera": {**PV, **VOLVIENDO, "ecy": 3.0, "sahm": 0.1, "spy": 0.8, "flujos": 100, "liquidez": 0, "espera": {"sobre": False, "aviso": False}, "sin_orden": True},
-    "vuelta_muy_cara": {**PV, **VENDIDA, "sahm": 0.1, "spy": 1.3, "flujos": 100, "liquidez": 0, "espera": {"sobre": True}, "orden": ("Paso de cada mes", "Bolsa muy cara: 1/6")},
+    "vuelta_media": {**PV, **VENDIDA, "ecy": 1.8, "sahm": 0.1, "spy": 1.2, "espera": {"sobre": True}, "orden": ("Vuelta a la indexación", "Solo si vendiste por el aviso. Pasa 1/3 de lo que vendiste")},
+    "vuelta_puntos": {**PV, **VOLVIENDO, "ecy": 2.8, "sahm": 0.6, "spy": 0.8, **C40, "espera": {"compra": True, "aviso": True, "sobre": False}, "orden": ("Vuelta a la indexación", "Solo si vendiste por el aviso. Pasa la mitad de lo que quede en ANTIFRÁGIL")},
+    "vuelta_espera": {**PV, **VOLVIENDO, "ecy": 2.8, "sahm": 0.1, "spy": 0.8, "flujos": 100, "liquidez": 0, "espera": {"sobre": False, "aviso": False}, "sin_orden": True},
+    "vuelta_muy_cara": {**PV, **VENDIDA, "sahm": 0.1, "spy": 1.2, "flujos": 100, "liquidez": 0, "espera": {"sobre": True}, "orden": ("Paso de cada mes", "Bolsa muy cara: 1/6")},
     "libreta_danada": {"libreta": "mala", "espera": {"sin_ordenes": True}},
     "libreta_copia": {"libreta": "copia", "espera": {"avisa": "Libreta de órdenes"}},
     "no_coincide": {"cambia_segundo": True, "espera": {"aviso": None, "avisa": "Aviso de venta"}},
@@ -127,7 +127,12 @@ def prepara(caso):
 
     class Precios(dict):                                            # los cierres sin ajustar de cada fondo
         def __setitem__(self, t, s):
-            super().__setitem__(t, s[s.index <= D] if D is not None else s)
+            s = s[s.index <= D] if D is not None else s
+            ya = t in self and len(self[t]) and self[t].index[-1] in s.index and s[self[t].index[-1]] == self[t].iloc[-1]          # ya cambiado
+            if t == "SPY" and "spy" in C and len(s) and not ya:      # con estos se mide la media de 40 semanas
+                s = s.copy()
+                s[s.index > s.index[-1] - pd.Timedelta(days=9)] *= C["spy"]
+            super().__setitem__(t, s)
     g.BRUTO = Precios()
     if "precio" in C.get("sin", ""):                                # tampoco la copia de los precios
         _copia = g.copia_precios_leer

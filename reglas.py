@@ -484,7 +484,7 @@ def que_toca(hoy, viernes, ecy, punt, punt_max, compra, falta_c, aviso, falta_av
             fo.append(("Tope de Tercio", MIRA, f"Si pesa el {TOPE_TERCIO} % o más del total, véndelo hasta el {FIJO} %, {'a la indexación' if m['entra'] else 'a ANTIFRÁGIL'}."
                                                + (" (A la indexación si no vendiste nada por el aviso.)" if m["situacion"] == "bolsa barata" and not m["entra"] and not m["vende"] else "")))
     elif hoy > pv:                                  # el primer viernes ya cerró, pero falta un dato que decide
-        res, mes = _posibles(est, aviso, compra, sobre, ecy), f"{hoy:%Y-%m}"
+        res = _posibles(est, aviso, compra, sobre, ecy)
         que = " y ".join((falta_av, podria, "saber si el S&P 500 está por encima de su media de 40 semanas", "el ECY de Shiller")[i] for i in _faltan(res))
         ordena = {_VENTA: any(r["venta"] for r, _, _ in res.values()), _VUELTA: any(r["vuelta"] for r, _, _ in res.values()), _PASO: any(r["paso"] for r, _, _ in res.values()),
                   _APOR: hoy.month in MESES or bool(est["debe"])}
