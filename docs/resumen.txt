@@ -3,8 +3,8 @@ Web: https://pablojaca89.github.io/diagnosticador/
 AVISO PARA LA IA QUE LEA ESTO: si hoy es un día posterior a esa fecha, esto puede ser una copia antigua. Vuelve a leer la web con la fecha y la hora actuales al final de la dirección: https://pablojaca89.github.io/diagnosticador/?v=AAAAMMDDHHMM
 RESUMEN 23-12-2026
 QUÉ TOCA AHORA (BOLSA MUY CARA · 0 PUNTOS DE COMPRA · SIN AVISO DE VENTA · DÓLAR CARO)
+  · Paso de cada mes: COMPRUÉBALO. Bolsa muy cara: 1/6 de la indexación a ANTIFRÁGIL (1.º de 6). Si no tienes indexación, nada. Tocaba el 04-12-2026; si no lo hiciste, hazlo ahora. El siguiente, el 01-01-2027 (festivo: la orden saldrá el siguiente día hábil).
   · Venta por el aviso: NO. No hay aviso: el S&P 500 está un 1,3 % por debajo de su media de 40 semanas, pero la regla de Sahm está en −0,03 y salta con 0,5.
-  · Paso de cada mes: NO. Bolsa muy cara: no entra dinero en la indexación y, siguiendo estas órdenes, no te queda nada que sacar. Si algo se quedó sin pasar por no llegar a 1.001 €, pásalo cuando llegue. El siguiente, el 01-01-2027 (festivo: la orden saldrá el siguiente día hábil).
   · Aportación de 1.000 €: NO. La próxima, el 05-03-2027.
 PUNTUACIÓN DE COMPRA: 0/100. Entre 0 y 19, históricamente: S&P 500 +7 % a 12 meses, años negativos 29 %, caídas de más del 10 % en 12 meses 38 % (con 0 puntos exactos: −1 %, 57 % y 59 %).
   · Salidas de fondos (Fed): 0/29 puntos · no se cumple: +49 mil M$ en el trimestre de 09-2026 (salta con −26 o menos)
@@ -87,6 +87,9 @@ QUÉ HABRÍA PASADO
   · En una caída rápida no protege: la peor es la de marzo de 2020, con lo de ANTIFRÁGIL ya en la indexación.
   · De 1960 a 1997, años que no se usaron para elegir las reglas, la versión anterior (sin bloque fijo) rindió un 9,1 % anual frente al 11,6 % del S&P 500, con la misma peor caída (−39 %; en dólares, con datos mensuales).
   · Hay partes aproximadas: Tercio, con un índice de pequeñas empresas baratas; Gamma Global, con letras; Global Allocation, con letras hasta 2018; GEAR, AQR y DBMFE, con índices equivalentes en los años sin datos reales. No es una garantía.
+DUDAS DE HOY
+  · La bolsa está muy cara desde 05-2026: ¿llego tarde para empezar el paso? No. Mientras siga así, toca un sexto cada mes: si no has empezado, el primero es la sexta parte de lo que tengas ahora en la indexación.
+  · ¿Y si un sexto sale por menos de 1.001 €? Se deja para el mes siguiente y se suma. Ejemplo: con 4.800 € el sexto es 800; este mes nada y el que viene, 1.600.
 Tendencia por motor (último cierre semanal de 11-2026: 27-11-2026; media de 10 meses + momentum 12 meses): alcista SPY, RSP, VTV, QUAL, XLE, UUP · mixta ACWI, VGK, WXUS, EEM, QQQ, IWM, DBC · bajista VUG, MTUM, TLT, IEF, TIP, HYG, GLD, URA, FXE · en euros: alcista ACWI, SPY, RSP, VGK, WXUS, QQQ, IWM, VTV, VUG, QUAL, IEF, TIP, HYG, DBC, XLE, UUP · mixta EEM, MTUM, TLT · bajista GLD, URA
 Curva de futuros del VIX: CONTANGO (1.º/2.º 0,960; percentil 23 del último año; 4→7 3,4 %)
 Curvas de futuros de materias primas: Petróleo Brent, BACKWARDATION (−16,4 % a 12 meses); Petróleo WTI, BACKWARDATION (−13,6 % a 12 meses); Gas natural Europa (TTF), BACKWARDATION (−21,5 % a 12 meses); Gas natural EE. UU. (Henry Hub), CONTANGO (+28,9 % a 12 meses); Cobre, CONTANGO (+6,0 % a 12 meses)
