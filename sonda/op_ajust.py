@@ -81,7 +81,7 @@ def ajustado(viernes, ecy, puntos, aviso0, bajo, rend, capital=10000.0, indexaci
                     else: m = c.sale_de_anti(m)
                     c.x["gamma"] += m * (1 - K); h.append(("completa Gamma", m))
             if c.x["tercio"] >= 0.20 * c.total():
-                m = c.x["tercio"] - 0.10 * c.total()
+                m = c.x["tercio"] - 0.15 * c.total()
                 if m >= MINIMO:
                     c.x["tercio"] -= m
                     if entra: c.x["index"] += m * (1 - K)
@@ -94,7 +94,7 @@ def ajustado(viernes, ecy, puntos, aviso0, bajo, rend, capital=10000.0, indexaci
 # ------------------------------------------------ segunda escritura: primero se decide el modo del mes; después se mueve el dinero
 def ajustado_b(viernes, ecy, puntos, aviso0, bajo, rend, capital=10000.0, indexacion=0.0, fase=0, volver="tercios", piso=0.0, piso_g=0.0, adelanto=False, puntos_vuelven=False):
     hucha = 1          # aportaciones del semestre que quedan por hacer
-    I, T, G, B = capital * indexacion, capital * .10, capital * .05, [capital * (.85 - indexacion) / 4] * 4
+    I, T, G, B = capital * indexacion, capital * .15, capital * .05, [capital * (.80 - indexacion) / 4] * 4
     N = ["ga", "tendencia", "neutral", "oro"]; K = M.COSTE
     modo, ventas, quitado, vueltas = "normal", 0, 0.0, 0
     sentido, base, mes, debe = "", 0.0, 0, 0.0
@@ -167,8 +167,8 @@ def ajustado_b(viernes, ecy, puntos, aviso0, bajo, rend, capital=10000.0, indexa
                     if quien == "T": T += x * (1 - K)
                     else: G += x * (1 - K)
             tot = I + T + G + sum(B)
-            if T >= .2 * tot and T - .1 * tot >= MINIMO:
-                x = T - .1 * tot; T -= x
+            if T >= .2 * tot and T - .15 * tot >= MINIMO:
+                x = T - .15 * tot; T -= x
                 if entra: I += x * (1 - K)
                 else: B = mete(B, x * (1 - K))
         serie.append(I + T + G + sum(B))

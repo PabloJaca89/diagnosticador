@@ -23,8 +23,8 @@ def primer_viernes(d):
 class Cartera:
     """indexación, Tercio, Gamma Global y los 4 bloques de ANTIFRÁGIL."""
     def __init__(self, capital, indexacion=0.0):
-        self.x = {"index": capital * indexacion, "tercio": capital * 0.10, "gamma": capital * 0.05}
-        resto = capital * (0.85 - indexacion)
+        self.x = {"index": capital * indexacion, "tercio": capital * 0.15, "gamma": capital * 0.05}
+        resto = capital * (0.80 - indexacion)
         for b in BLOQUES:
             self.x[b] = resto / 4
 
@@ -214,7 +214,7 @@ def simular(viernes, ecy, puntos, aviso0, rend, capital=10000.0, indexacion=0.0,
                     le_falta, recupera = False, None
             # 8. Tope de Tercio
             if c.x["tercio"] >= 0.20 * c.total():
-                m = c.x["tercio"] - 0.10 * c.total()
+                m = c.x["tercio"] - 0.15 * c.total()
                 if m >= MINIMO:
                     c.x["tercio"] -= m
                     if entra:
@@ -283,7 +283,7 @@ def sencilla(viernes, ecy, sahm, bajo, rend, capital=10000.0, muy=1.5, fase=0, v
                     if d == "sube": c.anti_a_index(m); h.append(("sexto a la indexación", m))
                     else: c.index_a_anti(m, False); h.append(("sexto a ANTIFRÁGIL", m))
             if c.x["tercio"] >= 0.20 * c.total():
-                m = c.x["tercio"] - 0.10 * c.total()
+                m = c.x["tercio"] - 0.15 * c.total()
                 if m >= MINIMO:
                     c.x["tercio"] -= m
                     if entra: c.x["index"] += m * (1 - COSTE)

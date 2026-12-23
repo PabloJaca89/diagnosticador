@@ -24,7 +24,7 @@ SAHM = 0.5
 PARTES, ESPERA = 6, 4                    # sextos del paso por valoración; semanas entre mitades (venta) y tercios (recompra)
 MINIMO = 1001
 APORTACION, MESES = 1000, (3, 10)
-FIJO, FIJO_GAMMA, TOPE_TERCIO = 10, 5, 20               # % del total: Tercio, Gamma Global y tope de Tercio
+FIJO, FIJO_GAMMA, TOPE_TERCIO = 15, 5, 20               # % del total: Tercio, Gamma Global y tope de Tercio
 DOLAR = 0.05                             # distancia a la media de 10 años
 
 # Señales que puntúan: nombre en el panel -> puntos (peso según su eficacia, 1998–2026)
@@ -82,7 +82,8 @@ REGLAS = [
         "**Cada viernes:** el aviso de venta y la puntuación de compra (puntos 3, 4 y 8).",
         "**El primer viernes de cada mes:** el ECY, el dólar y el peso de Tercio (puntos 2, 5, 7 y 8).",
         "La web enseña el cierre de un viernes el sábado (y el dato de paro de EE. UU., el sábado del primer viernes): decide con esa actualización y da las "
-        "órdenes el lunes. Moverse una o dos semanas después no empeoró el resultado de 1998 a 2026."]),
+        "órdenes el lunes. Moverse una o dos semanas después no empeoró el resultado de 1998 a 2026.",
+        "Cada orden sale durante una semana. Después queda en el REGISTRO DE ÓRDENES, que dice si sigue en pie con los datos de hoy."]),
     ("2 · Cada mes: dónde va el dinero", [
         f"**Bolsa barata** (ECY por encima de {_B}): ANTIFRÁGIL pasa a la indexación, 1/{PARTES} al mes.",
         f"**Bolsa cara** (de {_MC} a {_B}): todo se queda como está.",
@@ -93,7 +94,7 @@ REGLAS = [
     ("3 · Venta por el aviso", [
         "Con aviso de venta, **vende la mitad de la indexación** y pásala a ANTIFRÁGIL, con cualquier ECY.",
         f"**{_E} semanas después**, si sigue el aviso, vende la otra mitad. Si no sigue, esa mitad se queda, y ya no se vende nada más hasta haber recomprado.",
-        "Mientras haya aviso no entra dinero en la indexación. ANTIFRÁGIL y el bloque fijo no se venden.",
+        "Mientras haya aviso no entra dinero en la indexación. ANTIFRÁGIL, Tercio y Gamma Global no se venden.",
         f"Si no hay indexación, o la mitad no llega a {n(MINIMO, 0)} €, nada: el ECY vuelve a contar al irse el aviso."]),
     ("4 · Recompra, solo después de una venta", [
         f"Empieza la primera semana con {COMPRA} puntos o más.",
@@ -117,10 +118,10 @@ REGLAS = [
         f"**Dólar barato** (un {n(100 * DOLAR, 0)} % o más por debajo): al S&P 500, {FONDO_SP}.",
         "Entre medias, sigue como estaba. Solo cuenta para el dinero que entra; lo ya invertido no se cambia de fondo. Los dos están en MyInvestor."]),
     ("8 · Bloque fijo", [
-        f"El {FIJO} % de Tercio y el {FIJO_GAMMA} % de Gamma Global son el tamaño inicial: no se reajustan, no reciben aportaciones y no se mueven con el ECY ni el aviso.",
+        f"El {FIJO} % de Tercio y el {FIJO_GAMMA} % de Gamma Global son el tamaño inicial: no reciben aportaciones y no se mueven con el ECY ni el aviso.",
         f"**Al empezar:** el Tercio que pase del {FIJO} % completa primero el {FIJO_GAMMA} % de Gamma Global; lo que sobre, a ANTIFRÁGIL en sextos, una sola vez.",
-        f"**Tope de Tercio:** si llega al {TOPE_TERCIO} % del total, véndelo hasta el {FIJO} %, de una vez: a la indexación con bolsa barata; si no, a ANTIFRÁGIL. No cuenta "
-        "mientras estés pasando el sobrante del principio.",
+        f"**Tope de Tercio:** solo se vende si llega al {TOPE_TERCIO} % del total, y entonces hasta el {FIJO} %, de una vez: a la indexación con bolsa barata; si no, a ANTIFRÁGIL. No cuenta "
+        f"mientras estés pasando el sobrante del principio. Si baja del {FIJO} %, no se hace nada: ni se vende ni se completa.",
         "**Si Tercio cambia** de gestor, de gestora o de estilo, sale entero, en sextos, con ese mismo destino.",
         f"**Chollazo** (ECY por encima de {_B} y {CHOLLAZO} puntos o más): la mitad de Gamma Global a la indexación; la otra, a las {_E} semanas, si el ECY "
         f"sigue por encima de {_B} con {COMPRA} puntos o más. No hay otro hasta que el ECY baje de {_G}.",
@@ -132,11 +133,11 @@ REGLAS = [
         "Si falta un dato, no se mueve nada hasta tenerlo."]),
 ]
 
-# Resultado de estas mismas reglas en el pasado (pruebas/simulacion.py, 22-12-2026, datos hasta el 04-12-2026; en euros, semana a semana, 10.000 € al empezar
+# Resultado de estas mismas reglas en el pasado (pruebas/simulacion.py, 23-12-2026, datos hasta el 04-12-2026; en euros, semana a semana, 10.000 € al empezar
 # y 1.000 € en marzo y en octubre; 0,1 % de coste por movimiento). (inicio, reglas: % anual, peor caída; S&P 500 sin vender: % anual, peor caída)
 # Siguiendo al pie de la letra las órdenes de la web sale lo mismo. Si cambia una regla, pruebas/prueba_ordenes.py obliga a repetir esta tabla.
-PASADO = [("1998", 11.9, -29.8, 8.8, -64.2), ("2003", 12.7, -29.8, 10.6, -51.1), ("2009", 13.8, -29.8, 15.6, -30.8),
-          ("2012", 13.5, -29.6, 15.3, -30.8), ("2015", 11.3, -29.0, 13.8, -30.8)]
+PASADO = [("1998", 12.3, -30.5, 8.8, -64.2), ("2003", 13.1, -30.4, 10.6, -51.1), ("2009", 14.1, -30.1, 15.6, -30.8),
+          ("2012", 13.7, -30.0, 15.3, -30.8), ("2015", 11.6, -29.3, 13.8, -30.8)]
 PASADO_NOTAS = [
     "En euros y hasta el 04-12-2026, con 10.000 € al empezar, todo en el bloque fijo y ANTIFRÁGIL, y las aportaciones de marzo y octubre.",
     "**La ventaja sale de dos crisis**, 2000–02 y 2008. Empezando después, comprar y mantener el S&P 500 rindió más, con una caída parecida.",
@@ -199,22 +200,33 @@ def proxima_revision(hoy):
 # La libreta de la web (datos/estrategia.json). «estado»: qué se ha ordenado hasta ahora. «entradas»: los datos de cada viernes con los que se ordenó.
 # Al leerla se rehacen las órdenes desde el principio: si no sale el mismo estado, está dañada y se usa la copia del día anterior; si tampoco vale, no se
 # decide nada. Un paso por viernes cerrado; lo que ya pasó no se reescribe aunque luego cambie un dato.
-INICIO = {"semana": None, "indexacion": None, "venta": {"fase": "normal"}, "gamma": {"fase": "normal"}, "paso": None, "adelantada": None, "debe": 0, "mes": None, "historial": []}
-# indexacion: ¿hay algo que vender? True, False o None (no se sabe) · paso: sextos por el ECY {"dir": "sube" o "baja", "van": de 6} · adelantada: aportación ya adelantada
+INICIO = {"semana": None, "venta": {"fase": "normal"}, "gamma": {"fase": "normal"}, "paso": None, "adelantada": None, "debe": 0, "mes": None, "historial": []}
+# Solo lo que se ha ordenado: la web no sabe, ni apunta, qué tiene el autor (eso se escribe en el simulador y no sale de su navegador).
+# historial: cada orden dada, [viernes en que se da, tipo, orden, fecha que le corresponde]. De ahí sale el REGISTRO DE ÓRDENES (registro.py)
+# paso: sextos por el ECY {"dir": "sube" o "baja", "van": de 6} · adelantada: aportación ya adelantada
 # debe: aportaciones que no se pudieron ordenar en su fecha por falta de datos (una por mes hasta ponerse al día)
 _copia = lambda x: json.loads(json.dumps(x))
+VERSION = 2                                         # al cambiar lo que se apunta, uno más: la libreta guardada se rehace con sus mismos datos de mercado
 
 
-def libreta_nueva(indexacion=None):
-    return {"entradas": [], "inicio": {**INICIO, "indexacion": indexacion}, "estado": {**_copia(INICIO), "indexacion": indexacion}}
+def libreta_nueva():
+    return {"version": VERSION, "entradas": [], "inicio": _copia(INICIO), "estado": _copia(INICIO)}
 
 
 def rehacer(lib):
     """El estado que sale de repetir todas las entradas de la libreta."""
     est = _copia(lib["inicio"])
     for x in lib["entradas"]:
-        est = {**est, **x[2]} if x[1] == "corrige" else avanzar(est, *x)
+        est = avanzar(est, *x)
     return est
+
+
+def _al_dia(lib):
+    """Una libreta de una versión anterior: las órdenes se rehacen con los mismos datos de mercado. (La primera llevaba apuntado si el autor tenía indexación: se quita.)"""
+    if lib.get("version") == VERSION:
+        return lib
+    lib = {"version": VERSION, "entradas": [x for x in lib["entradas"] if x[1] != "corrige"], "inicio": {k: x for k, x in lib["inicio"].items() if k != "indexacion"}}
+    return {**lib, "estado": rehacer(lib)}
 
 
 def leer_libreta(ruta):
@@ -226,7 +238,7 @@ def leer_libreta(ruta):
     for r in (ruta, copia):
         try:
             with open(r, encoding="utf-8") as g:
-                lib = json.load(g)
+                lib = _al_dia(json.load(g))
             if rehacer(lib) != lib["estado"]:
                 raise ValueError("las órdenes apuntadas no salen de sus datos")
             return lib, (f"la libreta de órdenes estaba dañada ({fallo}); se usa la copia anterior y se repite lo que faltaba" if fallo else None)
@@ -241,8 +253,9 @@ def guardar_libreta(ruta, lib):
     try:
         with open(ruta, encoding="utf-8") as g:
             vieja = g.read()
-        if rehacer(json.loads(vieja)) == json.loads(vieja)["estado"]:
-            _escribir(ruta.replace(".json", "_copia.json"), vieja)
+        buena = _al_dia(json.loads(vieja))
+        if rehacer(buena) == buena["estado"]:
+            _escribir(ruta.replace(".json", "_copia.json"), json.dumps(buena, ensure_ascii=False, indent=1))
     except Exception:  # noqa  (no había, o estaba dañada: se conserva la copia que hubiera)
         pass
     _escribir(ruta, json.dumps(lib, ensure_ascii=False, indent=1))
@@ -267,6 +280,17 @@ def apuntar(lib, *datos):
     return lib
 
 
+def _sexto(paso, van):
+    todo = van == PARTES
+    if paso == "sube":
+        que = "todo lo que quede en ANTIFRÁGIL, a la indexación" if todo else f"1/{PARTES} de ANTIFRÁGIL a la indexación"
+    elif paso == "baja":
+        que = "toda la indexación que quede, a ANTIFRÁGIL" if todo else f"1/{PARTES} de la indexación a ANTIFRÁGIL"
+    else:
+        que = "de la indexación, " + ("lo que le falte" if todo else f"1/{PARTES} de lo que le faltaba al empezar") + f" para su {FIJO_GAMMA} %"
+    return f"{que} ({van}.º de {PARTES})"
+
+
 def avanzar(est, viernes, aviso, compra, punt, ecy, punt_max=None):
     """Aplica al estado el viernes que se acaba de cerrar. aviso (sin mirar la compra) y compra: True, False o None (no se puede saber). Cada parte se da una
     sola vez; si le falta un dato que la decide, se queda sin dar y se vuelve a intentar cuando vuelva."""
@@ -278,7 +302,7 @@ def avanzar(est, viernes, aviso, compra, punt, ecy, punt_max=None):
     punt_max = punt if punt_max is None else punt_max
     primera_vez = est["semana"] is None
     mas = lambda sem: f"{v + pd.Timedelta(weeks=sem):%Y-%m-%d}"
-    apunta = lambda t: est["historial"].append([hoy, t])
+    apunta = lambda tipo, t, fecha=None: est["historial"].append([hoy, tipo, t, fecha or hoy])
     vende = bool(aviso and compra is False)
     # --- venta por el aviso y recompra
     if est["semana"] != hoy:
@@ -286,22 +310,20 @@ def avanzar(est, viernes, aviso, compra, punt, ecy, punt_max=None):
         if not (compra is True or compra is False and aviso is not None or compra is None and aviso is False and ve["fase"] != "vendida"):
             return est
         if vende and ve["fase"] != "vendida":
-            if est["indexacion"] is not False:
-                est["venta"], est["paso"] = {"fase": "vendida", "primera": hoy, "segunda": mas(ESPERA), "hecha": None, "anulada": False}, None
-                apunta("venta por el aviso: la mitad de la indexación")
+            est["venta"], est["paso"] = {"fase": "vendida", "primera": hoy, "segunda": mas(ESPERA), "hecha": None, "anulada": False}, None
+            apunta("venta1", "Vende la mitad de la indexación y pásala a ANTIFRÁGIL")
         elif ve["fase"] == "vendida" and compra:
-            est["venta"], est["indexacion"] = {"fase": "recompra", "tramos": [hoy, mas(ESPERA), mas(2 * ESPERA)], "hechos": 1, "ultimo": hoy}, True
-            apunta("recompra: primer tercio")
+            est["venta"] = {"fase": "recompra", "tramos": [hoy, mas(ESPERA), mas(2 * ESPERA)], "hechos": 1, "ultimo": hoy}
+            apunta("recompra", "Recompra: un tercio de ANTIFRÁGIL a la indexación")
         elif ve["fase"] == "vendida" and not ve["hecha"] and not ve["anulada"] and hoy >= ve["segunda"]:
             if vende:
-                ve["hecha"], est["indexacion"] = hoy, False
-                apunta("venta por el aviso: la otra mitad")
+                ve["hecha"] = hoy
+                apunta("venta2", "Vende la otra mitad de la indexación y pásala a ANTIFRÁGIL")
             else:
                 ve["anulada"] = True
-                apunta("venta por el aviso: la otra mitad no se vende")
         elif ve["fase"] == "recompra" and hoy >= ve["tramos"][ve["hechos"]]:
             ve["hechos"], ve["ultimo"] = ve["hechos"] + 1, hoy
-            apunta(f"recompra: {'segundo' if ve['hechos'] == 2 else 'último'} tercio")
+            apunta("recompra", "Recompra: " + ("otro tercio a la indexación (la mitad de lo que queda en ANTIFRÁGIL)" if ve["hechos"] == 2 else "el resto de ANTIFRÁGIL a la indexación"))
             if ve["hechos"] == 3:                   # todo está ya en la indexación: con bolsa barata no quedan sextos que dar
                 est["venta"], est["paso"] = {"fase": "normal", "fin": hoy}, {"dir": "sube", "van": PARTES}
         est["semana"] = hoy
@@ -316,13 +338,15 @@ def avanzar(est, viernes, aviso, compra, punt, ecy, punt_max=None):
             if sabe:
                 ok = bool(ecy > ECY_BARATA and compra)
                 ga.update(fase="vendida", hecha=hoy if ok else None)
-                apunta("chollazo: la otra mitad de Gamma Global" if ok else "chollazo: la otra mitad no se vende")
+                if ok:
+                    apunta("chollazo", "Chollazo: la otra mitad de Gamma Global a la indexación")
         elif (ga["fase"] == "normal" or ga["fase"] == "vendida" and ga["bajo2"]) and ecy > ECY_BARATA and punt_max >= CHOLLAZO:
             sabe = punt >= CHOLLAZO
             if sabe:
-                ga = est["gamma"] = {"fase": "mitad", "primera": hoy, "segunda": mas(ESPERA), "hecha": None, "bajo2": False, "van": 0}
-                est["indexacion"] = True
-                apunta("chollazo: la mitad de Gamma Global")
+                ga = est["gamma"] = {"fase": "mitad", "primera": hoy, "segunda": mas(ESPERA), "hecha": None, "bajo2": False, "van": 0, "previo": ga["fase"] == "vendida"}
+                if est["paso"] and est["paso"]["dir"] == "baja":
+                    est["paso"] = None              # entra dinero en la indexación: si vuelve la bolsa muy cara, los sextos empiezan de cero
+                apunta("chollazo", "Chollazo: la mitad de Gamma Global a la indexación")
         if sabe:
             ga["semana"] = hoy
             if ecy < ECY_GAMMA and ga["fase"] != "normal":
@@ -331,16 +355,17 @@ def avanzar(est, viernes, aviso, compra, punt, ecy, punt_max=None):
     m = est["mes"]
     if not m or m["mes"] != mes:
         ve, sit = est["venta"], situacion(ecy)
-        cuenta = ve["fase"] == "normal" and ve.get("fin") != hoy and not vende
+        cuenta = ve["fase"] == "normal" and ve.get("fin") != hoy             # con aviso, la fase ya es «vendida»
         d = f"{primer_viernes(v.year, v.month):%Y-%m-%d}" if primera_vez else hoy
         sin_mirar = pd.period_range(pd.Period(m["mes"], "M") + 1, pd.Period(mes, "M")) if m else [v]        # si un mes entero faltó un dato, su aportación se da ahora
         m = est["mes"] = {"mes": mes, "viernes": d, "situacion": sit, "cuenta": cuenta, "entra": cuenta and sit == "bolsa barata", "aviso": vende, "aportacion": None, "paso": None,
-                          "gamma": None, "falta": [], "fechas": {}, "compra": compra}
+                          "gamma": None, "falta": [], "fechas": {}, "compra": compra, "ecy": ecy}
         est["debe"] += sum(x.month in MESES for x in sin_mirar)
         if est["debe"] and est["adelantada"]:
             m["aportacion"], m["antes"], est["adelantada"], est["debe"] = "ya", est["adelantada"], None, est["debe"] - 1
         if est["debe"]:
             m["aportacion"], est["debe"] = "indexación" if m["entra"] else "ANTIFRÁGIL", est["debe"] - 1
+            apunta("aportacion", f"Aportación de {_A} €: " + ("a la indexación" if m["entra"] else "al bloque de ANTIFRÁGIL que menos pese"), d)
         elif m["entra"] and not est["adelantada"] and not m["aportacion"]:
             m["falta"].append("adelanto")
         if est["paso"] and est["paso"]["van"] == PARTES and sit != {"sube": "bolsa barata", "baja": "bolsa muy cara"}[est["paso"]["dir"]]:
@@ -351,12 +376,10 @@ def avanzar(est, viernes, aviso, compra, punt, ecy, punt_max=None):
             if p["van"] < PARTES:
                 p["van"] += 1
                 m["paso"], m["van"] = "sube", p["van"]
-                apunta(f"bolsa barata: sexto {p['van']} de {PARTES} a la indexación")
+                apunta("sube", f"Bolsa barata: {_sexto('sube', p['van'])}", d)
             est["paso"] = p
-        elif cuenta and sit == "bolsa muy cara" and est["indexacion"] is not False:
+        elif cuenta and sit == "bolsa muy cara":
             m["falta"].append("paso")
-        if m["entra"]:
-            est["indexacion"] = True
         if cuenta and ecy < ECY_GAMMA and ga["fase"] == "vendida":
             m["falta"].append("gamma")
     if m["mes"] == mes and m["compra"] is None:
@@ -368,18 +391,18 @@ def avanzar(est, viernes, aviso, compra, punt, ecy, punt_max=None):
                 m["falta"] = []
         if "adelanto" in m["falta"] and compra:
             m["aportacion"], est["adelantada"] = "adelanto", f"{proxima_aportacion(v):%Y-%m-%d}"
-            apunta(f"aportación del {f(est['adelantada'])}, adelantada")
+            apunta("adelanto", f"Adelanta la aportación del {f(est['adelantada'])}: {_A} € a la indexación", m["viernes"] if primera_vez else None)
         if "paso" in m["falta"] and not compra:
-            p = est["paso"] if est["paso"] and est["paso"]["dir"] == "baja" and est["paso"]["van"] < PARTES else {"dir": "baja", "van": 0}
-            p["van"] += 1
-            m["paso"], m["van"], m["seguro"], est["paso"] = "baja", p["van"], est["indexacion"], p
-            apunta(f"bolsa muy cara: sexto {p['van']} de {PARTES} a ANTIFRÁGIL")
-            if p["van"] == PARTES:
-                est["indexacion"] = False
-        if "gamma" in m["falta"] and not compra and est["indexacion"] is not False:
+            p = est["paso"] if est["paso"] and est["paso"]["dir"] == "baja" else {"dir": "baja", "van": 0}
+            if p["van"] < PARTES:
+                p["van"] += 1
+                m["paso"], m["van"] = "baja", p["van"]
+                apunta("baja", f"Bolsa muy cara: {_sexto('baja', p['van'])}", m["viernes"] if primera_vez else None)
+            est["paso"] = p
+        if "gamma" in m["falta"] and not compra:
             ga["van"] += 1
             m["gamma"] = ga["van"]
-            apunta(f"recuperar Gamma Global: sexto {ga['van']} de {PARTES}")
+            apunta("gamma", f"Recuperar Gamma Global, si no está completa: {_sexto('gamma', ga['van'])}", m["viernes"] if primera_vez else None)
             if ga["van"] == PARTES:
                 est["gamma"] = {"fase": "normal", "semana": hoy}
         m["compra"], m["falta"] = compra, []
@@ -389,10 +412,9 @@ def avanzar(est, viernes, aviso, compra, punt, ecy, punt_max=None):
 
 # ---------------------------------------------------------------- qué toca ahora
 SI, FALTA, MARCHA, MIRA, NO = "SÍ", "NO SE PUEDE DECIDIR HOY", "EN MARCHA", "COMPRUÉBALO", "NO"
-_TARDE = "; si no lo hiciste, hazlo ahora"
 _MIN = f"{n(MINIMO, 0)} €"
 _COMPLETA = f" Antes, si Gamma Global no se ha completado desde el chollazo, complétala hasta su {FIJO_GAMMA} %."
-_NADA = " Si no vendiste nada por el aviso, sigue el punto 2 de las INSTRUCCIONES."
+_NADA = " Si no vendiste nada por el aviso, para ti sí cuenta: rellena el simulador."
 
 
 def _festivo(d):
@@ -416,24 +438,19 @@ def _sin_aviso(sahm_t, d40_t):
 
 def _del_mes(m, est, hoy):
     """(paso, aportación) de una revisión mensual ya hecha: [estado, texto] de cada una."""
-    def fecha(que):
-        """(SÍ o COMPRUÉBALO, «Tocaba el…»): pasados 7 días, la orden se recuerda."""
+    def orden(que, texto):
+        """Una orden sale durante su semana. Después está en el registro: aquí solo se dice que ya salió."""
         d = m["fechas"].get(que, m["viernes"])
-        tarde = (hoy - pd.Timestamp(d)).days > 7
-        return MIRA if tarde else SI, f"Tocaba el {f(d)}" + (_TARDE if tarde else "")
+        if (hoy - pd.Timestamp(d)).days <= 7:
+            return [SI, f"{texto} Tocaba el {f(d)}."]
+        return [NO, f"Nada nuevo. Lo de este mes salió con el cierre del {f(d)}: está en el registro."]
     sit = m["situacion"]
-    st, cuando = fecha("paso")
     completa = _COMPLETA if est["gamma"]["fase"] != "normal" or m["gamma"] == PARTES else ""        # el último sexto para recuperarla se da el mismo día
     # --- paso por el ECY
     if m["paso"] == "sube":
-        que = "todo lo que quede en ANTIFRÁGIL, a la indexación" if m["van"] == PARTES else f"1/{PARTES} de ANTIFRÁGIL a la indexación"
-        paso = [st, f"Bolsa barata: {que} ({m['van']}.º de {PARTES}). {cuando}."]
+        paso = orden("paso", f"Bolsa barata: {_sexto('sube', m['van'])}.")
     elif m["paso"] == "baja":
-        if m["seguro"]:
-            que = ("toda la indexación que quede, a ANTIFRÁGIL" if m["van"] == PARTES else f"1/{PARTES} de la indexación a ANTIFRÁGIL") + f" ({m['van']}.º de {PARTES})"
-        else:                                       # no se sabe si hay indexación ni cuántos sextos van
-            que = f"1/{PARTES} de la indexación a ANTIFRÁGIL (el sexto mes, todo lo que quede). Si no tienes indexación, nada"
-        paso = [st, f"Bolsa muy cara: {que}.{completa} {cuando}."]
+        paso = orden("paso", f"Bolsa muy cara: {_sexto('baja', m['van'])}. Si no tienes indexación, nada.{completa}")
     elif "paso" in m["falta"]:
         paso = [FALTA, "Bolsa muy cara, pero falta saber si hay señal de compra: con ella no se vende."]
     elif m["aviso"]:
@@ -448,18 +465,17 @@ def _del_mes(m, est, hoy):
     elif m["compra"]:
         paso = [NO, "Bolsa muy cara, pero con señal de compra no se vende indexación."]
     else:
-        paso = [NO, "Bolsa muy cara: no entra dinero en la indexación y, siguiendo estas órdenes, no te queda nada que sacar."
-                    + (f" Si algo se quedó sin pasar por no llegar a {_MIN}, pásalo cuando llegue." if m["compra"] is False else "")]
+        paso = [NO, "Bolsa muy cara: no entra dinero en la indexación" + (f", y los {PARTES} pasos ya están dados. Si algo se quedó sin pasar por no llegar a {_MIN}, pásalo cuando llegue."
+                                                                         if m["compra"] is False and est["paso"] and est["paso"]["van"] == PARTES else ".")]
     # --- aportación
     ap, menor = m["aportacion"], "al bloque de ANTIFRÁGIL que menos pese"
-    st, cuando = fecha("adelanto")
     if ap in ("indexación", "ANTIFRÁGIL"):
         otra = sit == "bolsa barata" and not m["cuenta"] and not m["aviso"]
-        apor = [st, f"{'A la indexación' if ap == 'indexación' else menor[0].upper() + menor[1:]}" + (" (a la indexación si no vendiste nada por el aviso)" if otra else "") + f". {cuando}."]
+        apor = orden("adelanto", f"{'A la indexación' if ap == 'indexación' else menor[0].upper() + menor[1:]}" + (" (a la indexación si no vendiste nada por el aviso)." if otra else "."))
     elif ap == "ya":
         apor = [NO, f"La del {f(m['antes'])} ya se adelantó."]
     elif ap == "adelanto":
-        apor = [st, f"Adelanta la del {f(est['adelantada'])}, a la indexación: hay bolsa barata y {COMPRA} puntos o más. {cuando}."]
+        apor = orden("adelanto", f"Adelanta la del {f(est['adelantada'])}, a la indexación: hay bolsa barata y {COMPRA} puntos o más.")
     elif "adelanto" in m["falta"]:
         apor = [FALTA, f"Falta saber si hay señal de compra, que adelantaría la del {f(proxima_aportacion(hoy))}."]
     else:
@@ -479,7 +495,7 @@ def que_toca(hoy, viernes, ecy, punt, punt_max, compra, falta_c, aviso, falta_av
     falta = lambda que: f"Falta {que}. Espera a que vuelva el dato."
     por_que = (f"un dato para saber si hay aviso de venta ({falta_av})" if aviso is None else f"saber si hay señal de compra ({podria})")
     completa = _COMPLETA if ga["fase"] != "normal" else ""
-    cond = f" Si {'' if est['indexacion'] else 'no tienes indexación o '}la mitad no llega a {_MIN}, nada."
+    cond = f" Si no tienes indexación o la mitad no llega a {_MIN}, nada."
     fo = []
 
     # --- Venta por el aviso
@@ -491,16 +507,14 @@ def que_toca(hoy, viernes, ecy, punt, punt_max, compra, falta_c, aviso, falta_av
     elif ve["fase"] == "vendida" and ve["hecha"] == v:
         fo.append((t, SI, f"Vende la otra mitad de la indexación y pásala a ANTIFRÁGIL: el aviso sigue {ESPERA} semanas después.{completa}"))
     elif ve["fase"] == "vendida" and ve["hecha"]:
-        fo.append((t, MIRA, f"Tocaba vender las dos mitades, el {f(ve['primera'])} y el {f(ve['hecha'])}{_TARDE}."))
+        fo.append((t, NO, f"Nada nuevo. Las dos mitades salieron con los cierres del {f(ve['primera'])} y del {f(ve['hecha'])}: están en el registro."))
     elif ve["fase"] == "vendida" and ve["anulada"]:
         fo.append((t, NO, f"La primera mitad tocó el {f(ve['primera'])}. La otra no se vende: a las {ESPERA} semanas ya no había aviso."))
     elif ve["fase"] == "vendida":
-        fo.append((t, MARCHA, f"La primera mitad tocó el {f(ve['primera'])}{_TARDE}. La otra, el {f(ve['segunda'])}, solo si ese viernes sigue el aviso (ahora "
+        fo.append((t, MARCHA, f"La primera mitad salió con el cierre del {f(ve['primera'])} (registro). La otra, el {f(ve['segunda'])}, solo si ese viernes sigue el aviso (ahora "
                               f"{'no se puede saber' if dudoso else 'sigue' if vende else 'no sigue'})."))
-    elif dudoso and est["indexacion"] is not False:
+    elif dudoso:
         fo.append((t, FALTA, falta(por_que)))
-    elif vende or dudoso:
-        fo.append((t, NO, ("Hay aviso de venta" if vende else "No se puede saber si hay aviso de venta") + ", pero, siguiendo estas órdenes, no tienes indexación que vender."))
     elif aviso is None:
         fo.append((t, NO, f"No se puede saber si hay aviso (falta {falta_av}), pero la señal de compra ({punt} puntos) lo anularía."))
     elif aviso:
@@ -519,7 +533,7 @@ def que_toca(hoy, viernes, ecy, punt, punt_max, compra, falta_c, aviso, falta_av
         if k < 3 and dudoso and v >= ve["tramos"][k]:
             fo.append((t, FALTA, falta(por_que) + f" Decide si se sigue con la recompra (van {k} tercios de 3)."))
         else:
-            fo.append((t, SI, "Solo si vendiste por el aviso. " + que + sig) if k == 3 or ve["ultimo"] == v else (t, MARCHA, f"Van {k} de 3 tercios (el último, el {f(ve['ultimo'])}{_TARDE}).{sig}"))
+            fo.append((t, SI, "Solo si vendiste por el aviso. " + que + sig) if k == 3 or ve["ultimo"] == v else (t, MARCHA, f"Van {k} de 3 tercios (el último, el {f(ve['ultimo'])}: está en el registro).{sig}"))
 
     # --- Paso de cada mes y aportación: lo que se ordenó el primer viernes de este mes; antes de ese viernes, lo que saldría con los datos de hoy
     pv, prox_r, ta = primer_viernes(hoy.year, hoy.month), proxima_revision(hoy), f"Aportación de {_A} €"
@@ -564,14 +578,14 @@ def que_toca(hoy, viernes, ecy, punt, punt_max, compra, falta_c, aviso, falta_av
     seg = f"si el ECY sigue por encima de {_B} y la puntuación en {COMPRA} o más"
     sin_g = (ga.get("semana") != v and (ga["fase"] == "normal" or ga["fase"] == "vendida" and ga["bajo2"])                                 # no se puede saber si hay chollazo
              and punt_max >= CHOLLAZO and (ecy is None or ecy > ECY_BARATA and punt < CHOLLAZO))
-    sin_r = (ga["fase"] == "vendida" and est["indexacion"] is not False and compra is not True and (ecy is None or ecy < ECY_GAMMA)         # ni si toca un sexto de recuperarla
+    sin_r = (ga["fase"] == "vendida" and compra is not True and (ecy is None or ecy < ECY_GAMMA)         # ni si toca un sexto de recuperarla
              and (hoy > pv and not hecho or hecho and "gamma" in m["falta"]))
     if ga["fase"] == "mitad" and ga["primera"] == v:
         fo.append((t, SI, f"Chollazo: pasa la mitad a la indexación. La otra mitad, el {f(ga['segunda'])}, {seg}."))
     elif ga["fase"] == "mitad" and v >= ga["segunda"]:
         fo.append((t, FALTA, falta(f"un dato para saber si toca pasar la otra mitad ({seg})")))
     elif ga["fase"] == "mitad":
-        fo.append((t, MARCHA, f"La primera mitad tocó el {f(ga['primera'])}{_TARDE}. La otra, el {f(ga['segunda'])}, {seg}."))
+        fo.append((t, MARCHA, f"La primera mitad salió con el cierre del {f(ga['primera'])} (registro). La otra, el {f(ga['segunda'])}, {seg}."))
     elif ga["fase"] == "vendida" and ga.get("hecha") == v:
         fo.append((t, SI, "Chollazo: pasa la otra mitad a la indexación."))
     elif sin_g:
@@ -581,7 +595,8 @@ def que_toca(hoy, viernes, ecy, punt, punt_max, compra, falta_c, aviso, falta_av
     elif hecho and m["gamma"]:
         d_g = m["fechas"].get("gamma", m["viernes"])
         que = "lo que le falte" if m["gamma"] == PARTES else f"1/{PARTES} de lo que le faltaba al empezar"
-        fo.append((t, MIRA, f"Si no se ha completado desde el chollazo, pasa de la indexación {que} para su {FIJO_GAMMA} % ({m['gamma']}.º de {PARTES}). Tocaba el {f(d_g)}{_TARDE if (hoy - pd.Timestamp(d_g)).days > 7 else ''}."))
+        fo.append((t, MIRA, f"Si no se ha completado desde el chollazo, pasa de la indexación {que} para su {FIJO_GAMMA} % ({m['gamma']}.º de {PARTES}). Tocaba el {f(d_g)}.")
+                  if (hoy - pd.Timestamp(d_g)).days <= 7 else (t, NO, f"Nada nuevo. Lo de este mes salió con el cierre del {f(d_g)}: está en el registro."))
     elif ga["fase"] == "vendida":
         fo.append((t, NO, f"Se vendió en el chollazo del {f(ga['primera'])}. Se recupera con el ECY por debajo de {_G}."))
 

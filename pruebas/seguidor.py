@@ -111,6 +111,7 @@ class Seguidor(Z.Cartera):
             m = re.match(r"Bolsa (barata|muy cara): (1/6 de ANTIFRÁGIL a la indexación|todo lo que quede en ANTIFRÁGIL, a la indexación|1/6 de la indexación a ANTIFRÁGIL|"
                          r"toda la indexación que quede, a ANTIFRÁGIL) \(([1-6])\.º de 6\)\.", c)
             assert m and (m.group(1) == "barata") == m.group(2).endswith("a la indexación"), c
+            assert m.group(1) == "barata" or "Si no tienes indexación, nada." in c, c
             sube, van, todo = m.group(1) == "barata", int(m.group(3)), m.group(2).startswith("tod")
             if sube:
                 self.rec = None
@@ -145,10 +146,10 @@ class Seguidor(Z.Cartera):
                 self.debe = False
         c = toca("Tope de Tercio")
         if c:
-            m = re.match(r"Si pesa el 20 % o más del total, véndelo hasta el 10 %, a (la indexación|ANTIFRÁGIL)\.", c)
+            m = re.match(r"Si pesa el 20 % o más del total, véndelo hasta el 15 %, a (la indexación|ANTIFRÁGIL)\.", c)
             assert m, c
             if self.x["tercio"] >= 0.20 * self.total():
-                imp = self.x["tercio"] - 0.10 * self.total()
+                imp = self.x["tercio"] - 0.15 * self.total()
                 if imp >= Z.MINIMO:
                     self.x["tercio"] -= imp
                     if m.group(1) == "la indexación":
