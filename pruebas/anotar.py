@@ -2,7 +2,7 @@
 
   python pruebas/anotar.py indexacion si|no     hay (o no hay) algo en los fondos de indexación
   python pruebas/anotar.py sin-venta            el último aviso no hizo vender nada (no había indexación, o la mitad no llegaba al mínimo): vuelve a mandar el ECY
-Después, subir datos/estrategia.json a main. Solo cuando lo diga el autor.
+Después, subir datos/estrategia.json a main: la web lo tiene en cuenta desde la siguiente actualización diaria. Solo cuando lo diga el autor.
 """
 import datetime as dt
 import os
