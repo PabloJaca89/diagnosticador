@@ -75,9 +75,12 @@ def revisa(pg, ruta, ancho, toca):
 
 
 def manual(nav, ruta):
-    """El plan para imprimir: una hoja por las dos caras."""
+    """El plan para imprimir: una hoja por las dos caras, con una letra del ancho de la de Windows, el iPhone o Android (la de esta máquina es más ancha)
+    y con sitio para dos líneas más."""
     pg = nav.new_page()
     pg.goto("file://" + os.path.abspath(ruta))
+    pg.add_style_tag(content='body{font-family:"Liberation Sans",Arial,sans-serif !important}')
+    pg.evaluate("() => { for (let k = 0; k < 2; k++) document.body.insertAdjacentHTML('beforeend', '<p>x</p>'); }")
     n = len(PdfReader(io.BytesIO(pg.pdf(format="A4", print_background=True))).pages)
     pg.close()
     return [] if n <= 2 else [f"ocupa {n} páginas: tiene que caber en una hoja por las dos caras"]
