@@ -19,6 +19,17 @@ def primer_viernes(d):
     return d.weekday() == 4 and d.day <= 7
 
 
+def dolar(cierres, umbral=0.05):
+    """Punto 7: [(mes, estado)] del dólar desde que hay 10 años. cierres: {(año, mes): último cierre del DXY}. Caro, un 5 % o más sobre la media de sus 120 cierres; barato, un 5 % o más
+    por debajo; entre medias, como estaba."""
+    m, estado, sale = sorted(cierres), None, []
+    for k in range(119, len(m)):
+        x = cierres[m[k]] / (sum(cierres[q] for q in m[k - 119:k + 1]) / 120) - 1
+        estado = "caro" if x >= umbral else "barato" if x <= -umbral else estado or ("caro" if x > 0 else "barato")
+        sale.append((m[k], estado))
+    return sale
+
+
 class Cartera:
     """indexación, Tercio, Gamma Global y los 4 bloques de ANTIFRÁGIL."""
     def __init__(self, capital, indexacion=0.0):
@@ -72,19 +83,27 @@ class Cartera:
         self.entra_en_anti(dinero * (1 - COSTE))
 
 
-def simular(viernes, ecy, puntos, aviso0, rend, capital=10000.0, indexacion=0.0, dentro=None, *, sobre):
+def simular(viernes, ecy, puntos, aviso0, rend, capital=10000.0, indexacion=0.0, dentro=None, *, sobre, fondo=None):
     """viernes: fechas; ecy, puntos, aviso0 (Sahm ≥ 0,5 y S&P 500 bajo su media, sin mirar la puntuación) y sobre (S&P 500 por encima de su media de 40 semanas): lo de cada
-    viernes; rend[k]: rentabilidades de cada pieza por fecha (dict pieza -> valor). dentro(t, cartera, hecho): para mirar cada semana."""
+    viernes; rend[k]: rentabilidades de cada pieza por fecha (dict pieza -> valor). dentro(t, cartera, hecho): para mirar cada semana.
+    fondo: «caro» o «barato» cada viernes (punto 7); entonces la indexación son dos fondos: rend trae «index» (S&P 500) y «acwi», lo que entra va al que toca, lo que sale se toma de los
+    dos en proporción y nada se cambia de uno a otro. Las órdenes no dependen de ello. Sin fondo, todo es el mismo."""
     c = Cartera(capital, indexacion)
     veces = 0                                               # partes vendidas por el aviso (0: no hay nada por volver; 1: la mitad; 2: todo)
     fuera = 0.0                                             # lo vendido por el aviso que aún no ha vuelto
     meses_vuelta = 0
     paso = None                                             # punto 2: {"dir", "base", "van", "pend"}
     hechos, serie, flujos = [], [], [(viernes[0], capital)]
+    acwi = 0.0                                              # la parte de la indexación que está en el ACWI
 
     for t, v in enumerate(viernes):
         if t:
-            c.crece(rend[t])
+            r, i = rend[t], c.x["index"]
+            if fondo and i > 0:
+                r = {**r, "index": ((i - acwi) * r["index"] + acwi * r["acwi"]) / i}
+                acwi *= 1 + rend[t]["acwi"]
+            c.crece(r)
+        antes = c.x["index"]
         h = []                                              # lo que se hace hoy: (qué, importe)
         if primer_viernes(v):                               # 1. Un solo día al mes
             e, compra = ecy[t], puntos[t] >= 40
@@ -159,6 +178,10 @@ def simular(viernes, ecy, puntos, aviso0, rend, capital=10000.0, indexacion=0.0,
                     else:
                         c.entra_en_anti(m * (1 - COSTE))
                     h.append(("tope de Tercio", m))
+        if fondo and c.x["index"] > antes:                  # 7. solo el dinero que entra
+            acwi += c.x["index"] - antes if fondo[t] == "caro" else 0.0
+        elif fondo and antes > 0:
+            acwi *= c.x["index"] / antes
         hechos.append(h)
         serie.append(c.total())
         if dentro:

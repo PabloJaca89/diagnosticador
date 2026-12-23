@@ -2156,7 +2156,7 @@ def descargar_move():
 # mismo índice ICE); 3) el DXY calculado con su fórmula oficial a partir de los 6 tipos de cambio de la Reserva Federal (FRED, H.10,
 # publicación semanal). Histórico propio en datos/dxy.csv: con él basta pedir las últimas semanas (una sola petición si la primera responde).
 # Cada tramo nuevo se comprueba contra el histórico guardado (diferencia máxima del 1 % en los días comunes) antes de aceptarlo.
-DXY_COLCHON = 0.05
+DXY_COLCHON = reglas.DOLAR
 DXY_PESOS = {"DEXUSEU": -0.576, "DEXJPUS": 0.136, "DEXUSUK": -0.119, "DEXCAUS": 0.091, "DEXSDUS": 0.042, "DEXSZUS": 0.036}
 DXY_INFO = {}          # fuente usada hoy y avisos
 

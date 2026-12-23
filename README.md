@@ -41,7 +41,7 @@ Al subir un cambio a main, `comprobar-y-publicar.yml` hace estas pruebas. Si pas
 
 La web no sabe ni apunta qué tiene el autor: sus órdenes son generales («si no tienes indexación, nada») y las suyas las calcula él en el simulador.
 
-La tabla «Qué habría pasado» sale de `simulacion.py` con las rentabilidades reales: `sonda/op_tabla.py`, en la rama `prueba-supervision`.
+La tabla «Qué habría pasado» sale de `simulacion.py` con las rentabilidades reales y la regla del dólar: `sonda/op_tabla.py`, en la rama `prueba-supervision`.
 
 Secretos de GitHub: `TIINGO_API_KEY` y `FRED_API_KEY`. Las dos cuentas son gratuitas y las claves se pueden volver a ver en ellas.
 
