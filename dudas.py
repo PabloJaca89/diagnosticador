@@ -48,7 +48,7 @@ def construir(hoy, ecy, ecy_t, fecha_ecy, sh, punt, compra, aviso, sahm_v, sahm_
     prox = reglas.proxima_revision(hoy)
     racha = _racha_ecy(sh) if sh is not None and ecy is not None else None
     D = []
-    if fase == "normal" and sit in ("bolsa barata", "bolsa muy cara") and aviso is False and not (sit == "bolsa muy cara" and est["indexacion"] is False):
+    if fase == "normal" and sit in ("bolsa barata", "bolsa muy cara") and aviso is False:
         que = "ANTIFRÁGIL" if sit == "bolsa barata" else "la indexación"
         if racha and racha[1] > 1:
             D.append((f"La {sit.replace('bolsa', 'bolsa está')} desde {racha[0]:%m-%Y}: ¿llego tarde para empezar el paso?",
@@ -67,8 +67,8 @@ def construir(hoy, ecy, ecy_t, fecha_ecy, sh, punt, compra, aviso, sahm_v, sahm_
         D.append((f"Hay señal de compra, pero {sit.replace('bolsa', 'la bolsa está')}: ¿compro indexación?",
                   "No. Sin una venta previa, la señal de compra solo sirve para anular el aviso de venta. Con la bolsa así manda el ECY."))
     if fase == "vendida":
-        D.append(("No tenía indexación que vender: ¿qué hago?", "Nada mientras haya aviso. Cuando se vaya, manda el ECY como siempre; la recompra es solo para quien vendió. Pide a Claude que lo apunte en la web: "
-                  "si no, seguirá dando las órdenes de quien vendió."))
+        D.append(("No tenía indexación que vender: ¿qué hago?", "Nada mientras haya aviso. Cuando se vaya, manda el ECY como siempre; la recompra es solo para quien vendió. La web no sabe lo que tienes y "
+                  "seguirá dando las órdenes de quien vendió: rellena el simulador y te dirá las tuyas."))
     if faltan:
         D = [("¿Puedo hacer hoy lo que dice «QUÉ TOCA AHORA»?", "Solo lo que no salga como «no se puede decidir». Faltan: " + "; ".join(faltan) + ".")]
 

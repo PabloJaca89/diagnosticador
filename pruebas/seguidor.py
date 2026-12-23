@@ -111,6 +111,7 @@ class Seguidor(Z.Cartera):
             m = re.match(r"Bolsa (barata|muy cara): (1/6 de ANTIFRÁGIL a la indexación|todo lo que quede en ANTIFRÁGIL, a la indexación|1/6 de la indexación a ANTIFRÁGIL|"
                          r"toda la indexación que quede, a ANTIFRÁGIL) \(([1-6])\.º de 6\)\.", c)
             assert m and (m.group(1) == "barata") == m.group(2).endswith("a la indexación"), c
+            assert m.group(1) == "barata" or "Si no tienes indexación, nada." in c, c
             sube, van, todo = m.group(1) == "barata", int(m.group(3)), m.group(2).startswith("tod")
             if sube:
                 self.rec = None

@@ -39,6 +39,7 @@ jobs:
       - run: pip install -q -r requirements.txt pyyaml==6.0.3
       - run: python pruebas/flujos.py
       - run: python pruebas/prueba_ordenes.py 40
+      - run: python pruebas/prueba_simulador.py 100
 
   # La web entera en otras situaciones y en fechas del pasado; y cómo se ve en móvil y en ordenador
   web:

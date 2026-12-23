@@ -1,7 +1,7 @@
 """¿SE VE BIEN LA PÁGINA? Abre en un navegador, en tamaño de móvil y de ordenador, todas las páginas de salida/ (las deja pruebas/escenarios.py; «hoy.html» es la que se va a publicar).
 
 En cada una: sin errores del navegador, sin textos que se salgan de la pantalla, cada pestaña enseña lo suyo, las órdenes del día están a la vista y enteras,
-los botones de información abren, y nada de lo prohibido (que salga en buscadores, el nombre del autor). El plan manual cabe en una hoja por las dos caras. Uso: python pruebas/paginas.py [página…]
+los botones de información abren, el simulador funciona, baja su PDF y no guarda ni envía nada, y nada de lo prohibido (que salga en buscadores, el nombre del autor). El plan manual cabe en una hoja por las dos caras. Uso: python pruebas/paginas.py [página…]
 """
 import glob
 import io
@@ -74,6 +74,81 @@ def revisa(pg, ruta, ancho, toca):
     return mal + [f"error del navegador: {x}" for x in sorted(set(errores))]
 
 
+GUARDADO = """async () => ({local: Object.keys(localStorage).filter(k => k !== 'tema'), sesion: Object.keys(sessionStorage), galletas: document.cookie,
+  bases: (indexedDB.databases ? (await indexedDB.databases()).map(d => d.name) : []), caches: (self.caches ? await caches.keys() : []), url: location.href})"""
+LLENO = {"index": "24.000", "tercio": "30000", "gamma": "4.000,50", "ga": "9000", "tendencia": "8.000", "neutral": "12.000", "oro": "0"}
+
+
+def simulador(pg, ruta, toca, vuelta):
+    """Se rellena, contesta a lo que salga (vuelta 0: la primera opción; 1: la última), y se mira el resultado, el PDF y que no queda rastro."""
+    mal, pide = [], []
+    pg.goto("file://" + os.path.abspath(ruta))
+    if not pg.query_selector("#sim"):
+        return ["no está el simulador"]
+    pg.click("#sim > summary")
+    if toca and any(b == "NO SE PUEDE DECIDIR HOY" for _, b, _ in toca):
+        return [] if "Hoy no se puede calcular" in pg.inner_text("#sim") and not pg.query_selector("#sim-ver") else ["faltan datos y el simulador calcula igual"]
+    antes = pg.evaluate(GUARDADO)
+    a3 = lambda q: pide.append(q.url[:80]) if not q.url.startswith(("blob:", "data:")) else None
+    pg.on("request", a3)
+    pg.click("#sim-ver")
+    if "Escribe primero" not in pg.inner_text("#sim-e"):
+        mal.append("vacío, no pide las cantidades")
+    pg.fill("#sim-index", "12 mil")
+    pg.click("#sim-ver")
+    if "no entiendo" not in pg.inner_text("#sim-e") or pg.inner_text("#sim-r").strip():
+        mal.append("calcula con una cantidad que no se entiende")
+    for k, v in LLENO.items():
+        pg.fill(f"#sim-{k}", v)
+    pg.click("#sim-ver")
+    if pg.query_selector("#sim-q select") and "Falta contestar" not in pg.inner_text("#sim-e"):
+        mal.append("calcula sin contestar a las preguntas")
+    contestado = []
+    for _ in range(14):
+        libres = pg.eval_on_selector_all("#sim-q select, #sim-q input", "l => l.filter(x => !x.value).map(x => [x.id, x.tagName, [...(x.options || [])].map(o => o.value).filter(Boolean)])")
+        if not libres:
+            break
+        for i, que, ops in libres:
+            if que == "SELECT":
+                pg.select_option("#" + i, ops[-1 if vuelta else 0])
+            else:
+                pg.fill("#" + i, "18.000" if i.endswith("base") else "3.000")
+            contestado.append(i)
+    pg.click("#sim-ver")
+    r = re.sub(r"\s+", " ", pg.inner_text("#sim-r"))
+    if pg.inner_text("#sim-e").strip() or not all(x in r for x in ("Qué te toca ahora", "Cómo queda", "87.001 €", "Próxima revisión mensual")) or re.search("undefined|NaN|null|Infinity", r):
+        return mal + [f"el simulador no da un resultado completo ({contestado}): {pg.inner_text('#sim-e')} {r[:200]}"]
+    y = pg.evaluate(VE)
+    if y["ancho"] > y["ventana"] + 1 or pg.evaluate("[...document.querySelectorAll('#sim *')].some(x => x.getBoundingClientRect().right > document.querySelector('#sim').getBoundingClientRect().right + 1)"):
+        mal.append("el resultado del simulador se sale de su sitio")
+    with pg.expect_download() as d:
+        pg.click("#sim-pdf")
+    if not re.fullmatch(r"simulador \d\d-\d\d-\d{4}\.pdf", d.value.suggested_filename):
+        mal.append(f"el PDF se llama {d.value.suggested_filename}")
+    pdf = PdfReader(d.value.path(), strict=True)
+    plano = lambda t: re.sub(r"[\s\u00a0]+", "", t).replace("−", "-")
+    t = plano("".join(p.extract_text() for p in pdf.pages))
+    for x in pg.eval_on_selector_all("#sim-r li, #sim-r td, #sim-r h4", "l => l.map(x => x.textContent)"):
+        trozos = re.split(r"(?<=\.) ", x)
+        if any(plano(z) not in re.sub(r"\d+de\d+(?=\D|$)", "", t) and plano(z) not in t for z in trozos):
+            mal.append(f"en el PDF falta «{x[:80]}»")
+    if len(pdf.pages) > 3:
+        mal.append(f"el PDF ocupa {len(pdf.pages)} páginas")
+    pg.wait_for_timeout(100)
+    if pg.evaluate(GUARDADO) != antes or antes["local"] or antes["sesion"] or antes["galletas"] or antes["bases"]:
+        mal.append(f"el simulador deja algo guardado: {pg.evaluate(GUARDADO)}")
+    if pide:
+        mal.append(f"el simulador se conecta a {pide[:3]}")
+    pg.fill("#sim-oro", "1")
+    if pg.inner_text("#sim-r").strip():
+        mal.append("al cambiar una cantidad se queda el resultado anterior")
+    pg.remove_listener("request", a3)
+    pg.reload()
+    if any(pg.eval_on_selector_all("#sim input, #sim select", "l => l.map(x => x.value)")):
+        mal.append("al recargar sigue lo escrito")
+    return mal
+
+
 def manual(nav, ruta):
     """El plan para imprimir: una hoja por las dos caras, con una letra del ancho de la de Windows, el iPhone o Android (la de esta máquina es más ancha)
     y con sitio para dos líneas más."""
@@ -93,6 +168,11 @@ def texto(ruta):
         mal.append("puede salir en buscadores (falta noindex)")
     if re.search(r"\bPablo\b", re.sub(r"(?i)pablojaca89", "", t)):
         mal.append("aparece el nombre del autor")
+    if "indexacion" in t.split('id="sim-datos"')[-1].split("</script>")[0]:
+        mal.append("la página dice si el autor tiene indexación")
+    prohibido = re.findall(r"localStorage|sessionStorage|indexedDB|cookie|fetch\(|XMLHttpRequest|sendBeacon|WebSocket|new Image", t.split('id="sim-datos"')[-1].split("</script>")[1] if 'id="sim-datos"' in t else "")
+    if prohibido:
+        mal.append(f"el simulador puede guardar o enviar: {sorted(set(prohibido))}")
     return mal
 
 
@@ -112,6 +192,7 @@ if __name__ == "__main__":
             for ancho in (390, 1100):
                 try:
                     mal += [f"a {ancho} px: {x}" for x in revisa(pg, ruta, ancho, toca)]
+                    mal += [f"a {ancho} px, simulador: {x}" for x in simulador(pg, ruta, toca, ancho > 1000)]
                 except Exception as ex:  # noqa
                     mal.append(f"a {ancho} px: {type(ex).__name__}: {str(ex)[:200]}")
             print(f"{'BIEN' if not mal else 'MAL '} {os.path.basename(ruta)}", flush=True)

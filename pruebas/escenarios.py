@@ -149,7 +149,7 @@ def prepara(caso):
     if "venta" in C or C.get("libreta") == "copia":
         d = lambda x: f"{v + pd.Timedelta(days=x):%Y-%m-%d}"
         ve = {k: d(x) if isinstance(x, int) and not isinstance(x, bool) and k != "hechos" else [d(y) for y in x] if isinstance(x, list) else x for k, x in C.get("venta", {"fase": "normal"}).items()}
-        lib = reglas.libreta_nueva(True)
+        lib = reglas.libreta_nueva()
         lib["inicio"] = lib["estado"] = {**lib["estado"], "semana": d(-7), "venta": ve}
         reglas.guardar_libreta(ruta if "venta" in C else ruta.replace(".json", "_copia.json"), lib)
     if C.get("libreta"):

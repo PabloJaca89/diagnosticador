@@ -2,7 +2,6 @@
  "entradas": [],
  "inicio": {
   "semana": null,
-  "indexacion": false,
   "venta": {
    "fase": "normal"
   },
@@ -17,7 +16,6 @@
  },
  "estado": {
   "semana": null,
-  "indexacion": false,
   "venta": {
    "fase": "normal"
   },

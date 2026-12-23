@@ -26,6 +26,7 @@ import bloques
 import dudas
 import recompras
 import reglas
+import simulador
 import verificacion
 
 
@@ -4080,6 +4081,8 @@ def main():
                  + (f'<p class="nota"><b>OJO.</b> {e("; ".join(OJO))}.</p>' if OJO else '')
                  + '<p class="nota">El cierre de cada viernes sale aquí el sábado. El primer viernes de cada mes, mira también si Tercio llega al '
                  f'{reglas.TOPE_TERCIO} % del total (punto 8). Las reglas, en INSTRUCCIONES.</p></div>')
+    with parte("Simulador", H):         # lo que el autor escribe en él no sale de su navegador
+        H.append(simulador.html(simulador.datos(HOY, ULTIMO_VIERNES, ecy, punt, punt_max, compra, aviso_v, dxy_r["estado"] if dxy_r else None, ESTADO, LIBRETA["entradas"] if LIBRETA else [], TOCA)))
     try:
         dudas_html, dudas_pregs = dudas.construir(HOY, ecy, (fmt(ecy, 2) + _cape_p) if ecy is not None else "sin dato", fecha_ecy, sh, punt, compra, aviso_v, sahm_v, _sahm_t, _d40_t,
                                                   TOCA, ESTADO, faltan=[x for x, f_ in (("el ECY de Shiller", ecy is None), (f"para el aviso de venta, {falta_av}", aviso_v is None),

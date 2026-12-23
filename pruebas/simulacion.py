@@ -85,7 +85,6 @@ def simular(viernes, ecy, puntos, aviso0, rend, capital=10000.0, indexacion=0.0,
     paso = recupera = None                                  # {"dir", "base", "van", "pend"}
     g_segunda, g_bajo2 = None, True                         # g_bajo2: puede haber otro chollazo (el ECY ha bajado de 2 desde el último)
     le_falta = False                                        # a Gamma Global le falta lo vendido en un chollazo
-    resto = False                                           # tras los seis sextos de salida, en la indexación solo queda lo que no llegó al mínimo
     adelantada = False
     hechos, serie, flujos = [], [], [(viernes[0], capital)]
 
@@ -133,7 +132,7 @@ def simular(viernes, ecy, puntos, aviso0, rend, capital=10000.0, indexacion=0.0,
             segunda = None
         # ---- 4. Recompra
         if vendido and compra:
-            vendido, segunda, tramos, resto = False, None, [(t, 3), (t + 4, 2), (t + 8, 1)], False
+            vendido, segunda, tramos = False, None, [(t, 3), (t + 4, 2), (t + 8, 1)]
         if tramos and t >= tramos[0][0]:
             m = c.anti() / tramos.pop(0)[1]
             fin_hoy = not tramos
@@ -160,13 +159,13 @@ def simular(viernes, ecy, puntos, aviso0, rend, capital=10000.0, indexacion=0.0,
                 c.x["index"] += m * (1 - COSTE)
                 h.append(("chollazo", m))
                 le_falta = True
-            g_bajo2, g_segunda, recupera, resto = False, t + 4, None, False
+            g_bajo2, g_segunda, recupera = False, t + 4, None
+            if paso and paso["dir"] == "baja":              # ha entrado dinero en la indexación: la próxima salida empieza de cero
+                paso = None
         # ---- primer viernes de mes
         if primer_viernes(v):
             cuenta = not aviso and not vendido and not tramos and not fin_hoy
             entra = cuenta and e > 2.5
-            if entra:
-                resto = False
             # 5. Aportación
             if v.month in (3, 10):
                 if not adelantada:
@@ -193,20 +192,16 @@ def simular(viernes, ecy, puntos, aviso0, rend, capital=10000.0, indexacion=0.0,
                 if m:
                     c.anti_a_index(m)
                     h.append(("sexto a la indexación", m))
-            elif cuenta and e < 1.5 and not compra and c.x["index"] >= 1:         # 9. con señal de compra no se vende indexación
-                if resto and paso is None:                  # se deja para cuando llegue, y entonces va todo
-                    m = c.x["index"] if c.x["index"] >= MINIMO else 0.0
-                else:
-                    if paso is None or paso["dir"] == "sube":
-                        paso = {"dir": "baja", "base": c.x["index"], "van": 0, "pend": 0.0}
-                    m = sexto(paso, c.x["index"])
-                    resto = paso["van"] == 6
+            elif cuenta and e < 1.5 and not compra:         # 9. con señal de compra no se vende indexación
+                if paso is None or paso["dir"] == "sube":
+                    paso = {"dir": "baja", "base": c.x["index"], "van": 0, "pend": 0.0}
+                m = sexto(paso, c.x["index"])
                 if m:
                     a_anti(m)
                     h.append(("sexto a ANTIFRÁGIL", m))
             # 8. Recuperar Gamma Global
             falta = max(0.0, 0.05 * c.total() - c.x["gamma"])
-            if le_falta and g_segunda is None and cuenta and e < 2.0 and not compra and c.x["index"] >= MINIMO:
+            if le_falta and g_segunda is None and cuenta and e < 2.0 and not compra:                  # los meses cuentan aunque no haya de dónde sacarlo
                 if recupera is None:
                     recupera = {"dir": "gamma", "base": falta, "van": 0, "pend": 0.0}
                 m = min(sexto(recupera, falta), c.x["index"])

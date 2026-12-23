@@ -23,7 +23,6 @@ import types
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [AQUI, os.path.dirname(AQUI)]
-import anotar  # noqa
 import seguidor  # noqa
 import simulacion as Z  # noqa
 
@@ -67,7 +66,7 @@ def seguir(g, v, e, p, a, capital, semilla, viva=1.0, cada=None, r=None):
     """El seguidor contra la simulación. Devuelve (órdenes cumplidas, diferencias, qué se hizo cada día). cada(t, estado antes): para probar otras cosas.
     r: las rentabilidades de cada viernes; si no se dan, inventadas."""
     r, s = r or rentas(len(v), semilla, viva), seguidor.Seguidor(capital)
-    caja = {"est": g.libreta_nueva(False)["estado"], "n": 0, "mal": [], "hecho": []}
+    caja = {"est": g.libreta_nueva()["estado"], "n": 0, "mal": [], "hecho": []}
 
     def dentro(t, c, h):
         if t:
@@ -77,7 +76,7 @@ def seguir(g, v, e, p, a, capital, semilla, viva=1.0, cada=None, r=None):
         try:
             hs = s.cumple(web(g, est, v[t], e[t], p[t], p[t], compra, a[t]), v[t])
             ve = est["venta"]
-            if ve["fase"] == "vendida" and ve["primera"] == fecha(v[t]) and not s.vendio:         # la mitad no llegaba al mínimo: no se vendió nada
+            if ve["fase"] == "vendida" and ve["primera"] == fecha(v[t]) and not s.vendio:         # sin indexación, o la mitad no llega al mínimo: para él manda el ECY
                 est = {**est, "venta": {"fase": "normal"}, "paso": antes["paso"]}
         except Exception as ex:  # noqa
             hs = [(f"error: {type(ex).__name__}: {str(ex)[:150]}", 0)]
@@ -130,7 +129,7 @@ def cortes(g, semilla):
     """Datos que faltan durante semanas o meses: ni órdenes perdidas ni repetidas. Devuelve los fallos."""
     R = random.Random(semilla)
     v, e, p, a = historia(R, 520)
-    r, s, est, mal = rentas(520, semilla), seguidor.Seguidor(100000.0), g.libreta_nueva(False)["estado"], []
+    r, s, est, mal = rentas(520, semilla), seguidor.Seguidor(100000.0), g.libreta_nueva()["estado"], []
     quedan, debidas, dadas, sextos, orden_mes = {"ecy": 0, "aviso": 0, "puntos": 0}, 0, 0, [], {}
     for t in range(520):
         if t:
@@ -168,33 +167,34 @@ def cortes(g, semilla):
     return mal
 
 
-# Situaciones contadas una a una: (qué es, ¿hay indexación?, [(viernes, ecy, puntos, puntos que podrían ser, aviso)], fila, lo que tiene que decir el último sábado)
+# Situaciones contadas una a una: (qué es, [(viernes, ecy, puntos, puntos que podrían ser, aviso)], fila, lo que tiene que decir el último sábado)
 CASOS = [
-    ("un dato que faltó el primer viernes y vuelve el siguiente", True, [("2027-02-05", 1.0, 20, 60, False), ("2027-02-12", 1.0, 20, 20, False)], "Paso de cada mes", "SÍ. Bolsa muy cara: 1/6 de la indexación a ANTIFRÁGIL (1.º de 6). Tocaba el 12-02-2027."),
-    ("lo mismo, pero al volver el dato hay aviso: se vende por el aviso, no el sexto", True, [("2027-02-05", 1.0, 20, 60, False), ("2027-02-12", 1.0, 20, 20, True)], "Paso de cada mes", "NO. "),
-    ("lo mismo: la venta", True, [("2027-02-05", 1.0, 20, 60, False), ("2027-02-12", 1.0, 20, 20, True)], "Venta por el aviso", "SÍ. Vende la mitad de la indexación"),
-    ("mientras falta el dato", True, [("2027-02-05", 1.0, 20, 60, False)], "Paso de cada mes", "NO SE PUEDE DECIDIR HOY. "),
-    ("el dato vuelve el último viernes del mes y el sábado ya es del siguiente", True, [("2027-04-02", None, 0, 0, False), ("2027-04-30", 1.0, 0, 0, False)], "Paso de cada mes", "SÍ. Bolsa muy cara: 1/6"),
-    ("primer aviso sin indexación: nada que vender", False, [("2027-02-12", 1.0, 0, 0, True)], "Venta por el aviso", "NO. Hay aviso de venta, pero, siguiendo estas órdenes, no tienes indexación que vender."),
-    ("segundo aviso, ya con indexación", False, [("2027-02-12", 1.0, 0, 0, True), ("2027-03-05", 3.0, 0, 0, False), ("2027-03-12", 3.0, 0, 0, True)], "Venta por el aviso", "SÍ. Vende la mitad de la indexación"),
-    ("primera vez, a mitad de mes, sin saber si hay indexación", None, [("2027-01-15", 1.0, 0, 0, False)], "Paso de cada mes", "NO. "),
-    ("aviso con señal de compra", True, [("2027-02-12", 1.0, 40, 40, True)], "Venta por el aviso", "NO. Hay aviso, pero lo anula la señal de compra (40 puntos)."),
-    ("bolsa muy cara con señal de compra", True, [("2027-02-05", 1.0, 40, 40, False)], "Paso de cada mes", "NO. Bolsa muy cara, pero con señal de compra no se vende indexación."),
-    ("aportación con bolsa cara", True, [("2027-03-05", 2.0, 0, 0, False)], "Aportación de 1.000 €", "SÍ. Al bloque de ANTIFRÁGIL que menos pese."),
-    ("aportación con bolsa barata", True, [("2027-03-05", 2.51, 0, 0, False)], "Aportación de 1.000 €", "SÍ. A la indexación."),
-    ("justo en 2,5 no es barata", True, [("2027-03-05", 2.5, 0, 0, False)], "Aportación de 1.000 €", "SÍ. Al bloque de ANTIFRÁGIL"),
-    ("justo en 1,5 no es muy cara", True, [("2027-02-05", 1.5, 0, 0, False)], "Paso de cada mes", "NO. Bolsa cara: todo se queda como está."),
-    ("chollazo", True, [("2027-02-12", 2.6, 50, 50, False)], "Gamma Global", "SÍ. Chollazo: pasa la mitad a la indexación. La otra mitad, el 12-03-2027,"),
-    ("sin chollazo con 49 puntos", True, [("2027-02-12", 2.6, 49, 49, False)], "Gamma Global", None),
+    ("un dato que faltó el primer viernes y vuelve el siguiente", [("2027-02-05", 1.0, 20, 60, False), ("2027-02-12", 1.0, 20, 20, False)], "Paso de cada mes", "SÍ. Bolsa muy cara: 1/6 de la indexación a ANTIFRÁGIL (1.º de 6). Si no tienes indexación, nada. Tocaba el 12-02-2027."),
+    ("lo mismo, pero al volver el dato hay aviso: se vende por el aviso, no el sexto", [("2027-02-05", 1.0, 20, 60, False), ("2027-02-12", 1.0, 20, 20, True)], "Paso de cada mes", "NO. "),
+    ("lo mismo: la venta", [("2027-02-05", 1.0, 20, 60, False), ("2027-02-12", 1.0, 20, 20, True)], "Venta por el aviso", "SÍ. Vende la mitad de la indexación"),
+    ("mientras falta el dato", [("2027-02-05", 1.0, 20, 60, False)], "Paso de cada mes", "NO SE PUEDE DECIDIR HOY. "),
+    ("el dato vuelve el último viernes del mes y el sábado ya es del siguiente", [("2027-04-02", None, 0, 0, False), ("2027-04-30", 1.0, 0, 0, False)], "Paso de cada mes", "SÍ. Bolsa muy cara: 1/6"),
+    ("aviso con señal de compra", [("2027-02-12", 1.0, 40, 40, True)], "Venta por el aviso", "NO. Hay aviso, pero lo anula la señal de compra (40 puntos)."),
+    ("bolsa muy cara con señal de compra", [("2027-02-05", 1.0, 40, 40, False)], "Paso de cada mes", "NO. Bolsa muy cara, pero con señal de compra no se vende indexación."),
+    ("aportación con bolsa cara", [("2027-03-05", 2.0, 0, 0, False)], "Aportación de 1.000 €", "SÍ. Al bloque de ANTIFRÁGIL que menos pese."),
+    ("aportación con bolsa barata", [("2027-03-05", 2.51, 0, 0, False)], "Aportación de 1.000 €", "SÍ. A la indexación."),
+    ("justo en 2,5 no es barata", [("2027-03-05", 2.5, 0, 0, False)], "Aportación de 1.000 €", "SÍ. Al bloque de ANTIFRÁGIL"),
+    ("justo en 1,5 no es muy cara", [("2027-02-05", 1.5, 0, 0, False)], "Paso de cada mes", "NO. Bolsa cara: todo se queda como está."),
+    ("chollazo", [("2027-02-12", 2.6, 50, 50, False)], "Gamma Global", "SÍ. Chollazo: pasa la mitad a la indexación. La otra mitad, el 12-03-2027,"),
+    ("sin chollazo con 49 puntos", [("2027-02-12", 2.6, 49, 49, False)], "Gamma Global", None),
+    ("con aviso se manda vender siempre: la web no sabe si hay indexación", [("2027-02-12", 1.0, 0, 0, True)], "Venta por el aviso", "SÍ. Vende la mitad de la indexación y pásala a ANTIFRÁGIL. La otra mitad, el 12-03-2027, si sigue el aviso. Si no tienes indexación o la mitad no llega a 1.001 €, nada."),
+    ("tras un chollazo, la salida de la indexación empieza de cero", [("2027-02-05", 1.0, 0, 0, False), ("2027-02-12", 2.6, 50, 50, False), ("2027-02-19", 1.0, 0, 0, False), ("2027-03-05", 1.0, 0, 0, False)],
+     "Paso de cada mes", "SÍ. Bolsa muy cara: 1/6 de la indexación a ANTIFRÁGIL (1.º de 6)."),
+    ("bolsa muy cara: el sexto se manda siempre", [("2027-02-05", 1.0, 0, 0, False)], "Paso de cada mes", "SÍ. Bolsa muy cara: 1/6 de la indexación a ANTIFRÁGIL (1.º de 6). Si no tienes indexación, nada."),
 ]
 
 
 def casos(g):
     mal = []
-    for que, ind, pasos, fila, dice in CASOS:
-        lib = g.libreta_nueva(ind)
+    for que, pasos, fila, dice in CASOS:
+        lib = g.libreta_nueva()
         lib["inicio"]["semana"] = lib["estado"]["semana"] = "2027-01-01"
-        lib["inicio"]["mes"] = lib["estado"]["mes"] = g.avanzar(g.libreta_nueva(ind)["estado"], "2027-01-01", False, False, 0, 2.0)["mes"]
+        lib["inicio"]["mes"] = lib["estado"]["mes"] = g.avanzar(g.libreta_nueva()["estado"], "2027-01-01", False, False, 0, 2.0)["mes"]
         for d, ec, lo, hi, av in pasos:
             d, co = dt.date.fromisoformat(d), True if lo >= 40 else None if hi >= 40 else False
             lib = g.apuntar(lib, d, av, co, lo, ec, hi)
@@ -209,7 +209,7 @@ def casos(g):
 def libreta(g):
     """Se rehace, se guarda, se corrige, se daña y se recupera."""
     v, e, p, a = historia(random.Random(5), 120)
-    mal, lib = [], g.libreta_nueva(False)
+    mal, lib = [], g.libreta_nueva()
     with tempfile.TemporaryDirectory() as d:
         ruta = os.path.join(d, "x", "estrategia.json")
         copia = ruta.replace(".json", "_copia.json")
@@ -223,9 +223,14 @@ def libreta(g):
             g.guardar_libreta(ruta, lib)
             if g.leer_libreta(ruta) != (lib, None) or t and json.load(open(copia, encoding="utf-8")) != anterior:
                 mal.append("lo guardado no es lo leído")
-        l3 = anotar.anotar(lib, ["indexacion", "no"], "2010-01-01")       # lo que dice el autor se añade y se rehace igual
-        if g.rehacer(l3) != l3["estado"] or l3["estado"]["indexacion"] is not False or l3["entradas"][:-1] != lib["entradas"]:
-            mal.append("una corrección del autor no se guarda bien")
+        if "indexacion" in json.dumps(lib):
+            mal.append("la libreta apunta qué tiene el autor")
+        otra = os.path.join(d, "vieja", "estrategia.json")                  # una libreta de antes del 23-12-2026, con lo que tenía el autor: se quita y lo demás queda igual
+        os.makedirs(os.path.dirname(otra))
+        json.dump({"entradas": [["2000-01-01", "corrige", {"indexacion": False}], *lib["entradas"]], "inicio": {**lib["inicio"], "indexacion": None},
+                   "estado": {**lib["estado"], "indexacion": False}}, open(otra, "w", encoding="utf-8"))
+        if g.leer_libreta(otra) != (lib, None):
+            mal.append("la libreta antigua no se pone al día")
         bien = open(ruta, encoding="utf-8").read()
         for que, txt in (("vacía", ""), ("cortada", bien[:len(bien) // 2]), ("con la venta borrada", json.dumps({**lib, "estado": {**lib["estado"], "venta": {"fase": "recompra"}}})),
                          ("sin una entrada", json.dumps({**lib, "entradas": lib["entradas"][:-1]}))):
@@ -300,8 +305,8 @@ AVERIAS = [
     ("no anula la segunda mitad", 've["anulada"] = True', 'pass'),
     ("recompra con 50 puntos", 'elif ve["fase"] == "vendida" and compra:', 'elif ve["fase"] == "vendida" and compra and punt >= 50:'),
     ("tercer tercio olvidado", 'if ve["hechos"] == 3:                   #', 'if ve["hechos"] == 2:                   #'),
-    ("el ECY cuenta durante la recompra", 'cuenta = ve["fase"] == "normal" and ve.get("fin") != hoy and not vende', 'cuenta = ve["fase"] != "vendida" and not vende'),
-    ("el ECY cuenta con aviso", 'and ve.get("fin") != hoy and not vende', 'and ve.get("fin") != hoy'),
+    ("el ECY cuenta durante la recompra", 'cuenta = ve["fase"] == "normal" and ve.get("fin") != hoy', 'cuenta = ve["fase"] != "vendida"'),
+    ("el ECY cuenta con la indexación vendida", 'cuenta = ve["fase"] == "normal" and', 'cuenta = ve["fase"] != "recompra" and'),
     ("vende sin saber si hay compra", 'if "paso" in m["falta"] and not compra:', 'if "paso" in m["falta"]:'),
     ("adelanta sin señal de compra", 'if "adelanto" in m["falta"] and compra:', 'if "adelanto" in m["falta"]:'),
     ("adelanta dos veces", 'elif m["entra"] and not est["adelantada"] and not', 'elif m["entra"] and not'),
@@ -312,21 +317,23 @@ AVERIAS = [
     ("pierde la aportación si falta un dato todo el mes", 'sum(x.month in MESES for x in sin_mirar)', '(v.month in MESES)'),
     ("no retoma lo que quedó pendiente", 'if m["falta"] and m["mes"] == mes and compra is not None:', 'if m["falta"] and m["viernes"] == hoy and compra is not None:'),
     ("retoma un sexto en plena venta", 'or est["venta"]["fase"] != "normal" or vende:', 'or False:'),
-    ("siete sextos", 'if p["van"] < PARTES:\n                p["van"] += 1', 'if p["van"] <= PARTES:\n                p["van"] += 1'),
+    ("siete sextos", 'if p["van"] < PARTES:\n                p["van"] += 1\n                m["paso"], m["van"] = "sube"', 'if p["van"] <= PARTES:\n                p["van"] += 1\n                m["paso"], m["van"] = "sube"'),
     ("no empieza otra serie", 'p = est["paso"] if est["paso"] and est["paso"]["dir"] == "sube" else', 'p = est["paso"] if est["paso"] else'),
     ("la serie completa no se cierra", 'est["paso"] = None                      # la serie terminó', 'pass                                    # la serie terminó'),
-    ("sigue vendiendo sin indexación", 'elif cuenta and sit == "bolsa muy cara" and est["indexacion"] is not False:', 'elif cuenta and sit == "bolsa muy cara":'),
+    ("siete sextos de salida", 'if p["van"] < PARTES:\n                p["van"] += 1\n                m["paso"], m["van"] = "baja"', 'if p["van"] <= PARTES:\n                p["van"] += 1\n                m["paso"], m["van"] = "baja"'),
+    ("tras un chollazo sigue la salida a medias", 'est["paso"] = None              # entra dinero', 'pass              # entra dinero'),
+    ("la libreta antigua no se pone al día", 'if "indexacion" not in lib["inicio"]:', 'if True:'),
     ("chollazo con 40 puntos", 'sabe = punt >= CHOLLAZO', 'sabe = punt >= COMPRA'),
     ("chollazo repetido", 'or ga["fase"] == "vendida" and ga["bajo2"]) and ecy', 'or ga["fase"] == "vendida") and ecy'),
     ("segunda mitad de Gamma sin mirar", 'ok = bool(ecy > ECY_BARATA and compra)', 'ok = True'),
     ("no recupera Gamma Global", 'm["falta"].append("gamma")', 'pass'),
-    ("recupera Gamma con señal de compra", 'if "gamma" in m["falta"] and not compra and', 'if "gamma" in m["falta"] and'),
+    ("recupera Gamma con señal de compra", 'if "gamma" in m["falta"] and not compra:', 'if "gamma" in m["falta"]:'),
     ("Gamma Global nunca se da por completa", 'if ga["van"] == PARTES:\n', 'if ga["van"] == 7:\n'),
     ("olvida completar Gamma al vender", 'completa = _COMPLETA if ga["fase"] != "normal" else ""', 'completa = ""'),
     ("olvida completar Gamma en los sextos", 'completa = _COMPLETA if est["gamma"]["fase"] != "normal" or m["gamma"] == PARTES else ""', 'completa = ""'),
     ("tope de Tercio al revés", "'a la indexación' if m['entra'] else 'a ANTIFRÁGIL'}. No cuenta", "'a ANTIFRÁGIL' if m['entra'] else 'a la indexación'}. No cuenta"),
     ("tope de Tercio cada semana", '<= 7:          # se mira', '<= 40:          # se mira'),
-    ("dice NO sin saber si hay aviso", 'elif dudoso and est["indexacion"] is not False:', 'elif False:'),
+    ("dice NO sin saber si hay aviso", 'elif dudoso:', 'elif False:'),
     ("sin ECY sigue como si nada", 'if ecy is None:\n        return est', 'if ecy is None:\n        ecy = 2.0\n    if False:\n        return est'),
     ("sin dato da el viernes por visto", 've["fase"] != "vendida"):\n            return est', 've["fase"] != "vendida"):\n            est["semana"] = hoy\n            return est'),
     ("no avisa de que falta el dato para recuperar Gamma", 'elif sin_r:', 'elif False:'),
