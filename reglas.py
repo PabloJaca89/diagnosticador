@@ -24,7 +24,7 @@ SAHM = 0.5
 PARTES, ESPERA = 6, 4                    # sextos del paso por valoración; semanas entre mitades (venta) y tercios (recompra)
 MINIMO = 1001
 APORTACION, MESES = 1000, (3, 10)
-FIJO, TOPE_TERCIO = 10, 20               # % del total
+FIJO, FIJO_GAMMA, TOPE_TERCIO = 10, 5, 20               # % del total: Tercio, Gamma Global y tope de Tercio
 DOLAR = 0.05                             # distancia a la media de 10 años
 
 # Señales que puntúan: nombre en el panel -> puntos (peso según su eficacia, 1998–2026)
@@ -73,7 +73,7 @@ REGLAS = [
     ("Qué es cada cosa", [
         "**Indexación:** los fondos del S&P 500 y del ACWI, juntos. Las reglas la tratan como un solo bloque.",
         f"**ANTIFRÁGIL:** {COMPOSICION}.",
-        f"**Bloque fijo:** {TERCIO} y {GAMMA}. Empiezan en el {FIJO} % del total cada uno.",
+        f"**Bloque fijo:** {TERCIO}, {FIJO} % del total al empezar, y {GAMMA}, {FIJO_GAMMA} %.",
         "**ECY:** ventaja que ofrece la bolsa de EE. UU. sobre el bono a 10 años, según el CAPE de Shiller. Dice si la bolsa está barata, cara o muy cara (punto 2).",
         f"**Puntuación de compra:** de 0 a 100; suma las señales de suelo que se cumplen. Con {COMPRA} o más hay señal de compra.",
         f"**Aviso de venta:** regla de Sahm en {u(SAHM)} o más y S&P 500 por debajo de su media de 40 semanas al cierre del viernes, las dos cosas a la vez. "
@@ -117,14 +117,14 @@ REGLAS = [
         f"**Dólar barato** (un {n(100 * DOLAR, 0)} % o más por debajo): al S&P 500, {FONDO_SP}.",
         "Entre medias, sigue como estaba. Solo cuenta para el dinero que entra; lo ya invertido no se cambia de fondo. Los dos están en MyInvestor."]),
     ("8 · Bloque fijo", [
-        f"El {FIJO} % es el tamaño inicial: no se reajusta, no recibe aportaciones y no se mueve con el ECY ni con el aviso.",
-        f"**Al empezar:** el Tercio que pase del {FIJO} % completa primero el {FIJO} % de Gamma Global; lo que sobre, a ANTIFRÁGIL en sextos, una sola vez.",
+        f"El {FIJO} % de Tercio y el {FIJO_GAMMA} % de Gamma Global son el tamaño inicial: no se reajustan, no reciben aportaciones y no se mueven con el ECY ni el aviso.",
+        f"**Al empezar:** el Tercio que pase del {FIJO} % completa primero el {FIJO_GAMMA} % de Gamma Global; lo que sobre, a ANTIFRÁGIL en sextos, una sola vez.",
         f"**Tope de Tercio:** si llega al {TOPE_TERCIO} % del total, véndelo hasta el {FIJO} %, de una vez: a la indexación con bolsa barata; si no, a ANTIFRÁGIL. No cuenta "
         "mientras estés pasando el sobrante del principio.",
         "**Si Tercio cambia** de gestor, de gestora o de estilo, sale entero, en sextos, con ese mismo destino.",
         f"**Chollazo** (ECY por encima de {_B} y {CHOLLAZO} puntos o más): la mitad de Gamma Global a la indexación; la otra, a las {_E} semanas, si el ECY "
         f"sigue por encima de {_B} con {COMPRA} puntos o más. No hay otro hasta que el ECY baje de {_G}.",
-        f"**Recuperar Gamma Global:** terminado el chollazo, con el ECY por debajo de {_G}, lo que le falte para el {FIJO} % sale de la indexación en sextos; se pausa con el ECY en {_G} o "
+        f"**Recuperar Gamma Global:** terminado el chollazo, con el ECY por debajo de {_G}, lo que le falte para el {FIJO_GAMMA} % sale de la indexación en sextos; se pausa con el ECY en {_G} o "
         "más. Mientras le falte, todo lo que salga de la indexación lo completa primero. Una vez completa, no se reajusta."]),
     ("9 · Siempre", [
         f"Ningún movimiento de menos de {n(MINIMO, 0)} €: se deja para el mes siguiente y se suma. Cuenta el total, no cada fondo. Las aportaciones no tienen mínimo.",
@@ -391,7 +391,7 @@ def avanzar(est, viernes, aviso, compra, punt, ecy, punt_max=None):
 SI, FALTA, MARCHA, MIRA, NO = "SÍ", "NO SE PUEDE DECIDIR HOY", "EN MARCHA", "COMPRUÉBALO", "NO"
 _TARDE = "; si no lo hiciste, hazlo ahora"
 _MIN = f"{n(MINIMO, 0)} €"
-_COMPLETA = f" Antes, si Gamma Global no se ha completado desde el chollazo, complétala hasta su {FIJO} %."
+_COMPLETA = f" Antes, si Gamma Global no se ha completado desde el chollazo, complétala hasta su {FIJO_GAMMA} %."
 _NADA = " Si no vendiste nada por el aviso, sigue el punto 2 de las INSTRUCCIONES."
 
 
@@ -581,7 +581,7 @@ def que_toca(hoy, viernes, ecy, punt, punt_max, compra, falta_c, aviso, falta_av
     elif hecho and m["gamma"]:
         d_g = m["fechas"].get("gamma", m["viernes"])
         que = "lo que le falte" if m["gamma"] == PARTES else f"1/{PARTES} de lo que le faltaba al empezar"
-        fo.append((t, MIRA, f"Si no se ha completado desde el chollazo, pasa de la indexación {que} para su {FIJO} % ({m['gamma']}.º de {PARTES}). Tocaba el {f(d_g)}{_TARDE if (hoy - pd.Timestamp(d_g)).days > 7 else ''}."))
+        fo.append((t, MIRA, f"Si no se ha completado desde el chollazo, pasa de la indexación {que} para su {FIJO_GAMMA} % ({m['gamma']}.º de {PARTES}). Tocaba el {f(d_g)}{_TARDE if (hoy - pd.Timestamp(d_g)).days > 7 else ''}."))
     elif ga["fase"] == "vendida":
         fo.append((t, NO, f"Se vendió en el chollazo del {f(ga['primera'])}. Se recupera con el ECY por debajo de {_G}."))
 

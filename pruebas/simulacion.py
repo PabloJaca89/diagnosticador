@@ -22,8 +22,8 @@ def primer_viernes(d):
 class Cartera:
     """indexación, Tercio, Gamma Global y los 4 bloques de ANTIFRÁGIL."""
     def __init__(self, capital, indexacion=0.0):
-        self.x = {"index": capital * indexacion, "tercio": capital * 0.10, "gamma": capital * 0.10}
-        resto = capital * (0.80 - indexacion)
+        self.x = {"index": capital * indexacion, "tercio": capital * 0.10, "gamma": capital * 0.05}
+        resto = capital * (0.85 - indexacion)
         for b in BLOQUES:
             self.x[b] = resto / 4
 
@@ -71,7 +71,7 @@ class Cartera:
         self.x["index"] -= dinero
         dinero *= 1 - COSTE
         if completar_gamma:                                 # punto 8: lo que sale de la indexación completa primero Gamma Global
-            m = min(max(0.0, 0.10 * (self.total() + dinero) - self.x["gamma"]), dinero)
+            m = min(max(0.0, 0.05 * (self.total() + dinero) - self.x["gamma"]), dinero)
             self.x["gamma"] += m
             dinero -= m
         self.entra_en_anti(dinero)
@@ -92,7 +92,7 @@ def simular(viernes, ecy, puntos, aviso0, rend, capital=10000.0, indexacion=0.0,
     def a_anti(m):
         nonlocal le_falta
         c.index_a_anti(m, le_falta)
-        if le_falta and 0.10 * c.total() - c.x["gamma"] < 1:
+        if le_falta and 0.05 * c.total() - c.x["gamma"] < 1:
             le_falta = False                                # completa: ya no se reajusta
 
     def sexto(p, total):
@@ -205,7 +205,7 @@ def simular(viernes, ecy, puntos, aviso0, rend, capital=10000.0, indexacion=0.0,
                     a_anti(m)
                     h.append(("sexto a ANTIFRÁGIL", m))
             # 8. Recuperar Gamma Global
-            falta = max(0.0, 0.10 * c.total() - c.x["gamma"])
+            falta = max(0.0, 0.05 * c.total() - c.x["gamma"])
             if le_falta and g_segunda is None and cuenta and e < 2.0 and not compra and c.x["index"] >= MINIMO:
                 if recupera is None:
                     recupera = {"dir": "gamma", "base": falta, "van": 0, "pend": 0.0}
