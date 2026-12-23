@@ -4434,11 +4434,11 @@ def main():
     with parte("Resumen en texto, órdenes", R, f"QUÉ TOCA AHORA: NO SE PUEDE DECIDIR HOY. {SIN_CALCULO}"):
         R.append("QUÉ TOCA AHORA (" + " · ".join(t_ for t_, _ in CHIPS) + ")")
         R += [f"  · {a_}: {b_}. {c_}" for a_, b_, c_ in TOCA] + [f"  · OJO: {x_}." for x_ in OJO]
-    with parte("Resumen en texto, registro de órdenes", R, "REGISTRO DE ÓRDENES: hoy no se puede enseñar."):
-        R += registro.texto(REG)
     with parte("Resumen en texto, puntuación", R, f"  · {SIN_CALCULO}"):
         R.append(f"PUNTUACIÓN DE COMPRA: {punt}/100" + (f" (INCOMPLETA: sin dato de {falta_c}; podría llegar a {punt_max})" if PUNT_FALTA else "") + f". {TRAMO_PUNT(punt)}")
         R += [f"  · {x_['nombre']}: {x_['pts']} puntos · {_que(x_)}" for x_ in F_COMPRA]
+    with parte("Resumen en texto, registro de órdenes", R, "REGISTRO DE ÓRDENES: hoy no se puede enseñar."):
+        R += registro.texto(REG)
     R.append("CONTEXTO")
     with parte("Resumen en texto, contexto", R, f"  · {SIN_CALCULO}"):
         R += [f"  · {x_['nombre']}: {_que(x_)}" for x_ in F_CONTEXTO] + [f"  · {_mundo[0].upper()}{_mundo[1:]}"]
