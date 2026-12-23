@@ -1,0 +1,172 @@
+name: Comprobar y publicar los cambios
+
+# NINGÚN CAMBIO DEL PROGRAMA LLEGA A LA WEB SIN PASAR ESTO (norma del autor, 22-12-2026). Al subir un cambio se hacen todas las pruebas con lo que
+# descargó la última actualización: 0 CONSULTAS. Solo si pasan todas, el programa queda apuntado como comprobado (pruebas/comprobado.json) y la web se
+# rehace. Si falla una, no cambia nada: la actualización diaria sigue usando el último programa comprobado (actualizar.yml).
+# Las ramas «ensayo-…» hacen lo mismo sin tocar la web. Los domingos se repiten las pruebas con los datos nuevos.
+on:
+  push:
+    branches: [main, "ensayo-*"]
+    paths: ["*.py", requirements.txt, "pruebas/*.py", "pruebas/*.csv", "pruebas/pasado.json", ".github/workflows/*.yml"]
+  schedule:
+    - cron: "23 17 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+# Si llega otro cambio mientras se comprueba este, solo cuenta el último
+concurrency:
+  group: comprobar-${{ github.ref_name }}
+  cancel-in-progress: true
+
+env:
+  PYTHONHASHSEED: "0"
+  # Sin las claves de verdad: aunque algo se escapara, no podría consultar Tiingo ni FRED
+  TIINGO_API_KEY: sin-consultas
+  FRED_API_KEY: sin-consultas
+
+jobs:
+  # ¿Las órdenes de la web son las de las INSTRUCCIONES? ¿Los trabajos automáticos siguen siendo seguros?
+  ordenes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -q -r requirements.txt pyyaml==6.0.3
+      - run: python pruebas/flujos.py
+      - run: python pruebas/prueba_ordenes.py 40
+
+  # La web entera en otras situaciones y en fechas del pasado; y cómo se ve en móvil y en ordenador
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        que: [situaciones, historia]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/cache/restore@v5
+        with:
+          path: grabacion
+          key: grabacion-ninguna
+          restore-keys: grabacion-
+          fail-on-cache-miss: true
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -q -r requirements.txt
+      - name: Hacer la web en cada caso
+        env:
+          REHACER: "1"
+        run: python pruebas/escenarios.py ${{ matrix.que }}
+      - name: Mirar las páginas
+        if: matrix.que == 'situaciones'
+        run: |
+          pip install -q playwright==1.63.0
+          python -m playwright install --with-deps chromium > /dev/null
+          python pruebas/paginas.py
+      - name: Ensayar la actualización diaria
+        if: matrix.que == 'historia'
+        run: pip install -q pyyaml==6.0.3 && python pruebas/ensayo_diaria.py
+
+  # Un error en cualquier instrucción: la web sale igual, lo dice y no cambia ninguna orden
+  fallos:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        caso: [hoy, aviso, chollazo]
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/cache/restore@v5
+        with:
+          path: grabacion
+          key: grabacion-ninguna
+          restore-keys: grabacion-
+          fail-on-cache-miss: true
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -q -r requirements.txt
+      - env:
+          REHACER: "1"
+          OMP_NUM_THREADS: "1"
+          OPENBLAS_NUM_THREADS: "1"
+        shell: bash
+        run: python pruebas/prueba_fallos.py ${{ matrix.caso }} 2>&1 | sed -n '/^RESULTADO/,$p' | head -60; exit ${PIPESTATUS[0]}
+
+  publicar:
+    needs: [ordenes, web, fallos]
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # La misma cola que la actualización diaria: nunca a la vez
+    concurrency:
+      group: ${{ github.ref_name == 'main' && 'actualizar' || github.ref_name }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.ref_name }}
+          fetch-depth: 50
+      - name: Comprobar que el programa es el que ha pasado las pruebas
+        run: git diff --exit-code --stat ${{ github.sha }} HEAD -- ':(glob)*.py' requirements.txt pruebas/ ':!pruebas/comprobado.json' .github/
+      - uses: actions/cache/restore@v5
+        with:
+          path: grabacion
+          key: grabacion-ninguna
+          restore-keys: grabacion-
+          fail-on-cache-miss: true
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -q -r requirements.txt
+      - name: Rehacer la web sin consultas
+        env:
+          REHACER: "1"
+          COMPROBADO_HOY: "1"
+        run: python diagnosticador.py > /tmp/salida.txt 2>&1 || { tail -30 /tmp/salida.txt; exit 1; }
+      - name: Si cambian las órdenes de hoy, el cambio tiene que decirlo
+        run: python pruebas/publicable.py ordenes
+      - name: Dar por bueno el programa y publicar la web
+        run: |
+          python pruebas/publicable.py aprobar ${{ github.sha }}
+          git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
+          # La web rehecha solo se publica si lo descargado es lo de la web publicada y no se pierde nada; si no, sale con la próxima actualización diaria
+          if python - <<'PY' && python pruebas/publicable.py pierde; then
+          import datetime, json, re, subprocess, sys
+          ini = json.load(open("grabacion/meta.json"))["inicio"]
+          t = subprocess.run(["git", "show", "HEAD:docs/index.html"], capture_output=True, text=True).stdout
+          gen = int(re.search(r'data-gen="(\d+)"', t).group(1))
+          ok = abs(datetime.datetime.fromisoformat(ini).timestamp() * 1000 - gen) < 1000
+          print("Lo descargado es lo de la web publicada." if ok else "Lo descargado no es lo de la web publicada.")
+          sys.exit(0 if ok else 1)
+          PY
+            python parada.py conservar
+            git add docs
+          else
+            echo "::notice::El cambio está comprobado y saldrá con la próxima actualización diaria."
+          fi
+          git add pruebas/comprobado.json
+          git commit -qm "Programa comprobado y web rehecha sin consultas"
+          git checkout -q -- . ; git clean -fdq docs datos; rm -rf privado
+          for n in 1 2 3; do git pull -q --rebase -X theirs origin ${{ github.ref_name }} && git push -q && exit 0; sleep 10; done; exit 1
+
+  avisar:
+    needs: [ordenes, web, fallos]
+    if: failure() && github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          ref: ${{ github.ref_name }}
+      - run: |
+          python3 pruebas/publicable.py fallo
+          git config user.name "github-actions"; git config user.email "github-actions@users.noreply.github.com"
+          git add pruebas/comprobado.json && git commit -qm "Las pruebas semanales han fallado" && git pull -q --rebase && git push -q

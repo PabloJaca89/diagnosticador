@@ -2,16 +2,15 @@
 
 Rehace la web con lo que descargó la última actualización (0 consultas) y, en CADA instrucción del programa principal, provoca un error en una copia del
 proceso. En todas, la web tiene que salir igual, decir qué parte ha fallado y no dar ninguna orden distinta: o la misma, o «no se puede decidir».
-La lanza sola .github/workflows/prueba-fallos.yml al subir código a main. A mano: REHACER=1 python prueba_fallos.py (con la carpeta grabacion/).
+Uso: REHACER=1 python pruebas/prueba_fallos.py [situación de escenarios.py] (con la carpeta grabacion/).
 No enseña precios. Termina con error si algo no cumple.
 """
 import ast, json, os, re, shutil, sys, time
 os.environ.setdefault("REHACER", "1")
-sys.path.insert(0, ".")
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import escenarios  # noqa
+g = escenarios.prepara(sys.argv[1] if len(sys.argv) > 1 else "hoy")[0]
 BASE = os.getcwd()
-if os.environ.get("PREPARA"):              # situación simulada (rama prueba-supervision, sonda/esc.py)
-    exec(open(os.environ["PREPARA"], encoding="utf-8").read().split("\ng.main()")[0])
-import diagnosticador as g
 FN = os.environ.get("FN", "main")
 src = open("diagnosticador.py", encoding="utf-8").read(); arbol = ast.parse(src)
 prin = next(x for x in arbol.body if isinstance(x, ast.FunctionDef) and x.name == FN)
@@ -26,7 +25,7 @@ def baja(cuerpo):
 baja(prin.body)
 # Instrucciones que no pueden fallar por un dato: cabeceras, valores por defecto y montaje de textos ya hechos. El resto tiene que ir dentro de un «parte».
 SEGURAS = {"list", "parte", "intento", "completa", "tarjeta_rota", "detector_minimo", "len", "bool", "min", "max", "sum", "e", "i", "fd", "con_fechas", "format", "append", "extend", "update", "join", "get",
-           "replace", "index", "rindex", "upper", "fromkeys", "path", "makedirs", "globals", "iniciar", "nota", "DataFrame", "Timestamp", "Timedelta", "open", "write", "items", "situacion", "sort"}
+           "replace", "index", "rindex", "upper", "fromkeys", "path", "makedirs", "globals", "iniciar", "nota", "DataFrame", "Timestamp", "Timedelta", "open", "write", "items", "situacion", "sort", "str"}
 nodos = {}
 for x in ast.walk(prin):
     if isinstance(x, ast.stmt): nodos.setdefault(x.lineno, x)
@@ -77,7 +76,7 @@ if SOY is not None:
         r["hueco"] = (re.findall(r"^COMPROBACIÓN AUTOMÁTICA:.*", t, re.M) or [""])[0][:300]
         r["punt"] = (re.findall(r"^PUNTUACIÓN DE COMPRA: [^.]*", t, re.M) or [""])[0]
         r["toca"] = [x[:140] for x in re.search(r"QUÉ TOCA AHORA.*?(?=\nPUNTU)", t, re.S).group(0).split("\n")] if "QUÉ TOCA AHORA" in t and "\nPUNTU" in t else None
-        r["dicho"] = bool(re.search(r"sin calcular|no se pudo|no se pudieron|error provocado|NO SE PUDO", t)) or t != BASE_TXT and bool(g.AVISOS)
+        r["dicho"] = bool(re.search(r"sin calcular|sin confirmar|no se pudo|no se pudieron|error provocado|NO SE PUDO", t)) or t != BASE_TXT and bool(g.AVISOS)
     json.dump(r, open(f"/tmp/fallos/{SOY}.json", "w"), ensure_ascii=False)
     os.chdir("/"); shutil.rmtree(f"/tmp/fallos/{SOY}", ignore_errors=True)
     os._exit(0)

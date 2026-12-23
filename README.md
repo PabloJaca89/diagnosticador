@@ -2,7 +2,7 @@
 
 Web: https://pablojaca89.github.io/diagnosticador/ · Texto: [docs/resumen.txt](docs/resumen.txt) · Reglas en una hoja: [docs/manual.html](docs/manual.html)
 
-Web personal del autor. Una vez al día descarga datos públicos, calcula unas pocas señales comprobadas con la historia (1998–2026) y dice qué toca hacer con la cartera. Está pensada para durar décadas. El autor no programa: quien la continúe (persona o IA) escribe y sube todo el código.
+Web personal del autor. Una vez al día descarga datos públicos, calcula unas pocas señales comprobadas con la historia (1998–2026) y dice qué toca hacer con la cartera. Está pensada para durar décadas. El autor no programa: quien la continúe (persona o IA) escribe y sube todo el código, **con el procedimiento de [CLAUDE.md](CLAUDE.md)**.
 
 ## Cómo funciona
 | Archivo | Qué hace |
@@ -15,11 +15,28 @@ Web personal del autor. Una vez al día descarga datos públicos, calcula unas p
 | `archivo.py` | Archivo propio y privado de los datos que deciden, con copia mensual cifrada |
 | `grabadora.py` | Rehacer la web sin consultas al cambiar textos o reglas |
 | `parada.py` | Último recurso: si la actualización se para entera, pone un aviso rojo arriba de la web |
-| `prueba_fallos.py` | Prueba: provoca un error en cada instrucción y comprueba que la web sale igual y lo dice |
+| `verificacion.py` | **Segundo cálculo, por otro camino, de todo lo que decide.** Si no sale lo mismo, o un dato es imposible, esa señal no decide y la web lo dice |
+| `pruebas/` | Las pruebas que tiene que pasar cualquier cambio (abajo) |
 | `comprobacion.py` | Comprobación histórica de las señales (a mano, desde Actions) |
-| `datos/` | Históricos propios, públicos (`estrategia.json`: en qué punto están la venta, la recompra y el chollazo) · `docs/` es la web publicada |
+| `datos/` | Históricos propios, públicos (`estrategia.json`: la libreta de órdenes, qué se ha ordenado y con qué datos; `estrategia_copia.json`, la del día anterior) · `docs/` es la web publicada |
 
-Automatizaciones (`.github/workflows/`): `actualizar.yml`, una al día desde las 06:00 de Madrid; `rehacer.yml`, al subir código, con 0 consultas; `prueba-fallos.yml`, al subir código, con 0 consultas; `comprobacion.yml`, a mano.
+Automatizaciones (`.github/workflows/`): `actualizar.yml`, una al día desde las 06:00 de Madrid; `comprobar-y-publicar.yml`, al subir un cambio y los domingos, con 0 consultas; `comprobacion.yml`, a mano.
+
+## Ningún cambio llega a la web sin pasar todas las pruebas
+Al subir un cambio a main, `comprobar-y-publicar.yml` hace estas pruebas. Si pasan todas, apunta el programa como comprobado (`pruebas/comprobado.json`) y rehace la web. Si falla una, la web no cambia: la actualización diaria solo ejecuta el último programa comprobado, aunque en main haya otro.
+
+| Prueba | Qué comprueba |
+|---|---|
+| `prueba_ordenes.py` | Un seguidor cumple al pie de la letra las frases de la web (`seguidor.py`) y tiene que acabar cada semana con la misma cartera que una simulación escrita aparte a partir de las INSTRUCCIONES (`simulacion.py`): con las señales reales de 1998 a 2026 y con historias inventadas. Con un dato perdido, ninguna orden que dependa de él, ni un «NO» que podría ser «SÍ»; con cortes de meses, ninguna orden perdida ni repetida. La libreta dañada se detecta. «Qué habría pasado» corresponde a estas reglas. Y con cada uno de los errores metidos a propósito en las reglas (`AVERIAS`), la prueba tiene que fallar |
+| `escenarios.py` | La web entera en otras situaciones (aviso, chollazo, recompra, datos que faltan, cálculos que no coinciden…) y en 20 sábados del pasado, en los que tiene que decidir lo mismo que la simulación (`senales.csv`) |
+| `paginas.py` | Cómo se ve en móvil y en ordenador: sin errores, nada se sale de la pantalla y las órdenes se leen enteras |
+| `prueba_fallos.py` | Un error provocado en cada instrucción del programa: la web sale igual, lo dice y no cambia ninguna orden |
+| `flujos.py` y `ensayo_diaria.py` | Los trabajos automáticos no publican datos privados ni usan un programa sin comprobar. Se ejecutan de verdad, paso a paso, en una copia: un día normal, con un cambio sin comprobar, con el programa parado y la comprobación a mano |
+| `publicable.py` | Las órdenes de hoy no cambian, o el cambio lo dice («[cambia órdenes]» en su mensaje), y la web no pierde nada |
+
+`pruebas/anotar.py` apunta en la libreta lo que la web no puede saber (si hay o no indexación, si una venta no se hizo).
+
+La tabla «Qué habría pasado» sale de `simulacion.py` con las rentabilidades reales: `sonda/op_tabla.py`, en la rama `prueba-supervision`.
 
 Secretos de GitHub: `TIINGO_API_KEY` y `FRED_API_KEY`. Las dos cuentas son gratuitas y las claves se pueden volver a ver en ellas.
 
@@ -32,8 +49,9 @@ Secretos de GitHub: `TIINGO_API_KEY` y `FRED_API_KEY`. Las dos cuentas son gratu
 6. La web no debe salir en buscadores: las páginas llevan `noindex` y los `.txt` y `.json` no se publican (`docs/_config.yml`), solo están aquí. No añadir `.nojekyll` ni quitar esa etiqueta.
 7. El aviso de FRED al pie de la web es obligatorio por sus condiciones de uso.
 8. **Nada desaparece de la web sin que el autor lo sepa.** Si algo falla 30 días seguidos, sale un mensaje al pie (`datos/fallos_seguidos.json`).
-9. **Un error en una parte no para la web.** Todo el programa principal va dentro de `with parte(...)` o `intento(...)`: lo que falla sale «sin dato» y en el detector, y si afecta a una orden, «NO SE PUEDE DECIDIR HOY». El código nuevo, igual (lo vigila `prueba_fallos.py`).
-10. Los fallos se corrigen en su causa, no frase a frase. Fechas en formato dd-mm-aaaa.
+9. **Un error en una parte no para la web.** Todo el programa principal va dentro de `with parte(...)` o `intento(...)`: lo que falla sale «sin dato» y en el detector, y si afecta a una orden, «NO SE PUEDE DECIDIR HOY». El código nuevo, igual (lo vigila `pruebas/prueba_fallos.py`).
+10. **Todo lo que decide se calcula dos veces** (`verificacion.py`). Lo nuevo que decida, también.
+11. Los fallos se corrigen en su causa, no frase a frase. Fechas en formato dd-mm-aaaa.
 
 ## Fuentes de lo que decide
 | Dato | Habitual | Si falla |

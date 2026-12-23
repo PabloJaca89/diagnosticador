@@ -62,13 +62,11 @@ vix_w = vix_d.resample("W-FRI").last().reindex(W).ffill()
 ratio_w = (vix_d.resample("W-FRI").last() / vix3_d.resample("W-FRI").last()).dropna()
 baa_w = dg.fred("BAA10Y").resample("W-FRI").last().dropna()
 sh = dg.shiller()
-ecy = sh["ECY"].dropna()
-ecy.index = pd.to_datetime(ecy.index) + pd.offsets.MonthEnd(0) + pd.Timedelta(days=31)     # un mes de retraso, como en la web
+ecy_mes = sh["ECY"].dropna()
+ecy_sale = pd.to_datetime(ecy_mes.index) + pd.offsets.MonthEnd(0) + pd.Timedelta(days=31)      # cuándo se conoce
+ecy = ecy_mes.copy()
+ecy.index = ecy_sale                                                                          # un mes de retraso, como en la web
 ecy_w = ecy.resample("W-FRI").last().reindex(W).ffill()
-
-
-def exp_pct(s):
-    return s.expanding(min_periods=104).rank(pct=True) * 100
 
 
 S = pd.DataFrame(index=W)
@@ -82,9 +80,11 @@ for q in fq.index:
     sal[W >= q + pd.Timedelta(days=72)] = float(fq[q] <= -um[q]) if pd.notna(um[q]) else np.nan
 S["salidas"] = sal.fillna(0).astype(bool)
 # Capitulación a largo
-dist200 = clo / clo.rolling(200).mean() - 1
-sent_ecy = ((100 - exp_pct(ecy_w)) + (100 - exp_pct(vix_w)) + exp_pct(dist200)) / 3
-S["cap_largo"] = (sent_ecy < 20).fillna(False)
+vix_sem = vix_d.resample("W-FRI").last().dropna()
+def capitulacion(w):               # la misma función que usa la web, con lo que se sabía cada viernes
+    r_ = dg.sentimiento_largo(ecy_mes[ecy_sale <= w], vix_sem[vix_sem.index <= w], clo[clo.index <= w])
+    return None not in r_ and sum(r_) / 3 < 20
+S["cap_largo"] = [capitulacion(w) for w in W]
 # Las cuatro señales de la entrada y la confirmación
 comp = []
 for w in W:
