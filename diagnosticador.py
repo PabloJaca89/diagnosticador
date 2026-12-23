@@ -69,7 +69,13 @@ Las dos, posición completa; una, la mitad; ninguna, a liquidez. Se revisa una v
 <li><b>Escala logarítmica:</b> la misma distancia vertical equivale al mismo porcentaje de subida o bajada, esté la línea arriba o abajo.</li>
 <li>Debajo, la rentabilidad de cada motor en el periodo, de mayor a menor.</li>
 </ul>
-<p><b>Moneda.</b> En dólares, o en euros sin cubrir la divisa: cada precio se pasa con el cambio del BCE de ese día y la referencia pasa a ser la liquidez en euros (€STR; antes de 10-2019, EONIA).</p>""", []),
+<p><b>Moneda.</b> En dólares, o en euros sin cubrir la divisa: cada precio se pasa con el cambio del BCE de ese día y la referencia pasa a ser la liquidez en euros (€STR; antes de 10-2019, EONIA).</p>
+<p><b>Correlación (de −1 a +1).</b> Compara lo que sube o baja cada uno cada semana, en el periodo y la moneda elegidos.</p>
+<ul><li><b>Cerca de +1:</b> suben y bajan a la vez. Tener los dos reparte poco el riesgo.</li>
+<li><b>Cerca de 0:</b> van cada uno por su lado.</li>
+<li><b>Cerca de −1:</b> cuando uno sube, el otro suele bajar.</li></ul>
+<p>No dice cuál gana más ni cuánto se mueve cada uno, y cambia con el tiempo: no asegura que en la próxima caída se comporten igual. Con pocas semanas puede salir una correlación por casualidad; la web dice hasta qué cifra.</p>
+<p class="nota">Correlación de Pearson de las variaciones semanales, con dividendos, de cierre de viernes a cierre de viernes; la semana en curso no cuenta. Hacen falta 20 semanas en común. No sale la liquidez, que casi no varía, ni FXE en euros. Tercio publica su valor con el cierre de Europa y los demás son cierres de EE. UU.: su correlación con ellos puede salir algo más baja de lo que es.</p>""", []),
     "variables": ("Variables", """
 <p><b>Percentil histórico:</b> qué parte de toda su historia, desde el año indicado, queda por debajo del valor actual (100 = máximo; 50 = lo normal).</p>
 <p><b>Cambio reciente:</b> en 13 semanas.</p>""", []),
@@ -376,6 +382,7 @@ B100_SEMANAS = 260          # historia máxima de la vista en base 100 (5 años)
 EXCLUIR_TOP = {"Alternativos"}      # coberturas y estrategias: fuera de la tendencia por motor
 MOTOR_INICIAL = "SPY"             # único motor marcado de inicio en la vista en base 100
 TERCIO_CLAVE, TERCIO_COLOR = "TERCIO", "#d81b60"   # Tercio Capital A en la vista en base 100 (marcado de inicio)
+B100_PERIODOS, CORREL_MIN = (24, 52, 156, 260), 20   # periodos que se pueden elegir (semanas) y semanas en común que hacen falta para dar una correlación
 REF_EUR = "€STR"                                  # referencia de liquidez de la vista en base 100 en euros
 DESC = {
     "ACWI": "iShares MSCI ACWI: bolsa mundial, países desarrollados y emergentes.",
@@ -2337,6 +2344,17 @@ TERCIO_QUEFONDOS = "https://www.quefondos.com/es/fondos/ficha/index.html?isin=" 
 TERCIO_INFO = {}
 
 
+def correlaciones(precios):
+    """{periodo: {"n": {motor: semanas con dato}, "m": {motor: {otro: correlación}}}} entre las variaciones de cada semana cerrada (sin redondear antes)."""
+    d = pd.DataFrame(precios).pct_change(fill_method=None)
+    out = {}
+    for n in B100_PERIODOS:
+        x = d.iloc[-n:]
+        c = x.corr(min_periods=CORREL_MIN)
+        out[str(n)] = {"n": {t: int(x[t].notna().sum()) for t in x}, "m": {a: {b: round(float(c.loc[a, b]), 2) + 0.0 for b in list(x)[j + 1:] if pd.notna(c.loc[a, b])} for j, a in enumerate(x)}}      # cada pareja, una vez
+    return out
+
+
 def _yahoo_todo(desde):
     """Historia completa de Yahoo Finance día a día. Con range=max da un dato por semana o por mes aunque se pidan días (21 y 22-12-2026:
     248 datos de Tercio en casi 5 años, y la serie se rechazaba); con las fechas de inicio y fin, no."""
@@ -3274,7 +3292,7 @@ def main():
         if ref_w is not None and motores:
             con_prov = bool(PROV)
             idx = (ref_p if con_prov else ref_w).index[-(B100_SEMANAS + 1):]
-            ser = {}
+            ser, crudo, crudo_e = {}, {}, {}        # crudo: sin redondear, para las correlaciones
             for t in [m["t"] for m in motores] + [REFERENCIA]:
                 s = extendida(t) if (t in W and W[t] is not None) else None
                 if s is None:
@@ -3283,6 +3301,7 @@ def main():
                 v = s.dropna()
                 if v.empty:
                     continue
+                crudo[t] = s
                 s = (s / v.iloc[0] * 100).round(2)
                 ser[t] = [None if pd.isna(a) else float(a) for a in s.values]
             fechas_b = [f"{d:%Y-%m-%d}" for d in idx]
@@ -3301,6 +3320,7 @@ def main():
                             w_.iloc[-1] = float(t_usd.iloc[-1])
                         v_ = w_.dropna()
                         if len(v_):
+                            crudo[TERCIO_CLAVE] = w_
                             w_ = (w_ / v_.iloc[0] * 100).round(2)
                             ser[TERCIO_CLAVE] = [None if pd.isna(a) else float(a) for a in w_.values]
             # Misma vista en euros (botón «En euros», 21-12-2026): cada precio en dólares dividido por el cambio euro-dólar del BCE de ese
@@ -3321,6 +3341,7 @@ def main():
                         v = s.dropna()
                         if v.empty:
                             continue
+                        crudo_e[t] = s
                         s = (s / v.iloc[0] * 100).round(2)
                         ser_e[t] = [None if pd.isna(a) else float(a) for a in s.values]
                     if TERCIO_CLAVE in ser and tercio is not None:
@@ -3331,6 +3352,7 @@ def main():
                                 w_.iloc[-1] = float(tercio.iloc[-1])
                             v_ = w_.dropna()
                             if len(v_):
+                                crudo_e[TERCIO_CLAVE] = w_
                                 w_ = (w_ / v_.iloc[0] * 100).round(2)
                                 ser_e[TERCIO_CLAVE] = [None if pd.isna(a) else float(a) for a in w_.values]
                     if caja_eur is not None and len(caja_eur):
@@ -3348,6 +3370,11 @@ def main():
                           TERCIO_CLAVE: "Tercio Capital A (tu fondo; valor liquidativo en euros pasado a dólares)",
                           REF_EUR: "Liquidez en euros (€STR; antes de 10-2019, EONIA)"},
                     "ne": {TERCIO_CLAVE: "Tercio Capital A (tu fondo; valor liquidativo en euros)"}}
+            # Correlación entre los que se marquen: solo semanas cerradas; sin la liquidez, y en euros sin FXE (es el euro medido en euros: no varía)
+            with parte("Correlaciones de la base 100"):
+                cerradas = lambda q, fuera: {t: x[x.index <= ULTIMO_VIERNES] for t, x in q.items() if t not in fuera}
+                b100["k"] = {"usd": correlaciones(cerradas(crudo, (REFERENCIA,))), "eur": correlaciones(cerradas(crudo_e, ("FXE",))) if ser_e else {},
+                             "hasta": f"{ULTIMO_VIERNES:%Y-%m-%d}", "min": CORREL_MIN}
     if p_.fallo:
         b100 = None
 
@@ -3699,7 +3726,7 @@ def main():
                      + '</div>')
             if TERCIO_CLAVE not in b100["s"]:
                 H.append('<p class="nota">Tercio Capital A: sin dato hoy (ver el detector de fallos).</p>')
-            H.append('<div id="b100"><div class="b100-graf"></div><div class="b100-rank"></div></div>')
+            H.append('<div id="b100"><div class="b100-graf"></div><div class="b100-rank"></div><div class="b100-cor"></div></div>')
 
     D_TEND = H[_i0:]
     del H[_i0:]
@@ -4633,6 +4660,8 @@ svg.historico{max-width:760px;width:100%;background:var(--panel);border-radius:8
 .leyenda{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.82em;margin:6px 0}.filtros{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:.8em;margin:4px 0}
 .b100-rank ol{columns:3 210px;column-gap:18px;margin:4px 0 6px;padding-left:24px;font-size:.84em}
 .b100-rank li{break-inside:avoid;margin:1px 0}.b100-rank li.ref{font-weight:700}.b100-rank .v{font-variant-numeric:tabular-nums;font-weight:600}
+.b100-cor{margin:8px 0}.b100-cor h3{margin:8px 0 2px}.b100-cor .cor-caja{overflow-x:auto;max-width:100%}.b100-cor table{width:auto;display:table;font-size:.82em}
+.b100-cor th,.b100-cor td{padding:4px 7px;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}.b100-cor tr>th:first-child{text-align:right;position:sticky;left:0;background:var(--panel)}
 .b100-rank .mas{color:#1f7a45}.b100-rank .menos{color:#c0392b}
 /* ayudas */
 .info{border:0;background:none;color:var(--acento);cursor:pointer;font-size:.95em;padding:0 3px;line-height:1;vertical-align:baseline}
@@ -4692,7 +4721,7 @@ window.addEventListener('scroll',function(){var t0=document.getElementById('tip'
 // ---- Vista en base 100
 (function(){var D=null;try{D=JSON.parse(document.getElementById('b100-datos').textContent);}catch(e){}
  var caja=document.getElementById('b100'),per=document.getElementById('b100-per');if(!caja||!per)return;
- var graf=caja.querySelector('.b100-graf'),rank=caja.querySelector('.b100-rank');
+ var graf=caja.querySelector('.b100-graf'),rank=caja.querySelector('.b100-rank'),cor=caja.querySelector('.b100-cor');
  function num(x,d){return x.toFixed(d).replace('.',',');}
  function pctTxt(v){var p=v-100;return (p>=0?'+':'−')+num(Math.abs(p),1)+'\u00a0%';}
  function fch(iso,dia){var p=iso.split('-');return dia?(p[2]+'-'+p[1]+'-'+p[0]):(p[1]+'-'+p[0]);}
@@ -4700,7 +4729,20 @@ window.addEventListener('scroll',function(){var t0=document.getElementById('tip'
  var MON='usd';function S(){return MON==='eur'?D.se:D.s;}function REF(){return MON==='eur'?D.refe:D.ref;}
  function NOM(t){return (MON==='eur'&&D.ne&&D.ne[t])||D.n[t]||'';}
  function visibles(){var v=[],s=S();document.querySelectorAll('.fm').forEach(function(c){if(c.checked&&s[c.value])v.push(c.value);});return v;}
- function dibujar(){if(caja.hidden)return;
+ function cTxt(v){return v==null?'—':(v>0?'+':v<0?'−':'')+num(Math.abs(v),2);}
+ // Correlaciones entre los marcados: ya vienen calculadas del programa (con los precios sin redondear); aquí solo se pintan
+ function correl(N){if(!cor)return;var K=D&&D.k,q=K&&K[MON]&&K[MON][N],h='<h3>Correlación entre los marcados</h3>';
+  if(!q){cor.innerHTML=h+'<p class="nota">Sin dato hoy.</p>';return;}
+  var t=visibles().filter(function(x){return q.m[x];}),fuera=visibles().filter(function(x){return !q.m[x];});
+  if(t.length<2){cor.innerHTML=h+'<p class="nota">Marca al menos dos para ver su correlación.</p>';return;}
+  var nn=Math.max.apply(null,Object.keys(q.n).map(function(x){return q.n[x];})),az=Math.round(196/Math.sqrt(nn))/100,corto=t.filter(function(x){return q.n[x]<0.95*nn;}),y=K.hasta.split('-');
+  h+='<p class="nota">+1: se mueven a la vez · 0: sin relación · −1: al revés. Variaciones semanales de las últimas '+nn+' semanas cerradas, hasta el '+y[2]+'-'+y[1]+'-'+y[0]+(MON==='eur'?', en euros':', en dólares')+'. Entre −'+num(az,2)+' y +'+num(az,2)+' puede ser casualidad.'+
+   (corto.length?' Con menos semanas: '+corto.map(function(x){return esc(x)+' ('+q.n[x]+')';}).join(', ')+'.':'')+(fuera.length?' Sin correlación en euros: '+fuera.map(esc).join(', ')+', porque es el euro medido en euros.':'')+'</p>';
+  h+='<div class="cor-caja"><table><tr><th></th>'+t.map(function(a){return '<th>'+esc(a)+'</th>';}).join('')+'</tr>'+t.map(function(a){return '<tr><th>'+esc(a)+'</th>'+t.map(function(b){
+   if(a===b)return '<td>·</td>';var v=q.m[a][b];if(v===undefined)v=q.m[b][a];if(v===undefined)v=null;
+   return '<td data-a="'+esc(a)+'" data-b="'+esc(b)+'"'+(v==null?'':' style="background:rgba('+(v>=0?'47,111,219':'224,123,40')+','+(Math.abs(v)*0.55).toFixed(2)+')"')+' data-tip="'+esc(a+' y '+b+': '+cTxt(v)+(v==null?' (menos de '+K.min+' semanas en común)':''))+'">'+cTxt(v)+'</td>';}).join('')+'</tr>';}).join('')+'</table></div>';
+  cor.innerHTML=h;}
+ function dibujar(){if(caja.hidden)return;correl(String(parseInt(per.value,10)||24));
   if(!D||!D.f||D.f.length<2){graf.innerHTML='<p class="nota">Sin datos suficientes.</p>';rank.innerHTML='';return;}
   var N=parseInt(per.value,10)||24,F=D.f.slice(-(N+1)),n=F.length;
   var SS=S(),RR=REF(),tks=visibles();if(SS[RR])tks.push(RR);

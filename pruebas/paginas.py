@@ -6,6 +6,7 @@ los botones de información abren, el simulador funciona, baja su PDF y no guard
 import glob
 import io
 import json
+import math
 import os
 import re
 import sys
@@ -72,6 +73,55 @@ def revisa(pg, ruta, ancho, toca):
             mal.append("el botón de información no abre nada")
     pg.remove_listener("pageerror", a1), pg.remove_listener("console", a2)
     return mal + [f"error del navegador: {x}" for x in sorted(set(errores))]
+
+
+def _pearson(a, b):
+    """Escrita aparte: variaciones de cada semana en que los dos tienen dato esa semana y la anterior."""
+    x = [(a[i] / a[i - 1], b[i] / b[i - 1]) for i in range(1, len(a)) if None not in (a[i], a[i - 1], b[i], b[i - 1])]
+    n = len(x)
+    if n < 20:
+        return None
+    ma, mb = sum(p for p, _ in x) / n, sum(q for _, q in x) / n
+    return sum((p - ma) * (q - mb) for p, q in x) / math.sqrt(sum((p - ma) ** 2 for p, _ in x) * sum((q - mb) ** 2 for _, q in x))
+
+
+def correlaciones(pg, ruta):
+    """La tabla de correlaciones dice lo mismo que se calcula aquí con lo que dibuja la gráfica, en cada periodo y moneda, y cabe en su sitio."""
+    pg.goto("file://" + os.path.abspath(ruta))
+    D = json.loads(pg.eval_on_selector("#b100-datos", "x => x.textContent") if pg.query_selector("#b100-datos") else "null")
+    if not D or not pg.query_selector("#b100"):
+        return []
+    if not D.get("k"):
+        return [] if "Sin dato hoy" in pg.inner_text(".b100-cor") else ["sin correlaciones y no lo dice"]
+    mal, vistas = [], 0
+    pg.evaluate("document.querySelectorAll('.fm').forEach(c => { c.checked = true; c.dispatchEvent(new Event('change')); })")
+    for mon, serie in (("usd", D["s"]), ("eur", D["se"])):
+        if not serie:
+            continue
+        pg.check(f'input[name="b100-mon"][value="{mon}"]')
+        for per in ("24", "52", "156", "260"):
+            pg.select_option("#b100-per", per)
+            pg.wait_for_timeout(40)
+            fin = -1 if D["prov"] else None                            # la semana en curso no cuenta
+            corta = {t: v[:fin][-(int(per) + 1):] for t, v in serie.items()}
+            celdas = pg.eval_on_selector_all(".b100-cor td[data-a]", "l => l.map(x => [x.dataset.a, x.dataset.b, x.textContent])")
+            esperadas = len([t for t in serie if t not in (D["ref"], D["refe"]) and not (mon == "eur" and t == "FXE")])
+            if len(celdas) != esperadas * (esperadas - 1):
+                mal.append(f"correlaciones {mon} {per}: {len(celdas)} casillas para {esperadas} activos")
+            for a, b, x in celdas:
+                r = _pearson(corta[a], corta[b])
+                v = None if x == "—" else float(x.replace("−", "-").replace(",", "."))
+                fino = min(y for t in (a, b) for y in corta[t] if y is not None) > 20      # con cifras muy pequeñas pesa el redondeo de la gráfica
+                if (r is None) != (v is None) or r is not None and (abs(r - v) > (0.012 if fino else 0.05) or abs(v) > 1):
+                    mal.append(f"correlación {mon} {per} semanas, {a} y {b}: la web dice {x} y sale {r}")
+                vistas += 1
+    if not vistas:
+        mal.append("no se ve ninguna correlación")
+    y = pg.evaluate(VE)
+    if y["ancho"] > y["ventana"] + 1:
+        mal.append("la tabla de correlaciones se sale de la pantalla")
+    pg.evaluate("localStorage.clear()")
+    return mal
 
 
 GUARDADO = """async () => ({local: Object.keys(localStorage).filter(k => k !== 'tema'), sesion: Object.keys(sessionStorage), galletas: document.cookie,
@@ -192,6 +242,7 @@ if __name__ == "__main__":
             for ancho in (390, 1100):
                 try:
                     mal += [f"a {ancho} px: {x}" for x in revisa(pg, ruta, ancho, toca)]
+                    mal += [f"a {ancho} px: {x}" for x in correlaciones(pg, ruta)]
                     mal += [f"a {ancho} px, simulador: {x}" for x in simulador(pg, ruta, toca, ancho > 1000)]
                 except Exception as ex:  # noqa
                     mal.append(f"a {ancho} px: {type(ex).__name__}: {str(ex)[:200]}")
