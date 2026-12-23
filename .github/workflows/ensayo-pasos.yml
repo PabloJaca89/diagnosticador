@@ -1,0 +1,35 @@
+name: Ensayo pasos (0 consultas)
+on:
+  push:
+    branches: [prueba-supervision]
+    paths: [".github/workflows/ensayo-pasos.yml"]
+permissions:
+  contents: write
+jobs:
+  probar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # Lo mismo que hace actualizar.yml en main, con la misma descarga del repositorio, sin ejecutar el programa ni subir nada (push de prueba)
+      - uses: actions/checkout@v6
+        with:
+          ref: main
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: |
+          pip install -q pyyaml
+          python - <<'PY'
+          import yaml
+          p = yaml.safe_load(open(".github/workflows/actualizar.yml"))["jobs"]["actualizar"]["steps"]
+          open("/tmp/traer.sh", "w").write(next(s["run"] for s in p if s.get("name") == "Traer el programa comprobado"))
+          PY
+          echo "=====INICIO====="
+          bash -e /tmp/traer.sh; echo "código $?"; cat "$GITHUB_OUTPUT"
+          pip install -q -r ../programa/requirements.txt && echo "librerías instaladas"
+          python -c "import sys; sys.path.insert(0, '../programa'); import diagnosticador, reglas, verificacion; print('programa:', diagnosticador.__file__, reglas.FECHA_REGLAS)"
+          git config user.name x; git config user.email x@x
+          echo prueba >> docs/programada.txt; git add docs; git commit -qm "prueba, no se sube"
+          git pull -q --rebase -X theirs origin main && echo "pull bien"; git push --dry-run origin HEAD:main 2>&1 | tail -1; git status --short | head -5
+          python3 ../programa/parada.py poner && git diff --stat | tail -1
+          echo "=====FIN====="
