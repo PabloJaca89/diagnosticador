@@ -10,7 +10,7 @@ from op_ref import Cartera, MINIMO, APORTE, COSTE, BLOQUES
 import op_ref as M
 
 
-def ajustado(viernes, ecy, puntos, aviso0, bajo, rend, capital=10000.0, indexacion=0.0, fase=0, volver="tercios", muy=1.5, reserva=0.0, partes=2, veto=True):
+def ajustado(viernes, ecy, puntos, aviso0, bajo, rend, capital=10000.0, indexacion=0.0, fase=0, volver="tercios", muy=1.5, reserva=0.0, partes=2, veto=True, puntos_vuelven=False):
     c = Cartera(capital, indexacion); K = M.COSTE
     fuera, mitades, vendido = False, 0, 0.0      # mitades: ventas hechas; vendido: importe
     vuelta = 0                                    # tercios de la vuelta ya hechos
@@ -22,7 +22,7 @@ def ajustado(viernes, ecy, puntos, aviso0, bajo, rend, capital=10000.0, indexaci
         if (v.day - 1) // 7 == fase:
             e, compra = ecy[t], puntos[t] >= 40
             aviso = bool(aviso0[t]) and not (veto and compra)
-            sobre = not bajo[t]; ocupado = False
+            sobre = not bajo[t] or (puntos_vuelven and compra); ocupado = False
             if aviso:
                 if vuelta: vuelta = 0; fuera, mitades = False, 0
                 x = c.x["index"]
