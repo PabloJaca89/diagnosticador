@@ -28,7 +28,7 @@ INSTRUCCIONES (reglas a 23-12-2026)
 QUÉ ES CADA COSA
   · Indexación: los fondos del S&P 500 y del ACWI, juntos. Las reglas la tratan como un solo bloque.
   · ANTIFRÁGIL: 4 bloques del 25 %: Global Allocation R FI (fondo macro, contrarian), DBMFE (CTA: sigue tendencias), market neutral (Jupiter Merian GEAR EUR y AQR Style Premia UCITS EUR acc, 12,5 % cada uno) y oro físico en euros (ETC).
-  · Bloque fijo: Tercio Capital A (ES0174115040) y Gamma Global FI A (ES0140794001). Empiezan en el 10 % del total cada uno.
+  · Bloque fijo: Tercio Capital A (ES0174115040), 10 % del total al empezar, y Gamma Global FI A (ES0140794001), 5 %.
   · ECY: ventaja que ofrece la bolsa de EE. UU. sobre el bono a 10 años, según el CAPE de Shiller. Dice si la bolsa está barata, cara o muy cara (punto 2).
   · Puntuación de compra: de 0 a 100; suma las señales de suelo que se cumplen. Con 40 o más hay señal de compra.
   · Aviso de venta: regla de Sahm en 0,5 o más y S&P 500 por debajo de su media de 40 semanas al cierre del viernes, las dos cosas a la vez. Con señal de compra queda anulado.
@@ -66,22 +66,22 @@ QUÉ ES CADA COSA
   · Dólar barato (un 5 % o más por debajo): al S&P 500, iShares US Equity Index, clase S (IE000N4ZYX28).
   · Entre medias, sigue como estaba. Solo cuenta para el dinero que entra; lo ya invertido no se cambia de fondo. Los dos están en MyInvestor.
 8 · BLOQUE FIJO
-  · El 10 % es el tamaño inicial: no se reajusta, no recibe aportaciones y no se mueve con el ECY ni con el aviso.
-  · Al empezar: el Tercio que pase del 10 % completa primero el 10 % de Gamma Global; lo que sobre, a ANTIFRÁGIL en sextos, una sola vez.
+  · El 10 % de Tercio y el 5 % de Gamma Global son el tamaño inicial: no se reajustan, no reciben aportaciones y no se mueven con el ECY ni el aviso.
+  · Al empezar: el Tercio que pase del 10 % completa primero el 5 % de Gamma Global; lo que sobre, a ANTIFRÁGIL en sextos, una sola vez.
   · Tope de Tercio: si llega al 20 % del total, véndelo hasta el 10 %, de una vez: a la indexación con bolsa barata; si no, a ANTIFRÁGIL. No cuenta mientras estés pasando el sobrante del principio.
   · Si Tercio cambia de gestor, de gestora o de estilo, sale entero, en sextos, con ese mismo destino.
   · Chollazo (ECY por encima de 2,5 y 50 puntos o más): la mitad de Gamma Global a la indexación; la otra, a las 4 semanas, si el ECY sigue por encima de 2,5 con 40 puntos o más. No hay otro hasta que el ECY baje de 2.
-  · Recuperar Gamma Global: terminado el chollazo, con el ECY por debajo de 2, lo que le falte para el 10 % sale de la indexación en sextos; se pausa con el ECY en 2 o más. Mientras le falte, todo lo que salga de la indexación lo completa primero. Una vez completa, no se reajusta.
+  · Recuperar Gamma Global: terminado el chollazo, con el ECY por debajo de 2, lo que le falte para el 5 % sale de la indexación en sextos; se pausa con el ECY en 2 o más. Mientras le falte, todo lo que salga de la indexación lo completa primero. Una vez completa, no se reajusta.
 9 · SIEMPRE
   · Ningún movimiento de menos de 1.001 €: se deja para el mes siguiente y se suma. Cuenta el total, no cada fondo. Las aportaciones no tienen mínimo.
   · Con señal de compra nunca se vende indexación, por ningún motivo.
   · Si falta un dato, no se mueve nada hasta tenerlo.
 QUÉ HABRÍA PASADO
-  · Empezando en 1998: estas reglas 11,9 % anual, peor caída −29,8 %; S&P 500 sin vender 8,8 % anual, −64,2 %
-  · Empezando en 2003: estas reglas 12,7 % anual, peor caída −29,8 %; S&P 500 sin vender 10,6 % anual, −51,1 %
-  · Empezando en 2009: estas reglas 13,8 % anual, peor caída −29,8 %; S&P 500 sin vender 15,6 % anual, −30,8 %
-  · Empezando en 2012: estas reglas 13,5 % anual, peor caída −29,6 %; S&P 500 sin vender 15,3 % anual, −30,8 %
-  · Empezando en 2015: estas reglas 11,3 % anual, peor caída −29,0 %; S&P 500 sin vender 13,8 % anual, −30,8 %
+  · Empezando en 1998: estas reglas 12,3 % anual, peor caída −30,5 %; S&P 500 sin vender 8,8 % anual, −64,2 %
+  · Empezando en 2003: estas reglas 13,1 % anual, peor caída −30,4 %; S&P 500 sin vender 10,6 % anual, −51,1 %
+  · Empezando en 2009: estas reglas 14,1 % anual, peor caída −30,1 %; S&P 500 sin vender 15,6 % anual, −30,8 %
+  · Empezando en 2012: estas reglas 13,7 % anual, peor caída −30,0 %; S&P 500 sin vender 15,3 % anual, −30,8 %
+  · Empezando en 2015: estas reglas 11,6 % anual, peor caída −29,3 %; S&P 500 sin vender 13,8 % anual, −30,8 %
   · En euros y hasta el 04-12-2026, con 10.000 € al empezar, todo en el bloque fijo y ANTIFRÁGIL, y las aportaciones de marzo y octubre.
   · La ventaja sale de dos crisis, 2000–02 y 2008. Empezando después, comprar y mantener el S&P 500 rindió más, con una caída parecida.
   · En una caída rápida no protege: la peor es la de marzo de 2020, con lo de ANTIFRÁGIL ya en la indexación.
