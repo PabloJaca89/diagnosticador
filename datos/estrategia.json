@@ -1,5 +1,14 @@
 {
- "entradas": [],
+ "entradas": [
+  [
+   "2026-12-18",
+   false,
+   false,
+   0,
+   0.9587913269336085,
+   0
+  ]
+ ],
  "inicio": {
   "semana": null,
   "venta": {
@@ -15,17 +24,41 @@
   "historial": []
  },
  "estado": {
-  "semana": null,
+  "semana": "2026-12-18",
   "venta": {
    "fase": "normal"
   },
   "gamma": {
-   "fase": "normal"
+   "fase": "normal",
+   "semana": "2026-12-18"
   },
-  "paso": null,
+  "paso": {
+   "dir": "baja",
+   "van": 1
+  },
   "adelantada": null,
   "debe": 0,
-  "mes": null,
-  "historial": []
+  "mes": {
+   "mes": "2026-12",
+   "viernes": "2026-12-04",
+   "situacion": "bolsa muy cara",
+   "cuenta": true,
+   "entra": false,
+   "aviso": false,
+   "aportacion": null,
+   "paso": "baja",
+   "gamma": null,
+   "falta": [],
+   "fechas": {},
+   "compra": false,
+   "ecy": 0.9587913269336085,
+   "van": 1
+  },
+  "historial": [
+   [
+    "2026-12-18",
+    "bolsa muy cara: sexto 1 de 6 a ANTIFRÁGIL"
+   ]
+  ]
  }
 }
