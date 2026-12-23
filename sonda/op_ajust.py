@@ -10,7 +10,7 @@ from op_ref import Cartera, MINIMO, APORTE, COSTE, BLOQUES
 import op_ref as M
 
 
-def ajustado(viernes, ecy, puntos, aviso0, bajo, rend, capital=10000.0, indexacion=0.0, fase=0, volver="tercios", muy=1.5, reserva=0.0, partes=2, veto=True, puntos_vuelven=False):
+def ajustado(viernes, ecy, puntos, aviso0, bajo, rend, capital=10000.0, indexacion=0.0, fase=0, volver="tercios", muy=1.5, reserva=0.0, partes=2, veto=True, puntos_vuelven=False, alto=2.5):
     c = Cartera(capital, indexacion); K = M.COSTE
     fuera, mitades, vendido = False, 0, 0.0      # mitades: ventas hechas; vendido: importe
     vuelta = 0                                    # tercios de la vuelta ya hechos
@@ -35,22 +35,22 @@ def ajustado(viernes, ecy, puntos, aviso0, bajo, rend, capital=10000.0, indexaci
                 if volver == "sextos" or e < muy: fuera, mitades, vuelta, vendido = False, 0, 0, 0.0
                 else:
                     ocupado = True
-                    tope = c.anti() if e > 2.5 else min(vendido, c.anti())
-                    if e > 2.5 and not compra: tope = max(0.0, tope - reserva * c.total())
+                    tope = c.anti() if e > alto else min(vendido, c.anti())
+                    if e > alto and not compra: tope = max(0.0, tope - reserva * c.total())
                     m = tope / (3 - vuelta)
                     if m < MINIMO <= tope: m = tope
                     if m >= MINIMO: c.anti_a_index(m); h.append(("vuelta", m)); vendido = max(0.0, vendido - m)
                     vuelta += 1
                     if vuelta == 3 or tope - m < 1:
                         fuera, mitades, vuelta, vendido = False, 0, 0, 0.0
-                        if e > 2.5: paso = {"dir": "sube", "base": 0.0, "van": 6, "pend": 0.0}
+                        if e > alto: paso = {"dir": "sube", "base": 0.0, "van": 6, "pend": 0.0}
             libre = not aviso and not fuera and not ocupado
-            entra = libre and e > 2.5
+            entra = libre and e > alto
             if v.month in (3, 10):
                 if entra: c.x["index"] += APORTE * (1 - K)
                 else: c.al_bloque_menor(APORTE)
                 flujos.append((v, APORTE)); h.append(("aportación", APORTE))
-            if paso and paso["van"] == 6 and not (e > 2.5 if paso["dir"] == "sube" else e < muy): paso = None
+            if paso and paso["van"] == 6 and not (e > alto if paso["dir"] == "sube" else e < muy): paso = None
             # con la indexación a medio vender y la bolsa muy cara, lo que quede también sale
             d = "sube" if entra else "baja" if e < muy and not compra and not aviso and not ocupado else None
             if d:
