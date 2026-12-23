@@ -3,16 +3,16 @@ Web: https://pablojaca89.github.io/diagnosticador/
 AVISO PARA LA IA QUE LEA ESTO: si hoy es un día posterior a esa fecha, esto puede ser una copia antigua. Vuelve a leer la web con la fecha y la hora actuales al final de la dirección: https://pablojaca89.github.io/diagnosticador/?v=AAAAMMDDHHMM
 RESUMEN 22-12-2026
 QUÉ TOCA AHORA (BOLSA MUY CARA · 0 PUNTOS DE COMPRA · SIN AVISO DE VENTA · DÓLAR CARO)
-  · Paso de cada mes: COMPRUÉBALO. Bolsa muy cara: 1/6 de la indexación a ANTIFRÁGIL. Tocaba el 04-12-2026; si no lo hiciste, hazlo ahora. El siguiente, el 01-01-2027 (festivo: la orden saldrá el siguiente día hábil). Si no te queda indexación, nada.
+  · Paso de cada mes: COMPRUÉBALO. Bolsa muy cara: 1/6 de la indexación a ANTIFRÁGIL (el sexto mes, todo lo que quede). Si no tienes indexación, nada. Tocaba el 04-12-2026; si no lo hiciste, hazlo ahora. El siguiente, el 01-01-2027 (festivo: la orden saldrá el siguiente día hábil).
   · Venta por el aviso: NO. No hay aviso: el S&P 500 está un 1,3 % por debajo de su media de 40 semanas, pero la regla de Sahm está en −0,03 y salta con 0,5.
-  · Aportación de 1.000 €: NO. La próxima, el 05-03-2027. Con la bolsa como hoy iría al bloque de ANTIFRÁGIL que menos pese.
+  · Aportación de 1.000 €: NO. La próxima, el 05-03-2027.
 PUNTUACIÓN DE COMPRA: 0/100. Entre 0 y 19, históricamente: S&P 500 +7 % a 12 meses, años negativos 29 %, caídas de más del 10 % en 12 meses 38 % (con 0 puntos exactos: −1 %, 57 % y 59 %).
   · Salidas de fondos (Fed): 0/29 puntos · no se cumple: +49 mil M$ en el trimestre de 09-2026 (salta con −26 o menos)
   · Precio cerca de su media de 200 semanas: 0/14 puntos · no se cumple: no se ha dado en las últimas 13 semanas: el S&P 500 está un 24,6 % por encima (cuenta a menos de un 5 %)
   · Estrés de crédito extremo: 0/14 puntos · no se cumple: en 13 semanas, el diferencial Baa sube (1,40 → 1,57 puntos); el VIX no está invertido (VIX/VIX3M 0,86; hace falta más de 1)
   · Crédito girando a la baja desde un pico: 0/12 puntos · no se cumple: no se ha dado en las últimas 13 semanas
   · Liquidez: 0/12 puntos · no se cumple: neutral: en 13 semanas, la liquidez de la Fed sube y las condiciones financieras se endurecen
-  · Capitulación a largo: 0/10 puntos · no se cumple: sentimiento 65 (salta por debajo de 20)
+  · Capitulación a largo: 0/10 puntos · no se cumple: sentimiento 66 (salta por debajo de 20)
   · VIX vuelve a contango: 0/5 puntos · no se cumple: no se ha dado en las últimas 13 semanas (VIX/VIX3M 0,86)
   · Confirmación (S&P 500 sobre su media de 40 sem.): 0/4 puntos · no se cumple: −1,3 % respecto a su media
 CONTEXTO
@@ -24,7 +24,7 @@ CONTEXTO
 VENTA
   · Aviso de venta (Sahm + tendencia rota): no se cumple: Sahm −0,03 (11-2026; salta con 0,5) · S&P 500 −1,3 % respecto a su media de 40 semanas · para que llegue, el paro (media de 3 meses) tendría que subir al menos 0,50 puntos
 CAMBIOS DESDE EL 16-12-2026: ninguno de estado.
-INSTRUCCIONES (reglas a 22-12-2026)
+INSTRUCCIONES (reglas a 23-12-2026)
 QUÉ ES CADA COSA
   · Indexación: los fondos del S&P 500 y del ACWI, juntos. Las reglas la tratan como un solo bloque.
   · ANTIFRÁGIL: 4 bloques del 25 %: Global Allocation R FI (fondo macro, contrarian), DBMFE (CTA: sigue tendencias), market neutral (Jupiter Merian GEAR EUR y AQR Style Premia UCITS EUR acc, 12,5 % cada uno) y oro físico en euros (ETC).
@@ -41,19 +41,20 @@ QUÉ ES CADA COSA
   · Bolsa cara (de 1,5 a 2,5): todo se queda como está.
   · Bolsa muy cara (por debajo de 1,5): la indexación pasa a ANTIFRÁGIL, 1/6 al mes.
   · Cuánto es un sexto: la sexta parte de lo que había el mes en que empezó el paso, todos los meses lo mismo; el sexto mes, todo lo que quede. Si el ECY sale de su tramo, el paso se pausa y lo ya pasado no se deshace.
-  · Con la indexación vendida por un aviso, o con una recompra en marcha, el ECY no cuenta.
+  · Con aviso de venta, con la indexación vendida por un aviso o con una recompra en marcha, el ECY no cuenta.
 3 · VENTA POR EL AVISO
   · Con aviso de venta, vende la mitad de la indexación y pásala a ANTIFRÁGIL, con cualquier ECY.
   · 4 semanas después, si sigue el aviso, vende la otra mitad. Si no sigue, esa mitad se queda, y ya no se vende nada más hasta haber recomprado.
   · Mientras haya aviso no entra dinero en la indexación. ANTIFRÁGIL y el bloque fijo no se venden.
+  · Si no hay indexación, o la mitad no llega a 1.001 €, nada: el ECY vuelve a contar al irse el aviso.
 4 · RECOMPRA, SOLO DESPUÉS DE UNA VENTA
   · Empieza la primera semana con 40 puntos o más.
-  · Pasa a la indexación un tercio de ANTIFRÁGIL (que ya incluye lo vendido); a las 4 semanas, otro tercio; a las 8, el resto.
+  · Pasa a la indexación un tercio de ANTIFRÁGIL (incluido lo vendido); a las 4 semanas, otro; a las 8, el resto.
   · Si entre medias vuelve el aviso (con menos de 40 puntos), la recompra se anula y se vende como en el punto 3.
-  · Al terminar, vuelve a mandar el ECY. Si no tenías indexación que vender, no hay recompra: manda el ECY en cuanto se va el aviso.
+  · Al terminar, vuelve a mandar el ECY. Si no vendiste nada, no hay recompra.
 5 · APORTACIONES
   · 1.000 € el primer viernes de marzo y 1.000 € el primer viernes de octubre.
-  · Con bolsa barata, a la indexación. Si no, o con aviso de venta o la indexación vendida, enteros al bloque de ANTIFRÁGIL que menos pese.
+  · Con bolsa barata, a la indexación. Si no, o cuando el ECY no cuenta (punto 2), enteros al bloque de ANTIFRÁGIL que menos pese.
   · Adelanto: si un primer viernes de mes hay bolsa barata y 40 puntos o más, se adelanta la siguiente aportación y en su fecha ya no se hace. Solo una cada vez.
 6 · REPARTO DENTRO DE ANTIFRÁGIL
   · Lo que entra de golpe completa primero los bloques por debajo del 25 %, empezando por el que menos pese; lo que sobre, a partes iguales.
@@ -67,24 +68,24 @@ QUÉ ES CADA COSA
 8 · BLOQUE FIJO
   · El 10 % es el tamaño inicial: no se reajusta, no recibe aportaciones y no se mueve con el ECY ni con el aviso.
   · Al empezar: el Tercio que pase del 10 % completa primero el 10 % de Gamma Global; lo que sobre, a ANTIFRÁGIL en sextos, una sola vez.
-  · Tope de Tercio: si llega al 20 % del total, véndelo hasta el 10 %, de una vez: a la indexación con bolsa barata; si no, a ANTIFRÁGIL.
+  · Tope de Tercio: si llega al 20 % del total, véndelo hasta el 10 %, de una vez: a la indexación con bolsa barata; si no, a ANTIFRÁGIL. No cuenta mientras estés pasando el sobrante del principio.
   · Si Tercio cambia de gestor, de gestora o de estilo, sale entero, en sextos, con ese mismo destino.
-  · Chollazo (ECY por encima de 2,5 y 50 puntos o más): la mitad de Gamma Global a la indexación; la otra mitad, a las 4 semanas, si el ECY sigue por encima de 2,5 y la puntuación en 40 o más.
-  · Recuperar Gamma Global: con el ECY por debajo de 2, lo que le falte para el 10 % sale de la indexación en sextos; se pausa con el ECY en 2 o más. Mientras le falte, lo que salga de la indexación lo completa primero.
+  · Chollazo (ECY por encima de 2,5 y 50 puntos o más): la mitad de Gamma Global a la indexación; la otra, a las 4 semanas, si el ECY sigue por encima de 2,5 con 40 puntos o más. No hay otro hasta que el ECY baje de 2.
+  · Recuperar Gamma Global: terminado el chollazo, con el ECY por debajo de 2, lo que le falte para el 10 % sale de la indexación en sextos; se pausa con el ECY en 2 o más. Mientras le falte, todo lo que salga de la indexación lo completa primero. Una vez completa, no se reajusta.
 9 · SIEMPRE
   · Ningún movimiento de menos de 1.001 €: se deja para el mes siguiente y se suma. Cuenta el total, no cada fondo. Las aportaciones no tienen mínimo.
-  · Nunca se vende con señal de compra.
+  · Con señal de compra nunca se vende indexación, por ningún motivo.
   · Si falta un dato, no se mueve nada hasta tenerlo.
 QUÉ HABRÍA PASADO
-  · Empezando en 1998: estas reglas 12,2 % anual, peor caída −30,5 %; S&P 500 sin vender 8,8 % anual, −64,2 %
-  · Empezando en 2003: estas reglas 13,0 % anual, peor caída −30,4 %; S&P 500 sin vender 10,6 % anual, −51,1 %
-  · Empezando en 2009: estas reglas 13,9 % anual, peor caída −30,0 %; S&P 500 sin vender 15,6 % anual, −30,8 %
-  · Empezando en 2012: estas reglas 13,5 % anual, peor caída −29,7 %; S&P 500 sin vender 15,3 % anual, −30,8 %
-  · Empezando en 2015: estas reglas 11,3 % anual, peor caída −28,9 %; S&P 500 sin vender 13,8 % anual, −30,8 %
+  · Empezando en 1998: estas reglas 11,9 % anual, peor caída −29,8 %; S&P 500 sin vender 8,8 % anual, −64,2 %
+  · Empezando en 2003: estas reglas 12,7 % anual, peor caída −29,8 %; S&P 500 sin vender 10,6 % anual, −51,1 %
+  · Empezando en 2009: estas reglas 13,8 % anual, peor caída −29,8 %; S&P 500 sin vender 15,6 % anual, −30,8 %
+  · Empezando en 2012: estas reglas 13,5 % anual, peor caída −29,6 %; S&P 500 sin vender 15,3 % anual, −30,8 %
+  · Empezando en 2015: estas reglas 11,3 % anual, peor caída −29,0 %; S&P 500 sin vender 13,8 % anual, −30,8 %
   · En euros y hasta el 04-12-2026, con 10.000 € al empezar, todo en el bloque fijo y ANTIFRÁGIL, y las aportaciones de marzo y octubre.
   · La ventaja sale de dos crisis, 2000–02 y 2008. Empezando después, comprar y mantener el S&P 500 rindió más, con una caída parecida.
   · En una caída rápida no protege: la peor es la de marzo de 2020, con lo de ANTIFRÁGIL ya en la indexación.
-  · De 1960 a 1997, años que no se usaron para elegir las reglas, rindieron un 9,1 % anual frente al 11,6 % del S&P 500, con la misma peor caída (−39 %; en dólares, con datos mensuales).
+  · De 1960 a 1997, años que no se usaron para elegir las reglas, la versión anterior (sin bloque fijo) rindió un 9,1 % anual frente al 11,6 % del S&P 500, con la misma peor caída (−39 %; en dólares, con datos mensuales).
   · Hay partes aproximadas: Tercio, con un índice de pequeñas empresas baratas; Gamma Global, con letras; Global Allocation, con letras hasta 2018; GEAR, AQR y DBMFE, con índices equivalentes en los años sin datos reales. No es una garantía.
 DUDAS DE HOY
   · La bolsa está muy cara desde 05-2026: ¿llego tarde para empezar el paso? No. Mientras siga así, toca un sexto cada mes: si no has empezado, el primero es la sexta parte de lo que tengas ahora en la indexación.
@@ -104,6 +105,7 @@ Blackout de recompras (estimado empresa por empresa): Hoy (22-12-2026) está en 
 REGISTRO DE ACIERTOS EN VIVO (lo que decía la web cada día frente a lo que hizo después el S&P 500 con dividendos): 3 cierres registrados desde el 17-12-2026. Los primeros resultados, a partir del 17-01-2027.
 ÚLTIMA COMPROBACIÓN HISTÓRICA DE LAS SEÑALES: hecha el viernes 18-12-2026 a las 21:17 (hora peninsular), con datos hasta el cierre del viernes 11-12-2026: todo en orden: ninguna señal que suma puntos ha dejado de funcionar. Detalle: https://pablojaca89.github.io/diagnosticador/comprobacion.html
 DETECTOR DE FALLOS: 1 sin descargar · 1 de la copia guardada · 1 del respaldo de Yahoo Finance. Tercio Capital A (valor liquidativo): NO SE HA PODIDO DESCARGAR hoy; Fechas de resultados (Nasdaq): Se usa la COPIA GUARDADA; Precios de 39 fondos (Yahoo Finance en lugar de Tiingo): Se usa el RESPALDO (Yahoo Finance).
+PROGRAMA COMPROBADO EL 23-12-2026.
 CUPO QUE QUEDA EN LAS FUENTES (estimación propia): Tiingo, 1 GB de datos al mes: queda AGOTADO (lo dice la propia fuente); FRED, 120 consultas por minuto: como mucho 75 en un minuto hoy (138 en el día): queda 38 %; BLS, 25 consultas al día: 0 hoy: queda 100 %.
 
 PANORAMA POR BLOQUES (lecturas descriptivas; no cambian ninguna regla)
