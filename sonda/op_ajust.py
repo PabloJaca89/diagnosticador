@@ -10,7 +10,8 @@ from op_ref import Cartera, MINIMO, APORTE, COSTE, BLOQUES
 import op_ref as M
 
 
-def ajustado(viernes, ecy, puntos, aviso0, bajo, rend, capital=10000.0, indexacion=0.0, fase=0, volver="tercios", muy=1.5, reserva=0.0, partes=2, veto=True, puntos_vuelven=False, alto=2.5):
+def ajustado(viernes, ecy, puntos, aviso0, bajo, rend, capital=10000.0, indexacion=0.0, fase=0, volver="tercios", muy=1.5, reserva=0.0, partes=2, veto=True, puntos_vuelven=False, alto=2.5, piso=0.0):
+    # piso: si Tercio baja de esa parte del total, se completa hasta el 10 % (de la indexación si la hay; si no, de ANTIFRÁGIL)
     c = Cartera(capital, indexacion); K = M.COSTE
     fuera, mitades, vendido = False, 0, 0.0      # mitades: ventas hechas; vendido: importe
     vuelta = 0                                    # tercios de la vuelta ya hechos
@@ -64,6 +65,12 @@ def ajustado(viernes, ecy, puntos, aviso0, bajo, rend, capital=10000.0, indexaci
                     paso["pend"] = 0.0
                     if d == "sube": c.anti_a_index(m); h.append(("sexto a la indexación", m))
                     else: c.index_a_anti(m, False); h.append(("sexto a ANTIFRÁGIL", m))
+            if piso and c.x["tercio"] < piso * c.total():
+                m = 0.10 * c.total() - c.x["tercio"]
+                if m >= MINIMO:
+                    if c.x["index"] >= m: c.x["index"] -= m
+                    else: m = c.sale_de_anti(m)
+                    c.x["tercio"] += m * (1 - K); h.append(("completa Tercio", m))
             if c.x["tercio"] >= 0.20 * c.total():
                 m = c.x["tercio"] - 0.10 * c.total()
                 if m >= MINIMO:
