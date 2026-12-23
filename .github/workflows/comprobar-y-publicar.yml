@@ -38,6 +38,7 @@ jobs:
           python-version: "3.12"
       - run: pip install -q -r requirements.txt pyyaml==6.0.3
       - run: python pruebas/flujos.py
+      - run: python pruebas/prueba_grabadora.py
       - run: python pruebas/prueba_ordenes.py 40
       - run: python pruebas/prueba_simulador.py 100
 

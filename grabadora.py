@@ -166,9 +166,8 @@ if REHACER:
     _meta = json.load(open(os.path.join(CARPETA, "meta.json"), encoding="utf-8"))
     if _meta["version"] != VERSION:
         raise SystemExit("La grabación es de otra versión: espera a la actualización diaria.")
-    shutil.rmtree("copias", ignore_errors=True)
-    shutil.rmtree("privado", ignore_errors=True)
-    for c_ in ("datos", "copias", "privado"):
+    for c_ in ("datos", "copias", "privado"):          # exactamente como estaban al empezar: sin los archivos que creó la actualización
+        shutil.rmtree(c_, ignore_errors=True)
         if os.path.isdir(os.path.join(CARPETA, c_)):
             shutil.copytree(os.path.join(CARPETA, c_), c_, dirs_exist_ok=True)
     requests.get, requests.post = _repitiendo("GET"), _repitiendo("POST")
