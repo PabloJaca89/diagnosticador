@@ -76,17 +76,18 @@ QUÉ ES CADA COSA
   · Con señal de compra nunca se vende indexación, por ningún motivo.
   · Si falta un dato que decide, no se mueve nada hasta tenerlo.
 QUÉ HABRÍA PASADO
-  · Empezando en 1998: estas reglas 12,5 % anual, peor caída −30,4 %; S&P 500 sin vender 8,8 % anual, −64,2 %
-  · Empezando en 2003: estas reglas 13,3 % anual, peor caída −30,3 %; S&P 500 sin vender 10,6 % anual, −51,1 %
-  · Empezando en 2009: estas reglas 14,3 % anual, peor caída −30,0 %; S&P 500 sin vender 15,6 % anual, −30,8 %
-  · Empezando en 2012: estas reglas 13,8 % anual, peor caída −29,7 %; S&P 500 sin vender 15,3 % anual, −30,8 %
-  · Empezando en 2015: estas reglas 11,7 % anual, peor caída −29,2 %; S&P 500 sin vender 13,8 % anual, −30,8 %
+  · Empezando en 1998: estas reglas 13,0 % anual, peor caída −30,5 %; S&P 500 sin vender 8,8 % anual, −64,2 %
+  · Empezando en 2003: estas reglas 13,8 % anual, peor caída −30,4 %; S&P 500 sin vender 10,6 % anual, −51,1 %
+  · Empezando en 2009: estas reglas 14,1 % anual, peor caída −30,0 %; S&P 500 sin vender 15,6 % anual, −30,8 %
+  · Empezando en 2012: estas reglas 13,3 % anual, peor caída −29,8 %; S&P 500 sin vender 15,3 % anual, −30,8 %
+  · Empezando en 2015: estas reglas 9,3 % anual, peor caída −29,3 %; S&P 500 sin vender 13,8 % anual, −30,8 %
   · En euros y hasta el 04-12-2026, con 10.000 € al empezar, todo en el bloque fijo y ANTIFRÁGIL, y las aportaciones de marzo y octubre.
   · La ventaja sale de dos crisis, 2000–02 y 2008. Empezando después, comprar y mantener el S&P 500 rindió más, con una caída parecida.
+  · El fondo cuenta mucho: el dinero nuevo de indexación va al que dice la regla del dólar (punto 7), que solo ha cambiado dos veces desde 1998. Acertó con lo comprado en 2003 y falló de 2014 a 2024. Con todo siempre al S&P 500 habría sido un 12,5, 13,3, 14,3, 13,8 y 11,7 % anual.
   · En una caída rápida no protege: la peor es la de marzo de 2020, con lo de ANTIFRÁGIL ya en la indexación.
   · De 1960 a 1997, años que no se usaron para elegir las reglas, rindieron un 8,4 % anual frente al 11,6 % del S&P 500, con una peor caída del −31 % frente al −46 % (en dólares, con datos mensuales, letras en lugar de ANTIFRÁGIL y sin la puntuación, que no existe antes de 1998).
   · Sin comprobar: desde 1998 todas las vueltas fueron con bolsa barata. Volver con bolsa cara no ha pasado nunca.
-  · Hay partes aproximadas: Tercio, con un índice de pequeñas empresas baratas; Gamma Global, con letras; Global Allocation, con letras hasta 2018; GEAR, AQR y DBMFE, con índices equivalentes en los años sin datos reales. No es una garantía.
+  · Hay partes aproximadas: Tercio, con un índice de pequeñas empresas baratas; Gamma Global, con letras; Global Allocation, con letras hasta 2018; GEAR, AQR y DBMFE, con índices equivalentes en los años sin datos reales; el ACWI, hasta 2008, mitad S&P 500 y mitad el resto de países desarrollados. Lo que se vende sale de los dos fondos de indexación en proporción. No es una garantía.
 DUDAS DE HOY
   · La bolsa está muy cara desde 05-2026: ¿llego tarde para empezar el paso? No. Mientras siga así, toca 1/6 cada mes: si no has empezado, el primero es la sexta parte de lo que tengas ahora en la indexación.
   · ¿Y si 1/6 sale por menos de 1.001 €? Se deja para el mes siguiente y se suma. Ejemplo: con 4.800 €, 1/6 son 800; este mes nada y el que viene, 1.600.
@@ -105,7 +106,7 @@ Blackout de recompras (estimado empresa por empresa): Hoy (23-12-2026) está en 
 REGISTRO DE ACIERTOS EN VIVO (lo que decía la web cada día frente a lo que hizo después el S&P 500 con dividendos): 3 cierres registrados desde el 17-12-2026. Los primeros resultados, a partir del 17-01-2027.
 ÚLTIMA COMPROBACIÓN HISTÓRICA DE LAS SEÑALES: hecha el viernes 18-12-2026 a las 21:17 (hora peninsular), con datos hasta el cierre del viernes 11-12-2026: todo en orden: ninguna señal que suma puntos ha dejado de funcionar. Detalle: https://pablojaca89.github.io/diagnosticador/comprobacion.html
 DETECTOR DE FALLOS: 1 sin descargar · 1 de la copia guardada · 1 del respaldo de Yahoo Finance. Expectativas de la Fed (Kalshi): NO SE HA PODIDO DESCARGAR hoy; Fechas de resultados (Nasdaq): Se usa la COPIA GUARDADA; Precios de 39 fondos (Yahoo Finance en lugar de Tiingo): Se usa el RESPALDO (Yahoo Finance).
-PROGRAMA COMPROBADO EL 23-12-2026.
+PROGRAMA COMPROBADO EL 24-12-2026.
 CUPO QUE QUEDA EN LAS FUENTES (estimación propia): Tiingo, 1 GB de datos al mes: queda AGOTADO (lo dice la propia fuente); FRED, 120 consultas por minuto: como mucho 77 en un minuto hoy (140 en el día): queda 36 %; BLS, 25 consultas al día: 0 hoy: queda 100 %.
 
 PANORAMA POR BLOQUES (lecturas descriptivas; no cambian ninguna regla)
