@@ -3,8 +3,8 @@ Web: https://pablojaca89.github.io/diagnosticador/
 AVISO PARA LA IA QUE LEA ESTO: si hoy es un día posterior a esa fecha, esto puede ser una copia antigua. Vuelve a leer la web con la fecha y la hora actuales al final de la dirección: https://pablojaca89.github.io/diagnosticador/?v=AAAAMMDDHHMM
 RESUMEN 23-12-2026
 QUÉ TOCA AHORA (BOLSA MUY CARA · 0 PUNTOS DE COMPRA · SIN AVISO DE VENTA · DÓLAR CARO)
-  · Paso de cada mes: COMPRUÉBALO. Bolsa muy cara: 1/6 de la indexación a ANTIFRÁGIL (1.º de 6). Si no tienes indexación, nada. Tocaba el 04-12-2026; si no lo hiciste, hazlo ahora. El siguiente, el 01-01-2027 (festivo: la orden saldrá el siguiente día hábil).
   · Venta por el aviso: NO. No hay aviso: el S&P 500 está un 1,3 % por debajo de su media de 40 semanas, pero la regla de Sahm está en −0,03 y salta con 0,5.
+  · Paso de cada mes: NO. Nada nuevo. Lo de este mes salió con el cierre del 04-12-2026: está en el registro. El siguiente, el 01-01-2027 (festivo: la orden saldrá el siguiente día hábil).
   · Aportación de 1.000 €: NO. La próxima, el 05-03-2027.
 PUNTUACIÓN DE COMPRA: 0/100. Entre 0 y 19, históricamente: S&P 500 +7 % a 12 meses, años negativos 29 %, caídas de más del 10 % en 12 meses 38 % (con 0 puntos exactos: −1 %, 57 % y 59 %).
   · Salidas de fondos (Fed): 0/29 puntos · no se cumple: +49 mil M$ en el trimestre de 09-2026 (salta con −26 o menos)
@@ -15,6 +15,8 @@ PUNTUACIÓN DE COMPRA: 0/100. Entre 0 y 19, históricamente: S&P 500 +7 % a 12 m
   · Capitulación a largo: 0/10 puntos · no se cumple: sentimiento 66 (salta por debajo de 20)
   · VIX vuelve a contango: 0/5 puntos · no se cumple: no se ha dado en las últimas 13 semanas (VIX/VIX3M 0,86)
   · Confirmación (S&P 500 sobre su media de 40 sem.): 0/4 puntos · no se cumple: −1,3 % respecto a su media
+REGISTRO DE ÓRDENES (la web no sabe si se hicieron; «en pie»: las reglas la darían también con los datos de hoy)
+  · 04-12-2026: Bolsa muy cara: 1/6 de la indexación a ANTIFRÁGIL (1.º de 6). S&P 500 desde entonces: +0,2 %. EN PIE: sigue la bolsa muy cara.
 CONTEXTO
   · Valoración (ECY): bolsa muy cara: ECY 0,96 % (CAPE 38,3, percentil 98 desde 1881 · CAPE total return 40,8, percentil 97 desde 1881)
   · Dólar (DXY): caro desde 09-2014: 104,39 a fin de 11-2026, un 5,6 % por encima de su media de 10 años (98,82)
@@ -36,6 +38,7 @@ QUÉ ES CADA COSA
   · Cada viernes: el aviso de venta y la puntuación de compra (puntos 3, 4 y 8).
   · El primer viernes de cada mes: el ECY, el dólar y el peso de Tercio (puntos 2, 5, 7 y 8).
   · La web enseña el cierre de un viernes el sábado (y el dato de paro de EE. UU., el sábado del primer viernes): decide con esa actualización y da las órdenes el lunes. Moverse una o dos semanas después no empeoró el resultado de 1998 a 2026.
+  · Cada orden sale durante una semana. Después queda en el REGISTRO DE ÓRDENES, que dice si sigue en pie con los datos de hoy.
 2 · CADA MES: DÓNDE VA EL DINERO
   · Bolsa barata (ECY por encima de 2,5): ANTIFRÁGIL pasa a la indexación, 1/6 al mes.
   · Bolsa cara (de 1,5 a 2,5): todo se queda como está.
