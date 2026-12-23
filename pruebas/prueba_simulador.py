@@ -86,6 +86,9 @@ CASOS = [
     ("se hace tarde y el ECY ha cambiado de tramo", [*MUY, ("2027-02-19", 1.6, 0, False)], "2027-02-20", dict(index=30000), _MES, [], "ya no se hace"),
     ("antes del primer viernes sale lo que saldría", [("2027-02-26", 1.0, 0, False)], "2027-03-02", dict(index=30000), {"paso_van": "0"},
      [("Aportación de 1.000 €, a Global Allocation", 1000, None, "2027-03-05"), ("Pasa 5.000 € de la indexación", 5000, None, "2027-03-05")], ""),
+    ("se hace tarde y ahora hay señal de compra", [*MUY, ("2027-02-19", 1.0, 45, False)], "2027-02-20", dict(index=30000), _MES, [], "hay señal de compra"),
+    ("un chollazo que ya pasó no se hace tarde", [("2027-02-05", 2.0, 0, False), ("2027-02-12", 2.6, 50, False), ("2027-02-19", 2.4, 50, False)], "2027-02-20", dict(gamma=5000, tercio=10000, ga=85000),
+     {"gamma": "nada", "mes": "si", "inicio": "no"}, [], "ya ha pasado"),
     ("chollazo", [("2027-02-05", 2.0, 0, False), ("2027-02-12", 2.6, 50, False)], "2027-02-13", dict(gamma=5000, tercio=10000, ga=21250, tendencia=21250, neutral=21250, oro=21250), {"gamma": "nada", "mes": "si", "inicio": "no"},
      [("Pasa la mitad de Gamma Global a la indexación", 2500)], ""),
 ]
@@ -143,7 +146,8 @@ AVERIAS = [
     ("recupera Gamma con el ECY alto", "&&m.ecy<M.g&&!m.compra", "&&!m.compra"),
     ("tope de Tercio al revés", "if(ent)x.index+=sob*(1-C);else entra", "if(!ent)x.index+=sob*(1-C);else entra"),
     ("reparto a partes iguales", "sort(function(a,b){return c(a)-c(b);})", "sort(function(a,b){return c(b)-c(a);})"),
-    ("se hace tarde aunque todo haya cambiado", "sigue=igual&&!M.vende;", "sigue=true;"),
+    ("se hace tarde aunque todo haya cambiado", "sigue=igual&&!M.vende&&!(muycara&&M.compra);", "sigue=true;"),
+    ("un chollazo ya pasado se hace tarde", "if(ga.primera!==M.v&&!(M.ecy>M.barata&&M.compra))", "if(false)"),
     ("lo que aún no ha llegado cuenta como hecho", "notas:prev?nya:notas", "notas:notas"),
     ("sigue sin datos", "if(M.falta.length)return {falta:M.falta,preguntas:[]};", ""),
 ]

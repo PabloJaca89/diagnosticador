@@ -25,6 +25,7 @@ import archivo             # archivo propio y privado de los datos que deciden (
 import bloques
 import dudas
 import recompras
+import registro
 import reglas
 import simulador
 import verificacion
@@ -4107,7 +4108,16 @@ def main():
                  '<table class="p-tabla toca-t">' + "".join(f'<tr class="t-{CLS_T.get(b_, "mira")}"><td>{e(a_)}</td><td><b>{e(b_)}</b></td><td>{con_fechas(c_)}</td></tr>' for a_, b_, c_ in TOCA) + '</table>'
                  + (f'<p class="nota"><b>OJO.</b> {e("; ".join(OJO))}.</p>' if OJO else '')
                  + '<p class="nota">El cierre de cada viernes sale aquí el sábado. El primer viernes de cada mes, mira también si Tercio llega al '
-                 f'{reglas.TOPE_TERCIO} % del total (punto 8). Las reglas, en INSTRUCCIONES.</p></div>')
+                 f'{reglas.TOPE_TERCIO} % del total (punto 8). Lo de semanas anteriores, en el REGISTRO DE ÓRDENES; las reglas, en INSTRUCCIONES.</p></div>')
+    # Registro de órdenes: las de este viernes se añaden y ya no se tocan. Si el archivo está dañado, se dice y no se escribe encima
+    REG = None
+    with parte("Registro de órdenes", H, '<p class="nota"><b>Registro de órdenes:</b> hoy no se puede enseñar (ver el detector de fallos).</p>'):
+        ordenes_ = registro.anotar(registro.leer(), ESTADO["historial"], ULTIMO_VIERNES, ecy, punt)
+        sp_reg = W["SPY"].dropna() if W.get("SPY") is not None else None
+        sp_reg = sp_reg[sp_reg.index <= ULTIMO_VIERNES] if sp_reg is not None else None
+        REG = registro.filas(ordenes_, ESTADO, ULTIMO_VIERNES, ecy, punt, compra, aviso_v, sp_reg)
+        H.append(registro.html_registro(REG, registro.antes(min([x["fecha"] for x in ordenes_] or [f"{HOY:%Y-%m-%d}"])), sp_reg))
+        registro.guardar(ordenes_)
     with parte("Simulador", H):         # lo que el autor escribe en él no sale de su navegador
         H.append(simulador.html(simulador.datos(HOY, ULTIMO_VIERNES, ecy, punt, punt_max, compra, aviso_v, dxy_r["estado"] if dxy_r else None, ESTADO, LIBRETA["entradas"] if LIBRETA else [], TOCA)))
     try:
@@ -4424,6 +4434,8 @@ def main():
     with parte("Resumen en texto, órdenes", R, f"QUÉ TOCA AHORA: NO SE PUEDE DECIDIR HOY. {SIN_CALCULO}"):
         R.append("QUÉ TOCA AHORA (" + " · ".join(t_ for t_, _ in CHIPS) + ")")
         R += [f"  · {a_}: {b_}. {c_}" for a_, b_, c_ in TOCA] + [f"  · OJO: {x_}." for x_ in OJO]
+    with parte("Resumen en texto, registro de órdenes", R, "REGISTRO DE ÓRDENES: hoy no se puede enseñar."):
+        R += registro.texto(REG)
     with parte("Resumen en texto, puntuación", R, f"  · {SIN_CALCULO}"):
         R.append(f"PUNTUACIÓN DE COMPRA: {punt}/100" + (f" (INCOMPLETA: sin dato de {falta_c}; podría llegar a {punt_max})" if PUNT_FALTA else "") + f". {TRAMO_PUNT(punt)}")
         R += [f"  · {x_['nombre']}: {x_['pts']} puntos · {_que(x_)}" for x_ in F_COMPRA]

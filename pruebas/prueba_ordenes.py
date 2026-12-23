@@ -322,7 +322,7 @@ AVERIAS = [
     ("la serie completa no se cierra", 'est["paso"] = None                      # la serie terminó', 'pass                                    # la serie terminó'),
     ("siete sextos de salida", 'if p["van"] < PARTES:\n                p["van"] += 1\n                m["paso"], m["van"] = "baja"', 'if p["van"] <= PARTES:\n                p["van"] += 1\n                m["paso"], m["van"] = "baja"'),
     ("tras un chollazo sigue la salida a medias", 'est["paso"] = None              # entra dinero', 'pass              # entra dinero'),
-    ("la libreta antigua no se pone al día", 'if "indexacion" not in lib["inicio"]:', 'if True:'),
+    ("la libreta antigua no se pone al día", 'if lib.get("version") == VERSION:', 'if True:'),
     ("chollazo con 40 puntos", 'sabe = punt >= CHOLLAZO', 'sabe = punt >= COMPRA'),
     ("chollazo repetido", 'or ga["fase"] == "vendida" and ga["bajo2"]) and ecy', 'or ga["fase"] == "vendida") and ecy'),
     ("segunda mitad de Gamma sin mirar", 'ok = bool(ecy > ECY_BARATA and compra)', 'ok = True'),

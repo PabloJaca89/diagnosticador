@@ -10,6 +10,7 @@ Web personal del autor. Una vez al día descarga datos públicos, calcula unas p
 | `reglas.py` | **Las reglas de la estrategia, en un solo sitio**: umbrales, puntos, INSTRUCCIONES, «Qué toca ahora» y plan manual. Para cambiar una regla, solo aquí |
 | `diagnosticador.py` | Programa principal: descargas, señales, tarjetas y página |
 | `bloques.py` | Datos de apoyo por bloques (crédito, inflación, empleo, Europa…): no deciden nada |
+| `registro.py` | Registro de órdenes: las que ha dado la web (`datos/ordenes.json`: se añaden y ya no se tocan), si siguen en pie con los datos de hoy y las que habrían salido desde 1998 |
 | `simulador.py` | El simulador de la página: el autor escribe lo que tiene, sale lo que le toca y lo baja en PDF. Todo en su navegador: nada se guarda ni se envía |
 | `dudas.py` | «Dudas de hoy»: solo las que pueden surgir con los datos de ese día |
 | `recompras.py` | Blackout de recompras |
@@ -30,6 +31,7 @@ Al subir un cambio a main, `comprobar-y-publicar.yml` hace estas pruebas. Si pas
 |---|---|
 | `prueba_ordenes.py` | Un seguidor cumple al pie de la letra las frases de la web (`seguidor.py`) y tiene que acabar cada semana con la misma cartera que una simulación escrita aparte a partir de las INSTRUCCIONES (`simulacion.py`): con las señales reales de 1998 a 2026 y con historias inventadas. Con un dato perdido, ninguna orden que dependa de él, ni un «NO» que podría ser «SÍ»; con cortes de meses, ninguna orden perdida ni repetida. La libreta dañada se detecta. «Qué habría pasado» corresponde a estas reglas. Y con cada uno de los errores metidos a propósito en las reglas (`AVERIAS`), la prueba tiene que fallar |
 | `escenarios.py` | La web entera en otras situaciones (aviso, chollazo, recompra, datos que faltan, cálculos que no coinciden…) y en 20 sábados del pasado, en los que tiene que decidir lo mismo que la simulación (`senales.csv`) |
+| `prueba_registro.py` | Cada orden de «Qué toca ahora» está en el registro el día que sale, y ninguna más; pasada su semana ya no se manda; nunca hay dos órdenes contrarias a la vez; «en pie» dice lo mismo que el simulador; lo apuntado no cambia |
 | `prueba_grabadora.py` | Rehacer la web sin consultas parte exactamente de los mismos archivos que la actualización grabada |
 | `prueba_simulador.py` | Alguien que rellena el simulador cada sábado, contesta con sus notas de la vez anterior y hace lo que sale acaba cada semana con la misma cartera que `simulacion.py`, con mucho y con poco dinero; más unas cuantas situaciones a mano (necesita node) |
 | `paginas.py` | Cómo se ve en móvil y en ordenador: sin errores, nada se sale de la pantalla y las órdenes se leen enteras. El simulador se rellena, su PDF se abre y se lee, y no deja nada guardado ni se conecta a nada. Las correlaciones de la gráfica en base 100 se vuelven a calcular aparte y tienen que coincidir |

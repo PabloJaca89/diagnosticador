@@ -124,6 +124,27 @@ def correlaciones(pg, ruta):
     return mal
 
 
+def registro(pg, ruta, toca):
+    """El registro de órdenes se abre, tiene sus filas, cabe en la pantalla y lleva la orden de esta semana."""
+    pg.goto("file://" + os.path.abspath(ruta))
+    if not pg.query_selector("#registro"):
+        return [] if "hoy no se puede enseñar" in pg.inner_text("body") else ["no está el registro de órdenes ni lo dice"]
+    pg.evaluate("document.querySelectorAll('#registro, #registro details').forEach(d => { d.open = true; })")
+    t = re.sub(r"\s+", " ", pg.inner_text("#registro"))
+    filas = len(pg.query_selector_all("#registro .reg-hoy tr"))
+    mal = [f"el registro tiene {x!r}" for x in ("undefined", "nan", "None", "NaT") if x in t]
+    if not filas and "Todavía ninguna" not in t:
+        mal.append("el registro está vacío y no lo dice")
+    if len(pg.query_selector_all("#registro .reg-antes tr")) == 1:
+        mal.append("la reconstrucción está vacía")
+    if toca and any(b == "SÍ" and a in ("Venta por el aviso", "Recompra", "Paso de cada mes") for a, b, _ in toca) and "es la de esta semana" not in t:
+        mal.append("la orden de esta semana no está en el registro")
+    y = pg.evaluate(VE)
+    if y["ancho"] > y["ventana"] + 1 or pg.evaluate("[...document.querySelectorAll('#registro .reg-caja')].some(x => x.scrollWidth > x.clientWidth + 1)"):
+        mal.append("el registro no cabe en la pantalla")
+    return mal
+
+
 GUARDADO = """async () => ({local: Object.keys(localStorage).filter(k => k !== 'tema'), sesion: Object.keys(sessionStorage), galletas: document.cookie,
   bases: (indexedDB.databases ? (await indexedDB.databases()).map(d => d.name) : []), caches: (self.caches ? await caches.keys() : []), url: location.href})"""
 LLENO = {"index": "24.000", "tercio": "30000", "gamma": "4.000,50", "ga": "9000", "tendencia": "8.000", "neutral": "12.000", "oro": "0"}
@@ -243,6 +264,7 @@ if __name__ == "__main__":
                 try:
                     mal += [f"a {ancho} px: {x}" for x in revisa(pg, ruta, ancho, toca)]
                     mal += [f"a {ancho} px: {x}" for x in correlaciones(pg, ruta)]
+                    mal += [f"a {ancho} px: {x}" for x in registro(pg, ruta, toca)]
                     mal += [f"a {ancho} px, simulador: {x}" for x in simulador(pg, ruta, toca, ancho > 1000)]
                 except Exception as ex:  # noqa
                     mal.append(f"a {ancho} px: {type(ex).__name__}: {str(ex)[:200]}")

@@ -121,7 +121,8 @@ var SIM=(function(){
     if(ga.fase==='mitad'){
      mitad=x.gamma/2;
      if(a==='nada'||a==='antes'){
-      if(mitad>=M.min){mov('Pasa la mitad de Gamma Global a la indexación','Chollazo. La otra mitad, el '+f(ga.segunda)+', si el ECY sigue por encima de '+dec(M.barata)+' con '+M.senal+' puntos o más.',mitad,function(){x.gamma-=mitad;x.index+=mitad*(1-C);});
+      if(ga.primera!==M.v&&!(M.ecy>M.barata&&M.compra))avisos.push('Chollazo del '+f(ga.primera)+': ya ha pasado; no se mueve nada.');
+      else if(mitad>=M.min){mov('Pasa la mitad de Gamma Global a la indexación','Chollazo. La otra mitad, el '+f(ga.segunda)+', si el ECY sigue por encima de '+dec(M.barata)+' con '+M.senal+' puntos o más.',mitad,function(){x.gamma-=mitad;x.index+=mitad*(1-C);});
        notas.gamma='mitad';debe=true;}
       else{notas.gamma=a==='antes'?'antesmin':'nomin';avisos.push('Chollazo: la mitad de Gamma Global no llega a '+eur(M.min)+'; no se mueve hasta la segunda fecha.');}
       if(ga.primera===M.v){notas.rec=null;notas.quita_baja=1;}
@@ -156,8 +157,8 @@ var SIM=(function(){
    var tarde=!m.previsto&&m.fecha<M.v,barata=m.ecy>M.barata,muycara=m.ecy<M.muycara,antesDe=movs.length;
    var cuenta=vendio?m.cuenta:!m.aviso,sigue=true;
    if(tarde){var igual=barata?M.ecy>M.barata:muycara?M.ecy<M.muycara:M.ecy>=M.muycara&&M.ecy<=M.barata;
-    sigue=igual&&!M.vende;if(vendio&&ve.fase!=='normal')cuenta=false;
-    if(!sigue){cuenta=false;avisos.push('Lo del '+f(m.fecha)+' ya no se hace: desde entonces '+(M.vende?'hay aviso de venta.':'el ECY ha cambiado de tramo.'));}}
+    sigue=igual&&!M.vende&&!(muycara&&M.compra);if(vendio&&ve.fase!=='normal')cuenta=false;
+    if(!sigue){cuenta=false;avisos.push('Lo del '+f(m.fecha)+' ya no se hace: desde entonces '+(M.vende?'hay aviso de venta.':igual?'hay señal de compra.':'el ECY ha cambiado de tramo.'));}}
    var ent=cuenta&&barata;
    if(notas.paso&&!tarde&&!barata)notas.paso=null;                  // la recompra acaba de terminar y la bolsa no está barata: esa serie queda cerrada
    // 5. Aportación
@@ -192,7 +193,7 @@ var SIM=(function(){
    }else if(sigue)avisos.push(!cuenta?'El ECY no cuenta este mes para ti.':muycara?'Bolsa muy cara, pero con señal de compra no se vende indexación.':'Bolsa cara: entre la indexación y ANTIFRÁGIL no se mueve nada.');
    // 8. Recuperar Gamma Global
    var g=0.01*M.gamma5,falta=Math.max(0,g*total()-x.gamma);
-   if(debe&&ga.fase!=='mitad'&&cuenta&&m.ecy<M.g&&!m.compra){
+   if(debe&&ga.fase!=='mitad'&&cuenta&&m.ecy<M.g&&!m.compra&&!(tarde&&(M.compra||!(M.ecy<M.g)))){
     if(x.index>=M.min)s=sexto('rec',falta,{t:'Recuperar Gamma Global: ¿cuántos meses de 6 llevas ya, sin contar este?',ops:OP.slice(0,6),ay:'Cuenta también los meses en que no se movió nada por no llegar al mínimo.',
       base:'¿Cuánto le faltaba a Gamma Global cuando empezaste a recuperarla?',pas:'¿Cuánto le has pasado ya?',ayp:'Los dos números están en tu último PDF.'});
     else s=cuenta6(+(r.rec_van||0),+(r.rec_base||0),+(r.rec_pas||0),falta);
