@@ -1,10 +1,9 @@
 """¿SE VE BIEN LA PÁGINA? Abre en un navegador, en tamaño de móvil y de ordenador, todas las páginas de salida/ (las deja pruebas/escenarios.py; «hoy.html» es la que se va a publicar).
 
 En cada una: sin errores del navegador, sin textos que se salgan de la pantalla, cada pestaña enseña lo suyo, las órdenes del día están a la vista y enteras,
-los botones de información abren, el simulador funciona, baja su PDF y no guarda ni envía nada, y nada de lo prohibido (que salga en buscadores, el nombre del autor). El plan manual cabe en una hoja por las dos caras. Uso: python pruebas/paginas.py [página…]
+los botones de información abren, el simulador funciona, baja su PDF y no guarda ni envía nada, y nada de lo prohibido (que salga en buscadores, el nombre del autor). Uso: python pruebas/paginas.py [página…]
 """
 import glob
-import io
 import json
 import math
 import os
@@ -220,18 +219,6 @@ def simulador(pg, ruta, toca, vuelta):
     return mal
 
 
-def manual(nav, ruta):
-    """El plan para imprimir: una hoja por las dos caras, con una letra del ancho de la de Windows, el iPhone o Android (la de esta máquina es más ancha)
-    y con sitio para dos líneas más."""
-    pg = nav.new_page()
-    pg.goto("file://" + os.path.abspath(ruta))
-    pg.add_style_tag(content='body{font-family:"Liberation Sans",Arial,sans-serif !important}')
-    pg.evaluate("() => { for (let k = 0; k < 2; k++) document.body.insertAdjacentHTML('beforeend', '<p>x</p>'); }")
-    n = len(PdfReader(io.BytesIO(pg.pdf(format="A4", print_background=True))).pages)
-    pg.close()
-    return [] if n <= 2 else [f"ocupa {n} páginas: tiene que caber en una hoja por las dos caras"]
-
-
 def texto(ruta):
     t = open(ruta, encoding="utf-8").read()
     mal = []
@@ -239,6 +226,8 @@ def texto(ruta):
         mal.append("puede salir en buscadores (falta noindex)")
     if re.search(r"\bPablo\b", re.sub(r"(?i)pablojaca89", "", t)):
         mal.append("aparece el nombre del autor")
+    if re.search(r"(?i)manual\.html|plan manual|diagnosticador#readme|guía para continuar", t):
+        mal.append("enlaza el plan manual o la guía del proyecto: el autor no los quiere en la web")
     if "indexacion" in t.split('id="sim-datos"')[-1].split("</script>")[0]:
         mal.append("la página dice si el autor tiene indexación")
     prohibido = re.findall(r"localStorage|sessionStorage|indexedDB|cookie|fetch\(|XMLHttpRequest|sendBeacon|WebSocket|new Image", t.split('id="sim-datos"')[-1].split("</script>")[1] if 'id="sim-datos"' in t else "")
@@ -248,7 +237,7 @@ def texto(ruta):
 
 
 if __name__ == "__main__":
-    rutas = sys.argv[1:] or sorted(x for x in glob.glob(os.path.join(RAIZ, "salida", "*.html")) if not x.endswith("_manual.html"))
+    rutas = sys.argv[1:] or sorted(x for x in glob.glob(os.path.join(RAIZ, "salida", "*.html")))
     if not rutas:
         sys.exit("No hay páginas en salida/: antes, python pruebas/escenarios.py situaciones")
     peor = 0
@@ -271,10 +260,6 @@ if __name__ == "__main__":
             print(f"{'BIEN' if not mal else 'MAL '} {os.path.basename(ruta)}", flush=True)
             for x in mal[:8]:
                 print("     ·", x, flush=True)
-            peor += bool(mal)
-        for ruta in sorted(glob.glob(os.path.join(RAIZ, "salida", "*_manual.html"))) if not sys.argv[1:] else ():
-            mal = texto(ruta) + manual(nav, ruta)
-            print(f"{'BIEN' if not mal else 'MAL '} {os.path.basename(ruta)}" + "".join(f"\n     · {x}" for x in mal), flush=True)
             peor += bool(mal)
         nav.close()
     print(f"{len(rutas)} páginas, {peor} con fallos")

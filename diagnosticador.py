@@ -4132,11 +4132,6 @@ def main():
         AVISOS.append(("Dudas de hoy", f"no se pudieron preparar: {str(ex)[:80]}", "NO SE PUDIERON PREPARAR"))
     with parte("INSTRUCCIONES"):
         H[0] = H[0].replace("<!--INSTRUCCIONES-->", reglas.instrucciones_html() + dudas_html)
-    try:                        # el plan manual (una hoja, para imprimir) sale de las mismas reglas y se rehace con la web
-        with open(os.path.join(CARPETA_WEB, "manual.html"), "w", encoding="utf-8") as f_m:
-            f_m.write(reglas.manual_html(flujos["umbral"] if flujos else None, f"{dxy_r['estado']}, a {dxy_r['mes']:%m-%Y}" if dxy_r else None))
-    except Exception as ex:  # noqa
-        AVISOS.append(("Plan manual", f"no se pudo rehacer: {str(ex)[:80]}", "SE MANTIENE EL ANTERIOR"))
     _tabla_p = lambda filas_, puntos: ('<table class="p-tabla"><tr><th>Señal</th>' + ('<th>Puntos</th>' if puntos else '') + '<th>Hoy</th></tr>' + "".join(x["html"] for x in filas_) + '</table>')
     with parte("Panel de señales", H):
         H.append(f'<div class="panel-s"><div class="p-punt"><div class="p-punt-n {col_pt}">{punt}<span>/100</span></div>'
@@ -4831,7 +4826,7 @@ window.addEventListener('scroll',function(){var t0=document.getElementById('tip'
  b.addEventListener("click",function(){var u=nuevo();if(navigator.clipboard&&navigator.clipboard.writeText)
   navigator.clipboard.writeText(u).then(function(){dicho("✔ Enlace copiado");},function(){aMano(u);});else aMano(u);});})();
 </script>
-<footer class="pie-web"><!--FALLOS_LARGOS--><p><a href="manual.html"><b>PLAN MANUAL</b>: qué hacer si esta web deja de funcionar</a> · <a href="https://github.com/PabloJaca89/diagnosticador#readme">Guía para continuar el proyecto</a></p>
+<footer class="pie-web"><!--FALLOS_LARGOS-->
 <p>This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. (Esta web usa la API de FRED®, pero el Banco de la Reserva Federal de San Luis no la avala ni la certifica.) <a href="https://fred.stlouisfed.org/docs/api/terms_of_use.html" target="_blank" rel="noopener">Condiciones de uso</a></p></footer>
 </body></html>
 """

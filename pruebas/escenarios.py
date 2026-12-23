@@ -230,9 +230,11 @@ def uno(caso):
     except BaseException:  # noqa
         pass
     mal = revisa(g, caso, espera, fecha)
+    if os.path.exists("docs/manual.html"):
+        mal.append("se publica el plan manual: el autor no lo quiere en la web")
     os.makedirs("salida", exist_ok=True)
     if not fecha:
-        for a, b in (("index.html", ".html"), ("resumen.txt", ".txt"), ("manual.html", "_manual.html")):
+        for a, b in (("index.html", ".html"), ("resumen.txt", ".txt")):
             shutil.copy(f"docs/{a}", f"salida/{caso}{b}")
     json.dump({"caso": caso, "mal": mal, "toca": g.RESULTADO.get("toca")}, open(f"salida/{caso}.json", "w", encoding="utf-8"), ensure_ascii=False)
 

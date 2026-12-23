@@ -1,13 +1,13 @@
 # Diagnosticador de mercados
 
-Web: https://pablojaca89.github.io/diagnosticador/ · Texto: [docs/resumen.txt](docs/resumen.txt) · Reglas en una hoja: [docs/manual.html](docs/manual.html)
+Web: https://pablojaca89.github.io/diagnosticador/ · Texto: [docs/resumen.txt](docs/resumen.txt)
 
 Web personal del autor. Una vez al día descarga datos públicos, calcula unas pocas señales comprobadas con la historia (1998–2026) y dice qué toca hacer con la cartera. Está pensada para durar décadas. El autor no programa: quien la continúe (persona o IA) escribe y sube todo el código, **con el procedimiento de [CLAUDE.md](CLAUDE.md)**.
 
 ## Cómo funciona
 | Archivo | Qué hace |
 |---|---|
-| `reglas.py` | **Las reglas de la estrategia, en un solo sitio**: umbrales, puntos, INSTRUCCIONES, «Qué toca ahora» y plan manual. Para cambiar una regla, solo aquí |
+| `reglas.py` | **Las reglas de la estrategia, en un solo sitio**: umbrales, puntos, INSTRUCCIONES y «Qué toca ahora». Para cambiar una regla, solo aquí |
 | `diagnosticador.py` | Programa principal: descargas, señales, tarjetas y página |
 | `bloques.py` | Datos de apoyo por bloques (crédito, inflación, empleo, Europa…): no deciden nada |
 | `registro.py` | Registro de órdenes: las que ha dado la web (`datos/ordenes.json`: se añaden y ya no se tocan), si siguen en pie con los datos de hoy y las que habrían salido desde 1998 |
@@ -86,7 +86,7 @@ Si se cambia una clave en Tiingo o FRED, basta con actualizar el secreto en GitH
 1. `diagnosticador.py`: fechas de la Fed (`FOMC`, hasta 01-2028) y del IPC (`IPC_EEUU`, hasta 12-2027).
 2. `requirements.txt`, versión de Python y de las acciones de GitHub: subirlas y probar antes en una rama.
 3. Detector de fallos: fuentes que lleven tiempo caídas. Arreglarlas, cambiarlas o quitarlas.
-4. `reglas.py`: fechas y cifras de «Qué habría pasado». `docs/manual.html` se rehace solo cada día con esas reglas.
+4. `reglas.py`: fechas y cifras de «Qué habría pasado».
 5. Que los fondos sigan existiendo, con el mismo gestor y los mismos gastos.
 6. Repetir la comprobación histórica.
 
