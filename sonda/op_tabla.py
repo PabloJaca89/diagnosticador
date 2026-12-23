@@ -21,15 +21,21 @@ print("capitulación: simulación", int(S["cap_largo"].sum()), "· nueva de la w
 otras = S["compra"].values - 10 * S["cap_largo"].astype(int).values
 punt_n = otras + 10 * CAP
 SO = ~S["bajo40"].values.astype(bool); AV0 = ((S["sahm"] >= 0.5) & S["bajo40"]).values; EC = S["ecy"].values
-def corre(ini, punt=punt_n, ecy=EC, aviso=AV0, capital=10000.0, k=0, indexacion=0.0):
+# --- el ACWI (fondo real desde 03-2008; antes, mitad S&P 500 y mitad desarrollados sin EE. UU.: MSCI desde 2001, French antes) y la regla del dólar
+_sp = S["px"].pct_change(); _w = lambda t: (o.precio(t).resample("W-FRI").last().dropna().reindex(S.index, method="ffill", limit=2) / S["eurusd"]).pct_change(fill_method=None)
+_fr = o.sw(o.a_eur(sum(o.french("french_Developed_ex_US_6_Portfolios_ME_BE-ME_CSV.zip", c).reindex(o.idx) for c in ("BIG LoBM", "ME2 BM2", "BIG HiBM")) / 3))
+RD["acwi"] = _w("ACWI").fillna(.5 * _sp + .5 * _w("WXUS").fillna(_fr)).fillna(0).values
+_dx = pd.read_csv("datos/dxy.csv"); _dx = _dx[_dx.dxy.notna()]; _es = Z.dolar({tuple(int(q) for q in f.split("-")[:2]): x for f, x in zip(_dx.fecha, _dx.dxy)}, reglas.DOLAR)
+FO = [next((b for a, b in reversed(_es) if a < (w.year, w.month)), "caro") for w in sem]
+def corre(ini, punt=punt_n, ecy=EC, aviso=AV0, capital=10000.0, k=0, indexacion=0.0, fondo="dólar"):
     i = next(j for j, w in enumerate(sem) if w >= pd.Timestamp(ini)); n = len(sem) - k; v = [w.date() for w in sem[i:n]]
     rend = [{q: RD[q][t + k] for q in RD} for t in range(i, n)]
-    r = Z.simular(v, ecy[i:n], punt[i:n], aviso[i:n], rend, capital, indexacion, sobre=SO[i:n]); return Z.resultado(v, r), r, v
+    r = Z.simular(v, ecy[i:n], punt[i:n], aviso[i:n], rend, capital, indexacion, sobre=SO[i:n], fondo=FO[i:n] if fondo == "dólar" else [fondo] * (n - i) if fondo else None); return Z.resultado(v, r), r, v
 INI = ["1998-01-02", "2003-01-03", "2009-01-02", "2012-01-06", "2015-01-02"]
 def linea(nom, **k): print(f"{nom:<58}", " | ".join(f"{z['anual']:.2f} {z['caida']:.1f} m{z['mov']}" for z in (corre(i, **k)[0] for i in INI)), flush=True)
 for i in INI:
     z, r, v = corre(i); print("TABLA", i[:4], f"{z['anual']:.3f} {z['caida']:.3f} final {z['final']:.0f} aportado {z['aportado']:.0f} mov {z['mov']}")
-linea("tabla"); linea("100.000 € al empezar", capital=100000.0); linea("ya indexado al 80 %", indexacion=.80)
+linea("tabla"); linea("todo al S&P 500", fondo="barato"); linea("todo al ACWI", fondo="caro"); linea("sin fondos (control del S&P 500)", fondo=None); linea("100.000 € al empezar", capital=100000.0); linea("ya indexado al 80 %", indexacion=.80)
 for k in (1, 2, 3, 4): linea(f"órdenes {k} semanas después", k=k)
 e1 = o.SH["ECY"].dropna().copy(); e1.index = pd.to_datetime(e1.index) + pd.offsets.MonthEnd(0) + pd.Timedelta(days=1); e1 = e1.resample("D").last().ffill().reindex(S.index, method="ffill").values
 linea("ECY del mes anterior (sin el retraso de 31 días)", ecy=e1)

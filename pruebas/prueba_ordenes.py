@@ -7,7 +7,7 @@
    volver el dato no se pierde ni se repite ninguna aportación ni ningún sexto.
 3. La libreta de órdenes: se rehace desde el principio y sale lo mismo, y dañada se detecta.
 4. Unas cuantas situaciones, contadas una a una (CASOS).
-5. La tabla «Qué habría pasado» corresponde a estas reglas y no a otras (pasado.json).
+5. La tabla «Qué habría pasado» corresponde a estas reglas y no a otras (pasado.json), también en el fondo al que va el dinero nuevo: la regla del dólar.
 6. Las pruebas sirven: con errores metidos a propósito en las reglas, tienen que fallar.
 """
 import collections
@@ -284,6 +284,34 @@ def huella(g):
     return hashlib.sha256(json.dumps(seguir(g, v, e, p, a, so, 1e6, 1)[2], ensure_ascii=False).encode()).hexdigest()[:16]
 
 
+def cambios_del_dolar(g):
+    """Desde qué mes está caro o barato el dólar, con el DXY guardado y el umbral de las reglas, en los meses de la tabla."""
+    m = {}
+    with open(os.path.join(os.path.dirname(AQUI), "datos", "dxy.csv"), encoding="utf-8") as f:
+        for x in csv.DictReader(f):
+            if x["dxy"] and x["fecha"] < "2026-12":
+                m[tuple(int(q) for q in x["fecha"].split("-")[:2])] = float(x["dxy"])
+    d = Z.dolar(m, g.DOLAR)
+    return [f"{a[1]:02d}-{a[0]} {b}" for k, (a, b) in enumerate(d) if k == 0 or d[k - 1][1] != b]
+
+
+def dos_fondos():
+    """La simulación con dos fondos de indexación, contada a mano."""
+    v = [Z.primer_viernes_de(2001, 3) + dt.timedelta(7 * k) for k in range(12)]
+    cero = {k: 0.0 for k in ("index", "acwi", "tercio", "gamma", *Z.BLOQUES)}
+    def fin(fondo, sp, ac):                                 # bolsa barata: 1/6 en marzo, abril y mayo de 2001, y 1.000 € en marzo
+        r = [dict(cero, index=sp if k == 11 else 0.0, acwi=ac if k == 11 else 0.0) for k in range(12)]
+        return Z.simular(v, [3.0] * 12, [0] * 12, [False] * 12, r, 90000.0, sobre=[True] * 12, fondo=fondo)["cartera"].x["index"]
+    una, abril = 12000 * .999, Z.primer_viernes_de(2001, 4)
+    dentro = ["caro" if x < abril else "barato" for x in v]
+    mal = []
+    for que, da, sale in (("todo sin moverse", fin(dentro, 0, 0), 3 * una + 999), ("sube el ACWI", fin(dentro, 0, .1), 3 * una + 999 + .1 * (una + 999)),
+                          ("sube el S&P 500", fin(dentro, .1, 0), 3 * una + 999 + .1 * 2 * una), ("sube el S&P 500 y todo está en el ACWI", fin(["caro"] * 12, .1, 0), 3 * una + 999)):
+        if abs(da - sale) > .01:
+            mal.append(f"dos fondos, {que}: {da:.2f} en vez de {sale:.2f}")
+    return mal
+
+
 def todo(g, historias=60, corto=False):
     """Todas las comprobaciones: (cuentas, fallos). corto: para en el primer fallo."""
     cta, mal = collections.Counter(), casos(g)
@@ -320,12 +348,15 @@ def todo(g, historias=60, corto=False):
         pas = json.load(f)
     if huella(g) != pas["huella"] or [list(x) for x in g.PASADO] != pas["tabla"]:
         mal.append("«Qué habría pasado» no corresponde a estas reglas: hay que repetir la simulación con dinero (sonda/op_tabla.py) y poner su resultado en PASADO y en pasado.json")
-    return cta, mal
+    if cambios_del_dolar(g) != pas.get("dolar"):
+        mal.append(f"«Qué habría pasado» no está hecha con la regla del dólar de estas reglas: {cambios_del_dolar(g)}")
+    return cta, mal + dos_fondos()
 
 
 # Errores metidos a propósito: (qué, texto del programa, texto cambiado). Todos tienen que ser detectados.
 AVERIAS = [
     ("vende con señal de compra", 'r = {"vende": bool(aviso and not compra)', 'r = {"vende": bool(aviso)'),
+    ("dólar caro o barato con un 10 %", 'DOLAR = 0.05 ', 'DOLAR = 0.10 '),
     ("compra con 45 puntos", 'COMPRA = 40 ', 'COMPRA = 45 '),
     ("el segundo mes no vende el resto", 'r["venta"], ve["partes"] = "resto", 2', 've["partes"] = 2'),
     ("vende el resto todos los meses", 'r["venta"], ve["partes"] = "resto", 2', 'r["venta"] = "resto"'),

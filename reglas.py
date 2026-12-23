@@ -1,6 +1,6 @@
 """REGLAS DE LA ESTRATEGIA (22-12-2026): el ÚNICO sitio donde están escritas.
 
-De aquí salen «QUÉ TOCA AHORA», INSTRUCCIONES, DUDAS DE HOY, el resumen en texto y el plan manual (docs/manual.html se rehace solo).
+De aquí salen «QUÉ TOCA AHORA», INSTRUCCIONES, DUDAS DE HOY y el resumen en texto.
 Para cambiar una regla se cambia aquí, y en ningún otro archivo: los umbrales son las constantes de abajo y los textos las usan.
 
 Desde el 23-12-2026, una sola revisión al mes (estudio: sonda/op_ajuste_estudio.py y op_vuelta.py de la rama prueba-supervision). También guarda en qué
@@ -127,13 +127,15 @@ REGLAS = [
 # Resultado de estas mismas reglas en el pasado (pruebas/simulacion.py, 23-12-2026, datos hasta el 04-12-2026; en euros, semana a semana, 10.000 € al empezar
 # y 1.000 € en marzo y en octubre; 0,1 % de coste por movimiento). (inicio, reglas: % anual, peor caída; S&P 500 sin vender: % anual, peor caída)
 # Siguiendo al pie de la letra las órdenes de la web sale lo mismo. Si cambia una regla, pruebas/prueba_ordenes.py obliga a repetir esta tabla.
-PASADO = [("1998", 12.3, -30.4, 8.8, -64.2), ("2003", 13.1, -30.3, 10.6, -51.1), ("2009", 14.0, -30.0, 15.6, -30.8),
-          ("2012", 13.6, -29.7, 15.3, -30.8), ("2015", 11.5, -29.2, 13.8, -30.8)]
+PASADO = [("1998", 12.5, -30.4, 8.8, -64.2), ("2003", 13.3, -30.3, 10.6, -51.1), ("2009", 14.3, -30.0, 15.6, -30.8),
+          ("2012", 13.8, -29.7, 15.3, -30.8), ("2015", 11.7, -29.2, 13.8, -30.8)]
 PASADO_NOTAS = [
     "En euros y hasta el 04-12-2026, con 10.000 € al empezar, todo en el bloque fijo y ANTIFRÁGIL, y las aportaciones de marzo y octubre.",
     "**La ventaja sale de dos crisis**, 2000–02 y 2008. Empezando después, comprar y mantener el S&P 500 rindió más, con una caída parecida.",
     "**En una caída rápida no protege:** la peor es la de marzo de 2020, con lo de ANTIFRÁGIL ya en la indexación.",
-    "**De 1960 a 1997**, años que no se usaron para elegir las reglas, la versión anterior (sin bloque fijo) rindió un 9,1 % anual frente al 11,6 % del S&P 500, con la misma peor caída (−39 %; en dólares, con datos mensuales).",
+    "**De 1960 a 1997**, años que no se usaron para elegir las reglas, rindieron un 8,4 % anual frente al 11,6 % del S&P 500, con una peor caída del −31 % frente al −46 % (en dólares, "
+    "con datos mensuales, letras en lugar de ANTIFRÁGIL y sin la puntuación, que no existe antes de 1998).",
+    "**Sin comprobar:** desde 1998 todas las vueltas fueron con bolsa barata. Volver con bolsa cara no ha pasado nunca.",
     "**Hay partes aproximadas:** Tercio, con un índice de pequeñas empresas baratas; Gamma Global, con letras; Global Allocation, con letras hasta 2018; GEAR, AQR y "
     "DBMFE, con índices equivalentes en los años sin datos reales. No es una garantía."]
 
@@ -151,7 +153,7 @@ def instrucciones_html():
                        for a, b, c, d, e_ in PASADO) + "</table>")
     s.append("<ul>" + "".join(f"<li>{_html(p)}</li>" for p in PASADO_NOTAS) + "</ul>")
     return ('<details class="instr"><summary>INSTRUCCIONES</summary>' + "".join(s)
-            + f'<p class="nota">Reglas a {FECHA_REGLAS}. En una hoja, para imprimir: <a href="manual.html">plan manual</a>.</p></details>')
+            + f'<p class="nota">Reglas a {FECHA_REGLAS}.</p></details>')
 
 
 def instrucciones_txt():
@@ -482,7 +484,7 @@ def que_toca(hoy, viernes, ecy, punt, punt_max, compra, falta_c, aviso, falta_av
             fo.append(("Tope de Tercio", MIRA, f"Si pesa el {TOPE_TERCIO} % o más del total, véndelo hasta el {FIJO} %, {'a la indexación' if m['entra'] else 'a ANTIFRÁGIL'}."
                                                + (" (A la indexación si no vendiste nada por el aviso.)" if m["situacion"] == "bolsa barata" and not m["entra"] and not m["vende"] else "")))
     elif hoy > pv:                                  # el primer viernes ya cerró, pero falta un dato que decide
-        res, mes = _posibles(est, aviso, compra, sobre, ecy), f"{hoy:%Y-%m}"
+        res = _posibles(est, aviso, compra, sobre, ecy)
         que = " y ".join((falta_av, podria, "saber si el S&P 500 está por encima de su media de 40 semanas", "el ECY de Shiller")[i] for i in _faltan(res))
         ordena = {_VENTA: any(r["venta"] for r, _, _ in res.values()), _VUELTA: any(r["vuelta"] for r, _, _ in res.values()), _PASO: any(r["paso"] for r, _, _ in res.values()),
                   _APOR: hoy.month in MESES or bool(est["debe"])}
@@ -532,58 +534,3 @@ def comprobar(toca):
         if b not in (SI, FALTA, MIRA, NO, "ACWI", "S&P 500") or re.search(r"\bNone\b|\bnan\b|\{|\}|  |\.\.", c):
             raise ValueError(f"orden con huecos: {a}")
     return toca
-
-
-# ---------------------------------------------------------------- plan manual (docs/manual.html)
-_MANUAL_PUNTOS = {
-    "Salidas de fondos (Fed)": "BOGZ1FA653064100Q + BOGZ1FA563064100Q, dividido entre 4.000: {umbral} mil M$ o menos en el último trimestre (sube con la inflación)",
-    "Estrés de crédito extremo": "BAA10Y más alto que hace 13 semanas y VIX por encima del VIX3M",
-    "Precio cerca de su media de 200 semanas": "S&P 500 a menos de un 5 % por encima, o por debajo (reciente)",
-    "Crédito girando a la baja desde un pico": "BAA10Y subió un 40 % o más sobre su mínimo de un año, ya ha bajado un 15 % desde ese pico y su media de 4 semanas "
-                                               "está bajo la de 13 (reciente)",
-    "Liquidez": "En 13 semanas sube WALCL − WTREGEN − RRPONTSYD (este último, por 1.000) y baja NFCI",
-    "Capitulación a largo": "No se puede calcular a mano: déjala en 0",
-    "VIX vuelve a contango": "Tras estar por encima del VIX3M, dos viernes seguidos por debajo de 0,95 veces (reciente)",
-    "Confirmación (S&P 500 sobre su media de 40 sem.)": "S&P 500 por encima de su media de 40 semanas"}
-_MANUAL_CSS = """:root{--t:#1b2a3a;--s:#51637a;--b:#cfd9e6;--a:#2f6fdb;--f:#eef4fb}
-*{box-sizing:border-box}body{margin:0 auto;max-width:820px;padding:18px 16px 40px;color:var(--t);background:#fff;font:15.5px/1.42 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
-h1{font-size:1.5em;margin:0 0 2px}h2{font-size:1.08em;margin:14px 0 4px;color:#1f4f9e;border-bottom:1px solid var(--b);padding-bottom:3px}
-p{margin:4px 0}ul{margin:4px 0;padding-left:21px}li{margin:2.5px 0}a{color:var(--a)}.n{color:var(--s);font-size:.9em}
-.c{background:var(--f);border-left:4px solid var(--a);border-radius:6px;padding:7px 11px;margin:8px 0}
-table{border-collapse:collapse;width:100%;font-size:.94em}th,td{border-bottom:1px solid var(--b);padding:4px 7px;text-align:left;vertical-align:top}th{color:var(--s);font-weight:600}td.p{text-align:right;font-weight:700;white-space:nowrap}
-.tb{overflow-x:auto}.fuentes td:nth-child(1){width:19%}.fuentes td:nth-child(2){width:40%}.puntos td:nth-child(1){width:32%}
-@media print{@page{size:A4;margin:10mm 12mm}body{font-size:9.7pt;line-height:1.27;padding:0;max-width:none}h1{font-size:14pt}h2{margin:7px 0 2px;break-after:avoid}li,tr{break-inside:avoid}li{margin:1.5px 0}p,ul{margin:3px 0}th,td{padding:2.5px 6px}a{color:inherit}}
-@media(max-width:600px){.fuentes tr{display:block;border-bottom:1px solid var(--b);padding:5px 0}.fuentes tr:first-child{display:none}.fuentes td{display:block;border:0;padding:1px 0}}"""
-
-
-def manual_html(umbral_salidas=None, dolar=None):
-    """El plan manual completo, con las mismas reglas que la web. umbral_salidas (mil M$) y dolar: los de la última actualización."""
-    fuentes = [
-        ("**ECY**", '<a href="https://shillerdata.com/">shillerdata.com</a>, archivo «ie_data», columna Excess CAPE Yield (0,0096 = 0,96)',
-         f"Más de {_B}, barata · de {_MC} a {_B}, cara · menos de {_MC}, muy cara"),
-        ("**Regla de Sahm**", '<a href="https://fred.stlouisfed.org/series/SAHMREALTIME">fred.stlouisfed.org/series/SAHMREALTIME</a>', f"Alarma con {u(SAHM)} o más"),
-        ("**S&P 500 y su media de 40 semanas**", "TradingView u otra gráfica: SPX, velas semanales, media simple de 40", "Alarma si el cierre del viernes queda por debajo"),
-        ("**Dólar (DXY)**", "La misma gráfica: DXY, velas mensuales, media simple de 120",
-         f"Último cierre de mes: {n(100 * DOLAR, 0)} % o más por encima, caro; {n(100 * DOLAR, 0)} % o más por debajo, barato; entre medias, como estaba"
-         + (f" (última lectura de la web: {dolar})" if dolar else ""))]
-    um = f"−{n(umbral_salidas, 0)}" if umbral_salidas else "−26"
-    s = ['<!DOCTYPE html>\n<html lang="es"><head><meta charset="utf-8"><meta name="robots" content="noindex, nofollow, noarchive, nosnippet">'
-         '<meta name="viewport" content="width=device-width,initial-scale=1">\n<title>Plan manual del diagnosticador</title>\n<style>\n' + _MANUAL_CSS + '\n</style></head><body>',
-         f'<h1>Plan manual</h1>\n<p class="n">Para seguir la estrategia si la web del diagnosticador deja de funcionar. Reglas a {FECHA_REGLAS}. Imprímelo o guárdalo en PDF.</p>',
-         '<h2>Qué mirar</h2>\n<div class="tb"><table class="fuentes"><tr><th>Dato</th><th>Dónde</th><th>Cómo se lee</th></tr>'
-         + "".join(f"<tr><td>{_html(a)}</td><td>{b}</td><td>{_html(c)}</td></tr>" for a, b, c in fuentes) + '</table></div>',
-         '<p class="n">ECY sin Shiller: 100 ÷ CAPE − (interés del bono de EE. UU. a 10 años − inflación media anual de los últimos 10 años). El CAPE sale en multpl.com/shiller-pe.</p>']
-    for tit, puntos in REGLAS:
-        if tit.startswith("1 "):                 # el punto 1 habla de la web: aquí sobra lo del sábado
-            puntos = puntos[:3]
-        puntos = [x for x in puntos if not x.startswith("Ejemplo")]
-        s.append(f"<h2>{_html(tit)}</h2>\n<ul>" + "".join(f"<li>{_html(p)}</li>" for p in puntos) + "</ul>")
-    s.append('<h2>La puntuación de compra, a mano</h2>\n<p>Suma los puntos de cada señal que se cumpla. Las series están en <a href="https://fred.stlouisfed.org/">fred.stlouisfed.org</a>, '
-             'buscando el código. «Reciente» = se ha cumplido en alguna de las últimas 13 semanas.</p>\n<div class="tb"><table class="puntos"><tr><th>Señal</th><th>Se cumple si…</th><th>Puntos</th></tr>'
-             + "".join(f'<tr><td>{_html(k)}</td><td>{_html(_MANUAL_PUNTOS[k].format(umbral=um))}</td><td class="p">{p}</td></tr>' for k, p in PESOS.items()) + '</table></div>')
-    cap = PESOS["Capitulación a largo"]
-    s.append(f'<p>Si te salen entre {COMPRA - cap} y {COMPRA - 1}, la capitulación podría llevarte a {COMPRA}: no lo des por seguro en ningún sentido y espera.</p>')
-    s.append('<p><b>Si un fondo desaparece</b>, busca otro que haga lo mismo; las reglas no cambian.</p>')
-    s.append('<p class="n">El código, los datos guardados y la guía para reconstruir la web están en github.com/PabloJaca89/diagnosticador. Este documento recoge las reglas del autor de la web; '
-             'no es asesoramiento financiero.</p>\n</body></html>\n')
-    return "\n".join(s)
