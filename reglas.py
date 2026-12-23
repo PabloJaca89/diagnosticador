@@ -15,7 +15,7 @@ import re
 import pandas as pd
 from dateutil.easter import easter
 
-FECHA_REGLAS = "22-12-2026"
+FECHA_REGLAS = "23-12-2026"
 
 # ---------------------------------------------------------------- umbrales
 ECY_BARATA, ECY_MUY_CARA, ECY_GAMMA = 2.5, 1.5, 2.0
@@ -94,10 +94,10 @@ REGLAS = [
         "Con aviso de venta, **vende la mitad de la indexación** y pásala a ANTIFRÁGIL, con cualquier ECY.",
         f"**{_E} semanas después**, si sigue el aviso, vende la otra mitad. Si no sigue, esa mitad se queda, y ya no se vende nada más hasta haber recomprado.",
         "Mientras haya aviso no entra dinero en la indexación. ANTIFRÁGIL y el bloque fijo no se venden.",
-        f"Si no tienes indexación, o la mitad no llega a {n(MINIMO, 0)} €, no se vende nada: el ECY vuelve a contar en cuanto se va el aviso."]),
+        f"Si no hay indexación, o la mitad no llega a {n(MINIMO, 0)} €, nada: el ECY vuelve a contar al irse el aviso."]),
     ("4 · Recompra, solo después de una venta", [
         f"Empieza la primera semana con {COMPRA} puntos o más.",
-        f"Pasa a la indexación **un tercio de ANTIFRÁGIL** (que ya incluye lo vendido); a las {_E} semanas, otro tercio; a las {2 * _E}, el resto.",
+        f"Pasa a la indexación **un tercio de ANTIFRÁGIL** (incluido lo vendido); a las {_E} semanas, otro; a las {2 * _E}, el resto.",
         f"Si entre medias vuelve el aviso (con menos de {COMPRA} puntos), la recompra se anula y se vende como en el punto 3.",
         "Al terminar, vuelve a mandar el ECY. Si no vendiste nada, no hay recompra."]),
     ("5 · Aportaciones", [
@@ -122,13 +122,13 @@ REGLAS = [
         f"**Tope de Tercio:** si llega al {TOPE_TERCIO} % del total, véndelo hasta el {FIJO} %, de una vez: a la indexación con bolsa barata; si no, a ANTIFRÁGIL. No cuenta "
         "mientras estés pasando el sobrante del principio.",
         "**Si Tercio cambia** de gestor, de gestora o de estilo, sale entero, en sextos, con ese mismo destino.",
-        f"**Chollazo** (ECY por encima de {_B} y {CHOLLAZO} puntos o más): la mitad de Gamma Global a la indexación; la otra mitad, a las {_E} semanas, si el ECY "
-        f"sigue por encima de {_B} y la puntuación en {COMPRA} o más. No hay otro hasta que el ECY haya bajado de {_G}.",
+        f"**Chollazo** (ECY por encima de {_B} y {CHOLLAZO} puntos o más): la mitad de Gamma Global a la indexación; la otra, a las {_E} semanas, si el ECY "
+        f"sigue por encima de {_B} con {COMPRA} puntos o más. No hay otro hasta que el ECY baje de {_G}.",
         f"**Recuperar Gamma Global:** terminado el chollazo, con el ECY por debajo de {_G}, lo que le falte para el {FIJO} % sale de la indexación en sextos; se pausa con el ECY en {_G} o "
-        "más. Mientras le falte, lo que salga de la indexación lo completa primero, también en una venta por el aviso. Una vez completa, no se reajusta."]),
+        "más. Mientras le falte, todo lo que salga de la indexación lo completa primero. Una vez completa, no se reajusta."]),
     ("9 · Siempre", [
         f"Ningún movimiento de menos de {n(MINIMO, 0)} €: se deja para el mes siguiente y se suma. Cuenta el total, no cada fondo. Las aportaciones no tienen mínimo.",
-        "Con señal de compra nunca se vende indexación: ni por el aviso, ni por bolsa muy cara, ni para recuperar Gamma Global.",
+        "Con señal de compra nunca se vende indexación, por ningún motivo.",
         "Si falta un dato, no se mueve nada hasta tenerlo."]),
 ]
 
