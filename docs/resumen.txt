@@ -71,7 +71,7 @@ QUÉ ES CADA COSA
   · Tope de Tercio: si llega al 20 % del total, véndelo hasta el 10 %, de una vez: a la indexación con bolsa barata; si no, a ANTIFRÁGIL. No cuenta mientras estés pasando el sobrante del principio.
   · Si Tercio cambia de gestor, de gestora o de estilo, sale entero, en sextos, con ese mismo destino.
   · Chollazo (ECY por encima de 2,5 y 50 puntos o más): la mitad de Gamma Global a la indexación; la otra mitad, a las 4 semanas, si el ECY sigue por encima de 2,5 y la puntuación en 40 o más. No hay otro hasta que el ECY haya bajado de 2.
-  · Recuperar Gamma Global: con el ECY por debajo de 2, lo que le falte para el 10 % sale de la indexación en sextos; se pausa con el ECY en 2 o más. Mientras le falte, lo que salga de la indexación lo completa primero, también en una venta por el aviso. Una vez completa, no se reajusta.
+  · Recuperar Gamma Global: terminado el chollazo, con el ECY por debajo de 2, lo que le falte para el 10 % sale de la indexación en sextos; se pausa con el ECY en 2 o más. Mientras le falte, lo que salga de la indexación lo completa primero, también en una venta por el aviso. Una vez completa, no se reajusta.
 9 · SIEMPRE
   · Ningún movimiento de menos de 1.001 €: se deja para el mes siguiente y se suma. Cuenta el total, no cada fondo. Las aportaciones no tienen mínimo.
   · Con señal de compra nunca se vende indexación: ni por el aviso, ni por bolsa muy cara, ni para recuperar Gamma Global.
@@ -105,7 +105,7 @@ Blackout de recompras (estimado empresa por empresa): Hoy (22-12-2026) está en 
 REGISTRO DE ACIERTOS EN VIVO (lo que decía la web cada día frente a lo que hizo después el S&P 500 con dividendos): 3 cierres registrados desde el 17-12-2026. Los primeros resultados, a partir del 17-01-2027.
 ÚLTIMA COMPROBACIÓN HISTÓRICA DE LAS SEÑALES: hecha el viernes 18-12-2026 a las 21:17 (hora peninsular), con datos hasta el cierre del viernes 11-12-2026: todo en orden: ninguna señal que suma puntos ha dejado de funcionar. Detalle: https://pablojaca89.github.io/diagnosticador/comprobacion.html
 DETECTOR DE FALLOS: 1 sin descargar · 1 de la copia guardada · 1 del respaldo de Yahoo Finance. Tercio Capital A (valor liquidativo): NO SE HA PODIDO DESCARGAR hoy; Fechas de resultados (Nasdaq): Se usa la COPIA GUARDADA; Precios de 39 fondos (Yahoo Finance en lugar de Tiingo): Se usa el RESPALDO (Yahoo Finance).
-PROGRAMA COMPROBADO EL 22-12-2026.
+PROGRAMA COMPROBADO EL 23-12-2026.
 CUPO QUE QUEDA EN LAS FUENTES (estimación propia): Tiingo, 1 GB de datos al mes: queda AGOTADO (lo dice la propia fuente); FRED, 120 consultas por minuto: como mucho 75 en un minuto hoy (138 en el día): queda 38 %; BLS, 25 consultas al día: 0 hoy: queda 100 %.
 
 PANORAMA POR BLOQUES (lecturas descriptivas; no cambian ninguna regla)
