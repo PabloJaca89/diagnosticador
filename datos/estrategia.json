@@ -1,0 +1,33 @@
+{
+ "entradas": [],
+ "inicio": {
+  "semana": null,
+  "indexacion": false,
+  "venta": {
+   "fase": "normal"
+  },
+  "gamma": {
+   "fase": "normal"
+  },
+  "paso": null,
+  "adelantada": null,
+  "debe": 0,
+  "mes": null,
+  "historial": []
+ },
+ "estado": {
+  "semana": null,
+  "indexacion": false,
+  "venta": {
+   "fase": "normal"
+  },
+  "gamma": {
+   "fase": "normal"
+  },
+  "paso": null,
+  "adelantada": null,
+  "debe": 0,
+  "mes": null,
+  "historial": []
+ }
+}
