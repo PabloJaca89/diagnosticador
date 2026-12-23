@@ -333,6 +333,8 @@ AVERIAS = [
     ("olvida completar Gamma en los sextos", 'completa = _COMPLETA if est["gamma"]["fase"] != "normal" or m["gamma"] == PARTES else ""', 'completa = ""'),
     ("tope de Tercio al revés", "'a la indexación' if m['entra'] else 'a ANTIFRÁGIL'}. No cuenta", "'a ANTIFRÁGIL' if m['entra'] else 'a la indexación'}. No cuenta"),
     ("tope de Tercio cada semana", '<= 7:          # se mira', '<= 40:          # se mira'),
+    ("Tercio se vende hasta el 10 % y no hasta el 15", 'TOPE_TERCIO = 15, 5, 20', 'TOPE_TERCIO = 10, 5, 20'),
+    ("tope de Tercio al 18 %", 'TOPE_TERCIO = 15, 5, 20', 'TOPE_TERCIO = 15, 5, 18'),
     ("dice NO sin saber si hay aviso", 'elif dudoso:', 'elif False:'),
     ("sin ECY sigue como si nada", 'if ecy is None:\n        return est', 'if ecy is None:\n        ecy = 2.0\n    if False:\n        return est'),
     ("sin dato da el viernes por visto", 've["fase"] != "vendida"):\n            return est', 've["fase"] != "vendida"):\n            est["semana"] = hoy\n            return est'),

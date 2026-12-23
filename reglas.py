@@ -24,7 +24,7 @@ SAHM = 0.5
 PARTES, ESPERA = 6, 4                    # sextos del paso por valoración; semanas entre mitades (venta) y tercios (recompra)
 MINIMO = 1001
 APORTACION, MESES = 1000, (3, 10)
-FIJO, FIJO_GAMMA, TOPE_TERCIO = 10, 5, 20               # % del total: Tercio, Gamma Global y tope de Tercio
+FIJO, FIJO_GAMMA, TOPE_TERCIO = 15, 5, 20               # % del total: Tercio, Gamma Global y tope de Tercio
 DOLAR = 0.05                             # distancia a la media de 10 años
 
 # Señales que puntúan: nombre en el panel -> puntos (peso según su eficacia, 1998–2026)
@@ -94,7 +94,7 @@ REGLAS = [
     ("3 · Venta por el aviso", [
         "Con aviso de venta, **vende la mitad de la indexación** y pásala a ANTIFRÁGIL, con cualquier ECY.",
         f"**{_E} semanas después**, si sigue el aviso, vende la otra mitad. Si no sigue, esa mitad se queda, y ya no se vende nada más hasta haber recomprado.",
-        "Mientras haya aviso no entra dinero en la indexación. ANTIFRÁGIL y el bloque fijo no se venden.",
+        "Mientras haya aviso no entra dinero en la indexación. ANTIFRÁGIL, Tercio y Gamma Global no se venden.",
         f"Si no hay indexación, o la mitad no llega a {n(MINIMO, 0)} €, nada: el ECY vuelve a contar al irse el aviso."]),
     ("4 · Recompra, solo después de una venta", [
         f"Empieza la primera semana con {COMPRA} puntos o más.",
@@ -118,10 +118,10 @@ REGLAS = [
         f"**Dólar barato** (un {n(100 * DOLAR, 0)} % o más por debajo): al S&P 500, {FONDO_SP}.",
         "Entre medias, sigue como estaba. Solo cuenta para el dinero que entra; lo ya invertido no se cambia de fondo. Los dos están en MyInvestor."]),
     ("8 · Bloque fijo", [
-        f"El {FIJO} % de Tercio y el {FIJO_GAMMA} % de Gamma Global son el tamaño inicial: no se reajustan, no reciben aportaciones y no se mueven con el ECY ni el aviso.",
+        f"El {FIJO} % de Tercio y el {FIJO_GAMMA} % de Gamma Global son el tamaño inicial: no reciben aportaciones y no se mueven con el ECY ni el aviso.",
         f"**Al empezar:** el Tercio que pase del {FIJO} % completa primero el {FIJO_GAMMA} % de Gamma Global; lo que sobre, a ANTIFRÁGIL en sextos, una sola vez.",
-        f"**Tope de Tercio:** si llega al {TOPE_TERCIO} % del total, véndelo hasta el {FIJO} %, de una vez: a la indexación con bolsa barata; si no, a ANTIFRÁGIL. No cuenta "
-        "mientras estés pasando el sobrante del principio.",
+        f"**Tope de Tercio:** solo se vende si llega al {TOPE_TERCIO} % del total, y entonces hasta el {FIJO} %, de una vez: a la indexación con bolsa barata; si no, a ANTIFRÁGIL. No cuenta "
+        f"mientras estés pasando el sobrante del principio. Si baja del {FIJO} %, no se hace nada: ni se vende ni se completa.",
         "**Si Tercio cambia** de gestor, de gestora o de estilo, sale entero, en sextos, con ese mismo destino.",
         f"**Chollazo** (ECY por encima de {_B} y {CHOLLAZO} puntos o más): la mitad de Gamma Global a la indexación; la otra, a las {_E} semanas, si el ECY "
         f"sigue por encima de {_B} con {COMPRA} puntos o más. No hay otro hasta que el ECY baje de {_G}.",
@@ -136,8 +136,8 @@ REGLAS = [
 # Resultado de estas mismas reglas en el pasado (pruebas/simulacion.py, 23-12-2026, datos hasta el 04-12-2026; en euros, semana a semana, 10.000 € al empezar
 # y 1.000 € en marzo y en octubre; 0,1 % de coste por movimiento). (inicio, reglas: % anual, peor caída; S&P 500 sin vender: % anual, peor caída)
 # Siguiendo al pie de la letra las órdenes de la web sale lo mismo. Si cambia una regla, pruebas/prueba_ordenes.py obliga a repetir esta tabla.
-PASADO = [("1998", 12.3, -30.5, 8.8, -64.2), ("2003", 13.1, -30.4, 10.6, -51.1), ("2009", 14.1, -30.1, 15.6, -30.8),
-          ("2012", 13.7, -30.0, 15.3, -30.8), ("2015", 11.6, -29.3, 13.8, -30.8)]
+PASADO = [("1998", 12.3, -30.4, 8.8, -64.2), ("2003", 13.1, -30.3, 10.6, -51.1), ("2009", 14.0, -30.0, 15.6, -30.8),
+          ("2012", 13.6, -29.7, 15.3, -30.8), ("2015", 11.5, -29.2, 13.8, -30.8)]
 PASADO_NOTAS = [
     "En euros y hasta el 04-12-2026, con 10.000 € al empezar, todo en el bloque fijo y ANTIFRÁGIL, y las aportaciones de marzo y octubre.",
     "**La ventaja sale de dos crisis**, 2000–02 y 2008. Empezando después, comprar y mantener el S&P 500 rindió más, con una caída parecida.",

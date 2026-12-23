@@ -146,10 +146,10 @@ class Seguidor(Z.Cartera):
                 self.debe = False
         c = toca("Tope de Tercio")
         if c:
-            m = re.match(r"Si pesa el 20 % o más del total, véndelo hasta el 10 %, a (la indexación|ANTIFRÁGIL)\.", c)
+            m = re.match(r"Si pesa el 20 % o más del total, véndelo hasta el 15 %, a (la indexación|ANTIFRÁGIL)\.", c)
             assert m, c
             if self.x["tercio"] >= 0.20 * self.total():
-                imp = self.x["tercio"] - 0.10 * self.total()
+                imp = self.x["tercio"] - 0.15 * self.total()
                 if imp >= Z.MINIMO:
                     self.x["tercio"] -= imp
                     if m.group(1) == "la indexación":
