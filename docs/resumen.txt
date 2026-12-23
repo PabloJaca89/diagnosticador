@@ -26,7 +26,7 @@ CONTEXTO
 VENTA
   · Aviso de venta (Sahm + tendencia rota): no se cumple: Sahm −0,03 (11-2026; salta con 0,5) · S&P 500 −1,3 % respecto a su media de 40 semanas · para que llegue, el paro (media de 3 meses) tendría que subir al menos 0,50 puntos
 CAMBIOS DESDE EL 17-12-2026: ninguno de estado.
-INSTRUCCIONES (reglas a 23-12-2026)
+INSTRUCCIONES (reglas a 24-12-2026)
 QUÉ ES CADA COSA
   · Indexación: los fondos del S&P 500 y del ACWI, juntos. Las reglas la tratan como un solo bloque.
   · ANTIFRÁGIL: 4 bloques del 25 %: Global Allocation R FI (fondo macro, contrarian), DBMFE (CTA: sigue tendencias), market neutral (Jupiter Merian GEAR EUR y AQR Style Premia UCITS EUR acc, 12,5 % cada uno) y oro físico en euros (ETC).
@@ -68,6 +68,7 @@ QUÉ ES CADA COSA
   · Dólar caro (último cierre de mes del DXY un 5 % o más por encima de su media de 10 años): al ACWI, L&G MSCI ACWI IMI Equity Index Fund, clase I EUR Acc, sin cubrir (IE0003PI5332).
   · Dólar barato (un 5 % o más por debajo): al S&P 500, iShares US Equity Index, clase S (IE000N4ZYX28).
   · Entre medias, sigue como estaba. Solo cuenta para el dinero que entra; lo ya invertido no se cambia de fondo. Los dos están en MyInvestor.
+  · Al vender indexación, si hay dinero en los dos fondos, se saca de los dos en proporción. Ejemplo: con 6.000 € en uno y 4.000 € en el otro, vender 1.000 € son 600 € y 400 €.
 8 · BLOQUE FIJO
   · El 15 % de Tercio y el 5 % de Gamma Global son el tamaño inicial: no reciben aportaciones y no se mueven con el ECY ni el aviso. Gamma Global no se toca.
   · Tope de Tercio: solo se vende si llega al 20 % del total, y entonces hasta el 15 %, de una vez: a la indexación cuando las aportaciones vayan a ella (punto 5); si no, a ANTIFRÁGIL. Si baja del 15 %, no se hace nada: ni se vende ni se completa.
@@ -87,7 +88,7 @@ QUÉ HABRÍA PASADO
   · En una caída rápida no protege: la peor es la de marzo de 2020, con lo de ANTIFRÁGIL ya en la indexación.
   · De 1960 a 1997, años que no se usaron para elegir las reglas, rindieron un 8,4 % anual frente al 11,6 % del S&P 500, con una peor caída del −31 % frente al −46 % (en dólares, con datos mensuales, letras en lugar de ANTIFRÁGIL y sin la puntuación, que no existe antes de 1998).
   · Sin comprobar: desde 1998 todas las vueltas fueron con bolsa barata. Volver con bolsa cara no ha pasado nunca.
-  · Hay partes aproximadas: Tercio, con un índice de pequeñas empresas baratas; Gamma Global, con letras; Global Allocation, con letras hasta 2018; GEAR, AQR y DBMFE, con índices equivalentes en los años sin datos reales; el ACWI, hasta 2008, mitad S&P 500 y mitad el resto de países desarrollados. Lo que se vende sale de los dos fondos de indexación en proporción. No es una garantía.
+  · Hay partes aproximadas: Tercio, con un índice de pequeñas empresas baratas; Gamma Global, con letras; Global Allocation, con letras hasta 2018; GEAR, AQR y DBMFE, con índices equivalentes en los años sin datos reales; el ACWI, hasta 2008, mitad S&P 500 y mitad el resto de países desarrollados. No es una garantía.
 DUDAS DE HOY
   · La bolsa está muy cara desde 05-2026: ¿llego tarde para empezar el paso? No. Mientras siga así, toca 1/6 cada mes: si no has empezado, el primero es la sexta parte de lo que tengas ahora en la indexación.
   · ¿Y si 1/6 sale por menos de 1.001 €? Se deja para el mes siguiente y se suma. Ejemplo: con 4.800 €, 1/6 son 800; este mes nada y el que viene, 1.600.
