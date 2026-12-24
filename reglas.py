@@ -15,12 +15,13 @@ import re
 import pandas as pd
 from dateutil.easter import easter
 
-FECHA_REGLAS = "23-12-2026"
+FECHA_REGLAS = "24-12-2026"
 
 # ---------------------------------------------------------------- umbrales
 ECY_BARATA, ECY_MUY_CARA = 2.5, 1.5
 COMPRA = 40                              # puntos
 SAHM = 0.5
+INFLA, INFLA_MESES = 2.5, 6              # puntos que sube la inflación interanual de EE. UU., y en cuántos meses
 PARTES, VUELTA = 6, 3                    # meses del paso por el ECY; meses de la vuelta tras un aviso
 MINIMO = 1001
 APORTACION, MESES = 1000, (3, 10)
@@ -75,7 +76,8 @@ REGLAS = [
         f"**ANTIFRÁGIL:** {COMPOSICION}.",
         f"**Bloque fijo:** {TERCIO}, {FIJO} % del total al empezar, y {GAMMA}, {FIJO_GAMMA} %.",
         "**ECY:** ventaja que ofrece la bolsa de EE. UU. sobre el bono a 10 años, según el CAPE de Shiller. Dice si la bolsa está barata, cara o muy cara (punto 2).",
-        "**Aviso de venta:** regla de Sahm (el paro de EE. UU. sube) en " + u(SAHM) + " o más y S&P 500 por debajo de su media de 40 semanas, las dos cosas a la vez.",
+        "**Aviso de venta:** S&P 500 por debajo de su media de 40 semanas y, a la vez, un salto del paro o de la inflación de EE. UU., cualquiera de los dos. **Paro:** la regla de Sahm está en "
+        f"{u(SAHM)} o más. **Inflación:** la interanual está {u(INFLA)} puntos o más por encima de la de {INFLA_MESES} meses antes; por ejemplo, pasa del 3 % al 5,5 %.",
         f"**Señal de compra:** {COMPRA} puntos o más en la puntuación, de 0 a 100, que suma las señales de suelo que se cumplen. Anula el aviso de venta.",
         "**Vuelta:** devolver a la indexación, después de una venta por el aviso, el dinero que salió (punto 4)."]),
     ("1 · Cuándo se mira", [
@@ -113,7 +115,8 @@ REGLAS = [
     ("7 · A qué fondo de indexación: regla del dólar", [
         f"**Dólar caro** (último cierre de mes del DXY un {n(100 * DOLAR, 0)} % o más por encima de su media de 10 años): al ACWI, {FONDO_ACWI}.",
         f"**Dólar barato** (un {n(100 * DOLAR, 0)} % o más por debajo): al S&P 500, {FONDO_SP}.",
-        "Entre medias, sigue como estaba. Solo cuenta para el dinero que entra; lo ya invertido no se cambia de fondo. Los dos están en MyInvestor."]),
+        "Entre medias, sigue como estaba. Solo cuenta para el dinero que entra; lo ya invertido no se cambia de fondo. Los dos están en MyInvestor.",
+        "**Al vender indexación,** si hay dinero en los dos fondos, se saca de los dos en proporción. Ejemplo: con 6.000 € en uno y 4.000 € en el otro, vender 1.000 € son 600 € y 400 €."]),
     ("8 · Bloque fijo", [
         f"El {FIJO} % de Tercio y el {FIJO_GAMMA} % de Gamma Global son el tamaño inicial: no reciben aportaciones y no se mueven con el ECY ni el aviso. Gamma Global no se toca.",
         f"**Tope de Tercio:** solo se vende si llega al {TOPE_TERCIO} % del total, y entonces hasta el {FIJO} %, de una vez: a la indexación cuando las aportaciones vayan a ella "
@@ -124,20 +127,22 @@ REGLAS = [
         "Si falta un dato que decide, no se mueve nada hasta tenerlo."]),
 ]
 
-# Resultado de estas mismas reglas en el pasado (pruebas/simulacion.py, 23-12-2026, datos hasta el 04-12-2026; en euros, semana a semana, 10.000 € al empezar
-# y 1.000 € en marzo y en octubre; 0,1 % de coste por movimiento). (inicio, reglas: % anual, peor caída; S&P 500 sin vender: % anual, peor caída)
+# Resultado de estas mismas reglas en el pasado (pruebas/simulacion.py, 24-12-2026, datos hasta el 04-12-2026; en euros, semana a semana, 10.000 € al empezar
+# y 1.000 € en marzo y en octubre; 0,1 % de coste por movimiento; el dinero nuevo de indexación, al fondo que dice la regla del dólar). (inicio, reglas: % anual, peor caída; S&P 500 sin vender: % anual, peor caída)
 # Siguiendo al pie de la letra las órdenes de la web sale lo mismo. Si cambia una regla, pruebas/prueba_ordenes.py obliga a repetir esta tabla.
-PASADO = [("1998", 12.5, -30.4, 8.8, -64.2), ("2003", 13.3, -30.3, 10.6, -51.1), ("2009", 14.3, -30.0, 15.6, -30.8),
-          ("2012", 13.8, -29.7, 15.3, -30.8), ("2015", 11.7, -29.2, 13.8, -30.8)]
+PASADO = [("1998", 13.0, -30.5, 8.8, -64.2), ("2003", 13.8, -30.4, 10.6, -51.1), ("2009", 14.1, -30.0, 15.6, -30.8),
+          ("2012", 13.3, -29.8, 15.3, -30.8), ("2015", 9.3, -29.3, 13.8, -30.8)]
 PASADO_NOTAS = [
     "En euros y hasta el 04-12-2026, con 10.000 € al empezar, todo en el bloque fijo y ANTIFRÁGIL, y las aportaciones de marzo y octubre.",
     "**La ventaja sale de dos crisis**, 2000–02 y 2008. Empezando después, comprar y mantener el S&P 500 rindió más, con una caída parecida.",
+    "**El fondo cuenta mucho:** el dinero nuevo de indexación va al que dice la regla del dólar (punto 7), que solo ha cambiado dos veces desde 1998. Acertó con lo comprado en 2003 "
+    "y falló de 2014 a 2024. Con todo siempre al S&P 500 habría sido un 12,5, 13,3, 14,3, 13,8 y 11,7 % anual.",
     "**En una caída rápida no protege:** la peor es la de marzo de 2020, con lo de ANTIFRÁGIL ya en la indexación.",
     "**De 1960 a 1997**, años que no se usaron para elegir las reglas, rindieron un 8,4 % anual frente al 11,6 % del S&P 500, con una peor caída del −31 % frente al −46 % (en dólares, "
     "con datos mensuales, letras en lugar de ANTIFRÁGIL y sin la puntuación, que no existe antes de 1998).",
     "**Sin comprobar:** desde 1998 todas las vueltas fueron con bolsa barata. Volver con bolsa cara no ha pasado nunca.",
     "**Hay partes aproximadas:** Tercio, con un índice de pequeñas empresas baratas; Gamma Global, con letras; Global Allocation, con letras hasta 2018; GEAR, AQR y "
-    "DBMFE, con índices equivalentes en los años sin datos reales. No es una garantía."]
+    "DBMFE, con índices equivalentes en los años sin datos reales; el ACWI, hasta 2008, mitad S&P 500 y mitad el resto de países desarrollados. No es una garantía."]
 
 
 def situacion(ecy):
@@ -387,18 +392,36 @@ def _festivo(d):
     return (d.month, d.day) == (1, 1) or d.date() == easter(d.year) - pd.Timedelta(days=2).to_pytimedelta()
 
 
-def _sin_aviso(sahm_t, d40_t):
-    """Por qué no hay aviso de venta: qué le falta."""
+def hay_aviso(bajo, sahm, infla):
+    """¿Hay aviso de venta, sin contar la señal de compra? bajo: ¿S&P 500 por debajo de su media de 40 semanas?; sahm: regla de Sahm; infla: puntos que ha subido la inflación interanual en
+    INFLA_MESES meses. Cualquiera puede ser None (sin dato): entonces, True o False solo si los demás bastan; si no, None."""
+    if sahm is not None and sahm >= SAHM or infla is not None and infla >= INFLA:
+        return bajo
+    if sahm is None or infla is None:
+        return False if bajo is False else None
+    return False
+
+
+def _sin_aviso(sahm_t, d40_t, infla_t="sin dato"):
+    """Por qué no hay aviso de venta: qué le falta. infla_t: puntos que ha subido la inflación en 6 meses, ya escrito («−0,4»)."""
+    def num(t):
+        try:
+            return float(t.replace("−", "-").replace(",", "."))
+        except ValueError:
+            return None
     sp = f"el S&P 500 está un {d40_t} de su media de 40 semanas" if "por " in d40_t else "falta la distancia del S&P 500 a su media de 40 semanas"
-    try:
-        sahm = float(sahm_t.replace("−", "-").replace(",", "."))
-    except ValueError:
+    s, i = num(sahm_t), num(infla_t)
+    paro = None if s is None else f"la regla de Sahm está en {sahm_t}" + ("" if s >= SAHM else f" y salta con {u(SAHM)}")
+    prec = None if i is None else f"la inflación ha {'subido' if i > 0 else 'bajado'} {infla_t.lstrip('−')} puntos en {INFLA_MESES} meses" + ("" if i >= INFLA else f" y salta con {u(INFLA)} de subida")
+    ya = [x for x, si in ((paro, s is not None and s >= SAHM), (prec, i is not None and i >= INFLA)) if si]
+    if ya:
+        return f"No hay aviso: {' y '.join(ya)}, pero {sp}."
+    faltan = "; ".join(x for x in (paro, prec) if x)
+    if not faltan:
         return f"No hay aviso: {sp}."
-    if sahm >= SAHM:
-        return f"No hay aviso: la regla de Sahm ya está en {sahm_t}, pero {sp}."
     if "por debajo" in d40_t:
-        return f"No hay aviso: {sp}, pero la regla de Sahm está en {sahm_t} y salta con {u(SAHM)}."
-    return f"No hay aviso: la regla de Sahm está en {sahm_t} y salta con {u(SAHM)}" + (f"; además, {sp}." if "por encima" in d40_t else ".")
+        return f"No hay aviso: {sp}, pero no han saltado ni el paro ni la inflación. {faltan[0].upper() + faltan[1:]}."
+    return f"No hay aviso: {faltan}" + (f". Además, {sp}." if "por encima" in d40_t else ".")
 
 
 def _filas(m, est):
@@ -441,7 +464,7 @@ def _filas(m, est):
     return o
 
 
-def que_toca(hoy, viernes, ecy, punt, punt_max, compra, falta_c, aviso, falta_av, sahm_t, d40_t, dolar, est, capitulacion=False, sobre=None):
+def que_toca(hoy, viernes, ecy, punt, punt_max, compra, falta_c, aviso, falta_av, sahm_t, d40_t, dolar, est, capitulacion=False, sobre=None, infla_t="sin dato"):
     """Lo que toca con los datos de hoy: [(qué, estado, explicación)]. Solo salen las filas que hoy pueden aplicarse.
     viernes: el último cerrado. compra, aviso y sobre: True, False o None (no se puede saber). dolar: 'caro', 'barato' o None. est: el «estado» de la libreta, ya avanzado."""
     hoy, v, m = pd.Timestamp(hoy).normalize(), f"{pd.Timestamp(viernes):%Y-%m-%d}", est["mes"]
@@ -463,7 +486,7 @@ def que_toca(hoy, viernes, ecy, punt, punt_max, compra, falta_c, aviso, falta_av
     elif aviso:
         av_t = "Hay aviso, pero solo cuenta el que haya el primer viernes de mes."
     else:
-        av_t = _sin_aviso(sahm_t, d40_t)
+        av_t = _sin_aviso(sahm_t, d40_t, infla_t)
     fo = []
     if hecho:                                       # la revisión de este mes ya está hecha: la orden sale durante su semana; después está en el registro
         d, filas = pd.Timestamp(m["viernes"]), _filas(m, est)

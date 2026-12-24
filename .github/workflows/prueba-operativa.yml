@@ -11,7 +11,7 @@ jobs:
     timeout-minutes: 30
     strategy:
       matrix:
-        que: [op_infla_csv]
+        que: [op_tabla]
     steps:
       - uses: actions/checkout@v6
       - uses: actions/cache/restore@v5

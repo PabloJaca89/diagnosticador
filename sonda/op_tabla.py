@@ -20,7 +20,10 @@ CAP = np.array([cap(w) for w in sem])
 print("capitulación: simulación", int(S["cap_largo"].sum()), "· nueva de la web", int(CAP.sum()), "· distintas", int((CAP != S["cap_largo"].values).sum()))
 otras = S["compra"].values - 10 * S["cap_largo"].astype(int).values
 punt_n = otras + 10 * CAP
-SO = ~S["bajo40"].values.astype(bool); AV0 = ((S["sahm"] >= 0.5) & S["bajo40"]).values; EC = S["ecy"].values
+SO = ~S["bajo40"].values.astype(bool); _ip = o.FR["CPIAUCSL"].dropna().copy(); _ip.index = pd.to_datetime(_ip.index); _ip = _ip.asfreq("MS").interpolate(limit_area="inside"); _y = (_ip / _ip.shift(12) - 1) * 100; SUB = (_y - _y.shift(6)).dropna()
+_p = SUB.copy(); _p.index = _p.index + pd.Timedelta(days=48); INF6 = _p.resample("D").last().ffill().reindex(S.index, method="ffill").values
+AVP = ((S["sahm"] >= 0.5) & S["bajo40"]).values; AV0 = (((S["sahm"] >= 0.5) | (INF6 >= 2.5)) & S["bajo40"]).values
+_c = pd.read_csv("pruebas/senales.csv"); print("senales.csv frente a esto: subida de la inflación, máxima diferencia", float(np.abs(_c["infla6"].values - INF6).max()), "avisos distintos", int(((((_c["sahm"] >= .5) | (_c["infla6"] >= 2.5)) & (_c["bajo40"] == 1)).values != AV0).sum())); _d = [V.subida_inflacion([(d.date(), x) for d, x in o.FR["CPIAUCSL"].dropna().items() if d <= q]) for q in SUB["1998":].index]; print("segundo cálculo, máxima diferencia", max(abs(a - b) for a, b in zip(_d, SUB["1998":]) if a is not None), "sin poder calcular", sum(a is None for a in _d), "IPC creíble siempre", all(V.dudoso("IPC", [float(x) for x in o.FR["CPIAUCSL"].dropna()[:q]]) is None for q in range(24, 958))); EC = S["ecy"].values
 # --- el ACWI (fondo real desde 03-2008; antes, mitad S&P 500 y mitad desarrollados sin EE. UU.: MSCI desde 2001, French antes) y la regla del dólar
 _sp = S["px"].pct_change(); _w = lambda t: (o.precio(t).resample("W-FRI").last().dropna().reindex(S.index, method="ffill", limit=2) / S["eurusd"]).pct_change(fill_method=None)
 _fr = o.sw(o.a_eur(sum(o.french("french_Developed_ex_US_6_Portfolios_ME_BE-ME_CSV.zip", c).reindex(o.idx) for c in ("BIG LoBM", "ME2 BM2", "BIG HiBM")) / 3))
@@ -35,7 +38,7 @@ INI = ["1998-01-02", "2003-01-03", "2009-01-02", "2012-01-06", "2015-01-02"]
 def linea(nom, **k): print(f"{nom:<58}", " | ".join(f"{z['anual']:.2f} {z['caida']:.1f} m{z['mov']}" for z in (corre(i, **k)[0] for i in INI)), flush=True)
 for i in INI:
     z, r, v = corre(i); print("TABLA", i[:4], f"{z['anual']:.3f} {z['caida']:.3f} final {z['final']:.0f} aportado {z['aportado']:.0f} mov {z['mov']}")
-linea("tabla"); linea("todo al S&P 500", fondo="barato"); linea("todo al ACWI", fondo="caro"); linea("sin fondos (control del S&P 500)", fondo=None); linea("100.000 € al empezar", capital=100000.0); linea("ya indexado al 80 %", indexacion=.80)
+linea("tabla"); linea("solo el aviso del paro (reglas de antes)", aviso=AVP); linea("todo al S&P 500", fondo="barato"); linea("todo al ACWI", fondo="caro"); linea("sin fondos (control del S&P 500)", fondo=None); linea("100.000 € al empezar", capital=100000.0); linea("ya indexado al 80 %", indexacion=.80)
 for k in (1, 2, 3, 4): linea(f"órdenes {k} semanas después", k=k)
 e1 = o.SH["ECY"].dropna().copy(); e1.index = pd.to_datetime(e1.index) + pd.offsets.MonthEnd(0) + pd.Timedelta(days=1); e1 = e1.resample("D").last().ffill().reindex(S.index, method="ffill").values
 linea("ECY del mes anterior (sin el retraso de 31 días)", ecy=e1)
@@ -76,7 +79,7 @@ for l in L[i0 + 1:]:
     if len(q) < 5 or not q[0].isdigit() or len(q[0]) != 6: break
     fr[pd.Timestamp(q[0][:4] + "-" + q[0][4:] + "-01")] = ((float(q[1]) + float(q[4])) / 100, float(q[4]) / 100)
 fr = pd.DataFrame(fr, index=["m", "rf"]).T; me = lambda s: s.set_axis(pd.to_datetime(s.index).to_period("M").to_timestamp())
-ecm = me(o.SH["ECY"].dropna()); Pm = me(o.SH["P"].dropna()); m10 = Pm.rolling(10).mean(); sh = me(o.FR["SAHMREALTIME"].dropna())
+ecm = me(o.SH["ECY"].dropna()); Pm = me(o.SH["P"].dropna()); m10 = Pm.rolling(10).mean(); sh = me(o.FR["SAHMREALTIME"].dropna()); _u = sh.index.union(me(SUB).index); sh = sh.reindex(_u).fillna(0); sh[me(SUB).reindex(_u) >= 2.5] = 1.0
 def larga(a, b, regla):
     c = Z.Cartera(1.0, .80); c.x = {q: 0.0 for q in c.x}; x, y, p, h, vend, paso, ser = 1.0, 0.0, 0, 0, 0.0, None, []
     for w in fr[a:b].index:
