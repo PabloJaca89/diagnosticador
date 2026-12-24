@@ -38,15 +38,25 @@ import verificacion
 
 FRED = "https://fred.stlouisfed.org/series/"
 
+# Qué hizo el S&P 500 después de cada franja de puntuación: (desde cuántos puntos, nombre, % de ganancia media a 12 meses, % en pérdidas, % con una caída de más del 10 %, semanas). 1998–2026, sin vender
+FRANJAS = [(70, "Con 70 puntos o más", 18, 0, 0, 57), (55, "Entre 55 y 69 puntos", 17, 7, 0, 30), (40, "Entre 40 y 54 puntos", 18, 8, 17, 71), (30, "Entre 30 y 39 puntos", 12, 23, 42, 329),
+           (20, "Entre 20 y 29 puntos", 14, 8, 31, 160), (0, "Entre 0 y 19 puntos", 7, 27, 34, 813)]
+SINERGIA_TXT = ("<p>Comprobación (1998–2026): con esta sinergia, resultado ideal el 83 % de las semanas frente al 54 % de una cualquiera; S&amp;P 500 +17 % a 12 meses frente a +10 %.</p>",
+                "<p>Comprobación (1998–2026): con esta sinergia, resultado ideal el 100 % de las semanas frente al 54 % de una cualquiera; S&amp;P 500 +19 % a 12 meses frente a +10 %. Son pocos casos.</p>")
+
 INFO = {
-    "puntuacion": ("Puntuación de compra (sobre 100)", """
-<p>Suma los puntos de las señales de suelo que se cumplen. Cada una pesa según su <b>eficacia</b>: cuánto sube, con la señal activa, la probabilidad de un
-<b>resultado ideal</b> (S&amp;P 500 más alto a 12 meses y a 3 años, sin caídas de más del 10 % en los 12 meses siguientes) frente a una semana cualquiera (1998–2026).</p>
-<p><b>Para qué sirve:</b> con 40 o más hay señal de compra: con ella nunca se vende indexación, y después de una venta por el aviso pone en marcha la vuelta.
-Solo cuenta la que haya el primer viernes de cada mes. Por debajo de 40 no cambia nada.</p>
-<p><b>Resultado por franja</b> (resultado ideal · S&amp;P 500 a 12 meses · semanas): <b>rojo</b>, 0–19: 48 %, +9 % (915; con 0 puntos, 18 % y −1 %); <b>gris</b>, 20–29: 65 %, +9 % (193);
-<b>amarillo</b>, 30–39: 46 %, +12 % (110); <b>verde</b>, 40–59: 88 %, +23 % (119); <b>verde intenso</b>, 60 o más: 100 %, +21 % y +50 % a 3 años (17). Máximo: 79, en junio de 2020.</p>
-<p><b>Cuidado:</b> los pesos se fijaron con los mismos años con los que se comprueban: en el futuro es probable que funcione algo peor. Las puntuaciones altas tienen pocos casos.</p>""", []),
+    "puntuacion": ("Puntuación de compra (de 0 a 100)", """
+<p><b>Para qué sirve.</b> Con 40 puntos o más hay <b>señal de compra</b>: si la bolsa no está muy cara (ECY de 1,5 o más), todo ANTIFRÁGIL pasa a la indexación de una vez, y anula el aviso de venta.
+Con bolsa muy cara, ni se compra ni se vende. Solo cuenta la que haya el primer viernes de cada mes. Por debajo de 40 puntos no cambia nada.</p>
+<p><b>Puntos de cada señal (desde el 24-12-2026).</b> Hundimiento, 10. Recuperación, 5, 10 o 15. Tendencia, 5. Capitulación a largo, 15. Salidas de fondos, 10. Precio cerca de su media de 200 semanas, estrés de crédito,
+crédito girando, liquidez y VIX, 5 cada una.</p>
+<p><b>Sinergias.</b> Hundimiento + recuperación (con el 85 % de las empresas) + tendencia, 10 puntos más. Hundimiento + recuperación (85 %) + capitulación a largo, otros 10. <b>Sin ninguna de las dos, la puntuación no pasa de 39</b>,
+aunque las señales sumen más: con pánico y sin recuperación, la bolsa siguió cayendo a menudo (en la tabla, entre 30 y 39 puntos).</p>
+<p><b>Qué hizo después el S&amp;P 500, sin vender</b> (semanas de 1998 a 2026, con dividendos, 12 meses después):</p>
+<table><tr><th>Puntos</th><th>Semanas</th><th>Ganancia media</th><th>En pérdidas</th><th>Cayó más de un 10 % en esos 12 meses</th></tr>""" + "".join(
+        f"<tr><td>{n_.replace('Entre ', '').replace('Con ', '').replace(' puntos', '').replace(' y ', '–')}</td><td>{s_}</td><td>+{g} %</td><td>{p_} %</td><td>{c} %</td></tr>" for _, n_, g, p_, c, s_ in FRANJAS[::-1]) + """</table>
+<p><b>Cuidado:</b> los puntos se eligieron mirando estos mismos años, así que en el futuro es probable que funcione algo peor. Las puntuaciones altas tienen pocos casos.
+De 1970 a 1997, con datos aproximados, el S&amp;P 500 ganó de media un 18,5 % en los 12 meses siguientes a llegar a 40 puntos, frente al 15 % de una semana cualquiera; la de octubre de 1973 falló: perdió un 41 %.</p>""", []),
     "ind_tend": ("Tendencia por motor", """
 <p>Dos señales con cierres de mes: precio por encima de la media de sus 10 últimos cierres (Faber) y rentabilidad de 12 meses mayor que la de la liquidez (Moskowitz, Ooi y Pedersen).
 Las dos, posición completa; una, la mitad; ninguna, a liquidez. Se revisa una vez al mes.</p>
@@ -182,15 +192,16 @@ Mide si la caída alcanza a casi todo el mercado o solo a una parte. Ejemplo: 27
 <p><b>Referencia de suelo (BTIG, Jonathan Krinsky, 1-12-2026 y 16-12-2026, datos de Bloomberg).</b> En el peor momento de cada una de las 11 correcciones
 del S&amp;P 500 de más del 10 % desde 1997, entre el 0,2 % y el 17,1 % de sus acciones seguía sobre su media de 50 sesiones: ningún suelo con más del 17 %.
 Es una condición necesaria, no suficiente: bajar del 17 % no garantiza el suelo, y con solo 11 casos es una regla de criterio, no calibrada.</p>
-<p><b>Cómo puntúa (desde el 24-12-2026).</b> Suma 8 puntos si en algún cierre de la última semana cerrada se dan a la vez dos cosas: el 20 % o menos de las empresas
-está sobre su media de 50 sesiones y el S&amp;P 500 ha caído un 10 % o más desde su máximo de 252 sesiones. Es un 20 % y no un 17 % para tener margen: con el dato de cada día desde 1996, en los 21 suelos
+<p><b>Cómo puntúa (desde el 24-12-2026).</b> Da dos señales. <b>Hundimiento</b> (10 puntos): en algún cierre de las últimas 26 semanas, a la vez, el 20 % o menos de las empresas sobre su media de 50 sesiones y el
+S&amp;P 500 un 10 % o más por debajo de su máximo de 252 sesiones. <b>Recuperación</b> (5, 10 o 15 puntos): después del hundimiento, el 75, el 80 o el 85 % de las empresas vuelve a estar sobre su media de 50 sesiones.</p>
+<p>Es un 20 % y no un 17 % para tener margen: con el dato de cada día desde 1996, en los 21 suelos
 de 1997 a 2025 (el cierre más bajo de 3 meses antes y después, con una caída de más del 10 %) había un 20 % o menos el mismo día; con un 18 % se habrían quedado fuera los de 04-2001 (19,4 %)
 y 02-2016 (19,2 %). El porcentaje sobre la media de 200 sesiones es solo consulta. La aproximación con los 11 sectores se
 comprobó desde 1999 y se retiró: tras sus avisos el mercado hizo lo mismo que cualquier día (confirma el suelo, no lo anticipa).</p>
 <p><b>Cómo se calcula aquí.</b> Índices $S5FI (media de 50) y $S5TH (media de 200) de Barchart, cierre de cada sesión, leídos de la página gratuita de EODData.
 Si falla, cálculo propio con los cierres de Yahoo Finance de los 503 valores (diferencia medida el 17-12-2026: hasta 1,3 puntos). La caída se mide con
 el fondo SPY (sin dividendos) desde su cierre más alto de las últimas 252 sesiones, que son un año de bolsa: no tiene que ver con la media de 50, solo dice cuánto ha bajado el índice. Con el cálculo propio, si el resultado
-queda a 1,5 puntos o menos del 20 %, ese día no decide.</p>""",
+queda a 1,5 puntos o menos del 20, 75, 80 u 85 %, ese día no se da por seguro. Hasta el 03-12-2026, el histórico publicado que se enlaza abajo.</p>""",
         [("EODData: $S5FI (media de 50)", "https://www.eoddata.com/stockquote/INDEX/S5FI.htm"),
          ("EODData: $S5TH (media de 200)", "https://www.eoddata.com/stockquote/INDEX/S5TH.htm"),
          ("StockCharts ChartSchool: porcentaje sobre la media", "https://chartschool.stockcharts.com/table-of-contents/market-indicators/percent-above-moving-average"),
@@ -797,6 +808,17 @@ def sentimiento_largo(ecy_m, vix_s, spy_s):
     return 100 - pct(e_) if len(e_) else None, 100 - pct(v_) if len(v_) else None, pct(d_) if len(p_) > 210 else None
 
 
+def capitulacion_reciente(ecy_m, vix_s, spy_s):
+    """[(viernes, sentimiento)] de las 13 últimas semanas, cada una con lo que se sabía ese viernes (el ECY de un mes, 31 días después de que acabe; el de la última, el que haya). None si falta algo."""
+    out, sale = [], pd.to_datetime(ecy_m.index) + pd.offsets.MonthEnd(0) + pd.Timedelta(days=31)
+    for q, w in enumerate(reversed(spy_s.dropna().index[-reglas.CAP_SEMANAS:])):
+        r = sentimiento_largo(ecy_m if q == 0 else ecy_m[sale <= w], vix_s[vix_s.index <= w], spy_s[spy_s.index <= w])
+        if None in r:
+            return None
+        out.append((w, float(np.mean(r))))
+    return out
+
+
 TOPE_DIAS = {"D": 5, "W": 10, "B": 21, "M": 105, "Q": 200, "S": 400, "A": 500}
 TXT_FREC = {"D": "diaria", "W": "semanal", "B": "quincenal", "M": "mensual", "Q": "trimestral", "S": "semestral", "A": "anual"}
 URL_FUENTE = [("Tiingo", "https://www.tiingo.com/"), ("Precio", "https://www.tiingo.com/"), ("Cboe", "https://www.cboe.com/us/indices/"),
@@ -910,7 +932,7 @@ def _decide(n):
     """¿Ese dato interviene en alguna regla? (puntuación, valoración, aviso de venta, regla del dólar). El resto es de consulta."""
     return (n in {FRED_SERIES[k] for k in _DECIDE_FRED} | {"Cboe VIX", "Cboe VIX3M", "CAPE / ECY (Shiller)", "DXY (índice del dólar)",
                                                           "Precios de los fondos", "Precio de SPY", "Precio SPY"}
-            or n.startswith(("Fed Z.1", "Órdenes de hoy", "Estado de la estrategia", "Señal «", "Fila «", "Aviso de venta", "Puntuación de compra", "Lectura del ECY", "Sentimiento",
+            or n.startswith(("Fed Z.1", "Órdenes de hoy", "Estado de la estrategia", "Señal «", "Fila «", "Aviso de venta", "Puntuación de compra", "Lectura del ECY", "Sentimiento", "Amplitud del S&P 500 (EODData)", "Señales de amplitud", "Sinergias",
                              "Diferencial Baa", "VIX", "Señales de crédito", "Distancia a la media", "Liquidez neta", "S&P 500 frente")) or "BOGZ1" in n or any(f", {k})" in n or f":{k})" in n for k in _DECIDE_FRED))
 
 
@@ -1070,35 +1092,61 @@ def detector_fallos(precios):
 
 
 def amplitud_que_decide(amp):
-    """La serie de la media de 50 con la que se decide: sin los días del cálculo propio que quedan demasiado cerca del umbral (su cifra puede diferir de la oficial)."""
+    """(% de empresas sobre su media de 50 sesiones, día a día desde 1996; días cuya cifra es un cálculo propio y puede diferir de la oficial en AMPLITUD_MARGEN puntos).
+    La memoria de las señales llega a 34 semanas atrás: lo anterior al histórico propio (04-12-2026) sale del archivo de las pruebas (RThong/market-breadth-data, CC BY 4.0)."""
+    base = pd.read_csv(AMPLITUD_BASE, parse_dates=["fecha"]).set_index("fecha")["m50"].astype(float)
     if amp is None or "m50" not in amp:
-        return None
-    m = amp["m50"].astype(float)
-    if "fuente" in amp:
-        m = m[~(~amp["fuente"].astype(str).str.startswith("EODData") & ((m - reglas.AMPLITUD).abs() <= AMPLITUD_MARGEN))]
-    return m.dropna()
+        return base, set()
+    m = amp["m50"].dropna().astype(float)
+    propias = set(amp.index[~amp["fuente"].astype(str).str.startswith("EODData")]) & set(m.index) if "fuente" in amp else set()
+    return pd.concat([base[~base.index.isin(amp.index)], m]).sort_index(), propias
 
 
-def senal_amplitud(m50, spy_d, viernes):
-    """¿En algún cierre de la semana que acaba ese viernes había a la vez pocas empresas sobre su media de 50 sesiones y una caída suficiente del S&P 500?
-    Con lo que se ha mirado, para contarlo. «senal»: True, False o None (falta algún día que podría cambiar la respuesta)."""
+def senales_amplitud(m50, propias, spy_d, viernes):
+    """Hundimiento de la bolsa y recuperación, con lo que se ha mirado, para contarlo.
+    «hundimiento»: ¿en algún cierre de las 26 últimas semanas había a la vez pocas empresas sobre su media de 50 sesiones y una caída suficiente del S&P 500? True, False o None (falta algún día
+    que podría cambiar la respuesta). «recuperacion»: los puntos (0, 5, 10 o 15) del % más alto de las 8 últimas semanas, después del último hundimiento y como mucho 130 sesiones después de él; None si
+    no se sabe, y entonces «techo» es lo más que podría dar."""
     if spy_d is None:
         return None
     c = spy_d.dropna().sort_index()
     c = c[c.index <= viernes]
-    caida = (c / c.rolling(252).max() - 1) * 100
-    caida = caida[caida.index > viernes - pd.Timedelta(days=7)]
-    if not len(caida) or caida.isna().any():
+    n_dias = reglas.RECUP_SESIONES + 5 * reglas.RECUP_SEMANAS + 15
+    if len(c) < 252 + n_dias or c.index[-1] <= viernes - pd.Timedelta(days=7):
         return None
-    m = (m50 if m50 is not None else pd.Series(dtype=float)).reindex(caida.index)
-    baja = caida <= -reglas.AMPLITUD_CAIDA + 1e-9
-    hay = baja & (m <= reglas.AMPLITUD)
-    return {"senal": True if hay.any() else None if (baja & m.isna()).any() else False, "caida": float(caida.min()), "m50": float(m.min()) if m.notna().any() else None,
-            "dia": hay[hay].index[0] if hay.any() else None}
+    d = pd.DataFrame({"caida": (c / c.rolling(252).max() - 1) * 100}).iloc[-n_dias:]
+    d["m50"] = m50.reindex(d.index)
+    dif = pd.Series([AMPLITUD_MARGEN if f in propias else 0.0 for f in d.index], d.index)
+    lo, hi = (d["m50"] - dif).fillna(0.0), (d["m50"] + dif).fillna(100.0)
+    baja, k = d["caida"] <= -reglas.AMPLITUD_CAIDA + 1e-9, np.arange(len(d))
+    seguro, posible = (baja & (hi <= reglas.AMPLITUD)).values, (baja & (lo <= reglas.AMPLITUD)).values
+    en = lambda semanas: d.index > viernes - pd.Timedelta(weeks=semanas)
+    rec = en(reglas.HUND_SEMANAS)
+    hund = True if (seguro & rec).any() else None if (posible & rec).any() else False
+    pts = lambda s: np.select([s >= a for a, _ in reversed(reglas.ESCALONES)], [p for _, p in reversed(reglas.ESCALONES)], 0)
+    # lo más que puede dar: cada día, contado desde el último hundimiento posible anterior a él, si después no hay ninguno seguro
+    previo = pd.Series(np.where(posible, k, np.nan)).ffill().shift(1).values
+    fijo = k[seguro][-1] if seguro.any() else -1
+    vale = (k > fijo) & en(reglas.RECUP_SEMANAS) & (k - previo <= reglas.RECUP_SESIONES)
+    techo = int(pts(hi.values)[vale].max()) if vale.any() else 0
+    # lo menos: con el último hundimiento posible que peor venga
+    suelo = techo
+    for h in ([fijo] if fijo >= 0 else [None]) + [x for x in k[posible] if x > fijo]:
+        z = (k > h) & (k <= h + reglas.RECUP_SESIONES) & en(reglas.RECUP_SEMANAS) if h is not None else np.zeros(len(k), bool)
+        suelo = min(suelo, int(pts(lo.values)[z].max()) if z.any() else 0)
+    r = {"hundimiento": hund, "recuperacion": suelo if suelo == techo else None, "techo": techo, "dia_h": None, "m50_h": None, "caida_h": None, "dia_r": None, "m50_r": None}
+    sem = d[en(1)]
+    r.update(m50=float(sem["m50"].dropna().iloc[-1]) if sem["m50"].notna().any() else None, caida=float(sem["caida"].iloc[-1]))
+    if seguro.any():
+        r.update(dia_h=d.index[fijo], m50_h=float(d["m50"].iloc[fijo]), caida_h=float(d["caida"].iloc[fijo]))
+        z = d["m50"][(k > fijo) & (k <= fijo + reglas.RECUP_SESIONES) & en(reglas.RECUP_SEMANAS)].dropna()
+        if len(z):
+            r.update(dia_r=z.idxmax(), m50_r=float(z.max()))
+    return r
 
 
 def resumen_amplitud(amp, spy_d):
-    """Último dato de amplitud, caída del S&P 500 desde su máximo de 12 meses y lectura de la regla de BTIG (solo informa: los puntos, en senal_amplitud)."""
+    """Último dato de amplitud, caída del S&P 500 desde su máximo de 12 meses y lectura de la regla de BTIG (solo informa: los puntos, en senales_amplitud)."""
     if amp is None or "m50" not in amp or not amp["m50"].notna().any():
         return None
     a = amp.dropna(subset=["m50"])
@@ -1879,13 +1927,14 @@ def actualizar_putcall():
     return hist.sort_index()
 
 
-# ---------------- Amplitud del S&P 500 (17-12-2026; desde el 24-12-2026, la media de 50 puntúa: senal_amplitud) ----------------
+# ---------------- Amplitud del S&P 500 (17-12-2026; desde el 24-12-2026, la media de 50 puntúa: senales_amplitud) ----------------
 # % de valores del S&P 500 que cierran sobre su media de 50 y de 200 sesiones (índices $S5FI y $S5TH de Barchart).
 # Fuente: EODData, página gratuita con los cierres de los últimos 10 días (2 peticiones al día). El histórico propio
 # (datos/amplitud.csv) empieza el 04-12-2026; el de las pruebas (pruebas/amplitud_1996.csv), en 1996: github.com/RThong/market-breadth-data, CC BY 4.0. Segunda fuente: cálculo propio con los cierres de Yahoo Finance de
 # los valores de datos/sp500_lista.csv (26 peticiones, solo si EODData falla; comprobado el 17-12-2026: diferencia de 0,0–1,3 puntos).
 AMPLITUD_SIM = (("S5FI", "m50"), ("S5TH", "m200"))
 AMPLITUD_URL = "https://www.eoddata.com/stockquote/INDEX/{}.htm"
+AMPLITUD_BASE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "pruebas", "amplitud_1996.csv")
 AMPLITUD_MARGEN = 1.5    # máxima diferencia medida (12-2026: 1,3) entre el cálculo propio y el índice oficial
 AMPLITUD_SUELO = 17      # BTIG (J. Krinsky): tras caídas del S&P 500 de más del 10 % desde 1997, ningún suelo con más del 17 % sobre su media de 50
 
@@ -3061,7 +3110,7 @@ def main():
                 fr[sid] = s = al_archivo(sid, FRED_SERIES[sid], s)
                 registrar(FRED_SERIES[sid], s)
     FR_HOY.update(fr)
-    # Lo que decide se descarga PRIMERO (22-12-2026): los flujos de la Fed (29 puntos) iban los últimos y se quedaban sin tiempo los días en
+    # Lo que decide se descarga PRIMERO (22-12-2026): los flujos de la Fed (10 puntos) iban los últimos y se quedaban sin tiempo los días en
     # que otra fuente tardaba mucho (16 y 21-12-2026: BCE y Nasdaq, unos 5 minutos cada una).
     z1_hoy = dict.fromkeys(("BOGZ1FA653064100Q", "BOGZ1FA563064100Q", "BOGZ1LM653064100Q", "BOGZ1LM563064100Q"))
     for k in ("BOGZ1FA653064100Q", "BOGZ1FA563064100Q", "BOGZ1LM653064100Q", "BOGZ1LM563064100Q"):
@@ -3541,13 +3590,14 @@ def main():
 
     # --- Sentimiento con ECY y capitulación (decisión 22-11-2026)
     p_calma = p_dist = p_ecy = None
-    sent_ecy = None
+    sent_ecy = sent_13 = None
     with parte("Sentimiento (capitulación a largo)") as p_:
         spy_w = precio("SPY") if W.get("SPY") is not None else None
         p_ecy, p_calma, p_dist = sentimiento_largo(sh["ECY"] if sh is not None and "ECY" in sh else None, vix_w, spy_w)
         sent_ecy = float(np.mean([p_ecy, p_calma, p_dist])) if None not in (p_ecy, p_calma, p_dist) else None
+        sent_13 = capitulacion_reciente(sh["ECY"].dropna(), vix_w, spy_w) if sent_ecy is not None else None
     if p_.fallo:
-        sent_ecy = None
+        sent_ecy = sent_13 = None
     cap_c = None
     try:
         cap_c = capitulacion_corto(BRUTO.get("SPY"), cb.get("VIX"))
@@ -3560,10 +3610,10 @@ def main():
     except Exception as ex:  # noqa
         AVISOS.append(("Amplitud del S&P 500", f"no se pudo calcular: {str(ex)[:80]}", "NO SE PUDO CALCULAR"))
 
-    am_d, am_s = None, None
-    with parte("Señal de amplitud") as p_:
-        am_d = amplitud_que_decide(amp)
-        am_s = senal_amplitud(am_d, BRUTO.get("SPY"), ULTIMO_VIERNES)
+    am_d, am_pr, am_s = None, (), None
+    with parte("Señales de amplitud") as p_:
+        am_d, am_pr = amplitud_que_decide(amp)
+        am_s = senales_amplitud(am_d, am_pr, BRUTO.get("SPY"), ULTIMO_VIERNES)
     if p_.fallo:
         am_s = None
 
@@ -3585,7 +3635,7 @@ def main():
 
     # ===== PESTAÑA 1: DECISIÓN (pocos indicadores, todos comprobados con la historia; ver claude/diagnosticador-comprobacion-historica.md)
     H.append('<section id="t1" class="pest activa">')
-    cap_l = sent_ecy is not None and sent_ecy < 20
+    cap_l = min(sent_13, key=lambda x: x[1]) if sent_13 else None              # la semana de más miedo de las 13 últimas
 
     # --- Salidas de dinero de fondos y ETF de bolsa de EE. UU. (Fed, cuentas financieras Z.1, trimestral; ~10 semanas de retraso)
     flujos = None
@@ -3870,7 +3920,7 @@ def main():
     VERIF = {}
     with parte("Segundo cálculo de las señales"):
         VERIF = verificacion.calcular(ULTIMO_VIERNES, BRUTO.get("SPY"), cb.get("VIX"), cb.get("VIX3M"), fr, sh["ECY"].dropna() if sh is not None and "ECY" in sh else None,
-                                      z1_hoy["BOGZ1FA563064100Q"], z1_hoy["BOGZ1FA653064100Q"], dxy, HOY_NY, reglas.PESOS, am_d)
+                                      z1_hoy["BOGZ1FA563064100Q"], z1_hoy["BOGZ1FA653064100Q"], dxy, HOY_NY, am_d, am_pr)
 
     def doble(que, valor, segundo, dice=str):
         """El valor calculado, solo si el segundo cálculo da lo mismo. Si no, None (sin dato) y al detector de fallos."""
@@ -3887,45 +3937,38 @@ def main():
     if dxy_r and intento("Doble cálculo del dólar", doble, "Regla del dólar", dxy_r["estado"], VERIF.get("dolar")) is None:
         dxy_r = None
     # ---- Panel de señales: qué se cumple y qué no, de un vistazo. Los puntos de cada señal están en reglas.PESOS
-    PUNT, PUNT_FALTA = [], []      # puntos conseguidos · (señal, puntos) de las que hoy no se pueden comprobar
+    PUNT_FALTA = []                # (señal, puntos) de las que hoy no se pueden comprobar
 
-    def TRAMO_PUNT(x):     # resultado histórico de cada franja de puntuación (1998–2026, con los puntos del 24-12-2026)
-        if x < 20:
-            return ("Entre 0 y 19, históricamente: S&P 500 +9 % a 12 meses, años negativos 24 %, caídas de más del 10 % en 12 meses 34 %"
-                    + (" (con 0 puntos exactos: −1 %, 60 % y 61 %)." if x <= 0 else "."))
-        if x < 30:
-            return "Entre 20 y 29, históricamente: +9 % a 12 meses, años negativos 21 %, caídas de más del 10 % en 12 meses 32 %."
-        if x < 40:
-            return "Entre 30 y 39, históricamente: +12 % a 12 meses, años negativos 15 %, caídas de más del 10 % en 12 meses 53 %."
-        if x < 60:
-            return "Entre 40 y 59, históricamente: +23 % a 12 meses, años negativos 9 %, caídas de más del 10 % en 12 meses 8 %."
-        return "Con 60 o más, históricamente: +21 % a 12 meses y +50 % a 3 años, sin años negativos ni caídas de más del 10 % (17 semanas)."
+    def TRAMO_PUNT(x):     # qué hizo el S&P 500, sin vender, después de cada franja de puntuación (semanas de 1998 a 2026, con dividendos; tabla de puntos del 24-12-2026)
+        nom, a, neg, cae, _ = next(z[1:] for z in FRANJAS if x >= z[0])
+        return f"{nom}, de 1998 a 2026: el S&P 500, sin vender, ganó de media un {a} % en los 12 meses siguientes; acabó esos 12 meses en pérdidas el {neg} % de las veces y cayó más de un 10 % en ellos el {cae} %."
 
     def fila_p(nombre, estado, txt, det=None, cifra=None, clase=None, reg=None):
-        """estado: True (se cumple), False (no), None (sin dato) o «nivel» (no es sí o no: lleva clase de color). cifra: la corta, para «Cambios».
+        """estado: True (se cumple), False (no), None (sin dato) o «nivel» (no es sí o no: lleva clase de color); en la recuperación, sus puntos. cifra: la corta, para «Cambios».
         reg: cómo se apunta en el registro y en las fotos (por defecto, la clase)."""
+        valor = None
         if nombre in reglas.PESOS and estado is not None:
-            estado = doble(nombre, bool(estado), (VERIF.get("senales") or {}).get(nombre), lambda x: "que se cumple" if x else "que no se cumple")
+            valor = int(estado) if nombre == reglas.RECUPERACION else bool(estado)
+            valor = doble(nombre, valor, (VERIF.get("senales") or {}).get(nombre), lambda x: f"{x} puntos" if nombre == reglas.RECUPERACION else "que se cumple" if x else "que no se cumple")
+            estado = None if valor is None else bool(valor)
             if estado is None:
                 txt, det, cifra, reg, clase = "sin dato: el segundo cálculo no lo confirma (ver el detector de fallos)", None, None, None, None
         if estado is None and PARTES_ROTAS and txt.startswith("sin dato: falta"):      # puede no faltar el dato, sino haber fallado su cálculo
             txt = "sin dato (ver el detector de fallos)"
         ico = {True: "✔", False: "✘", None: "?"}.get(estado, "●")
         cls = clase or {True: "compra", False: "no"}.get(estado, "gris")
-        pts = ""
-        if nombre in reglas.PESOS:
-            p_ = reglas.PESOS[nombre]
-            pts = f'<td class="p-pts">{"?" if estado is None else p_ if estado else 0} / {p_}</td>'
+        pts, p_ = "", reglas.PESOS.get(nombre, reglas.SINERGIA if nombre in reglas.SINERGIAS else None)
+        gana = "?" if estado is None else valor if nombre == reglas.RECUPERACION else p_ if estado is True else 0
+        if p_ is not None:
+            pts = f'<td class="p-pts">{gana} / {p_}</td>'
         cuerpo = f'<span class="p-ico">{ico}</span> {con_fechas(txt)}'
-        r_ = {"nombre": nombre, "txt": f"{ico} {txt}", "reg": reg or cls, "cifra": cifra, "pts": f"{0 if not estado else reglas.PESOS.get(nombre, 0)}/{reglas.PESOS.get(nombre)}" if nombre in reglas.PESOS else "",
+        r_ = {"nombre": nombre, "txt": f"{ico} {txt}", "reg": reg or cls, "cifra": cifra, "pts": f"{gana}/{p_}" if p_ is not None else "",
                 "html": f'<tr class="p-{cls}"><td>{e(nombre)}</td>{pts}<td class="p-est">'
                         + (f'<details class="p-det"><summary>{cuerpo}</summary>{det}</details>' if det else cuerpo) + '</td></tr>'}
         if nombre in reglas.PESOS:                 # al final: si la fila falla, no deja puntos a medias
-            RESULTADO["senales"][nombre] = estado
+            RESULTADO["senales"][nombre] = valor
             if estado is None:
                 PUNT_FALTA.append((nombre, reglas.PESOS[nombre]))
-            else:
-                PUNT.append(reglas.PESOS[nombre] if estado else 0)
         return r_
 
     def completa(filas_, nombres):
@@ -3934,6 +3977,7 @@ def main():
             if not any(x["nombre"] == n_ for x in filas_):
                 filas_.append(fila_p(n_, None, SIN_CALCULO))
     F_COMPRA, F_CONTEXTO, F_VENTA = [], [], []
+    _rec = lambda x: "se ha dado en las últimas 13 semanas" if x else "no se ha dado en las últimas 13 semanas"
     with parte("Fila «Salidas de fondos (Fed)»"):
         if flujos:
             F_COMPRA.append(fila_p("Salidas de fondos (Fed)", flujos["senal"],
@@ -3947,14 +3991,14 @@ def main():
         else:
             F_COMPRA.append(fila_p("Salidas de fondos (Fed)", None, "sin dato: no se pudieron calcular los flujos de la Fed (ver el detector de fallos)"))
     with parte("Fila «Capitulación a largo»"):
-        F_COMPRA.append(fila_p("Capitulación a largo", bool(cap_l) if sent_ecy is not None else None,
-                               f"sentimiento {fmt(sent_ecy, 0)} (salta por debajo de 20)" if sent_ecy is not None else "sin dato: falta el ECY, el VIX o el precio del S&P 500",
-                               '<p>Sentimiento de 0 (pánico y bolsa barata) a 100 (euforia y bolsa cara): media de tres percentiles, cada uno desde 1993.</p>'
+        F_COMPRA.append(fila_p(reglas.CAPITULACION, cap_l[1] < 20 if cap_l else None,
+                               f"{_rec(cap_l[1] < 20)}: el sentimiento más bajo, {fmt(cap_l[1], 0)}, el {cap_l[0]:%d-%m-%Y}; ahora, {fmt(sent_ecy, 0)} (cuenta por debajo de 20)" if cap_l else
+                               "sin dato: falta el ECY, el VIX o el precio del S&P 500",
+                               '<p>Sentimiento de 0 (pánico y bolsa barata) a 100 (euforia y bolsa cara): media de tres percentiles, cada uno desde 1993. Cuenta si ha bajado de 20 en alguna de las 13 últimas semanas.</p>'
                                f'<ul><li>Valoración: {fmt(p_ecy, 0)} (ECY de Shiller; más alto, más cara).</li><li>Calma: {fmt(p_calma, 0)} (VIX semanal; más alto, menos miedo).</li>'
                                f'<li>Distancia a la media de 200 semanas: {fmt(p_dist, 0)} (más alto, más estirado).</li></ul>'
-                               '<p>El umbral de 20 se fijó antes de comprobarlo. Sus 4 avisos desde 1997 (10-2001, 01-2008, 08-2011 y 03-2020) acabaron en positivo a 3 y 5 años, pero después del de 01-2008 la bolsa aún cayó un 48 %.</p>'
-                               if sent_ecy is not None else None, f"sentimiento {fmt(sent_ecy, 0)}"))
-    _rec = lambda x: "se ha dado en las últimas 13 semanas" if x else "no se ha dado en las últimas 13 semanas"
+                               '<p>Comprobación (1998–2026): con la señal, resultado ideal el 64 % de las semanas frente al 54 % de una cualquiera. El umbral de 20 se fijó antes de comprobarlo. Sus 4 avisos desde 1997 (10-2001, 01-2008, 08-2011 y 03-2020) acabaron en positivo a 3 y 5 años, pero después del de 01-2008 la bolsa aún cayó un 48 %.</p>'
+                               if cap_l else None, f"sentimiento {fmt(sent_ecy, 0)}"))
     with parte("Fila «Precio cerca de su media de 200 semanas»"):
         F_COMPRA.append(fila_p("Precio cerca de su media de 200 semanas", pu_["ma200"],
                                f"{_rec(pu_['ma200'])}: el S&P 500 está un {fmt(abs(pu_['dist']), 1)} % {'por encima' if pu_['dist'] >= 0 else 'por debajo'} (cuenta a menos de un 5 %)"
@@ -3972,31 +4016,65 @@ def main():
         F_COMPRA.append(fila_p("VIX vuelve a contango", None if comun["vix"] is None else bool(comun["vix"]),
                                f"{_rec(comun['vix'])} (VIX/VIX3M {fmt(comun['ratio_vix'], 2)})" if comun["vix"] is not None else "sin dato: falta el VIX o el VIX a 3 meses",
                                '<p>Tras estar invertido (VIX por encima del VIX a 3 meses: miedo inmediato), el VIX pasa dos semanas seguidas por debajo de 0,95 del VIX a 3 meses.</p>'
-                               '<p>Comprobación (desde 2009): resultado ideal el 74 % de las semanas frente al 70 %; años negativos, el 7 %.</p>',
+                               '<p>Comprobación (desde 2009): resultado ideal el 74 % de las semanas frente al 70 %; en pérdidas 12 meses después, el 6 %.</p>',
                                f"VIX/VIX3M {fmt(comun['ratio_vix'], 2)}" if comun["ratio_vix"] is not None else None))
-    with parte("Fila «Confirmación (S&P 500 sobre su media de 40 sem.)»"):
-        F_COMPRA.append(fila_p("Confirmación (S&P 500 sobre su media de 40 sem.)", bool(tend_ok) if dist40 is not None else None,
+    with parte("Fila «Tendencia (S&P 500 sobre su media de 40 semanas)»"):
+        F_COMPRA.append(fila_p(reglas.TENDENCIA, bool(tend_ok) if dist40 is not None else None,
                                f"{_con_signo(dist40)} respecto a su media" if dist40 is not None else "sin dato: falta el precio del S&P 500", None,
                                _con_signo(dist40) if dist40 is not None else None, "si" if tend_ok and dist40 is not None else None))
-    with parte("Fila «20 % o menos de empresas sobre su media de 50 sesiones»"):
-        _am = am_s or {"senal": None}
-        F_COMPRA.append(fila_p("20 % o menos de empresas sobre su media de 50 sesiones", _am["senal"],
-                               "sin dato: falta la amplitud o el precio del S&P 500" if _am["senal"] is None else
-                               (f"se dio el {_am['dia']:%d-%m-%Y}" if _am["senal"] else "no se ha dado en la última semana cerrada") + ": mínimo de la semana, "
-                               + (f"{fmt(_am['m50'], 1)} %" if _am["m50"] is not None else "sin dato") + f" de las empresas; S&P 500, hasta un {fmt(abs(_am['caida']), 1)} % bajo su máximo de 12 meses "
-                               f"(cuenta con {reglas.AMPLITUD} % o menos y una caída de {reglas.AMPLITUD_CAIDA} % o más)",
-                               '<p>En algún cierre de la última semana cerrada, a la vez: el 20 % o menos de las empresas del S&amp;P 500 sobre su media de 50 sesiones y el índice un 10 % o más por debajo de su '
-                               'máximo de 252 sesiones (un año de bolsa). Casi todo el mercado ha caído: así estaba el día de cada uno de los 21 suelos de 1997 a 2025.</p>'
-                               '<p><b>Se ha dado en todos los suelos, pero no basta:</b> en 2001 y en 2007 se dio más de 15 meses antes del suelo definitivo.</p>'
-                               '<p>Comprobación (1998–2026): con la señal, resultado ideal el 62 % de las semanas frente al 54 % de una cualquiera; S&amp;P 500 +19 % a 12 meses frente a +10 %. Una de cada tres veces '
-                               'cayó otro 10 % o más.</p>' if _am["senal"] is not None else None,
-                               f"{fmt(_am['m50'], 1)} % de las empresas" if _am["senal"] is not None and _am["m50"] is not None else None))
+    with parte("Fila «Hundimiento de la bolsa»"):
+        _am = am_s or {"hundimiento": None}
+        _hoy_a = (f"{fmt(_am['m50'], 0)} % de las empresas sobre su media de 50 sesiones y S&P 500 un {fmt(abs(_am['caida']), 1)} % bajo su máximo de 12 meses"
+                  if _am.get("m50") is not None and _am.get("caida") is not None else None)
+        F_COMPRA.append(fila_p(reglas.HUNDIMIENTO, _am["hundimiento"],
+                               "sin dato: falta algún día de la amplitud o el precio del S&P 500" if _am["hundimiento"] is None else
+                               (f"se dio el {_am['dia_h']:%d-%m-%Y}: {fmt(_am['m50_h'], 1)} % de las empresas sobre su media de 50 sesiones y S&P 500 un {fmt(abs(_am['caida_h']), 1)} % bajo su máximo de 12 meses. "
+                                f"Cuenta durante {reglas.HUND_SEMANAS} semanas" if _am["hundimiento"] else f"no se ha dado en las últimas {reglas.HUND_SEMANAS} semanas")
+                               + (f". En el último cierre de la semana, {_hoy_a}" if _hoy_a else ""),
+                               f'<p>Cuenta si en algún cierre de las últimas {reglas.HUND_SEMANAS} semanas se dieron a la vez dos cosas: el {reglas.AMPLITUD} % o menos de las empresas del S&amp;P 500 sobre su media de 50 '
+                               f'sesiones y el índice un {reglas.AMPLITUD_CAIDA} % o más por debajo de su máximo de 252 sesiones (un año de bolsa). Casi todo el mercado ha caído: así estaba el día de cada uno de los 21 suelos '
+                               'de 1997 a 2025.</p>'
+                               '<p><b>Se ha dado en todos los suelos, pero sola no basta:</b> en 2001 y en 2007 se dio más de 15 meses antes del suelo definitivo. Por eso pesa poco sin la recuperación.</p>'
+                               '<p>Comprobación (1998–2026): con la señal, resultado ideal el 59 % de las semanas frente al 54 % de una cualquiera.</p>' if _am["hundimiento"] is not None else None,
+                               f"{fmt(_am['m50'], 1)} % de las empresas" if _am.get("m50") is not None else None))
+    with parte("Fila «Recuperación tras el hundimiento»"):
+        _am = am_s or {"recuperacion": None}
+        _r0 = _am["recuperacion"]
+        _esc = ", ".join(f"{a_} % o más, {p_e} puntos" for a_, p_e in reglas.ESCALONES)
+        F_COMPRA.append(fila_p(reglas.RECUPERACION, _r0,
+                               "sin dato: falta algún día de la amplitud o el precio del S&P 500" if _r0 is None else
+                               f"el {_am['dia_r']:%d-%m-%Y} llegó al {fmt(_am['m50_r'], 1)} % de las empresas sobre su media de 50 sesiones, después del hundimiento del {_am['dia_h']:%d-%m-%Y}" if _r0 else
+                               f"desde el hundimiento del {_am['dia_h']:%d-%m-%Y} no ha pasado del {fmt(_am['m50_r'], 1)} % de las empresas sobre su media de 50 sesiones; empieza a contar con el {reglas.ESCALONES[0][0]} %"
+                               if _am.get("dia_r") is not None else "no ha habido hundimiento del que recuperarse",
+                               f'<p>Después de un hundimiento, cuántas empresas del S&amp;P 500 vuelven a estar sobre su media de 50 sesiones: {_esc}. Tiene que llegar en las {reglas.RECUP_SESIONES} sesiones siguientes (unos 6 '
+                               f'meses), cuenta durante {reglas.RECUP_SEMANAS} semanas y otro hundimiento la anula.</p>'
+                               '<p>Es la señal que separa un suelo de un rebote dentro de la caída: la subida alcanza a casi todas las empresas.</p>'
+                               '<p>Comprobación (1998–2026): con el 85 %, resultado ideal el 76 % de las semanas frente al 54 % de una cualquiera; con el 80 %, el 66 %, y con el 75 %, el 62 %.</p>' if _r0 is not None else None,
+                               f"{fmt(_am['m50_r'], 1)} % de las empresas" if _am.get("m50_r") is not None else None))
     with parte("Fila «Liquidez»"):
         F_COMPRA.append(fila_p("Liquidez", None if vc is None else vc == 1, txt_liq, det_liq, cif_liq, reg={1: "verde", 0: "ambar", -1: "rojo"}.get(vc)))
     with parte("Fila «Estrés de crédito extremo»"):
         F_COMPRA.append(fila_p("Estrés de crédito extremo", extremo, txt_cred, det_cred, cif_cred))
     completa(F_COMPRA, reglas.PESOS)
-    F_COMPRA.sort(key=lambda x: -reglas.PESOS[x["nombre"]])
+    # Las sinergias: con qué señales y cuáles faltan. Sin ninguna, la puntuación no pasa de 39
+    SUMA = {"puntos": 0, "maximo": 100, "suma": 0, "sinergias": dict.fromkeys(reglas.SINERGIAS)}
+    with parte("Puntuación de compra, suma") as p_:
+        _s, _techo = RESULTADO["senales"], am_s["techo"] if am_s and am_s["recuperacion"] is None else None
+        SUMA = reglas.puntuar(_s, _techo)
+        _dos = verificacion.puntuar(_s, _techo)
+        if doble("Puntuación de compra, suma", [SUMA["puntos"], SUMA["maximo"], *SUMA["sinergias"].values()], [*_dos[:2], *_dos[2].values()]) is None:
+            raise ValueError("la suma de los puntos no sale igual en los dos cálculos")
+    if p_.fallo:
+        SUMA = {"puntos": 0, "maximo": 100, "suma": 0, "sinergias": dict.fromkeys(reglas.SINERGIAS)}
+    for _n, _q in reglas.SINERGIAS.items():
+        with parte(f"Fila «{_n}»"):
+            _v, _hay = RESULTADO["senales"], SUMA["sinergias"][_n]
+            _no = [x.split(" (")[0].lower() + (f" con el {reglas.ESCALONES[-1][0]} %" if x == reglas.RECUPERACION else "") for x in _q if _v.get(x) is not None and (_v[x] < reglas.PESOS[x] if x == reglas.RECUPERACION else not _v[x])]
+            F_COMPRA.append(fila_p(_n, _hay, "se dan las tres a la vez" if _hay else "sin dato: falta alguna de las tres señales" if _hay is None else f"falta: {', '.join(_no)}",
+                                   f'<p>Da {reglas.SINERGIA} puntos más, aparte de los de cada señal, cuando se dan las tres a la vez; la recuperación, con el {reglas.ESCALONES[-1][0]} % o más de las empresas.</p>'
+                                   + SINERGIA_TXT[list(reglas.SINERGIAS).index(_n)] if _hay is not None else None))
+    completa(F_COMPRA, reglas.SINERGIAS)
+    F_COMPRA.sort(key=lambda x: [*reglas.PESOS, *reglas.SINERGIAS].index(x["nombre"]))
     with parte("Fila «Valoración (ECY)»"):
         F_CONTEXTO.append(fila_p("Valoración (ECY)", None if ecy is None else "nivel",
                                  f"{situ_v}: ECY {fmt(ecy, 2, ' %')}{_cape_p}" if ecy is not None else "sin dato: falta el ECY de Shiller (ver el detector de fallos)",
@@ -4076,11 +4154,10 @@ def main():
     dca_si = extra_si = vende_hoy = False
     with parte("Puntuación de compra") as p_:
         filas_p = F_COMPRA + F_CONTEXTO + F_VENTA
-        punt = round(sum(PUNT))
-        punt_max = punt + sum(p_ for _, p_ in PUNT_FALTA)
+        punt, punt_max = SUMA["puntos"], SUMA["maximo"]
         # señal de compra: True / False / None (faltan señales que podrían llevarla al umbral)
         compra = True if punt >= reglas.COMPRA else (False if punt_max < reglas.COMPRA else None)
-        falta_c = ", ".join(n_ for n_, _ in PUNT_FALTA)
+        falta_c = ", ".join(n_ for n_, _ in PUNT_FALTA) or ("la suma de los puntos" if punt_max > punt else "")
         dca_si = bool(ecy is not None and ecy > reglas.ECY_BARATA)
         extra_si = bool(dca_si and compra is True)
         vende_hoy = bool(aviso_v is True and compra is False)
@@ -4235,11 +4312,11 @@ def main():
         LIBRETA, av_l = reglas.leer_libreta(ruta_est)
         if av_l:
             AVISOS.append(("Libreta de órdenes", av_l, "SE USA LA COPIA"))
-        SOBRE = RESULTADO["senales"].get("Confirmación (S&P 500 sobre su media de 40 sem.)")            # ya comprobada con el segundo cálculo
+        SOBRE = RESULTADO["senales"].get(reglas.TENDENCIA)            # ya comprobada con el segundo cálculo
         LIBRETA = reglas.apuntar(LIBRETA, ULTIMO_VIERNES, aviso_v, compra, punt, ecy, punt_max, SOBRE)
         ESTADO = LIBRETA["estado"]
         TOCA = reglas.que_toca(HOY, ULTIMO_VIERNES, ecy, punt, punt_max, compra, falta_c, aviso_v, falta_av, _sahm_t, _d40_t, dxy_r["estado"] if dxy_r else None, ESTADO, sc, SOBRE, _infla_t, _nivel_t)
-    RESULTADO.update(ecy=ecy, punt=punt, punt_max=punt_max, compra=compra, aviso=aviso_v, falta_c=falta_c, falta_av=falta_av, sahm=_sahm_t, infla=_infla_t, nivel=_nivel_t, dist=_d40_t, dolar=dxy_r["estado"] if dxy_r else None,
+    RESULTADO.update(ecy=ecy, punt=punt, punt_max=punt_max, sinergias=SUMA["sinergias"], compra=compra, aviso=aviso_v, falta_c=falta_c, falta_av=falta_av, sahm=_sahm_t, infla=_infla_t, nivel=_nivel_t, dist=_d40_t, dolar=dxy_r["estado"] if dxy_r else None,
                      corto=sc, toca=TOCA, estado=ESTADO, sobre=SOBRE, verif=VERIF, viernes=ULTIMO_VIERNES, hoy=HOY)
     if ESTADO is not None:
         intento("Libreta de órdenes, guardada", reglas.guardar_libreta, ruta_est, LIBRETA)
@@ -4248,14 +4325,19 @@ def main():
     with parte("Datos de las órdenes que no vienen de su fuente"):
         OJO = [f"{n_}: hoy no se pudo descargar; copia guardada del {f_:%d-%m-%Y}, comprobado que sigue siendo el dato vigente" for n_, f_ in COPIAS.items() if _decide(n_)]
         OJO += [f"{n_}: hoy no se pudo descargar; {f_}" + (f". {d_[0].upper()}{d_[1:]}" if d_ else "") for n_, (f_, d_) in SEGUNDAS_USADAS.items() if _decide(n_)]
-    col_pt = "rojo" if punt < 20 else "gris" if punt < 30 else "amarillo" if punt < 40 else "verde" if punt < 60 else "verdeint"
-    CHIPS = [("SIN DATO", "gris")]
+    col_pt = "rojo" if punt < 20 else "gris" if punt < 30 else "amarillo" if punt < reglas.COMPRA else "verde" if punt < 70 else "verdeint"
+    CHIPS, SIN_T = [("SIN DATO", "gris")], "sin dato"
+    with parte("Sinergias que se dan"):
+        _dan = [x.split(": ")[1] for x, y in SUMA["sinergias"].items() if y]
+        SIN_T = (" y ".join(_dan) + f" (+{reglas.SINERGIA * len(_dan)} puntos)." if _dan else "hoy no se puede saber." if None in SUMA["sinergias"].values() else
+                 f"ninguna. Sin ninguna, la puntuación no pasa de {reglas.COMPRA - 1}" + (f" (las señales suman {SUMA['suma']})." if SUMA["suma"] > punt else "."))
     with parte("Etiquetas de «Qué toca ahora»"):
         CHIPS = [(situ_v.upper() if ecy is not None else "VALORACIÓN SIN DATO", col_v),
-                 (f"{punt} PUNTOS DE COMPRA" + (f" (PODRÍAN SER {punt_max})" if PUNT_FALTA else ""), {"amarillo": "ambar", "verdeint": "verde"}.get(col_pt, col_pt)),
+                 (f"{punt} PUNTOS DE COMPRA" + (f" (PODRÍAN SER {punt_max})" if falta_c else ""), {"amarillo": "ambar", "verdeint": "verde"}.get(col_pt, col_pt)),
                  (("SIN AVISO DE VENTA", "verde") if aviso_v is False else ("AVISO DE VENTA: SIN DATO", "gris") if aviso_v is None else
                   ("AVISO DE VENTA ANULADO", "ambar") if compra is True else ("AVISO DE VENTA SIN CONFIRMAR", "ambar") if compra is None else ("AVISO DE VENTA", "rojo")),
                  (f"DÓLAR {dxy_r['estado'].upper()}" if dxy_r else "DÓLAR SIN DATO", "azul" if dxy_r else "gris")]
+        CHIPS[2:2] = [(x.upper(), "verde") for x, y in SUMA["sinergias"].items() if y]
     CLS_T = {reglas.SI: "si", reglas.NO: "no", reglas.MIRA: "mira", reglas.FALTA: "falta"}
     with parte("Qué toca ahora", H, TOCA_ROTA):
         H.append('<div class="hoy toca"><h2 class="primero">Qué toca ahora</h2><p>' + " ".join(f'<span class="etq {c_}">{e(t_)}</span>' for t_, c_ in CHIPS) + '</p>'
@@ -4288,7 +4370,7 @@ def main():
     with parte("Panel de señales", H):
         H.append(f'<div class="panel-s"><div class="p-punt"><div class="p-punt-n {col_pt}">{punt}<span>/100</span></div>'
                  f'<div><b>Puntuación de compra</b>{i("puntuacion")}<br><span class="nota">{e(TRAMO_PUNT(punt))}</span>'
-                 + (f'<br><b>Incompleta:</b> sin dato de {e(falta_c)} (podría llegar a {punt_max}).' if PUNT_FALTA else '') + '</div></div>'
+                 + (f'<br><b>Incompleta:</b> sin dato de {e(falta_c)} (podría llegar a {punt_max}).' if falta_c else '') + f'<br><b>Sinergias:</b> {e(SIN_T)}</div></div>'
                  + _tabla_p(F_COMPRA, True) + '<h3 class="p-bloque">Las otras señales que deciden</h3>' + _tabla_p(F_VENTA + [x for x in F_CONTEXTO if x["nombre"] == "Dólar (DXY)"], False)
                  + (f'<p class="nota p-cambios"><b>Cambios desde el {fd(format(pd.Timestamp(ref_foto), "%d-%m-%Y"))}:</b> ' + (e(" · ".join(cambios)) if cambios else "ninguno de estado")
                     + (f'. En cifras: {e(" · ".join(cambios_cifra))}' if cambios_cifra else '') + '.</p>' if ref_foto else '')
@@ -4584,7 +4666,8 @@ def main():
         R.append("QUÉ TOCA AHORA (" + " · ".join(t_ for t_, _ in CHIPS) + ")")
         R += [f"  · {a_}: {b_}. {c_}" for a_, b_, c_ in TOCA] + [f"  · OJO: {x_}." for x_ in OJO]
     with parte("Resumen en texto, puntuación", R, f"  · {SIN_CALCULO}"):
-        R.append(f"PUNTUACIÓN DE COMPRA: {punt}/100" + (f" (INCOMPLETA: sin dato de {falta_c}; podría llegar a {punt_max})" if PUNT_FALTA else "") + f". {TRAMO_PUNT(punt)}")
+        R.append(f"PUNTUACIÓN DE COMPRA: {punt}/100" + (f" (INCOMPLETA: sin dato de {falta_c}; podría llegar a {punt_max})" if falta_c else "") + f". {TRAMO_PUNT(punt)}")
+        R.append(f"  · Sinergias que se dan: {SIN_T}")
         R += [f"  · {x_['nombre']}: {x_['pts']} puntos · {_que(x_)}" for x_ in F_COMPRA]
     with parte("Resumen en texto, registro de órdenes", R, "REGISTRO DE ÓRDENES: hoy no se puede enseñar."):
         R += registro.texto(REG)
