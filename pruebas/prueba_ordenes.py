@@ -301,6 +301,15 @@ def cambios_del_dolar(g):
     return [f"{a[1]:02d}-{a[0]} {b}" for k, (a, b) in enumerate(d) if k == 0 or d[k - 1][1] != b]
 
 
+def vueltas_sin_barata(g):
+    """Los días de vuelta desde 1998 en que la bolsa no estaba barata: lo que dice la nota «Volver con bolsa cara» tiene que ser verdad."""
+    est, sale = g.libreta_nueva()["estado"], []
+    for v, e, p, a, so in zip(*reales()):
+        est = g.avanzar(est, v, a, p >= 40, p, e, p, so)
+        sale += [f"{d} {g.situacion(e)}" for d, q, _, _ in est["historial"] if d == str(v) and q == "vuelta" and e <= 2.5]
+    return sale
+
+
 def dos_fondos():
     """La simulación con dos fondos de indexación, contada a mano."""
     v = [Z.primer_viernes_de(2001, 3) + dt.timedelta(7 * k) for k in range(12)]
@@ -354,6 +363,8 @@ def todo(g, historias=60, corto=False):
         pas = json.load(f)
     if huella(g) != pas["huella"] or [list(x) for x in g.PASADO] != pas["tabla"]:
         mal.append("«Qué habría pasado» no corresponde a estas reglas: hay que repetir la simulación con dinero (sonda/op_tabla.py) y poner su resultado en PASADO y en pasado.json")
+    if vueltas_sin_barata(g) != pas.get("vueltas_sin_barata"):
+        mal.append(f"la nota sobre volver con bolsa cara ya no es verdad: {vueltas_sin_barata(g)}")
     if cambios_del_dolar(g) != pas.get("dolar"):
         mal.append(f"«Qué habría pasado» no está hecha con la regla del dólar de estas reglas: {cambios_del_dolar(g)}")
     return cta, mal + dos_fondos()

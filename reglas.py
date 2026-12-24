@@ -141,7 +141,7 @@ PASADO_NOTAS = [
     "**En una caída rápida no protege:** la peor es la de marzo de 2020, con lo de ANTIFRÁGIL ya en la indexación.",
     "**De 1960 a 1997**, años que solo se usaron para elegir el aviso por la inflación, rindieron un 9,1 % anual frente al 11,6 % del S&P 500, con una peor caída del −30 % frente al −46 % (en dólares, "
     "con datos mensuales, letras en lugar de ANTIFRÁGIL y sin la puntuación, que no existe antes de 1998).",
-    "**Sin comprobar:** desde 1998 todas las vueltas fueron con bolsa barata. Volver con bolsa cara no ha pasado nunca.",
+    "**Casi sin comprobar:** volver con bolsa cara. Desde 1998 solo habría pasado un mes, 12-2022; todos los demás pasos de vuelta fueron con bolsa barata.",
     "**Hay partes aproximadas:** Tercio, con un índice de pequeñas empresas baratas; Gamma Global, con letras; Global Allocation, con letras hasta 2018; GEAR, AQR y "
     "DBMFE, con índices equivalentes en los años sin datos reales; el ACWI, hasta 2008, mitad S&P 500 y mitad el resto de países desarrollados. No es una garantía."]
 
