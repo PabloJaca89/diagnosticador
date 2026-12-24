@@ -28,7 +28,7 @@ VENTA
 CAMBIOS DESDE EL 18-12-2026: ninguno de estado.
 INSTRUCCIONES (reglas a 24-12-2026)
 QUÉ ES CADA COSA
-  · Indexación: los fondos del S&P 500 y del ACWI, juntos. Las reglas la tratan como un solo bloque.
+  · Indexación: los fondos del S&P 500 y del ACWI y el seguro PIAS, juntos. Las reglas la tratan como un solo bloque.
   · ANTIFRÁGIL: 4 bloques del 25 %: Global Allocation R FI (fondo macro, contrarian), DBMFE (CTA: sigue tendencias), market neutral (Jupiter Merian GEAR EUR y AQR Style Premia UCITS EUR acc, 12,5 % cada uno) y oro físico en euros (ETC).
   · GESTIÓN ACTIVA: bloque aparte, fuera de la indexación y de ANTIFRÁGIL, con dos fondos que casi no se tocan (punto 8): Tercio Capital A (ES0174115040), 15 % del total al empezar, y Gamma Global FI A (ES0140794001), 5 %.
   · ECY: ventaja que ofrece la bolsa de EE. UU. sobre el bono a 10 años, según el CAPE de Shiller. Dice si la bolsa está barata, cara o muy cara (punto 2).
@@ -50,7 +50,7 @@ QUÉ ES CADA COSA
   · El primer mes con aviso, vende la mitad de la indexación y pásala a ANTIFRÁGIL, con cualquier ECY.
   · El segundo mes con aviso, aunque no sea seguido, vende el resto.
   · Si la mitad no llega a 1.001 €, se vende toda de una vez. Si toda no llega, o no tienes, nada: el ECY vuelve a contar al irse el aviso.
-  · Mientras haya aviso no entra dinero en la indexación. ANTIFRÁGIL y GESTIÓN ACTIVA (Tercio y Gamma Global) no se venden por el aviso.
+  · Mientras haya aviso no entra dinero en la indexación, salvo la aportación mensual fija del PIAS (punto 5). ANTIFRÁGIL y GESTIÓN ACTIVA (Tercio y Gamma Global) no se venden por el aviso.
 4 · VUELTA, SOLO DESPUÉS DE UNA VENTA
   · Empieza el primer mes sin aviso en que el S&P 500 esté por encima de su media de 40 semanas o haya 40 puntos o más, lo que llegue antes.
   · Son 3 meses: el primero, 1/3; el segundo, la mitad de lo que quede; el tercero, todo. Un mes en que no se cumpla ninguna de las dos cosas, se espera.
@@ -59,6 +59,7 @@ QUÉ ES CADA COSA
 5 · APORTACIONES
   · 1.000 € el primer viernes de marzo y 1.000 € el primer viernes de octubre.
   · Con bolsa barata, a la indexación, salvo con aviso de venta o mientras esperas la vuelta. Si no, enteros al bloque de ANTIFRÁGIL que menos pese.
+  · Excepción: la aportación mensual del PIAS es fija y sigue entrando en la indexación en cualquier situación.
 6 · REPARTO DENTRO DE ANTIFRÁGIL
   · Lo que entra de golpe completa primero los bloques por debajo del 25 %, empezando por el que menos pese; lo que sobre, a partes iguales.
   · Lo que sale se toma primero de lo que sobra en los bloques por encima del 25 %, empezando por el que más pese; si hace falta más, de todos en proporción.
@@ -69,6 +70,7 @@ QUÉ ES CADA COSA
   · Dólar barato (un 5 % o más por debajo): al S&P 500, iShares US Equity Index, clase S (IE000N4ZYX28).
   · Entre medias, sigue como estaba. Solo cuenta para el dinero que entra; lo ya invertido no se cambia de fondo. Los dos están en MyInvestor.
   · Al vender indexación, si hay dinero en los dos fondos, se saca de los dos en proporción. Ejemplo: con 6.000 € en uno y 4.000 € en el otro, vender 1.000 € son 600 € y 400 €.
+  · El PIAS, al final: solo se rescata por la parte que no cubran los fondos. Lo que entra por estas reglas va siempre a un fondo, no al PIAS.
 8 · GESTIÓN ACTIVA: TERCIO Y GAMMA GLOBAL
   · El 15 % de Tercio y el 5 % de Gamma Global son el tamaño inicial: no reciben aportaciones y no se mueven con el ECY ni el aviso. Gamma Global no se toca.
   · Tope de Tercio: solo se vende si llega al 20 % del total, y entonces hasta el 15 %, de una vez: a la indexación cuando las aportaciones vayan a ella (punto 5); si no, a ANTIFRÁGIL. Si baja del 15 %, no se hace nada: ni se vende ni se completa.
@@ -82,7 +84,7 @@ QUÉ HABRÍA PASADO
   · Empezando en 2009: estas reglas 14,2 % anual, peor caída −30,0 %; S&P 500 sin vender 15,6 % anual, −30,8 %
   · Empezando en 2012: estas reglas 13,6 % anual, peor caída −29,8 %; S&P 500 sin vender 15,3 % anual, −30,8 %
   · Empezando en 2015: estas reglas 9,7 % anual, peor caída −29,3 %; S&P 500 sin vender 13,8 % anual, −30,8 %
-  · En euros y hasta el 04-12-2026, con 10.000 € al empezar, todo en GESTIÓN ACTIVA y ANTIFRÁGIL, y las aportaciones de marzo y octubre.
+  · En euros y hasta el 04-12-2026, con 10.000 € al empezar, todo en GESTIÓN ACTIVA y ANTIFRÁGIL, y las aportaciones de marzo y octubre. Sin PIAS ni su aportación mensual.
   · La ventaja sale de dos crisis, 2000–02 y 2008. Empezando después, comprar y mantener el S&P 500 rindió más, con una caída parecida.
   · El fondo cuenta mucho: el dinero nuevo de indexación va al que dice la regla del dólar (punto 7), que solo ha cambiado dos veces desde 1998. Acertó con lo comprado en 2003 y falló de 2014 a 2024. Con todo siempre al S&P 500 habría sido un 12,7, 13,6, 14,6, 14,2 y 12,2 % anual.
   · El aviso por la inflación (desde el 24-12-2026) solo habría saltado una vez desde 1998, en 05-2022: vender la mitad dejó ese año en un −6 % en vez de un −13 %.
