@@ -35,3 +35,25 @@ q = _q.set_index(S.index)
 for k in ("hundimiento", "salidas", "estres_extremo", "media200", "credito_giro", "liquidez", "cap_largo", "vix_contango", "confirmacion"): l(k, q[k] > 0)
 for u in (5, 10, 15): l(f"recuperacion {u}", q.recuperacion >= u)
 h, c, k = q.hundimiento > 0, q.confirmacion > 0, q.cap_largo > 0; l("sinergia tendencia", h & c & (q.recuperacion == 15)); l("sinergia capitulacion", h & k & (q.recuperacion == 15))
+# --- la fila «Aviso de venta»: solo S&P 500 y letras (dólares, con dividendos): vender y volver como dicen las reglas
+us = o.adj.reindex(S.index).ffill().pct_change().fillna(0).values; let = (o.csv1("DTB3").resample("W-FRI").last().ffill().reindex(S.index).ffill() / 5200).values
+def solo(ini, r, liq, sinfla=False, fuerte=True):
+    k = next(j for j, w in enumerate(sem) if w >= pd.Timestamp(ini)); x, y, pp, hh, ser, ven = 1.0, 0.0, 0, 0, [], []
+    for t in range(k, len(sem)):
+        if t > k: x *= 1 + r[t]; y *= 1 + liq[t]
+        if Z.primer_viernes(sem[t].date()):
+            c_ = punt_n[t] >= 40; av = (AVP if sinfla else AV0)[t] and not c_
+            if av:
+                if hh: pp = hh = 0
+                if pp < 2: m = x / (2 - pp); x -= m; y += m * .999; pp += 1; ven.append(f"{sem[t]:%m-%Y} venta")
+            elif c_ and EC[t] >= 1.5 and fuerte:
+                if y > 1e-9: x += y * .999; y = 0.0; ven.append(f"{sem[t]:%m-%Y} compra fuerte")
+                pp = hh = 0
+            elif pp and SO[t]:
+                m = y / (3 - hh); y -= m; x += m * .999; hh += 1; ven.append(f"{sem[t]:%m-%Y} vuelta")
+                if hh == 3: pp = hh = 0
+        ser.append(x + y)
+    s = pd.Series(ser); an = (sem[-1] - sem[k]).days / 365.25; return f"{100 * (s.iloc[-1] / s.iloc[0]) ** (1 / an) - 100:.2f} {100 * (s / s.cummax() - 1).min():.1f}", ven
+for ini in ("1998-01-02", "2012-01-06"):
+    q_ = pd.Series(1 + us, index=S.index)[ini:].cumprod(); q_ = q_ / q_.iloc[0]
+    print("AVISO", ini[:4], "sin vender", f"{100 * q_.iloc[-1] ** (365.25 / (q_.index[-1] - q_.index[0]).days) - 100:.2f} {100 * (q_ / q_.cummax() - 1).min():.1f}", "· con la regla", solo(ini, us, let), "· sin el aviso por la inflación", solo(ini, us, let, True)[0])
