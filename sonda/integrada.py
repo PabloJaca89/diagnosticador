@@ -37,6 +37,7 @@ _c("            # ---- 2. Paso de cada mes.", """            if modo:
                         h.append(("primer tercio", m))
                     previa_hecha, paso, cuenta = True, None, False
             # ---- 2. Paso de cada mes.""")
+_c("self.x[min(BLOQUES, key=lambda z: self.x[z])] += dinero", "self.x[min(BLOQUES, key=lambda z: (round(self.x[z], 4), BLOQUES.index(z)))] += dinero")   # empate exacto: el primero de la lista
 S = {}; exec(compile(_t, "integrada", "exec"), S)
 def uno(*a, **k): return S["simular"](*a, **k)
 
@@ -90,7 +91,7 @@ def dos(fechas, ecy, puntos, aviso0, rend, capital=10000.0, *, sobre, fondo=None
                 est = {"vend": 0, "falta": 0.0, "mes": 0}; ecy_manda = True; a_bolsa = e > 2.5
             if d.month in (3, 10):                                     # aportación
                 if a_bolsa: mete_bolsa(ap * (1 - C), t)
-                else: an[min(BL, key=lambda z: an[z])] += ap
+                else: an[min(BL, key=lambda z: (round(an[z], 4), BL.index(z)))] += ap
             if modo:                                                   # el primer tercio, una vez por hundimiento
                 p = bool(previa[t]) and e >= 1.5; off = 0 if p else off + 1
                 if off >= 6: previa_ok = True
