@@ -31,10 +31,10 @@ def dolar(cierres, umbral=0.05):
 
 
 class Cartera:
-    """indexación, Tercio, Gamma Global y los 4 bloques de ANTIFRÁGIL."""
-    def __init__(self, capital, indexacion=0.0):
-        self.x = {"index": capital * indexacion, "tercio": capital * 0.15, "gamma": capital * 0.05}
-        resto = capital * (0.80 - indexacion)
+    """Los fondos de indexación, el PIAS (también es indexación), Tercio, Gamma Global y los 4 bloques de ANTIFRÁGIL."""
+    def __init__(self, capital, indexacion=0.0, pias=0.0):
+        self.x = {"index": capital * indexacion, "pias": capital * pias, "tercio": capital * 0.15, "gamma": capital * 0.05}
+        resto = capital * (0.80 - indexacion - pias)
         for b in BLOQUES:
             self.x[b] = resto / 4
 
@@ -46,7 +46,7 @@ class Cartera:
 
     def crece(self, r):
         for k in self.x:
-            self.x[k] *= 1 + r[k]
+            self.x[k] *= 1 + (r.get("pias", r["index"]) if k == "pias" else r[k])        # sin datos del PIAS: como los fondos
 
     # ---- punto 6: reparto dentro de ANTIFRÁGIL
     def entra_en_anti(self, dinero):
@@ -82,13 +82,24 @@ class Cartera:
         self.x["index"] -= dinero
         self.entra_en_anti(dinero * (1 - COSTE))
 
+    def indexacion(self):
+        return self.x["index"] + self.x["pias"]
 
-def simular(viernes, ecy, puntos, aviso0, rend, capital=10000.0, indexacion=0.0, dentro=None, *, sobre, fondo=None):
+    def toda_a_anti(self):
+        """Lo que queda en los fondos y, con ello, el PIAS entero."""
+        m = self.indexacion()
+        self.x["index"] = self.x["pias"] = 0.0
+        self.entra_en_anti(m * (1 - COSTE))
+        return m
+
+
+def simular(viernes, ecy, puntos, aviso0, rend, capital=10000.0, indexacion=0.0, dentro=None, *, sobre, fondo=None, pias=0.0, mensual=0.0):
     """viernes: fechas; ecy, puntos, aviso0 (Sahm ≥ 0,5, o la inflación interanual 2,5 puntos más alta que 6 meses antes y por encima del 3 %, y S&P 500 bajo su media, sin mirar la puntuación) y sobre (S&P 500 por encima de su media de 40 semanas): lo de cada
     viernes; rend[k]: rentabilidades de cada pieza por fecha (dict pieza -> valor). dentro(t, cartera, hecho): para mirar cada semana.
     fondo: «caro» o «barato» cada viernes (punto 7); entonces la indexación son dos fondos: rend trae «index» (S&P 500) y «acwi», lo que entra va al que toca, lo que sale se toma de los
-    dos en proporción y nada se cambia de uno a otro. Las órdenes no dependen de ello. Sin fondo, todo es el mismo."""
-    c = Cartera(capital, indexacion)
+    dos en proporción y nada se cambia de uno a otro. Las órdenes no dependen de ello. Sin fondo, todo es el mismo.
+    pias: parte del capital que está en el PIAS; mensual: su aportación fija, que entra siempre (el primer viernes de cada mes, antes de mirar nada)."""
+    c = Cartera(capital, indexacion, pias)
     veces = 0                                               # partes vendidas por el aviso (0: no hay nada por volver; 1: la mitad; 2: todo)
     fuera = 0.0                                             # lo vendido por el aviso que aún no ha vuelto
     meses_vuelta = 0
@@ -104,6 +115,9 @@ def simular(viernes, ecy, puntos, aviso0, rend, capital=10000.0, indexacion=0.0,
                 acwi *= 1 + rend[t]["acwi"]
             c.crece(r)
         antes = c.x["index"]
+        if mensual and primer_viernes(v):
+            c.x["pias"] += mensual
+            flujos.append((v, mensual))
         h = []                                              # lo que se hace hoy: (qué, importe)
         if primer_viernes(v):                               # 1. Un solo día al mes
             e, compra = ecy[t], puntos[t] >= 40
@@ -113,10 +127,12 @@ def simular(viernes, ecy, puntos, aviso0, rend, capital=10000.0, indexacion=0.0,
                 # ---- 3. Venta: la mitad y, el segundo mes con aviso, el resto
                 if meses_vuelta:                            # corta la vuelta: se empieza desde el principio
                     veces, fuera, meses_vuelta = 0, 0.0, 0
-                tengo = c.x["index"]
-                if veces < 2 and tengo >= MINIMO:
-                    m = tengo / 2 if veces == 0 and tengo / 2 >= MINIMO else tengo
-                    c.index_a_anti(m)
+                if veces < 2 and c.indexacion() >= MINIMO:
+                    if veces == 0 and c.x["index"] / 2 >= MINIMO:                  # la mitad de los fondos; el PIAS, con el resto
+                        m = c.x["index"] / 2
+                        c.index_a_anti(m)
+                    else:
+                        m = c.toda_a_anti()
                     h.append(("venta", m))
                     veces, fuera, paso = veces + 1, fuera + m, None
                 elif veces == 1:
@@ -159,14 +175,17 @@ def simular(viernes, ecy, puntos, aviso0, rend, capital=10000.0, indexacion=0.0,
                 if paso["base"] < 1:                        # si al empezar no había nada, de lo primero que haya
                     paso["base"] = hay
                 paso["pend"] += paso["base"] / 6
-                m = hay if paso["van"] == 6 else min(paso["pend"], hay)
+                if paso["van"] == 6:
+                    m = hay if d == "sube" else c.indexacion()             # con el último 1/6, el PIAS entero
+                else:
+                    m = min(paso["pend"], hay)
                 if m >= MINIMO:                             # si no llega, se acumula
                     paso["pend"] = 0.0
                     if d == "sube":
                         c.anti_a_index(m)
                         h.append(("sexto a la indexación", m))
                     else:
-                        c.index_a_anti(m)
+                        c.toda_a_anti() if paso["van"] == 6 else c.index_a_anti(m)
                         h.append(("sexto a ANTIFRÁGIL", m))
             # ---- 8. Tope de Tercio
             if c.x["tercio"] >= 0.20 * c.total():

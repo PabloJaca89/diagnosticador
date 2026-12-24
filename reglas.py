@@ -72,7 +72,7 @@ _B, _MC = u(ECY_BARATA), u(ECY_MUY_CARA)
 _A, _MIN = n(APORTACION, 0), f"{n(MINIMO, 0)} €"
 REGLAS = [
     ("Qué es cada cosa", [
-        "**Indexación:** los fondos del S&P 500 y del ACWI y el seguro PIAS, juntos. Las reglas la tratan como un solo bloque.",
+        "**Indexación:** los fondos del S&P 500 y del ACWI y el seguro PIAS. El PIAS se vende entero y siempre el último (punto 7).",
         f"**ANTIFRÁGIL:** {COMPOSICION}.",
         f"**GESTIÓN ACTIVA:** bloque aparte, fuera de la indexación y de ANTIFRÁGIL, con dos fondos que casi no se tocan (punto 8): {TERCIO}, {FIJO} % del total al empezar, y {GAMMA}, {FIJO_GAMMA} %.",
         "**ECY:** ventaja que ofrece la bolsa de EE. UU. sobre el bono a 10 años, según el CAPE de Shiller. Dice si la bolsa está barata, cara o muy cara (punto 2).",
@@ -91,11 +91,12 @@ REGLAS = [
         f"**Bolsa muy cara** (por debajo de {_MC}): la indexación pasa a ANTIFRÁGIL, 1/{PARTES} al mes. Con señal de compra, no.",
         f"**Cuánto es 1/{PARTES}:** la sexta parte de lo que había el mes en que empezó el paso, todos los meses lo mismo; el sexto mes, todo lo que quede. Si el "
         "ECY sale de su tramo, el paso se pausa y lo ya pasado no se deshace.",
+        f"**De la indexación,** 1/{PARTES} se calcula solo con los fondos. El PIAS sale entero con el último 1/{PARTES}, aunque ya no queden fondos.",
         "Con aviso de venta, o vendido por un aviso y sin haber terminado la vuelta, el ECY no cuenta."]),
     ("3 · Venta por el aviso", [
-        "**El primer mes con aviso,** vende la mitad de la indexación y pásala a ANTIFRÁGIL, con cualquier ECY.",
-        "**El segundo mes con aviso,** aunque no sea seguido, vende el resto.",
-        f"Si la mitad no llega a {_MIN}, se vende toda de una vez. Si toda no llega, o no tienes, nada: el ECY vuelve a contar al irse el aviso.",
+        "**El primer mes con aviso,** vende la mitad de los fondos de indexación y pásala a ANTIFRÁGIL, con cualquier ECY.",
+        "**El segundo mes con aviso,** aunque no sea seguido, vende el resto y el PIAS.",
+        f"Si la mitad no llega a {_MIN}, se vende toda la indexación de una vez, con el PIAS. Si toda no llega, o no tienes, nada: el ECY vuelve a contar al irse el aviso.",
         "Mientras haya aviso no entra dinero en la indexación, salvo la aportación mensual fija del PIAS (punto 5). ANTIFRÁGIL y GESTIÓN ACTIVA (Tercio y Gamma Global) no se venden por el aviso."]),
     ("4 · Vuelta, solo después de una venta", [
         f"Empieza el primer mes sin aviso en que el S&P 500 esté **por encima de su media de 40 semanas o haya {COMPRA} puntos o más**, lo que llegue antes.",
@@ -118,7 +119,7 @@ REGLAS = [
         f"**Dólar barato** (un {n(100 * DOLAR, 0)} % o más por debajo): al S&P 500, {FONDO_SP}.",
         "Entre medias, sigue como estaba. Solo cuenta para el dinero que entra; lo ya invertido no se cambia de fondo. Los dos están en MyInvestor.",
         "**Al vender indexación,** si hay dinero en los dos fondos, se saca de los dos en proporción. Ejemplo: con 6.000 € en uno y 4.000 € en el otro, vender 1.000 € son 600 € y 400 €.",
-        "**El PIAS, al final:** solo se rescata por la parte que no cubran los fondos. Lo que entra por estas reglas va siempre a un fondo, no al PIAS."]),
+        "**El PIAS, entero y el último:** con el último 1/6 o, si es por el aviso de venta, con la segunda parte. Nunca se rescata solo un trozo. Lo que entra por estas reglas va siempre a un fondo, no al PIAS."]),
     ("8 · GESTIÓN ACTIVA: Tercio y Gamma Global", [
         f"El {FIJO} % de Tercio y el {FIJO_GAMMA} % de Gamma Global son el tamaño inicial: no reciben aportaciones y no se mueven con el ECY ni el aviso. Gamma Global no se toca.",
         f"**Tope de Tercio:** solo se vende si llega al {TOPE_TERCIO} % del total, y entonces hasta el {FIJO} %, de una vez: a la indexación cuando las aportaciones vayan a ella "
@@ -434,9 +435,9 @@ def _filas(m, est):
     sit, prox = m["situacion"], f(proxima_revision(pd.Timestamp(m["viernes"]) + pd.Timedelta(days=1)))
     o = {}
     if m["venta"] == "mitad":
-        o[_VENTA] = (True, f"Vende la mitad de la indexación y pásala a ANTIFRÁGIL. Si la mitad no llega a {_MIN}, véndela toda; si toda no llega, o no tienes, nada. El {prox}, si hay aviso, el resto.")
+        o[_VENTA] = (True, f"Vende la mitad de la indexación y pásala a ANTIFRÁGIL. Si la mitad no llega a {_MIN}, véndela toda; si toda no llega, o no tienes, nada. El {prox}, si hay aviso, el resto. La mitad es de los fondos; el PIAS se vende con el resto, o ya si se vende toda.")
     elif m["venta"] == "resto":
-        o[_VENTA] = (True, "Vende el resto de la indexación y pásalo a ANTIFRÁGIL: es el segundo mes con aviso. Si no te queda, nada.")
+        o[_VENTA] = (True, "Vende el resto de la indexación y pásalo a ANTIFRÁGIL: es el segundo mes con aviso. Si no te queda, nada. El PIAS también.")
     else:
         o[_VENTA] = (False, "Sigue el aviso, y las dos partes de la venta ya se ordenaron: están en el registro." if m["vende"] else "")
     if m["vuelta"]:
@@ -449,7 +450,7 @@ def _filas(m, est):
         o[_VUELTA] = (False, "Con la bolsa muy cara no se vuelve: manda el ECY.")
     resto = f" y los {PARTES} pasos ya están dados. Si algo se quedó sin pasar por no llegar a {_MIN}, pásalo cuando llegue."
     if m["paso"]:
-        o[_PASO] = (True, f"Bolsa {'barata' if m['paso'] == 'sube' else 'muy cara'}: {_sexto(m['paso'], m['van'])}." + ("" if m["paso"] == "sube" else " Si no tienes indexación, nada."))
+        o[_PASO] = (True, f"Bolsa {'barata' if m['paso'] == 'sube' else 'muy cara'}: {_sexto(m['paso'], m['van'])}." + ("" if m["paso"] == "sube" else " Si no tienes indexación, nada." + (" El PIAS también." if m["van"] == PARTES else f" El PIAS no: se vende entero con el último 1/{PARTES}.")))
     elif m["vende"]:
         o[_PASO] = (False, "Con aviso de venta, el ECY no cuenta.")
     elif not m["cuenta"]:

@@ -49,7 +49,7 @@ def construir(hoy, ecy, ecy_t, fecha_ecy, sh, punt, compra, aviso, sahm_v, sahm_
     racha = _racha_ecy(sh) if sh is not None and ecy is not None else None
     D = []
     if fase == "normal" and sit in ("bolsa barata", "bolsa muy cara") and aviso is False:
-        que = "ANTIFRÁGIL" if sit == "bolsa barata" else "la indexación"
+        que = "ANTIFRÁGIL" if sit == "bolsa barata" else "los fondos de indexación. El PIAS se vende entero con el último 1/6"
         if racha and racha[1] > 1:
             D.append((f"La {sit.replace('bolsa', 'bolsa está')} desde {racha[0]:%m-%Y}: ¿llego tarde para empezar el paso?",
                       f"No. Mientras siga así, toca 1/6 cada mes: si no has empezado, el primero es la sexta parte de lo que tengas ahora en {que}."))
@@ -81,7 +81,7 @@ def construir(hoy, ecy, ecy_t, fecha_ecy, sh, punt, compra, aviso, sahm_v, sahm_
            f"- Puntuación de compra: {punt}/100. Aviso de venta: {'sí' if aviso else 'no se puede comprobar' if aviso is None else 'no'} (Sahm {sahm_t}; inflación, {infla_t} puntos en {reglas.INFLA_MESES} meses; S&P 500 {d40_t} de su media de 40 semanas).",
            "- Qué toca, según la web:"] + [f"  · {a}: {b}. {c}" for a, b, c in toca]
     ctx += ["Las reglas completas están en el resumen de la web (botón «Copiar enlace para la IA»).", "",
-            "Mi cartera: indexación, con el PIAS, ___ € · GESTIÓN ACTIVA (Tercio ___ €, Gamma Global ___ €) · ANTIFRÁGIL ___ € · Movimientos hechos: ___", "Mi duda: ___"]
+            "Mi cartera: fondos de indexación ___ € · PIAS ___ € · GESTIÓN ACTIVA (Tercio ___ €, Gamma Global ___ €) · ANTIFRÁGIL ___ € · Movimientos hechos: ___", "Mi duda: ___"]
     _e = lambda t: html.escape(str(t), quote=False)
     h = ('<details class="instr dudas"><summary>DUDAS DE HOY</summary>'
          + ("<ol>" + "".join(f"<li><b>{_e(p)}</b><br>{_e(r)}</li>" for p, r in D) + "</ol>" if D else "<p>Ninguna con la situación de hoy.</p>")

@@ -32,7 +32,8 @@ function respuestas(N,M){
 D.forEach(function(h){
  var x=Object.assign({},h.x0),N={},mal=[],movs=0,preg={};
  for(var t=0;t<h.M.length&&mal.length<3;t++){
-  if(t)SIM.TODO.forEach(function(k){x[k]*=1+h.r[t][k];});
+  if(t)SIM.TODO.forEach(function(k){x[k]*=1+h.r[t][k==='pias'?'index':k];});
+  x.pias+=h.mensual[t];
   var M=h.M[t],R=SIM.calcula(M,{x:x,r:respuestas(N,M),coste:0.001});
   if(!R.ahora){mal.push(M.v+': no contesta: '+JSON.stringify(R));break;}
   R.preguntas.forEach(function(q){preg[q.id]=1;if(q.falta)mal.push(M.v+': pregunta sin respuesta '+q.id);if(q.ops&&!q.ops.some(function(o){return o[0]===respuestas(N,M)[q.id];}))mal.push(M.v+': la respuesta no está entre las opciones de '+q.id);});
@@ -86,6 +87,15 @@ CASOS = [
     ("la venta se hace tarde y ya no hay aviso", [*AVISO, ("2027-02-19", 2.0, 0, False, True)], "2027-02-20", dict(index=30000), _NO, [], "ya no se hace: ahora no hay aviso"),
     ("antes del primer viernes sale lo que saldría", [("2027-02-05", 2.0, 0, False, True), ("2027-02-26", 1.0, 0, False, True)], "2027-03-02", dict(index=30000), {"paso_van": "0"},
      [("Aportación de 1.000 €, a Global Allocation", 1000, None, "2027-03-05"), ("Pasa 5.000 € de la indexación", 5000, None, "2027-03-05")], ""),
+    ("el PIAS no se toca con el primer 1/6", MUY, "2027-02-06", dict(index=30000, pias=6000), {**_NO, "paso_van": "0"}, [("Pasa 5.000 € de la indexación a ANTIFRÁGIL", 5000)], "El PIAS no se toca este mes"),
+    ("solo PIAS, segundo mes: nada", MUY, "2027-02-06", dict(pias=6000, **_B4), {**_NO, "paso_van": "1"}, [], "este es el paso 2 de 6"),
+    ("solo PIAS, sexto mes: entero", MUY, "2027-02-06", dict(pias=6000, **_B4), {**_NO, "paso_van": "5"}, [("Pasa toda la indexación que queda, con el PIAS entero, a ANTIFRÁGIL", 6000)], ""),
+    ("último 1/6: los fondos y el PIAS entero", MUY, "2027-02-06", dict(index=5000, pias=6000), {**_NO, "paso_van": "5", "paso_base": 30000, "paso_pas": 25000}, [("Pasa toda la indexación que queda, con el PIAS entero", 11000)], ""),
+    ("último 1/6, y entre los dos no llegan", MUY, "2027-02-06", dict(index=300, pias=700), {**_NO, "paso_van": "5", "paso_base": 1800, "paso_pas": 0}, [], "no llega a 1.001 €"),
+    ("aviso: la mitad de los fondos; el PIAS, no", AVISO, "2027-02-06", dict(index=9000, pias=6000, **_B4), _NO, [("Vende la mitad de los fondos de indexación", 4500)], ""),
+    ("segundo mes con aviso: el resto y el PIAS", [*AVISO4, ("2027-05-07", 2.0, 0, True, False)], "2027-05-08", dict(index=4500, pias=6000, ga=14000), {**_NO, "venta": "1", "vendido": 4500}, [("Vende toda la indexación que te queda, con el PIAS entero", 10500)], ""),
+    ("aviso con solo PIAS: entero, de una vez", AVISO, "2027-02-06", dict(pias=6000, **_B4), _NO, [("Vende toda la indexación que te queda, con el PIAS entero", 6000)], ""),
+    ("con bolsa barata el PIAS no recibe nada", BARATA, "2027-02-06", dict(pias=6000, ga=30000, tendencia=30000, neutral=30000, oro=30000), {**_NO, "paso_van": "0"}, [("Pasa 20.000 € de ANTIFRÁGIL a la indexación", 20000, dict(index=20000))], ""),
     ("se hace tarde y ahora hay señal de compra", [*MUY, ("2027-02-19", 1.0, 45, False, True)], "2027-02-20", dict(index=30000), _NO, [], "hay señal de compra"),
 ]
 
@@ -131,9 +141,9 @@ def casos(motor):
 # Errores metidos a propósito en las cuentas: (qué, texto, texto cambiado). Todos tienen que ser detectados
 AVERIAS = [
     ("vende sin mirar el mínimo", "else if(tengo>=M.min){", "else if(tengo>0){"),
-    ("vende la mitad aunque no llegue", "partes===0&&tengo/2>=M.min?tengo/2:tengo", "partes===0?tengo/2:tengo"),
+    ("vende la mitad aunque no llegue", "mitad=partes===0&&x.index/2>=M.min", "mitad=partes===0&&x.index>0"),
     ("vende sin aviso", "if(m.vende){                                                    // 3. Venta", "if(true){"),
-    ("el segundo mes vende otra mitad", "partes===0&&tengo/2>=M.min?tengo/2:tengo", "tengo/2>=M.min?tengo/2:tengo"),
+    ("el segundo mes vende otra mitad", "mitad=partes===0&&x.index/2>=M.min", "mitad=x.index/2>=M.min"),
     ("el aviso no corta la vuelta", "if(hechas)partes=hechas=0;", ""),
     ("quien no vendió espera la vuelta", "var cuenta=!m.vende&&!partes&&!volviendo;", "var cuenta=!m.vende&&pr.fase==='normal'&&!volviendo;"),
     ("vuelve con la bolsa muy cara", "if(muycara){avisos.push('Con la bolsa", "if(false){avisos.push('Con la bolsa"),
@@ -143,8 +153,12 @@ AVERIAS = [
     ("no apunta lo que ha vuelto", "vendido=Math.max(0,vendido-parte);", ""),
     ("no suma lo vendido", "partes++;vendido+=imp;", "partes++;vendido=imp;"),
     ("tras la vuelta empiezan otros pasos", "notas.paso=barata?{dir:'sube',van:M.partes,base:0,pas:0}:null;", ""),
+    ("el último 1/6 se olvida del PIAS", "hay+(fin||0):", "hay:"),
+    ("el PIAS sale antes del último 1/6", ",s.imp,s.van===M.partes);", ",s.imp,true);"),
+    ("con el aviso, la mitad cuenta también el PIAS", "x.index/2>=M.min,imp=mitad?x.index/2:tengo", "tengo/2>=M.min,imp=mitad?tengo/2:tengo"),
+    ("con el aviso no se vende el PIAS", "var tengo=x.index+x.pias,", "var tengo=x.index,"),
     ("un sexto de lo que queda", "Math.min(base*k/M.partes-pas,hay)", "Math.min(hay/M.partes,hay)"),
-    ("el sexto mes no lo pasa todo", "var imp=k===M.partes?hay:", "var imp="),
+    ("el sexto mes no lo pasa todo", "var imp=k===M.partes?hay+(fin||0):", "var imp="),
     ("con señal de compra vende indexación", "else if(cuenta&&muycara&&!m.compra){", "else if(cuenta&&muycara){"),
     ("aportación al bloque que más pesa", "return c(q)<c(p)?q:p;", "return c(q)>c(p)?q:p;"),
     ("durante la vuelta la aportación no va a la indexación", "var ent=barata&&(cuenta||volviendo);", "var ent=barata&&cuenta;"),
@@ -220,18 +234,19 @@ def historias(cuantas, corto=False):
     for s in range(cuantas):
         R = random.Random(s)
         lote.append((f"inventada {s}", *P.historia(R, 520), s, R.choice([1.0, 1.0, 1.6])))
-    for nom, v, e, p, a, so, s, viva in lote:
+    for j, (nom, v, e, p, a, so, s, viva) in enumerate(lote):
+        pias = (0.0, 0.05, 0.2)[j % 3]                          # parte del capital en el PIAS; cada mes entra un 1 % de eso
         r, M = P.rentas(len(v), s, viva), semanas(v, e, p, a, so)
         for cap in ((1e6, 1e5, 3e4, 1e4) if not corto else (1e5, 1e4)):
             ref, hechos = [], []
 
             def dentro(t, c, h):
-                ref.append([c.x[k] for k in ("index", "tercio", "gamma", *Z.BLOQUES)])
+                ref.append([c.x[k] for k in ("index", "pias", "tercio", "gamma", *Z.BLOQUES)])
                 hechos.append([(q, round(m)) for q, m in h])
-            c = Z.Cartera(cap)
+            c = Z.Cartera(cap, pias=pias)
             x0 = dict(c.x)
-            Z.simular(v, e, p, a, r, cap, 0.0, dentro, sobre=so)
-            yield {"nombre": f"{nom}, {cap:.0f} €", "x0": x0, "M": M, "r": r, "ref": ref, "hechos": hechos, "centimos": cap == 3e4}
+            Z.simular(v, e, p, a, r, cap, 0.0, dentro, sobre=so, pias=pias, mensual=cap * pias / 100)
+            yield {"mensual": [cap * pias / 100 if Z.primer_viernes(z) else 0 for z in v], "nombre": f"{nom}, {cap:.0f} €, PIAS {pias:.0%}", "x0": x0, "M": M, "r": r, "ref": ref, "hechos": hechos, "centimos": cap == 3e4}
 
 
 def _cache(cuantas, guardado={}):
