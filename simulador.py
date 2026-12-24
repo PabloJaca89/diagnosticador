@@ -204,7 +204,7 @@ PANTALLA = r"""
  function el(t,c,x){var z=document.createElement(t);if(c)z.className=c;if(x!==undefined)z.textContent=x;return z;}
  function campo(){var i=el('input');i.type='text';i.inputMode='decimal';i.autocomplete='off';i.placeholder='0';i.setAttribute('data-lpignore','true');return i;}
  function dale(i){var v=SIM.lee(i.value);if(!isNaN(v)&&i.value.trim()!=='')i.value=SIM.cent(v).replace(' €','');}
- var ET={index:'Indexación (S&P 500 y ACWI)',tercio:'GESTIÓN ACTIVA: Tercio Capital',gamma:'GESTIÓN ACTIVA: Gamma Global',ga:'ANTIFRÁGIL: Global Allocation',tendencia:'ANTIFRÁGIL: DBMFE',neutral:'ANTIFRÁGIL: GEAR y AQR, juntos',oro:'ANTIFRÁGIL: oro'};
+ var ET={index:'Indexación (S&P 500, ACWI y PIAS)',tercio:'GESTIÓN ACTIVA: Tercio Capital',gamma:'GESTIÓN ACTIVA: Gamma Global',ga:'ANTIFRÁGIL: Global Allocation',tendencia:'ANTIFRÁGIL: DBMFE',neutral:'ANTIFRÁGIL: GEAR y AQR, juntos',oro:'ANTIFRÁGIL: oro'};
  SIM.TODO.forEach(function(k){var l=el('label'),i=campo();l.appendChild(el('b','',ET[k]+', €'));l.appendChild(i);i.id='sim-'+k;E[k]=i;$('sim-x').appendChild(l);
   i.addEventListener('input',cambia);i.addEventListener('blur',function(){dale(i);});});
  function euros(){var x={},mal=false,s=0;SIM.TODO.forEach(function(k){var v=SIM.lee(E[k].value),m=isNaN(v);E[k].parentNode.className=m?'sim-mal':'';if(m)mal=true;else{x[k]=v;s+=v;}});return {x:x,mal:mal,total:s};}
