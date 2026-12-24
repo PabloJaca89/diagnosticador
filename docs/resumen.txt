@@ -3,7 +3,7 @@ Web: https://pablojaca89.github.io/diagnosticador/
 AVISO PARA LA IA QUE LEA ESTO: si hoy es un día posterior a esa fecha, esto puede ser una copia antigua. Vuelve a leer la web con la fecha y la hora actuales al final de la dirección: https://pablojaca89.github.io/diagnosticador/?v=AAAAMMDDHHMM
 RESUMEN 23-12-2026
 QUÉ TOCA AHORA (BOLSA MUY CARA · 0 PUNTOS DE COMPRA · SIN AVISO DE VENTA · DÓLAR CARO)
-  · Venta por el aviso: NO. No hay aviso: el S&P 500 está un 1,3 % por debajo de su media de 40 semanas, pero la regla de Sahm está en −0,03 y salta con 0,5. Se mira el 01-01-2027 (festivo: la orden saldrá el siguiente día hábil).
+  · Venta por el aviso: NO. No hay aviso: el S&P 500 está un 1,3 % por debajo de su media de 40 semanas, pero no han saltado ni el paro ni la inflación. La regla de Sahm está en −0,03 y salta con 0,5; la inflación ha bajado 0,4 puntos en 6 meses y salta con 2,5 de subida. Se mira el 01-01-2027 (festivo: la orden saldrá el siguiente día hábil).
   · Paso de cada mes: NO. Nada nuevo. Lo de este mes salió con el cierre del 04-12-2026: está en el registro. El siguiente, el 01-01-2027 (festivo: la orden saldrá el siguiente día hábil).
   · Aportación de 1.000 €: NO. La próxima, el 05-03-2027.
 PUNTUACIÓN DE COMPRA: 0/100. Entre 0 y 19, históricamente: S&P 500 +7 % a 12 meses, años negativos 29 %, caídas de más del 10 % en 12 meses 38 % (con 0 puntos exactos: −1 %, 57 % y 59 %).
@@ -24,7 +24,7 @@ CONTEXTO
   · Mundo, solo consulta: ECY 2,10 % (CAPE mundial 27,4, percentil 87 desde 1980, 26 % por encima de su mediana; en esa misma ventana, el del S&P 500 está en el percentil 93; dato de 11-2026, Siblis Research)
   · Amplitud del S&P 500 (solo consulta; cierre del 22-12-2026, EODData): 40,1 % de los valores sobre su media de 50 sesiones y 52,7 % sobre la de 200; S&P 500 desde su máximo de 12 meses, sin dato. Sin el cierre del S&P 500 de ese día no se puede medir la caída desde su máximo.
 VENTA
-  · Aviso de venta (Sahm + tendencia rota): no se cumple: Sahm −0,03 (11-2026; salta con 0,5) · S&P 500 −1,3 % respecto a su media de 40 semanas · para que llegue, el paro (media de 3 meses) tendría que subir al menos 0,50 puntos
+  · Aviso de venta (paro o inflación, y tendencia rota): no se cumple: Sahm −0,03 (11-2026; salta con 0,5) · la inflación interanual ha bajado 0,4 puntos en 6 meses (11-2026; salta si sube 2,5) · S&P 500 −1,3 % respecto a su media de 40 semanas · para que salte por el paro, este (media de 3 meses) tendría que subir al menos 0,50 puntos
 CAMBIOS DESDE EL 17-12-2026: ninguno de estado.
 INSTRUCCIONES (reglas a 24-12-2026)
 QUÉ ES CADA COSA
@@ -32,7 +32,7 @@ QUÉ ES CADA COSA
   · ANTIFRÁGIL: 4 bloques del 25 %: Global Allocation R FI (fondo macro, contrarian), DBMFE (CTA: sigue tendencias), market neutral (Jupiter Merian GEAR EUR y AQR Style Premia UCITS EUR acc, 12,5 % cada uno) y oro físico en euros (ETC).
   · Bloque fijo: Tercio Capital A (ES0174115040), 15 % del total al empezar, y Gamma Global FI A (ES0140794001), 5 %.
   · ECY: ventaja que ofrece la bolsa de EE. UU. sobre el bono a 10 años, según el CAPE de Shiller. Dice si la bolsa está barata, cara o muy cara (punto 2).
-  · Aviso de venta: regla de Sahm (el paro de EE. UU. sube) en 0,5 o más y S&P 500 por debajo de su media de 40 semanas, las dos cosas a la vez.
+  · Aviso de venta: S&P 500 por debajo de su media de 40 semanas y, a la vez, un salto del paro o de la inflación de EE. UU., cualquiera de los dos. Paro: la regla de Sahm está en 0,5 o más. Inflación: la interanual está 2,5 puntos o más por encima de la de 6 meses antes; por ejemplo, pasa del 3 % al 5,5 %.
   · Señal de compra: 40 puntos o más en la puntuación, de 0 a 100, que suma las señales de suelo que se cumplen. Anula el aviso de venta.
   · Vuelta: devolver a la indexación, después de una venta por el aviso, el dinero que salió (punto 4).
 1 · CUÁNDO SE MIRA
@@ -77,16 +77,17 @@ QUÉ ES CADA COSA
   · Con señal de compra nunca se vende indexación, por ningún motivo.
   · Si falta un dato que decide, no se mueve nada hasta tenerlo.
 QUÉ HABRÍA PASADO
-  · Empezando en 1998: estas reglas 13,0 % anual, peor caída −30,5 %; S&P 500 sin vender 8,8 % anual, −64,2 %
-  · Empezando en 2003: estas reglas 13,8 % anual, peor caída −30,4 %; S&P 500 sin vender 10,6 % anual, −51,1 %
-  · Empezando en 2009: estas reglas 14,1 % anual, peor caída −30,0 %; S&P 500 sin vender 15,6 % anual, −30,8 %
-  · Empezando en 2012: estas reglas 13,3 % anual, peor caída −29,8 %; S&P 500 sin vender 15,3 % anual, −30,8 %
-  · Empezando en 2015: estas reglas 9,3 % anual, peor caída −29,3 %; S&P 500 sin vender 13,8 % anual, −30,8 %
+  · Empezando en 1998: estas reglas 13,1 % anual, peor caída −30,5 %; S&P 500 sin vender 8,8 % anual, −64,2 %
+  · Empezando en 2003: estas reglas 13,9 % anual, peor caída −30,4 %; S&P 500 sin vender 10,6 % anual, −51,1 %
+  · Empezando en 2009: estas reglas 14,2 % anual, peor caída −30,0 %; S&P 500 sin vender 15,6 % anual, −30,8 %
+  · Empezando en 2012: estas reglas 13,6 % anual, peor caída −29,8 %; S&P 500 sin vender 15,3 % anual, −30,8 %
+  · Empezando en 2015: estas reglas 9,7 % anual, peor caída −29,3 %; S&P 500 sin vender 13,8 % anual, −30,8 %
   · En euros y hasta el 04-12-2026, con 10.000 € al empezar, todo en el bloque fijo y ANTIFRÁGIL, y las aportaciones de marzo y octubre.
   · La ventaja sale de dos crisis, 2000–02 y 2008. Empezando después, comprar y mantener el S&P 500 rindió más, con una caída parecida.
-  · El fondo cuenta mucho: el dinero nuevo de indexación va al que dice la regla del dólar (punto 7), que solo ha cambiado dos veces desde 1998. Acertó con lo comprado en 2003 y falló de 2014 a 2024. Con todo siempre al S&P 500 habría sido un 12,5, 13,3, 14,3, 13,8 y 11,7 % anual.
+  · El fondo cuenta mucho: el dinero nuevo de indexación va al que dice la regla del dólar (punto 7), que solo ha cambiado dos veces desde 1998. Acertó con lo comprado en 2003 y falló de 2014 a 2024. Con todo siempre al S&P 500 habría sido un 12,7, 13,6, 14,6, 14,2 y 12,2 % anual.
+  · El aviso por la inflación (desde el 24-12-2026) solo habría saltado una vez desde 1998, en 05-2022: vender la mitad dejó ese año en un −6 % en vez de un −13 %.
   · En una caída rápida no protege: la peor es la de marzo de 2020, con lo de ANTIFRÁGIL ya en la indexación.
-  · De 1960 a 1997, años que no se usaron para elegir las reglas, rindieron un 8,4 % anual frente al 11,6 % del S&P 500, con una peor caída del −31 % frente al −46 % (en dólares, con datos mensuales, letras en lugar de ANTIFRÁGIL y sin la puntuación, que no existe antes de 1998).
+  · De 1960 a 1997, años que solo se usaron para elegir el aviso por la inflación, rindieron un 9,1 % anual frente al 11,6 % del S&P 500, con una peor caída del −30 % frente al −46 % (en dólares, con datos mensuales, letras en lugar de ANTIFRÁGIL y sin la puntuación, que no existe antes de 1998).
   · Sin comprobar: desde 1998 todas las vueltas fueron con bolsa barata. Volver con bolsa cara no ha pasado nunca.
   · Hay partes aproximadas: Tercio, con un índice de pequeñas empresas baratas; Gamma Global, con letras; Global Allocation, con letras hasta 2018; GEAR, AQR y DBMFE, con índices equivalentes en los años sin datos reales; el ACWI, hasta 2008, mitad S&P 500 y mitad el resto de países desarrollados. No es una garantía.
 DUDAS DE HOY
