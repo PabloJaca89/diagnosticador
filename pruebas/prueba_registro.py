@@ -21,7 +21,7 @@ import reglas  # noqa
 import registro  # noqa
 import simulador  # noqa
 
-FILA = {"venta1": "Venta por el aviso", "venta2": "Venta por el aviso", "vuelta": "Vuelta a la indexación", "sube": "Paso de cada mes", "baja": "Paso de cada mes", "aportacion": "Aportación de 1.000 €"}
+FILA = {"venta1": "Venta por el aviso", "venta2": "Venta por el aviso", "fuerte": "Compra fuerte", "vuelta": "Vuelta a la indexación", "sube": "Paso de cada mes", "baja": "Paso de cada mes", "aportacion": "Aportación de 1.000 €"}
 TIENE = dict(index=300000, tercio=50000, gamma=0, ga=100000, tendencia=100000, neutral=100000, oro=100000)
 
 
@@ -67,7 +67,7 @@ def prueba(n):
                     mal.append(f"{nom}, {hoy}: manda hacer algo de otra semana")
             cuantas += len(nuevas)
             # ¿en pie? contra el simulador: una semana cualquiera, con lo del mes sin hacer
-            viejas = [x for x in reg if x["tipo"] in ("sube", "baja", "venta1", "venta2", "vuelta") and x["dia"][:7] == f"{v[t]:%Y-%m}" and x["dia"] < f"{v[t]:%Y-%m-%d}"]
+            viejas = [x for x in reg if x["tipo"] in ("sube", "baja", "venta1", "venta2", "vuelta", "fuerte") and x["dia"][:7] == f"{v[t]:%Y-%m}" and x["dia"] < f"{v[t]:%Y-%m-%d}"]
             if viejas and est["mes"]["mes"] == f"{v[t]:%Y-%m}" and (v[t] + dt.timedelta(days=1)).month == v[t].month and R.random() < 0.3:
                 x = viejas[-1]
                 k = registro.en_pie(x, reg, est, v[t], e[t], p[t], c, a[t], so[t])[0]
@@ -80,7 +80,7 @@ def prueba(n):
                 break
     sal = S.node(simulador.MOTOR, """var D=JSON.parse(require('fs').readFileSync(process.argv[2],'utf8'));console.log(JSON.stringify(D.map(function(d){var R=SIM.calcula(d.M,{x:d.x,r:d.r});
       if(!R.movs)return {falta:R.preguntas.filter(function(q){return q.falta;}).map(function(q){return q.id;})};
-      var q={sube:/^Bolsa barata: paso/,baja:/^Bolsa muy cara: paso/,venta1:/aviso de venta/,venta2:/aviso de venta/,vuelta:/^Vuelta tras el aviso/}[d.tipo];
+      var q={sube:/^Bolsa barata: paso/,baja:/^Bolsa muy cara: paso/,venta1:/aviso de venta/,venta2:/aviso de venta/,vuelta:/^Vuelta tras el aviso/,fuerte:/^Compra fuerte/}[d.tipo];
       return R.movs.some(function(m){return q.test(m.por)&&(d.tipo.indexOf('venta')<0||m.que.indexOf('Vende')===0);});})));""", lote)
     for d, x in zip(lote, sal):
         if x != d["k"]:
@@ -134,7 +134,10 @@ AVERIAS = [
     ("en pie aunque el ECY haya cambiado", registro, 'if sit != {"sube"', 'if False and sit != {"sube"'),
     ("en pie con señal de compra", registro, 'if t == "baja" and compra:', "if False:"),
     ("la venta, en pie sin aviso", registro, '(True, "sigue el aviso de venta") if vende else', '(True, "sigue el aviso de venta") if True else'),
-    ("la vuelta, en pie sin media ni puntos", registro, 'or not (sobre or compra):', 'or False:'),
+    ("la vuelta, en pie sin la media", registro, 'or not sobre:', 'or False:'),
+    ("la compra fuerte, en pie sin señal", registro, 'if not compra else (False, "ahora la bolsa', 'if False else (False, "ahora la bolsa'),
+    ("la compra fuerte, en pie con bolsa muy cara", registro, 'if sit == "bolsa muy cara" else (True, f"sigue la señal', 'if False else (True, f"sigue la señal'),
+    ("la compra fuerte no se apunta", reglas, 'apunta("fuerte", ', '(lambda *z: None)("fuerte", '),
     ("una orden se manda más de una semana", reglas, "reciente = (hoy - d).days <= 7", "reciente = (hoy - d).days <= 40"),
     ("una orden no se apunta", reglas, 'apunta("vuelta", ', '(lambda *z: None)("vuelta", '),
     ("vuelve a apuntar las viejas", registro, "if (d == v or not ordenes) and", "if"),

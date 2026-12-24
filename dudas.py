@@ -65,9 +65,10 @@ def construir(hoy, ecy, ecy_t, fecha_ecy, sh, punt, compra, aviso, sahm_v, sahm_
         D.append((f"La regla de Sahm ({sahm_t}) se acerca a {reglas.u(reglas.SAHM)}: ¿vendo algo antes?", "No. Solo cuenta si un primer viernes de mes ha llegado y, a la vez, el S&P 500 está bajo su media de 40 semanas."))
     if aviso is False and infla is not None and 1.5 <= infla < reglas.INFLA:
         D.append((f"La inflación ha subido {infla_t} puntos en {reglas.INFLA_MESES} meses, cerca de {reglas.u(reglas.INFLA)}: ¿vendo algo antes?", f"No. Solo cuenta si además pasa del {reglas.INFLA_MIN} %, un primer viernes de mes ha llegado y, a la vez, el S&P 500 está bajo su media de 40 semanas."))
-    if compra is True and fase == "normal" and sit in ("bolsa cara", "bolsa muy cara"):
-        D.append((f"Hay señal de compra, pero {sit.replace('bolsa', 'la bolsa está')}: ¿compro indexación?",
-                  "No. Sin una venta previa, la señal de compra solo sirve para anular el aviso de venta. Con la bolsa así manda el ECY."))
+    if compra is True and sit == "bolsa muy cara":
+        D.append(("Hay señal de compra, pero la bolsa está muy cara: ¿compro indexación?", f"No. La compra fuerte pide un ECY de {reglas.u(reglas.ECY_MUY_CARA)} o más. Con la bolsa muy cara, la señal solo impide vender."))
+    elif compra is True and ecy is not None and est["mes"] and not est["mes"]["fuerte"]:
+        D.append(("Hoy hay señal de compra: ¿paso ya todo ANTIFRÁGIL a la indexación?", f"No. Solo cuenta la que haya el primer viernes de mes; el próximo, el {f(prox)}."))
     if aviso is True and compra is False and est["mes"] and not est["mes"]["vende"]:
         D.append(("Hoy hay aviso de venta: ¿vendo ya?", f"No. Solo cuenta el que haya el primer viernes de mes; el próximo, el {f(prox)}."))
     if fase != "normal":

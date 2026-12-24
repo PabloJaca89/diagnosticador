@@ -1,14 +1,14 @@
 """SEGUNDO CÁLCULO de todo lo que decide (22-12-2026).
 
-Vuelve a calcular, por otro camino y sin usar ninguna función del programa principal, las nueve señales de compra, el aviso de venta, el ECY y la regla
-del dólar. Está escrito a partir de las definiciones de la web, con listas y sumas, para que un error de un cálculo no esté también en el otro.
+Vuelve a calcular, por otro camino y sin usar ninguna función del programa principal, las diez señales de compra, las sinergias, la puntuación, el aviso de
+venta, el ECY y la regla del dólar. Está escrito a partir de las definiciones de la web, con listas y sumas, para que un error de un cálculo no esté también en el otro.
 Si los dos no coinciden, el programa principal no da por buena esa señal: «NO SE PUEDE DECIDIR HOY». Lo comprueban pruebas/.
 """
 import datetime as dt
 
-SALIDAS, ESTRES, CERCA, CREDITO, LIQUIDEZ, CAPITULACION, CONTANGO, CONFIRMACION, AMPLITUD = (
+SALIDAS, ESTRES, CERCA, CREDITO, LIQUIDEZ, CAPITULACION, CONTANGO, TENDENCIA, HUNDIMIENTO, RECUPERACION = (
     "Salidas de fondos (Fed)", "Estrés de crédito extremo", "Precio cerca de su media de 200 semanas", "Crédito girando a la baja desde un pico", "Liquidez",
-    "Capitulación a largo", "VIX vuelve a contango", "Confirmación (S&P 500 sobre su media de 40 sem.)", "20 % o menos de empresas sobre su media de 50 sesiones")
+    "Capitulación a largo", "VIX vuelve a contango", "Tendencia (S&P 500 sobre su media de 40 semanas)", "Hundimiento de la bolsa", "Recuperación tras el hundimiento")
 MEMORIA = 13            # semanas que se mantiene una señal «reciente»
 DESDE = dt.date(1993, 1, 1)            # desde cuándo cuentan los percentiles de la capitulación a largo: con ellos se comprobaron los puntos
 # Un dato fuera de lo que ha pasado alguna vez no decide: es más fácil que sea un error de la fuente. (mínimo, máximo, mayor salto entre dos datos seguidos,
@@ -106,24 +106,55 @@ def vuelve_contango(ratio):
     return False
 
 
-def pocas_sobre_su_media(amplitud, spy, viernes):
-    """En algún cierre de la semana que acaba ese viernes, a la vez: 20 % o menos de las empresas sobre su media de 50 sesiones y el S&P 500 un 10 % o más por debajo de
-    su cierre más alto de las 252 últimas sesiones. Un día sin dato solo impide decir que no si ese día el S&P 500 había caído lo bastante."""
+def _escalon(x):
+    """Puntos que da la recuperación con ese % de empresas sobre su media de 50 sesiones."""
+    return 15 if x >= 85 else 10 if x >= 80 else 5 if x >= 75 else 0
+
+
+def hundimiento_y_recuperacion(amplitud, aproximados, spy, viernes):
+    """(¿hundimiento?, (puntos seguros de la recuperación, puntos que podría dar)).
+    Hundimiento: en algún cierre de las 26 últimas semanas, a la vez, 20 % o menos de las empresas sobre su media de 50 sesiones y el S&P 500 un 10 % o más por debajo de su cierre más alto
+    de las 252 últimas sesiones. Recuperación: en las 8 últimas semanas, y no más de 130 sesiones después del último hundimiento, el % más alto de empresas sobre su media de 50 sesiones.
+    amplitud: [(día, %)]; aproximados: los días cuya cifra puede variar 1,5 puntos. Un día sin dato puede ser cualquier cosa."""
     px = [(d, x) for d, x in spy if d <= viernes]
-    am = dict(amplitud)
-    semana = sum(1 for d, _ in px if (viernes - d).days < 7)
-    if not semana or len(px) - semana < 251:                # todos los días de la semana necesitan 252 sesiones
-        return None
-    duda, k = False, len(px) - 1
-    while (viernes - px[k][0]).days < 7:
+    ult = len(px) - 1
+    if ult < 0 or (viernes - px[ult][0]).days >= 7 or ult < 251 + 185:
+        return None, (None, None)
+    am, dias = dict(amplitud), []                           # dias: (posición, antigüedad en días, ¿caída del 10 %?, % mínimo, % máximo)
+    for k in range(ult - 185, ult + 1):
         d, x = px[k]
-        if x <= 0.9 * max(y for _, y in px[k - 251:k + 1]):
-            if d not in am:
-                duda = True
-            elif am[d] <= 20:
-                return True
-        k -= 1
-    return None if duda else False
+        a = am.get(d)
+        m = 1.5 if d in aproximados else 0
+        dias.append((k, (viernes - d).days, x <= 0.9 * max(y for _, y in px[k - 251:k + 1]) + 1e-9, 0 if a is None else a - m, 100 if a is None else a + m))
+    seguros = [k for k, _, cae, _, hi in dias if cae and hi <= 20]
+    posibles = [k for k, _, cae, lo, _ in dias if cae and lo <= 20]
+    reciente = {k for k, dd, *_ in dias if dd < 26 * 7}
+    hundido = True if reciente & set(seguros) else None if reciente & set(posibles) else False
+    # el último hundimiento pudo ser cualquiera de los posibles desde el último seguro; sin ninguno seguro, también pudo no haberlo
+    finales = [k for k in posibles if not seguros or k >= seguros[-1]] + ([] if seguros else [None])
+    pocos, muchos = [], []
+    for h in finales:
+        despues = [] if h is None else [z for z in dias if h < z[0] <= h + 130 and z[1] < 8 * 7]
+        pocos.append(max([_escalon(z[3]) for z in despues] or [0]))
+        muchos.append(max([_escalon(z[4]) for z in despues] or [0]))
+    return hundido, (min(pocos), max(muchos))
+
+
+def puntuar(s, techo=None):
+    """(puntos, puntos que podría haber con los datos que faltan, {sinergia: sí, no o None}) con las señales de la semana. techo: lo más que podría dar la recuperación si no se sabe.
+    Hundimiento 10; recuperación 5, 10 o 15; tendencia 5; capitulación a largo 15; salidas de fondos 10; las otras cinco, 5 cada una. Hundimiento y recuperación del 85 % con la tendencia,
+    10 más; con la capitulación, otros 10. Sin ninguna de las dos cosas, 39 como mucho."""
+    def suma(x):
+        r = x[RECUPERACION]
+        base = x[HUNDIMIENTO] and r == 15
+        dos = [bool(base and x[TENDENCIA]), bool(base and x[CAPITULACION])]
+        p = 10 * (x[HUNDIMIENTO] + x[SALIDAS] + sum(dos)) + 15 * x[CAPITULACION] + r + 5 * (x[TENDENCIA] + x[CERCA] + x[ESTRES] + x[CREDITO] + x[LIQUIDEZ] + x[CONTANGO])
+        return (p if any(dos) else min(p, 39)), dos
+    todas = (SALIDAS, ESTRES, CERCA, CREDITO, LIQUIDEZ, CAPITULACION, CONTANGO, TENDENCIA, HUNDIMIENTO)
+    peor = {**{k: int(bool(s.get(k))) for k in todas}, RECUPERACION: s.get(RECUPERACION) or 0}
+    mejor = {**{k: int(s.get(k) is not False) for k in todas}, RECUPERACION: (15 if techo is None else techo) if s.get(RECUPERACION) is None else s[RECUPERACION]}
+    (a, x), (b, y) = suma(peor), suma(mejor)
+    return a, b, {n: p if p == q else None for n, p, q in zip((TENDENCIA, CAPITULACION), x, y)}
 
 
 def dolar(serie, hoy_ny):
@@ -161,12 +192,13 @@ def subida_inflacion(ipc):
     return (None, None) if None in q else (100 * (q[0] / q[1] - q[2] / q[3]), 100 * (q[0] / q[1] - 1))
 
 
-def calcular(viernes, spy=None, vix=None, vix3m=None, fred=None, ecy=None, etf=None, fondos=None, dxy=None, hoy_ny=None, pesos=None, amplitud=None):
+def calcular(viernes, spy=None, vix=None, vix3m=None, fred=None, ecy=None, etf=None, fondos=None, dxy=None, hoy_ny=None, amplitud=None, aproximados=()):
     """Todo con los datos hasta el viernes indicado (el último cerrado). Lo que no se puede calcular sale como None (nunca como «no»).
-    spy: S&P 500 (SPY) sin ajustar; ecy: serie de Shiller en %; etf y fondos: flujos Z.1 de la Fed; fred: series por su código; amplitud: % de empresas del S&P 500 sobre su media de 50 sesiones."""
+    spy: S&P 500 (SPY) sin ajustar; ecy: serie de Shiller en %; etf y fondos: flujos Z.1 de la Fed; fred: series por su código; amplitud: % de empresas del S&P 500 sobre su media de 50 sesiones,
+    y aproximados, los días en que esa cifra es un cálculo propio."""
     viernes = viernes.date() if hasattr(viernes, "date") else viernes
     fred = fred or {}
-    r = {"senales": {}, "ecy": None, "sahm": None, "infla": None, "nivel": None, "dist40": None, "dist200": None, "sentimiento": None, "aviso": None, "dolar": None, "dudosos": []}
+    r = {"senales": {}, "ecy": None, "sahm": None, "infla": None, "nivel": None, "dist40": None, "dist200": None, "sentimiento": None, "minimo": None, "aviso": None, "dolar": None, "dudosos": []}
     s = r["senales"]
 
     def creible(que, filas):
@@ -188,7 +220,7 @@ def calcular(viernes, spy=None, vix=None, vix3m=None, fred=None, ecy=None, etf=N
     # --- precio del S&P 500 y sus medias
     if len(px) > 41:
         r["dist40"] = 100 * (px[-1] / _media(px[-40:]) - 1)
-    s[CONFIRMACION] = None if r["dist40"] is None else r["dist40"] > 0
+    s[TENDENCIA] = None if r["dist40"] is None else r["dist40"] > 0
     d200 = []
     if len(px) > 210:
         suma = sum(px[:200])
@@ -212,11 +244,18 @@ def calcular(viernes, spy=None, vix=None, vix3m=None, fred=None, ecy=None, etf=N
     s[CONTANGO] = vuelve_contango(ratio)
     s[CREDITO] = credito_girando(baa)
     s[ESTRES] = None if len(baa) <= 45 or not ratio else baa[-1] > baa[-14] and ratio[-1] > 1
-    # --- capitulación a largo: media de tres percentiles, desde 1993
-    v93 = [x for d, x in v if d >= DESDE]
-    if v93 and d200 and e93:
-        r["sentimiento"] = _media([100 - _parte_por_debajo(e93, e93[-1]), 100 - _parte_por_debajo(v93, v93[-1]), _parte_por_debajo(d200, d200[-1])])
-    s[CAPITULACION] = None if r["sentimiento"] is None else r["sentimiento"] < 20
+    # --- capitulación a largo: media de tres percentiles, desde 1993, por debajo de 20 en alguna de las 13 últimas semanas, con lo que se sabía en cada una (el ECY de un mes, 31 días después)
+    v93 = [(d, x) for d, x in v if d >= DESDE]
+    if v93 and d200 and e93 and len(d200) >= MEMORIA:
+        m31 = lambda d: dt.date(d.year + d.month // 12, d.month % 12 + 1, 1) + dt.timedelta(days=30)
+        sem = [d for d, _ in por_semanas(spy, viernes)]
+        cada = []
+        for k in range(MEMORIA):
+            w, dd = sem[len(sem) - 1 - k], d200[:len(d200) - k]
+            es, vs = [x for d, x in con_dia if d >= DESDE and (not k or m31(d) <= w)], [x for d, x in v93 if d <= w]
+            cada.append(_media([100 - _parte_por_debajo(es, es[-1]), 100 - _parte_por_debajo(vs, vs[-1]), _parte_por_debajo(dd, dd[-1])]))
+        r["sentimiento"], r["minimo"] = cada[0], min(cada)
+    s[CAPITULACION] = None if r["minimo"] is None else r["minimo"] < 20
     # --- liquidez neta de la Fed y condiciones financieras
     tres = [dict(por_semanas(fred.get(k), viernes)) for k in ("WALCL", "WTREGEN", "RRPONTSYD")]
     tres[0] = dict(creible("balance de la Fed", sorted(tres[0].items())))
@@ -234,11 +273,14 @@ def calcular(viernes, spy=None, vix=None, vix3m=None, fred=None, ecy=None, etf=N
     raro = dudoso("S&P 500", [x for _, x in diario], 260)
     if raro and raro not in r["dudosos"]:
         r["dudosos"].append(raro)
-    s[AMPLITUD] = None if raro else pocas_sobre_su_media(creible("amplitud (empresas sobre su media de 50 sesiones)", [(d, x) for d, x in _lista(amplitud) if d <= viernes]), diario, viernes)
+    am = [(d, x) for d, x in _lista(amplitud) if d <= viernes]
+    por_que = dudoso("amplitud (empresas sobre su media de 50 sesiones)", [x for _, x in am], 190)
+    if por_que:
+        r["dudosos"].append(por_que)
+    s[HUNDIMIENTO], (lo, r["techo"]) = (None, (None, None)) if raro else hundimiento_y_recuperacion([] if por_que else am, {d.date() if hasattr(d, "date") else d for d in aproximados}, diario, viernes)
+    s[RECUPERACION] = lo if lo == r["techo"] else None
     s[SALIDAS] = salidas_de_fondos(etf, fondos, fred.get("CPIAUCSL"))
     if dxy is not None and hoy_ny is not None and creible("dólar (DXY)", _lista(dxy)):
         r["dolar"] = dolar(dxy, hoy_ny)
-    if pesos:
-        r["puntos"] = sum(p for k, p in pesos.items() if s.get(k))
-        r["puntos_max"] = r["puntos"] + sum(p for k, p in pesos.items() if s.get(k) is None)
+    r["puntos"], r["puntos_max"], r["sinergias"] = puntuar(s, r["techo"])
     return r

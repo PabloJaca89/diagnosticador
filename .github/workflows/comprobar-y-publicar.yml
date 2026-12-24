@@ -39,6 +39,7 @@ jobs:
       - run: pip install -q -r requirements.txt pyyaml==6.0.3
       - run: python pruebas/flujos.py
       - run: python pruebas/prueba_grabadora.py
+      - run: python pruebas/prueba_puntos.py 400
       - run: python pruebas/prueba_ordenes.py 40
       - run: python pruebas/prueba_simulador.py 100
       - run: python pruebas/prueba_registro.py 200
@@ -84,7 +85,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        caso: [hoy, aviso, vuelta_puntos]
+        caso: [hoy, aviso, compra_barata]
     steps:
       - uses: actions/checkout@v6
       - uses: actions/cache/restore@v5

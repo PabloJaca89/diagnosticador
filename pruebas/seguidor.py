@@ -7,7 +7,7 @@ import re
 
 import simulacion as Z
 
-FILAS = ("Venta por el aviso", "Vuelta a la indexación", "Paso de cada mes", "Aportación de 1.000 €", "Tope de Tercio", "Parte especulativa", "Fondo de indexación")
+FILAS = ("Venta por el aviso", "Compra fuerte", "Vuelta a la indexación", "Paso de cada mes", "Aportación de 1.000 €", "Tope de Tercio", "Parte especulativa", "Fondo de indexación")
 
 
 class Seguidor(Z.Cartera):
@@ -69,10 +69,18 @@ class Seguidor(Z.Cartera):
                 self.fuera += m
                 self.serie = {}
                 self._hace("venta", m)
+        c = toca("Compra fuerte")
+        if c:
+            assert re.match(r"Pasa todo ANTIFRÁGIL a la indexación, de una vez: hay 40 puntos o más y la bolsa no está muy cara\. Si no llega a 1\.001 €, nada\. ", c), c
+            m = self.anti()
+            if m >= Z.MINIMO:
+                self.anti_a_index(m)
+                self._hace("compra fuerte", m)
+            self.vendio, self.fuera, self.serie = False, 0.0, {}       # punto 4: termina la vuelta pendiente y el paso empezado
         c = toca("Vuelta a la indexación")
         if c:
             m = re.match(r"Solo si vendiste por el aviso\. Pasa (1/3 de|la mitad de|todo) (ANTIFRÁGIL|lo que quede en ANTIFRÁGIL|lo que vendiste por el aviso|"
-                         r"lo que vendiste por el aviso y aún no ha vuelto), a la indexación \(([123])\.º de 3\): ", c)
+                         r"lo que vendiste por el aviso y aún no ha vuelto), a la indexación \(([123])\.º de 3\): el S&P 500 está por encima de su media de 40 semanas\. ", c)
             assert m and ("1/3 de", "la mitad de", "todo")[int(m.group(3)) - 1] == m.group(1) and (m.group(3) == "1") == (m.group(2) in ("ANTIFRÁGIL", "lo que vendiste por el aviso")), c
             if self.vendio:
                 imp = (self.anti() if m.group(2).endswith("ANTIFRÁGIL") else min(self.fuera, self.anti())) / {"1/3 de": 3, "la mitad de": 2, "todo": 1}[m.group(1)]

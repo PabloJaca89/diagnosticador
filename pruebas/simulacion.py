@@ -48,10 +48,13 @@ class Cartera:
         for k in self.x:
             self.x[k] *= 1 + (r.get("pias", r["index"]) if k == "pias" else r[k])        # sin datos del PIAS: como los fondos
 
-    # ---- punto 6: reparto dentro de ANTIFRÁGIL
+    # ---- punto 6: reparto dentro de ANTIFRÁGIL. Si dos bloques pesan lo mismo (vacíos, después de una compra fuerte), el orden de siempre
+    def _de_menos_a_mas(self):
+        return sorted(BLOQUES, key=lambda z: (round(self.x[z], 4), BLOQUES.index(z)))
+
     def entra_en_anti(self, dinero):
         meta = (self.anti() + dinero) / 4
-        for b in sorted(BLOQUES, key=lambda z: self.x[z]):
+        for b in self._de_menos_a_mas():
             m = min(max(0.0, meta - self.x[b]), dinero)
             self.x[b] += m
             dinero -= m
@@ -61,7 +64,7 @@ class Cartera:
     def sale_de_anti(self, dinero):
         dinero = min(dinero, self.anti())
         meta, falta = (self.anti() - dinero) / 4, dinero
-        for b in sorted(BLOQUES, key=lambda z: -self.x[z]):
+        for b in sorted(BLOQUES, key=lambda z: (-round(self.x[z], 4), BLOQUES.index(z))):
             m = min(max(0.0, self.x[b] - meta), falta)
             self.x[b] -= m
             falta -= m
@@ -72,7 +75,7 @@ class Cartera:
         return dinero
 
     def al_bloque_menor(self, dinero):
-        self.x[min(BLOQUES, key=lambda z: self.x[z])] += dinero
+        self.x[self._de_menos_a_mas()[0]] += dinero
 
     # ---- movimientos entre bloques
     def anti_a_index(self, dinero):
@@ -122,6 +125,7 @@ def simular(viernes, ecy, puntos, aviso0, rend, capital=10000.0, indexacion=0.0,
         if primer_viernes(v):                               # 1. Un solo día al mes
             e, compra = ecy[t], puntos[t] >= 40
             aviso = bool(aviso0[t]) and not compra
+            fuerte = compra and e >= 1.5                    # 4. señal de compra y bolsa que no está muy cara
             volviendo = False
             if aviso:
                 # ---- 3. Venta: la mitad y, el segundo mes con aviso, el resto
@@ -137,11 +141,18 @@ def simular(viernes, ecy, puntos, aviso0, rend, capital=10000.0, indexacion=0.0,
                     veces, fuera, paso = veces + 1, fuera + m, None
                 elif veces == 1:
                     veces = 2                               # no quedaba nada que vender
+            elif fuerte:
+                # ---- 4. Compra fuerte: todo ANTIFRÁGIL, de una vez. No queda venta por volver ni paso empezado
+                m = c.anti()
+                if m >= MINIMO:
+                    c.anti_a_index(m)
+                    h.append(("compra fuerte", m))
+                veces, fuera, meses_vuelta, paso = 0, 0.0, 0, None
             elif veces:
                 # ---- 4. Vuelta
                 if e < 1.5:
                     veces, fuera, meses_vuelta = 0, 0.0, 0  # con bolsa muy cara no se vuelve
-                elif sobre[t] or compra:
+                elif sobre[t]:
                     volviendo = True
                     todo = c.anti() if e > 2.5 else min(fuera, c.anti())
                     m = todo / (3 - meses_vuelta)
@@ -153,8 +164,8 @@ def simular(viernes, ecy, puntos, aviso0, rend, capital=10000.0, indexacion=0.0,
                     if meses_vuelta == 3:
                         veces, fuera, meses_vuelta = 0, 0.0, 0
                         paso = {"dir": "sube", "base": 0.0, "van": 6, "pend": 0.0} if e > 2.5 else None       # todo está ya en la indexación
-            cuenta = not aviso and not veces and not volviendo                       # el ECY cuenta
-            entra = e > 2.5 and (cuenta or volviendo)
+            cuenta = not aviso and not fuerte and not veces and not volviendo        # el ECY cuenta
+            entra = fuerte or e > 2.5 and (cuenta or volviendo)
             # ---- 5. Aportación
             if v.month in (3, 10):
                 if entra:

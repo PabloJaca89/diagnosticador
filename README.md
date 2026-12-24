@@ -30,7 +30,8 @@ Al subir un cambio a main, `comprobar-y-publicar.yml` hace estas pruebas. Si pas
 | Prueba | Qué comprueba |
 |---|---|
 | `prueba_ordenes.py` | Un seguidor cumple al pie de la letra las frases de la web (`seguidor.py`) y tiene que acabar cada semana con la misma cartera que una simulación escrita aparte a partir de las INSTRUCCIONES (`simulacion.py`): con las señales reales de 1998 a 2026 y con historias inventadas. Con un dato perdido, ninguna orden que dependa de él, ni un «NO» que podría ser «SÍ»; con cortes de meses, ninguna orden perdida ni repetida. La libreta dañada se detecta. «Qué habría pasado» corresponde a estas reglas. Y con cada uno de los errores metidos a propósito en las reglas (`AVERIAS`), la prueba tiene que fallar |
-| `escenarios.py` | La web entera en otras situaciones (aviso, vuelta, datos que faltan, cálculos que no coinciden…) y en 23 sábados del pasado, en los que tiene que decidir lo mismo que la simulación (`senales.csv`) |
+| `prueba_puntos.py` | La puntuación de compra: todas las combinaciones de señales, en los dos cálculos, frente a la tabla aprobada; el hundimiento, la recuperación y la capitulación, con precios inventados, frente a una cuenta día a día, con sus límites uno a uno y con días que faltan |
+| `escenarios.py` | La web entera en otras situaciones (aviso, compra fuerte, vuelta, datos que faltan, cálculos que no coinciden…) y en 23 sábados del pasado, en los que tiene que decidir lo mismo que la simulación (`senales.csv`) |
 | `prueba_registro.py` | Cada orden de «Qué toca ahora» está en el registro el día que sale, y ninguna más; pasada su semana ya no se manda; nunca hay dos órdenes contrarias a la vez; «en pie» dice lo mismo que el simulador; lo apuntado no cambia |
 | `prueba_grabadora.py` | Rehacer la web sin consultas parte exactamente de los mismos archivos que la actualización grabada |
 | `prueba_simulador.py` | Alguien que rellena el simulador cada sábado, contesta con sus notas de la vez anterior y hace lo que sale acaba cada semana con la misma cartera que `simulacion.py`, con mucho y con poco dinero; más unas cuantas situaciones a mano (necesita node) |
@@ -41,7 +42,9 @@ Al subir un cambio a main, `comprobar-y-publicar.yml` hace estas pruebas. Si pas
 
 La web no sabe ni apunta qué tiene el autor: sus órdenes son generales («si no tienes indexación, nada») y las suyas las calcula él en el simulador.
 
-La tabla «Qué habría pasado» sale de `simulacion.py` con las rentabilidades reales y la regla del dólar: `sonda/op_tabla.py`, en la rama `prueba-supervision`.
+La tabla «Qué habría pasado» sale de `simulacion.py` con las rentabilidades reales y la regla del dólar: `sonda/op_definitiva.py`, en la rama `prueba-krinsky`.
+
+**La puntuación de compra** está en `reglas.py` (`PESOS`, `ESCALONES`, `SINERGIAS`, `puntuar`) y, escrita aparte, en `verificacion.py` (`puntuar`). La señal de hundimiento y la de recuperación necesitan 34 semanas de amplitud: lo anterior al 04-12-2026 se lee de `pruebas/amplitud_1996.csv`, que no se puede borrar.
 
 Secretos de GitHub: `TIINGO_API_KEY` y `FRED_API_KEY`. Las dos cuentas son gratuitas y las claves se pueden volver a ver en ellas.
 
@@ -67,9 +70,9 @@ Secretos de GitHub: `TIINGO_API_KEY` y `FRED_API_KEY`. Las dos cuentas son gratu
 | VIX y VIX3M | Cboe | CNBC |
 | Precios | Tiingo | Yahoo Finance |
 | DXY | CNBC | Yahoo Finance → calculado con FRED |
-| Empresas del S&P 500 sobre su media de 50 sesiones | EODData ($S5FI de Barchart) | Cálculo propio con Yahoo Finance (no decide si queda a 1,5 puntos o menos del 20 %) |
+| Empresas del S&P 500 sobre su media de 50 sesiones | EODData ($S5FI de Barchart) | Cálculo propio con Yahoo Finance (no se da por seguro si queda a 1,5 puntos o menos del 20, 75, 80 u 85 %) |
 | IPC (salto de la inflación, en el aviso de venta) | FRED | BLS |
-| Diferencial Baa (24 de los 100 puntos) y liquidez (11) | FRED | **Sin sustituto conocido** |
+| Diferencial Baa (10 de los 100 puntos) y liquidez (5) | FRED | **Sin sustituto conocido** |
 
 Si una fuente recorta su historia, la web la completa con su archivo propio.
 

@@ -16,7 +16,7 @@ def datos(hoy, viernes, ecy, punt, punt_max, compra, aviso, dolar, est, toca, so
     d = lambda x: f"{pd.Timestamp(x):%Y-%m-%d}"
     base = {"hoy": d(hoy), "v": v, "falta": [f"{a}: {c}" for a, b, c in toca if b == reglas.FALTA],
             "min": reglas.MINIMO, "aporte": reglas.APORTACION, "tercio": reglas.FIJO, "tope": reglas.TOPE_TERCIO, "partes": reglas.PARTES, "vuelta": reglas.VUELTA,
-            "barata": reglas.ECY_BARATA, "muycara": reglas.ECY_MUY_CARA, "senal": reglas.COMPRA,
+            "barata": reglas.ECY_BARATA, "muycara": reglas.ECY_MUY_CARA,
             "fondo": {"caro": reglas.FONDO_ACWI, "barato": reglas.FONDO_SP}.get(dolar)}
     if est is None or base["falta"]:
         return {**base, "falta": base["falta"] or ["No se han podido preparar las órdenes de hoy."]}
@@ -25,8 +25,8 @@ def datos(hoy, viernes, ecy, punt, punt_max, compra, aviso, dolar, est, toca, so
     if not hecho:                                                                                         # antes del primer viernes: lo que saldría con los datos de hoy
         m = reglas.avanzar(est, max(pv, pd.Timestamp(viernes)), aviso, compra, punt, ecy, punt_max, sobre)["mes"]
         m = m if m and m["mes"] == f"{hoy:%Y-%m}" else None
-    return {**base, "ecy": ecy, "punt": punt, "compra": bool(compra), "vende": bool(aviso and compra is False), "vuelve": bool(sobre or compra), "dolar": dolar,
-            "mes": m and {"previsto": not hecho, "fecha": m["viernes"], "ecy": m["ecy"], "vende": m["vende"], "compra": bool(m["compra"]), "vuelve": bool(m["sobre"] or m["compra"]),
+    return {**base, "ecy": ecy, "punt": punt, "compra": bool(compra), "vende": bool(aviso and compra is False), "vuelve": bool(sobre), "dolar": dolar,
+            "mes": m and {"previsto": not hecho, "fecha": m["viernes"], "ecy": m["ecy"], "vende": m["vende"], "compra": bool(m["compra"]), "fuerte": m["fuerte"], "punt": m["punt"], "vuelve": bool(m["sobre"]),
                           "aportacion": m["aportacion"], "van": m["van"], "previa": m["previa"]},
             "prox": d(reglas.proxima_revision(hoy)) if hecho else d(pv), "prox_apor": d(reglas.proxima_aportacion(hoy, despues=hecho))}
 
@@ -84,10 +84,10 @@ var SIM=(function(){
    if(m.previsto)fase=m.fecha;
    else{a=pide({id:'mes',t:'¿Has hecho ya lo de este mes (lo que salió con el cierre del '+f(m.fecha)+')?',ops:[['no','No'],['si','Sí']]});para();
     if(a==='si'){avisos.push('Lo de este mes ya está hecho.');return;}}
-   var pr=m.previa,partes=0,hechas=0,vendido=0,volviendo=false,tarde=!m.previsto&&m.fecha<M.v,sabe=m.ecy!==null,barata=sabe&&m.ecy>M.barata,muycara=sabe&&m.ecy<M.muycara;
+   var pr=m.previa,partes=0,hechas=0,vendido=0,volviendo=false,fuerte=false,tarde=!m.previsto&&m.fecha<M.v,sabe=m.ecy!==null,barata=sabe&&m.ecy>M.barata,muycara=sabe&&m.ecy<M.muycara;
    // Se hace tarde: ¿la darían también las reglas con los datos de hoy?
    var tramo=barata?M.ecy>M.barata:muycara?M.ecy<M.muycara:M.ecy>=M.muycara&&M.ecy<=M.barata,sigue=!tarde||tramo&&!M.vende&&!(muycara&&M.compra);
-   if(pr.fase!=='normal'){
+   if(pr.fase!=='normal'&&!m.fuerte){                              // con una compra fuerte da igual lo que quedara por volver
     partes=+pide({id:'venta',t:'Hubo aviso de venta el '+f(pr.primera)+'. ¿Qué vendiste de la indexación por ese aviso'+(m.previsto?'':', sin contar lo de este mes')+'?',
      ops:[['0','Nada: no tenía, no llegaba al mínimo o no lo hice'],['1','Una parte (la primera orden)'],['2','Las dos partes']]});para();
     if(partes)hechas=pr.hechas||0;
@@ -103,6 +103,12 @@ var SIM=(function(){
      partes++;vendido+=imp;notas.paso=null;}
     else{avisos.push(tengo<=0?'Aviso de venta: no tienes indexación que vender.':'Aviso de venta: tu indexación no llega a '+eur(M.min)+', así que no se vende.');if(partes)partes=2;}
     notas.partes=partes;notas.vendido=vendido;
+   }else if(m.fuerte){                                             // 4. Compra fuerte: todo ANTIFRÁGIL, de una vez; no queda ni vuelta pendiente ni paso empezado
+    notas.paso=null;notas.partes=0;notas.vendido=0;
+    if(tarde&&!(M.compra&&M.ecy>=M.muycara))avisos.push('La compra fuerte del '+f(m.fecha)+' ya no se hace: '+(M.compra?'ahora la bolsa está muy cara.':'ahora no hay señal de compra.'));
+    else{fuerte=true;var q=anti();
+     if(q>=M.min)aIndex('Pasa todo ANTIFRÁGIL a la indexación','Compra fuerte: '+m.punt+' puntos, y la bolsa no está muy cara.',q);
+     else avisos.push(q<=0?'Compra fuerte: no tienes nada en ANTIFRÁGIL que pasar.':'Compra fuerte: lo que hay en ANTIFRÁGIL no llega a '+eur(M.min)+', así que no se mueve.');}
    }else if(partes){                                               // 4. Vuelta
     if(muycara){avisos.push('Con la bolsa muy cara no se vuelve: manda el ECY.');partes=vendido=0;}
     else if(m.vuelve){
@@ -113,16 +119,16 @@ var SIM=(function(){
        vendido=Math.max(0,vendido-parte);}
       else avisos.push('Vuelta: lo de este mes no llega a '+eur(M.min)+'; no se mueve y se suma al del mes que viene.');
       if(hechas===M.vuelta){partes=vendido=0;notas.paso=barata?{dir:'sube',van:M.partes,base:0,pas:0}:null;}}
-    }else avisos.push('Este mes se espera: la vuelta empieza o sigue cuando el S&P 500 supere su media de 40 semanas o haya '+M.senal+' puntos.');
+    }else avisos.push('Este mes se espera: la vuelta empieza o sigue cuando el S&P 500 supere su media de 40 semanas.');
     notas.partes=partes;notas.vendido=vendido;
    }
-   var cuenta=!m.vende&&!partes&&!volviendo;
+   var cuenta=!m.vende&&!m.fuerte&&!partes&&!volviendo;
    notas.tramo=cuenta?(barata?'sube':muycara?'baja':'nada'):null;
    if(tarde&&cuenta&&!sigue){cuenta=false;avisos.push('Lo del '+f(m.fecha)+' ya no se hace: desde entonces '+(M.vende?'hay aviso de venta.':tramo?'hay señal de compra.':'el ECY ha cambiado de tramo.'));}
-   var ent=barata&&(cuenta||volviendo);
+   var ent=fuerte||barata&&(cuenta||volviendo||m.fuerte&&sigue);
    // 5. Aportación
    if(m.aportacion){
-    if(ent)mov('Aportación de '+eur(M.aporte)+', a la indexación','Bolsa barata.',M.aporte,function(){x.index+=M.aporte*(1-C);});
+    if(ent)mov('Aportación de '+eur(M.aporte)+', a la indexación',fuerte?'Hay compra fuerte.':'Bolsa barata.',M.aporte,function(){x.index+=M.aporte*(1-C);});
     else{var b=B.reduce(function(p,q){return c(q)<c(p)?q:p;});mov('Aportación de '+eur(M.aporte)+', a '+NOM[b],'Es el bloque de ANTIFRÁGIL que menos pesa.',M.aporte,function(){x[b]+=M.aporte;});}}
    // 2. Paso de cada mes
    var OP=[['0','Ninguno: empiezo ahora'],['1','Uno'],['2','Dos'],['3','Tres'],['4','Cuatro'],['5','Cinco'],['6','Los seis']];
@@ -143,7 +149,8 @@ var SIM=(function(){
     if(s.van<M.partes&&x.pias>=1)avisos.push('El PIAS no se toca este mes: se vende entero con el último 1/6, y este es el paso '+s.van+' de 6.');
     if(s.imp)aAnti((s.van===M.partes?'Pasa toda la indexación que queda'+(x.pias>0?', con el PIAS entero,':''):'Pasa '+eur(s.imp)+' de la indexación')+' a ANTIFRÁGIL','Bolsa muy cara: paso '+s.van+' de 6.',s.imp,s.van===M.partes);
     else resto(s,'la indexación');
-   }else if(sigue)avisos.push(!cuenta?'El ECY no cuenta este mes para ti.':muycara?'Bolsa muy cara, pero con señal de compra no se vende indexación.':'Bolsa cara: entre la indexación y ANTIFRÁGIL no se mueve nada.');
+   }else if(m.fuerte)avisos.push('Con la compra fuerte, el ECY no cuenta este mes.');
+   else if(sigue)avisos.push(!cuenta?'El ECY no cuenta este mes para ti.':muycara?'Bolsa muy cara, pero con señal de compra no se vende indexación.':'Bolsa cara: entre la indexación y ANTIFRÁGIL no se mueve nada.');
    // 8. Tope de Tercio
    var sob=x.tercio-0.01*M.tercio*total();
    if(total()>0&&x.tercio>=0.01*M.tope*total()){

@@ -167,7 +167,7 @@ def registro(pg, ruta, toca):
         mal.append("el registro está vacío y no lo dice")
     if len(pg.query_selector_all("#registro .reg-antes tr")) == 1:
         mal.append("la reconstrucción está vacía")
-    if toca and any(b == "SÍ" and a in ("Venta por el aviso", "Vuelta a la indexación", "Paso de cada mes") for a, b, _ in toca) and "es la de esta semana" not in t:
+    if toca and any(b == "SÍ" and a in ("Venta por el aviso", "Compra fuerte", "Vuelta a la indexación", "Paso de cada mes") for a, b, _ in toca) and "es la de esta semana" not in t:
         mal.append("la orden de esta semana no está en el registro")
     y = pg.evaluate(VE)
     if y["ancho"] > y["ventana"] + 1 or pg.evaluate("[...document.querySelectorAll('#registro .reg-caja')].some(x => x.scrollWidth > x.clientWidth + 1)"):

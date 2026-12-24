@@ -76,7 +76,19 @@ CASOS = [
     ("la vuelta con bolsa barata: 1/3 de todo ANTIFRÁGIL", [*AVISO4, ("2027-05-07", 3.0, 0, False, True)], "2027-05-08", dict(ga=30000, tendencia=30000, neutral=30000, oro=30000), {**_NO, "venta": "2", "vendido": 60000},
      [("Pasa 40.000 € de ANTIFRÁGIL a la indexación", 40000)], ""),
     ("la vuelta con bolsa muy cara: nada", [*AVISO4, ("2027-05-07", 1.0, 45, False, True)], "2027-05-08", dict(ga=30000, tendencia=30000, neutral=30000, oro=30000), {**_NO, "venta": "2"}, [], "no se vuelve"),
-    ("sin media ni puntos se espera", [*AVISO4, ("2027-05-07", 3.0, 39, False, False)], "2027-05-08", dict(ga=30000, tendencia=30000, neutral=30000, oro=30000), {**_NO, "venta": "2", "vendido": 60000}, [], "Este mes se espera"),
+    ("sin la media se espera, aunque haya 39 puntos", [*AVISO4, ("2027-05-07", 3.0, 39, False, False)], "2027-05-08", dict(ga=30000, tendencia=30000, neutral=30000, oro=30000), {**_NO, "venta": "2", "vendido": 60000}, [], "Este mes se espera"),
+    ("compra fuerte con bolsa cara: todo ANTIFRÁGIL, sin preguntar nada", [("2027-02-05", 1.5, 40, False, True)], "2027-02-06", dict(index=9000, **_B4), _NO, [("Pasa todo ANTIFRÁGIL a la indexación", 20000, dict(index=20000))], "el ECY no cuenta este mes"),
+    ("compra fuerte después de una venta: todo, y se termina la vuelta", [*AVISO4, ("2027-05-07", 2.0, 40, True, False)], "2027-05-08", dict(ga=30000, tendencia=30000, neutral=30000, oro=30000), _NO, [("Pasa todo ANTIFRÁGIL a la indexación", 120000)], ""),
+    ("compra fuerte sin nada en ANTIFRÁGIL", [("2027-02-05", 3.0, 45, False, True)], "2027-02-06", dict(index=9000), _NO, [], "no tienes nada en ANTIFRÁGIL"),
+    ("compra fuerte y ANTIFRÁGIL no llega", [("2027-02-05", 3.0, 45, False, True)], "2027-02-06", dict(index=9000, oro=1000), _NO, [], "no llega a 1.001 €"),
+    ("con bolsa muy cara, 95 puntos no compran ni venden", [("2027-02-05", 1.49, 95, False, True)], "2027-02-06", dict(index=9000, **_B4), _NO, [], "con señal de compra no se vende indexación"),
+    ("compra fuerte y aportación con bolsa cara: las dos a la indexación", [("2027-03-05", 2.0, 70, False, True)], "2027-03-06", dict(index=9000, **_B4), _NO,
+     [("Pasa todo ANTIFRÁGIL a la indexación", 20000), ("Aportación de 1.000 €, a la indexación", 1000)], ""),
+    ("tope de Tercio con compra fuerte: a la indexación", [("2027-02-05", 2.0, 70, False, True)], "2027-02-06", dict(tercio=20000, gamma=5000, index=55000, **_B4), _NO,
+     [("Pasa todo ANTIFRÁGIL a la indexación", 20000), ("Vende 5.000 € de Tercio y pásalos a la indexación", 5000)], ""),
+    ("la compra fuerte se hace tarde y sigue la señal", [("2027-02-05", 2.0, 70, False, True), ("2027-02-19", 2.0, 45, False, True)], "2027-02-20", dict(index=9000, **_B4), _NO, [("Pasa todo ANTIFRÁGIL a la indexación", 20000)], ""),
+    ("la compra fuerte se hace tarde y ya no hay señal", [("2027-02-05", 2.0, 70, False, True), ("2027-02-19", 2.0, 39, False, True)], "2027-02-20", dict(index=9000, **_B4), _NO, [], "ahora no hay señal de compra"),
+    ("la compra fuerte se hace tarde y la bolsa ya está muy cara", [("2027-02-05", 1.5, 70, False, True), ("2027-02-19", 1.4, 70, False, True)], "2027-02-20", dict(index=9000, **_B4), _NO, [], "ahora la bolsa está muy cara"),
     ("quien no vendió no espera: bolsa barata, 1/6", [*AVISO4, ("2027-05-07", 3.0, 39, False, False)], "2027-05-08", dict(ga=30000, tendencia=30000, neutral=30000, oro=30000), {**_NO, "venta": "0", "paso_van": "0"},
      [("Pasa 20.000 € de ANTIFRÁGIL a la indexación", 20000)], ""),
     ("1/6 pequeño espera", MUY, "2027-02-06", dict(index=4800), {**_NO, "paso_van": "0"}, [], "800 € no llega a 1.001 €"),
@@ -124,6 +136,8 @@ def casos(motor):
                                              and (len(w) < 3 or not w[2] or h[2] == w[2]) for h, w in zip(hay, movs)) and avisa in " | ".join(R["avisos"])
         antes, despues = sum(R["antes"].values()), sum(R["x"].values())
         bien = bien and abs(despues - antes - sum(m[1] for m in hay if "portación" in m[0])) < 0.01                     # no aparece ni desaparece dinero
+        if que.startswith("compra fuerte"):                                                                              # no queda nada apuntado para la próxima vez
+            bien = bien and [R["notas"].get(z, "nada") for z in ("partes", "vendido", "paso")] == [0, 0, None]
         if any(len(w) > 3 for w in movs):
             bien = bien and R["ahora"] == R["antes"] and not R["notas"]                                              # lo que aún no ha llegado no cuenta como hecho
         if not bien:
@@ -145,7 +159,14 @@ AVERIAS = [
     ("vende sin aviso", "if(m.vende){                                                    // 3. Venta", "if(true){"),
     ("el segundo mes vende otra mitad", "mitad=partes===0&&x.index/2>=M.min", "mitad=x.index/2>=M.min"),
     ("el aviso no corta la vuelta", "if(hechas)partes=hechas=0;", ""),
-    ("quien no vendió espera la vuelta", "var cuenta=!m.vende&&!partes&&!volviendo;", "var cuenta=!m.vende&&pr.fase==='normal'&&!volviendo;"),
+    ("quien no vendió espera la vuelta", "var cuenta=!m.vende&&!m.fuerte&&!partes&&!volviendo;", "var cuenta=!m.vende&&!m.fuerte&&pr.fase==='normal'&&!volviendo;"),
+    ("sin compra fuerte", "}else if(m.fuerte){", "}else if(false){"),
+    ("compra fuerte sin mirar el mínimo", "if(q>=M.min)aIndex", "if(q>0)aIndex"),
+    ("la compra fuerte se hace tarde sin señal", "if(tarde&&!(M.compra&&M.ecy>=M.muycara))avisos", "if(false)avisos"),
+    ("con compra fuerte cuenta también el ECY", "!m.vende&&!m.fuerte&&!partes", "!m.vende&&!partes"),
+    ("con compra fuerte la aportación va a ANTIFRÁGIL", "var ent=fuerte||barata&&", "var ent=barata&&"),
+    ("la compra fuerte deja la vuelta pendiente", "notas.paso=null;notas.partes=0;notas.vendido=0;", "notas.paso=null;"),
+    ("la compra fuerte no termina el paso empezado", "notas.paso=null;notas.partes=0;notas.vendido=0;", "notas.partes=0;notas.vendido=0;"),
     ("vuelve con la bolsa muy cara", "if(muycara){avisos.push('Con la bolsa", "if(false){avisos.push('Con la bolsa"),
     ("vuelve sin esperar", "else if(m.vuelve){", "else if(true){"),
     ("con bolsa cara vuelve todo", "barata?anti():Math.min(vendido,anti())", "anti()"),
@@ -161,7 +182,7 @@ AVERIAS = [
     ("el sexto mes no lo pasa todo", "var imp=k===M.partes?hay+(fin||0):", "var imp="),
     ("con señal de compra vende indexación", "else if(cuenta&&muycara&&!m.compra){", "else if(cuenta&&muycara){"),
     ("aportación al bloque que más pesa", "return c(q)<c(p)?q:p;", "return c(q)>c(p)?q:p;"),
-    ("durante la vuelta la aportación no va a la indexación", "var ent=barata&&(cuenta||volviendo);", "var ent=barata&&cuenta;"),
+    ("durante la vuelta la aportación no va a la indexación", "barata&&(cuenta||volviendo||m.fuerte&&sigue);", "barata&&(cuenta||m.fuerte&&sigue);"),
     ("tope de Tercio al revés", "if(ent)x.index+=sob*(1-C);else entra", "if(!ent)x.index+=sob*(1-C);else entra"),
     ("reparto a partes iguales", "sort(function(a,b){return c(a)-c(b);})", "sort(function(a,b){return c(b)-c(a);})"),
     ("se hace tarde aunque todo haya cambiado", "sigue=!tarde||tramo&&!M.vende&&!(muycara&&M.compra);", "sigue=true;"),
