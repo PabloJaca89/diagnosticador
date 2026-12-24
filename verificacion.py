@@ -13,7 +13,7 @@ MEMORIA = 13            # semanas que se mantiene una señal «reciente»
 DESDE = dt.date(1993, 1, 1)            # desde cuándo cuentan los percentiles de la capitulación a largo: con ellos se comprobaron los puntos
 # Un dato fuera de lo que ha pasado alguna vez no decide: es más fácil que sea un error de la fuente. (mínimo, máximo, mayor salto entre dos datos seguidos,
 # ¿el salto en %?). Con todos los datos de 1993 a 2026 no salta ni una vez (sonda/op_senales.py).
-CREIBLE = {"S&P 500": (20, 1e5, 25, True), "VIX": (5, 120, 400, True), "VIX a 3 meses": (5, 120, 400, True), "ECY": (-3, 15, 2, False), "regla de Sahm": (-2, 15, 6, False),
+CREIBLE = {"S&P 500": (20, 1e5, 25, True), "VIX": (5, 120, 400, True), "VIX a 3 meses": (5, 120, 400, True), "ECY": (-3, 15, 2, False), "regla de Sahm": (-2, 15, 6, False), "IPC": (15, 5000, 2.5, True),
            "crédito (BAA10Y)": (0.5, 10, 1.5, False), "balance de la Fed": (4e5, 3e7, 40, True), "condiciones financieras (NFCI)": (-2, 8, 2.5, False), "dólar (DXY)": (60, 180, 12, True)}
 
 
@@ -124,12 +124,28 @@ def dolar(serie, hoy_ny):
     return estado
 
 
+def subida_inflacion(ipc):
+    """Puntos que ha subido en 6 meses la inflación interanual, con los últimos IPC publicados. Un mes que no se publicó (10-2025) se pone a medio camino entre sus vecinos."""
+    m = {12 * d.year + d.month: x for d, x in ipc}
+    if not m:
+        return None
+    u = max(m)
+
+    def vale(k):
+        if k in m:
+            return m[k]
+        a, b = [q for q in m if q < k], [q for q in m if q > k]
+        return m[max(a)] + (m[min(b)] - m[max(a)]) * (k - max(a)) / (min(b) - max(a)) if a and b else None
+    q = [vale(u - k) for k in (0, 12, 6, 18)]
+    return None if None in q else 100 * (q[0] / q[1] - q[2] / q[3])
+
+
 def calcular(viernes, spy=None, vix=None, vix3m=None, fred=None, ecy=None, etf=None, fondos=None, dxy=None, hoy_ny=None, pesos=None):
     """Todo con los datos hasta el viernes indicado (el último cerrado). Lo que no se puede calcular sale como None (nunca como «no»).
     spy: S&P 500 (SPY) sin ajustar; ecy: serie de Shiller en %; etf y fondos: flujos Z.1 de la Fed; fred: series por su código."""
     viernes = viernes.date() if hasattr(viernes, "date") else viernes
     fred = fred or {}
-    r = {"senales": {}, "ecy": None, "sahm": None, "dist40": None, "dist200": None, "sentimiento": None, "aviso": None, "dolar": None, "dudosos": []}
+    r = {"senales": {}, "ecy": None, "sahm": None, "infla": None, "dist40": None, "dist200": None, "sentimiento": None, "aviso": None, "dolar": None, "dudosos": []}
     s = r["senales"]
 
     def creible(que, filas):
@@ -147,6 +163,7 @@ def calcular(viernes, spy=None, vix=None, vix3m=None, fred=None, ecy=None, etf=N
     sahm = creible("regla de Sahm", _lista(fred.get("SAHMREALTIME")))
     if sahm:
         r["sahm"] = sahm[-1][1]
+    r["infla"] = subida_inflacion(creible("IPC", _lista(fred.get("CPIAUCSL"))))
     # --- precio del S&P 500 y sus medias
     if len(px) > 41:
         r["dist40"] = 100 * (px[-1] / _media(px[-40:]) - 1)
@@ -160,10 +177,12 @@ def calcular(viernes, spy=None, vix=None, vix3m=None, fred=None, ecy=None, etf=N
             d200.append(px[k] / (suma / 200) - 1)
         r["dist200"] = 100 * d200[-1]
     s[CERCA] = None if not d200 else min(d200[-MEMORIA:]) <= 0.05
-    # --- aviso de venta sin contar la señal de compra: las dos condiciones a la vez
-    if r["dist40"] is not None and r["dist40"] > 0 or r["sahm"] is not None and r["sahm"] < 0.5:
+    # --- aviso de venta sin contar la señal de compra: la bolsa bajo su media y, a la vez, un salto del paro o de la inflación
+    causas = [None if x is None else x >= tope for x, tope in ((r["sahm"], 0.5), (r["infla"], 2.5))]
+    rota = None if r["dist40"] is None else r["dist40"] <= 0
+    if rota is False or causas == [False, False]:
         r["aviso"] = False
-    elif r["dist40"] is not None and r["sahm"] is not None:
+    elif rota and True in causas:
         r["aviso"] = True
     # --- VIX y crédito
     v, v3 = creible("VIX", por_semanas(vix, viernes)), dict(creible("VIX a 3 meses", por_semanas(vix3m, viernes)))

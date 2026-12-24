@@ -30,7 +30,7 @@ Al subir un cambio a main, `comprobar-y-publicar.yml` hace estas pruebas. Si pas
 | Prueba | Qué comprueba |
 |---|---|
 | `prueba_ordenes.py` | Un seguidor cumple al pie de la letra las frases de la web (`seguidor.py`) y tiene que acabar cada semana con la misma cartera que una simulación escrita aparte a partir de las INSTRUCCIONES (`simulacion.py`): con las señales reales de 1998 a 2026 y con historias inventadas. Con un dato perdido, ninguna orden que dependa de él, ni un «NO» que podría ser «SÍ»; con cortes de meses, ninguna orden perdida ni repetida. La libreta dañada se detecta. «Qué habría pasado» corresponde a estas reglas. Y con cada uno de los errores metidos a propósito en las reglas (`AVERIAS`), la prueba tiene que fallar |
-| `escenarios.py` | La web entera en otras situaciones (aviso, vuelta, datos que faltan, cálculos que no coinciden…) y en 21 sábados del pasado, en los que tiene que decidir lo mismo que la simulación (`senales.csv`) |
+| `escenarios.py` | La web entera en otras situaciones (aviso, vuelta, datos que faltan, cálculos que no coinciden…) y en 23 sábados del pasado, en los que tiene que decidir lo mismo que la simulación (`senales.csv`) |
 | `prueba_registro.py` | Cada orden de «Qué toca ahora» está en el registro el día que sale, y ninguna más; pasada su semana ya no se manda; nunca hay dos órdenes contrarias a la vez; «en pie» dice lo mismo que el simulador; lo apuntado no cambia |
 | `prueba_grabadora.py` | Rehacer la web sin consultas parte exactamente de los mismos archivos que la actualización grabada |
 | `prueba_simulador.py` | Alguien que rellena el simulador cada sábado, contesta con sus notas de la vez anterior y hace lo que sale acaba cada semana con la misma cartera que `simulacion.py`, con mucho y con poco dinero; más unas cuantas situaciones a mano (necesita node) |
@@ -67,7 +67,7 @@ Secretos de GitHub: `TIINGO_API_KEY` y `FRED_API_KEY`. Las dos cuentas son gratu
 | VIX y VIX3M | Cboe | CNBC |
 | Precios | Tiingo | Yahoo Finance |
 | DXY | CNBC | Yahoo Finance → calculado con FRED |
-| IPC | FRED | BLS |
+| IPC (salto de la inflación, en el aviso de venta) | FRED | BLS |
 | Diferencial Baa (26 de los 100 puntos) y liquidez (12) | FRED | **Sin sustituto conocido** |
 
 Si una fuente recorta su historia, la web la completa con su archivo propio.

@@ -34,7 +34,7 @@ def reales():
     with open(os.path.join(AQUI, "senales.csv"), encoding="utf-8") as g:
         f = list(csv.DictReader(g))
     return ([dt.date.fromisoformat(x["viernes"]) for x in f], [float(x["ecy"]) for x in f], [int(x["puntos"]) for x in f],
-            [float(x["sahm"]) >= 0.5 and x["bajo40"] == "1" for x in f], [x["bajo40"] == "0" for x in f])
+            [(float(x["sahm"]) >= 0.5 or float(x["infla6"]) >= 2.5) and x["bajo40"] == "1" for x in f], [x["bajo40"] == "0" for x in f])
 
 
 def historia(R, n=520):
@@ -214,8 +214,14 @@ CASOS = [
 ]
 
 
+# El aviso de venta: (S&P 500 bajo su media, regla de Sahm, subida de la inflación en 6 meses) -> ¿hay aviso? None: falta el dato
+_N = None
+AVISOS = [(True, 0.5, 0.0, True), (True, 0.49, 2.49, False), (True, 0.1, 2.5, True), (True, 0.6, 3.0, True), (False, 0.6, 3.0, False), (False, _N, _N, False), (_N, 0.1, 0.1, False), (_N, 0.6, 0.1, _N),
+          (_N, 0.1, 2.6, _N), (True, _N, 0.1, _N), (True, _N, 2.6, True), (True, 0.1, _N, _N), (True, 0.6, _N, True), (True, _N, _N, _N), (_N, _N, _N, _N), (True, -0.03, -0.43, False)]
+
+
 def casos(g):
-    mal = []
+    mal = [f"aviso con {a}: dice {g.hay_aviso(*a[:3])}" for a in AVISOS if g.hay_aviso(*a[:3]) is not a[3]]
     for que, pasos, fila, dice in CASOS:
         lib = g.libreta_nueva()
         lib["inicio"]["semana"] = lib["estado"]["semana"] = "2027-01-01"
@@ -355,6 +361,9 @@ def todo(g, historias=60, corto=False):
 
 # Errores metidos a propósito: (qué, texto del programa, texto cambiado). Todos tienen que ser detectados.
 AVERIAS = [
+    ("la inflación salta con 3 puntos", 'INFLA, INFLA_MESES = 2.5, 6', 'INFLA, INFLA_MESES = 3.0, 6'),
+    ("sin el dato de inflación, no hay aviso", 'if sahm is None or infla is None:', 'if sahm is None:'),
+    ("hace falta que suban el paro y la inflación", 'if sahm is not None and sahm >= SAHM or infla is not None and infla >= INFLA:', 'if sahm is not None and sahm >= SAHM and infla is not None and infla >= INFLA:'),
     ("vende con señal de compra", 'r = {"vende": bool(aviso and not compra)', 'r = {"vende": bool(aviso)'),
     ("dólar caro o barato con un 10 %", 'DOLAR = 0.05 ', 'DOLAR = 0.10 '),
     ("compra con 45 puntos", 'COMPRA = 40 ', 'COMPRA = 45 '),

@@ -91,7 +91,7 @@ def antes(hasta, ruta=SENALES):
         filas = [x for x in csv.DictReader(g) if x["viernes"] < hasta]
     est, out = reglas.libreta_nueva()["estado"], []
     for x in filas:
-        e, p, a = float(x["ecy"]), int(x["puntos"]), float(x["sahm"]) >= reglas.SAHM and x["bajo40"] == "1"
+        e, p, a = float(x["ecy"]), int(x["puntos"]), reglas.hay_aviso(x["bajo40"] == "1", float(x["sahm"]), float(x["infla6"]))
         est = reglas.avanzar(est, x["viernes"], a, p >= reglas.COMPRA, p, e, p, x["bajo40"] == "0")
         for d, t, o, q in est["historial"]:
             if d != x["viernes"] or t == "aportacion":

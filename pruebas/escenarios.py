@@ -37,6 +37,11 @@ SITUACIONES = {
     "cara": {**PV, "ecy": 1.8, "sahm": 0.1, "espera": {"ecy": 1.8}, "sin_orden": True},
     "sin_ecy": {**PV, "sin": "shiller,ecy_github,ecy_propio", "sahm": 0.1, "espera": {"ecy": None}, "sin_orden": True},
     "sin_sahm": {**PV, "sin": "sahm", "spy": 0.8, "flujos": 100, "liquidez": 0, "espera": {"aviso": None}, "sin_orden": True},
+    "aviso_inflacion": {**PV, **AVISO, "sahm": 0.1, "infla": 3.0, "espera": {"aviso": True}, "orden": ("Venta por el aviso", "Vende la mitad")},
+    "inflacion_arriba": {**PV, "sahm": 0.1, "infla": 3.0, "spy": 1.1, "flujos": 100, "liquidez": 0, "espera": {"aviso": False, "sobre": True}, "orden": ("Paso de cada mes", "Bolsa muy cara: 1/6")},
+    "inflacion_casi": {**PV, **AVISO, "sahm": 0.1, "infla": 2.4, "espera": {"aviso": False}, "orden": ("Paso de cada mes", "Bolsa muy cara: 1/6")},
+    "sin_ipc": {**PV, **AVISO, "sin": "ipc ee. uu.", "sahm": 0.1, "espera": {"aviso": None}, "sin_orden": True},
+    "sin_ipc_con_paro": {**PV, **AVISO, "sin": "ipc ee. uu.", "espera": {"aviso": True}, "orden": ("Venta por el aviso", "Vende la mitad")},
     "sin_precio": {**PV, "sin": "precio spy", "sahm": 0.6, "espera": {"aviso": None}, "sin_orden": True},
     "sin_dolar": {**PV, "sin": "dxy (índice", "ecy": 2.8, "sahm": 0.1, "espera": {"dolar": None}, "orden": ("Paso de cada mes", "Bolsa barata: 1/6")},
     "sin_flujos": {"sin": "fed z.1", "liquidez": 1, "spy": 0.8, "sahm": 0.6, "espera": {"aviso": True}},
@@ -54,7 +59,7 @@ SITUACIONES = {
 }
 # Sábados del pasado: crisis, suelos, avisos, recompras y años tranquilos
 FECHAS = ["2003-01-03", "2003-04-04", "2006-06-02", "2008-05-09", "2008-06-06", "2008-06-20", "2008-10-10", "2009-05-01", "2009-06-26", "2010-06-04", "2011-08-05", "2013-06-07", "2016-02-12",
-          "2018-12-21", "2020-03-13", "2020-05-15", "2020-06-05", "2022-06-17", "2022-10-14", "2025-04-04", "2026-11-27"]
+          "2018-12-21", "2020-03-13", "2020-05-15", "2020-06-05", "2022-04-01", "2022-05-06", "2022-06-17", "2022-10-14", "2025-04-04", "2026-11-27"]
 SENAL = {"salidas": "Salidas de fondos (Fed)", "estres_extremo": "Estrés de crédito extremo", "media200": "Precio cerca de su media de 200 semanas", "credito_giro": "Crédito girando a la baja desde un pico",
          "liquidez": "Liquidez", "cap_largo": "Capitulación a largo", "vix_contango": "VIX vuelve a contango", "confirmacion": "Confirmación (S&P 500 sobre su media de 40 sem.)"}
 
@@ -78,11 +83,11 @@ def prepara(caso):
 
     def corta(nombre, a, x):
         """Lo que se sabía ese día: cada dato, desde que se publica."""
-        if not isinstance(getattr(x, "index", None), pd.DatetimeIndex) or a[:1] == ("CPIAUCSL",):      # el IPC solo pasa el umbral de 2018 a dinero de cada fecha
+        if not isinstance(getattr(x, "index", None), pd.DatetimeIndex) or fecha and a[:1] == ("CPIAUCSL",):      # el IPC entero pasa el umbral de 2018 a dinero de cada fecha
             return x
         s = x.sort_index()
         i = s.index
-        sale = (i + pd.offsets.QuarterEnd(0) + pd.Timedelta(days=72) if "Z.1" in nombre else i + pd.Timedelta(days=38) if a[:1] == ("SAHMREALTIME",) else
+        sale = (i + pd.offsets.QuarterEnd(0) + pd.Timedelta(days=72) if "Z.1" in nombre else i + pd.Timedelta(days=38) if a[:1] == ("SAHMREALTIME",) else i + pd.Timedelta(days=48) if a[:1] == ("CPIAUCSL",) else
                 i + pd.offsets.MonthEnd(0) + pd.Timedelta(days=31) if "Shiller" in nombre else i)
         s = s[sale <= D]
         return s if len(s) else None
@@ -94,6 +99,12 @@ def prepara(caso):
         if sid == "SAHMREALTIME" and "sahm" in C:
             x = x.copy()
             x.iloc[-1] = C["sahm"]
+        if sid == "CPIAUCSL" and "infla" in C:                      # los cuatro últimos meses suben lo que haga falta para que la inflación gane esos puntos en 6 meses
+            x = x.dropna().copy()
+            y = x.resample("MS").last().interpolate(limit_area="inside")
+            falta = (1 + (y / y.shift(12) - 1).shift(6).iloc[-1] + C["infla"] / 100) * y.shift(12).iloc[-1] / y.iloc[-1]
+            for k in range(1, 5):
+                x.iloc[-k] *= falta ** ((5 - k) / 4)
         if sid in ("BOGZ1FA653064100Q", "BOGZ1FA563064100Q") and "flujos" in C:
             x = x.copy()
             x.iloc[-1] = C["flujos"] * 2000
@@ -144,6 +155,11 @@ def prepara(caso):
             raise ValueError("fallo provocado en " + _n)
         m_, n_ = r_.split(".") if "." in r_ else (None, r_)
         setattr(getattr(g, m_) if m_ else g, n_, _roto)
+    if fecha:                                                       # la subida de la inflación, con lo que se había publicado ese día
+        hasta = lambda s: s[s.index + pd.Timedelta(days=48) <= D] if s is not None else s
+        _si, _cal2 = g.subida_inflacion, verificacion.subida_inflacion
+        g.subida_inflacion = lambda s: _si(hasta(s))
+        verificacion.subida_inflacion = lambda s: _cal2([(d, x) for d, x in s if pd.Timestamp(d) + pd.Timedelta(days=48) <= D])
     if C.get("cambia_segundo"):
         _cal = verificacion.calcular
 
@@ -191,7 +207,7 @@ def revisa(g, caso, espera, fecha):
                     mal.append(f"{k}: la web da {a} y el segundo cálculo {b}")
             if g.NO_COINCIDE and "avisa" not in espera:
                 mal.append(f"no coinciden los dos cálculos: {g.NO_COINCIDE}")
-        toca = reglas.que_toca(R["hoy"], R["viernes"], R["ecy"], R["punt"], R["punt_max"], R["compra"], R["falta_c"], R["aviso"], R["falta_av"], R["sahm"], R["dist"], R["dolar"], R["estado"], R["corto"], R["sobre"])
+        toca = reglas.que_toca(R["hoy"], R["viernes"], R["ecy"], R["punt"], R["punt_max"], R["compra"], R["falta_c"], R["aviso"], R["falta_av"], R["sahm"], R["dist"], R["dolar"], R["estado"], R["corto"], R["sobre"], R["infla"])
         if toca != R["toca"]:
             mal.append("las órdenes de la página no son las de las reglas")
     for k, x in espera.items():
@@ -209,7 +225,7 @@ def revisa(g, caso, espera, fecha):
     if fecha:
         with open(os.path.join(AQUI, "senales.csv"), encoding="utf-8") as f:
             s = next(x for x in csv.DictReader(f) if x["viernes"] == fecha)
-        av = float(s["sahm"]) >= 0.5 and s["bajo40"] == "1"
+        av = (float(s["sahm"]) >= 0.5 or float(s["infla6"]) >= 2.5) and s["bajo40"] == "1"
         for k, a, b in [("aviso", R["aviso"], av), ("puntos", R["punt"], int(s["puntos"])), ("ECY", round(R["ecy"] or -99, 4), float(s["ecy"])), ("sobre su media", R["sobre"], s["bajo40"] == "0")] + [(n, R["senales"].get(n), s[k] == "1") for k, n in SENAL.items()]:
             if a is None and b is False:                             # esa serie aún no existía
                 continue

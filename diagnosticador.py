@@ -1238,6 +1238,17 @@ def ipc_bls(sid="CPIAUCSL"):
     return bls_serie("CUSR0000SA0", 1947).rename(sid)
 
 
+def subida_inflacion(ipc):
+    """Cuántos puntos ha subido la inflación interanual en INFLA_MESES meses, con el último IPC publicado (24-12-2026). None si no se puede calcular.
+    Un mes que no se publicó (10-2025) se pone a medio camino entre el anterior y el siguiente, como en la comprobación."""
+    if ipc is None or not len(ipc.dropna()):
+        return None
+    m = ipc.dropna().resample("MS").last().interpolate(limit_area="inside")
+    y = (m / m.shift(12) - 1) * 100
+    v = float((y - y.shift(reglas.INFLA_MESES)).iloc[-1])
+    return None if v != v else v
+
+
 _Z1_ZIP = {}
 
 
@@ -3872,7 +3883,8 @@ def main():
         F_CONTEXTO.append(fila_p("Capitulación a corto", bool(sc) if cap_c else None, f"{cap_c['n']} de 8 indicios (salta con 6)" if cap_c else "sin dato",
                                  None, f"{cap_c['n']} indicios" if cap_c else None))
     completa(F_CONTEXTO, ("Valoración (ECY)", "Dólar (DXY)", "Capitulación a corto"))
-    # Aviso de venta: regla de Sahm en tiempo real + S&P 500 bajo su media de 40 semanas (regla de la estrategia desde el 10-12-2026)
+    # Aviso de venta: S&P 500 bajo su media de 40 semanas y, a la vez, salto del paro (Sahm en tiempo real, desde el 10-12-2026) o de la inflación (desde el 24-12-2026)
+    infla_v = None
     sahm_s, sahm_v, sahm_dudosa, aviso_v, av_nc = None, None, False, None, False
     with parte("Aviso de venta") as p_:
         sahm_s = fr.get("SAHMREALTIME")
@@ -3881,45 +3893,48 @@ def main():
         sahm_dudosa = bool(sahm_seg and sahm_v is not None and abs(sahm_v - reglas.SAHM) <= SAHM_MARGEN)
         if sahm_dudosa:
             sahm_v = None                                  # ni sí ni no: con esa diferencia posible, la segunda fuente no decide
-        # True / False / None (no se puede comprobar: falta un dato y el otro no lo descarta)
-        if (dist40 is not None and tend_ok) or (sahm_v is not None and sahm_v < reglas.SAHM):
-            aviso_v = False
-        elif sahm_v is None or dist40 is None:
-            aviso_v = None
-        else:
-            aviso_v = True
+        infla_v = subida_inflacion(fr.get("CPIAUCSL"))
+        # True / False / None (no se puede comprobar: falta un dato y los otros no bastan)
+        aviso_v = reglas.hay_aviso(None if dist40 is None else not tend_ok, sahm_v, infla_v)
         n_nc = len(NO_COINCIDE)
         aviso_v = doble("Aviso de venta", aviso_v, VERIF.get("aviso"), lambda x: "que hay aviso" if x else "que no hay aviso")
         av_nc = len(NO_COINCIDE) > n_nc
     if p_.fallo:
-        sahm_v, sahm_dudosa, aviso_v = None, False, None
-    falta_av = "la regla de Sahm o el precio del S&P 500"
-    _sahm_t = _d40_t = "sin dato"
-    txt_sahm, txt_dist = "Sahm sin dato", ""
+        sahm_v, sahm_dudosa, infla_v, aviso_v = None, False, None, None
+    falta_av = "la regla de Sahm, el IPC o el precio del S&P 500"
+    _sahm_t = _infla_t = _d40_t = "sin dato"
+    txt_sahm, txt_infla, txt_dist = "Sahm sin dato", "inflación sin dato", ""
     with parte("Texto del aviso de venta"):
         falta_av = ", ".join(x for x, f_ in (("la regla de Sahm" + (f": la de FRED no se pudo descargar y la calculada con el paro del BLS da {fmt(float(sahm_s.iloc[-1]), 2)}, a menos de "
                                                                       f"{fmt(SAHM_MARGEN, 2)} de 0,5" if sahm_dudosa else ""), sahm_v is None),
-                                             ("el precio del S&P 500", dist40 is None), ("que el segundo cálculo lo confirme", av_nc)) if f_)
+                                             ("el IPC de EE. UU.", infla_v is None), ("el precio del S&P 500", dist40 is None), ("que el segundo cálculo lo confirme", av_nc)) if f_)
         _sahm_t = fmt(sahm_v, 2) if sahm_v is not None else "sin dato"
+        _infla_t = fmt(infla_v, 1) if infla_v is not None else "sin dato"
         _d40_t = f"{fmt(abs(dist40), 1)} % {'por encima' if dist40 >= 0 else 'por debajo'}" if dist40 is not None else "sin dato"
         txt_sahm = f"Sahm {_sahm_t}" + (f" ({sahm_s.index[-1]:%m-%Y}; salta con 0,5)" if sahm_v is not None else "")
+        txt_infla = (f"la inflación interanual ha {'subido' if infla_v > 0 else 'bajado'} {fmt(abs(infla_v), 1)} puntos en {reglas.INFLA_MESES} meses "
+                     f"({fr['CPIAUCSL'].dropna().index[-1]:%m-%Y}; salta si sube {reglas.u(reglas.INFLA)})") if infla_v is not None else "inflación sin dato"
         # Distancia hasta el aviso (petición del autor, 22-12-2026): solo informativa, no cambia ninguna regla
         dist_sahm = sahm_distancia(sahm_v)
-        txt_dist = f"para que llegue, el paro (media de 3 meses) tendría que subir al menos {fmt(dist_sahm, 2)} puntos" if dist_sahm is not None else ""
+        txt_dist = f"para que salte por el paro, este (media de 3 meses) tendría que subir al menos {fmt(dist_sahm, 2)} puntos" if dist_sahm is not None else ""
     with parte("Fila «Aviso de venta»"):
-        F_VENTA.append(fila_p("Aviso de venta (Sahm + tendencia rota)", "nivel" if aviso_v else aviso_v,
-                              (f"NO SE PUEDE COMPROBAR: falta {falta_av} · " if aviso_v is None else "") + f"{txt_sahm} · S&P 500 {_con_signo(dist40) if dist40 is not None else 'sin dato'} "
+        F_VENTA.append(fila_p("Aviso de venta (paro o inflación, y tendencia rota)", "nivel" if aviso_v else aviso_v,
+                              (f"NO SE PUEDE COMPROBAR: falta {falta_av} · " if aviso_v is None else "") + f"{txt_sahm} · {txt_infla} · S&P 500 {_con_signo(dist40) if dist40 is not None else 'sin dato'} "
                               "respecto a su media de 40 semanas" + (f" · {txt_dist}" if txt_dist else ""),
-                              '<p>Salta cuando se cumplen <b>las dos cosas</b> a la vez: la <b>regla de Sahm</b> en tiempo real llega a 0,5 (la media de 3 meses del paro de EE. UU. sube medio punto sobre su '
-                              'mínimo de los 12 meses anteriores: suele marcar el inicio de una recesión) y el <b>S&amp;P 500 cierra la semana bajo su media de 40 semanas</b>.</p>'
+                              '<p>Salta cuando el <b>S&amp;P 500 cierra la semana bajo su media de 40 semanas</b> y, a la vez, da un salto <b>el paro o la inflación</b> de EE. UU.; basta uno de los dos.</p>'
+                              '<p><b>Paro:</b> la regla de Sahm en tiempo real llega a 0,5 (la media de 3 meses del paro sube medio punto sobre su mínimo de los 12 meses anteriores: suele marcar el inicio '
+                              f'de una recesión).</p><p><b>Inflación:</b> la interanual (IPC) está {reglas.u(reglas.INFLA)} puntos o más por encima de la de {reglas.INFLA_MESES} meses antes. Cuenta el salto, no el nivel.</p>'
                               '<p>Lo que tendría que subir el paro es un mínimo y solo informa: al ser una media de 3 meses, una subida tarda 3 meses en contar entera.</p>'
                               '<p><b>Solo decide el que haya el primer viernes de cada mes.</b></p>'
                               '<p>Comprobación (1998–2026): vender y volver como dicen las reglas dio un 11,0 % anual frente al 9,05 % de no vender, con una caída máxima del −32 % frente al −55 % (S&amp;P 500 en dólares, con dividendos; fuera de la bolsa, letras). '
-                              'Acertó en 2001–02 y 2008; falsa alarma en 2010. Desde 2012 no ha mandado vender. <b>Dos aciertos grandes no son una prueba.</b></p>'
+                              'Acertó en 2001–02 y 2008; falsa alarma en 2010. Desde 2012, solo en 05-2022, por la inflación. <b>Dos aciertos grandes no son una prueba.</b></p>'
+                              '<p>El salto de la inflación se comprobó de 1927 a 2026: con la bolsa bajo su media, y sin aviso del paro desde 1960, saltó 10 veces y salir fue mejor en 7. Desde 1998, solo en 2022. Se eligió entre '
+                              'unas 65 variantes: lo normal es que en el futuro rinda menos.</p>'
                               '<p class="nota">Fuentes: <a href="https://fred.stlouisfed.org/series/SAHMREALTIME" target="_blank" rel="noopener">FRED, SAHMREALTIME</a>; '
+                              '<a href="https://fred.stlouisfed.org/series/CPIAUCSL" target="_blank" rel="noopener">FRED, CPIAUCSL</a>; '
                               '<a href="https://www.hamiltonproject.org/assets/files/Sahm_web_20190506.pdf" target="_blank" rel="noopener">Sahm (2019)</a>.</p>',
-                              f"Sahm {_sahm_t}; S&P 500 {_con_signo(dist40) if dist40 is not None else 'sin dato'}", "rojo" if aviso_v else None))
-    completa(F_VENTA, ("Aviso de venta (Sahm + tendencia rota)",))
+                              f"Sahm {_sahm_t}; inflación {_infla_t}; S&P 500 {_con_signo(dist40) if dist40 is not None else 'sin dato'}", "rojo" if aviso_v else None))
+    completa(F_VENTA, ("Aviso de venta (paro o inflación, y tendencia rota)",))
     filas_p, punt, punt_max, compra, falta_c = [], 0, 100, None, "toda la puntuación"
     dca_si = extra_si = vende_hoy = False
     with parte("Puntuación de compra") as p_:
@@ -3937,7 +3952,7 @@ def main():
         dca_si = extra_si = vende_hoy = False
     # Qué ha cambiado frente a la foto de hace al menos 6 días: primero lo que cambia de estado; después, solo las cifras
     PALABRA = {"Liquidez": {"verde": "favorable", "ambar": "neutral", "rojo": "desfavorable"}, "Valoración (ECY)": {"verde": "barata", "ambar": "cara", "rojo": "muy cara"},
-               "Aviso de venta (Sahm + tendencia rota)": {"rojo": "activo", "no": "no hay"}}
+               "Aviso de venta (paro o inflación, y tendencia rota)": {"rojo": "activo", "no": "no hay"}}
     _pal = lambda n_, c_: PALABRA.get(n_, {}).get(c_) or {"compra": "se cumple", "si": "se cumple", "no": "no se cumple", "gris": "sin dato"}.get(c_, c_)
     foto = {}
     with parte("Foto del panel"):
@@ -4086,8 +4101,8 @@ def main():
         SOBRE = RESULTADO["senales"].get("Confirmación (S&P 500 sobre su media de 40 sem.)")            # ya comprobada con el segundo cálculo
         LIBRETA = reglas.apuntar(LIBRETA, ULTIMO_VIERNES, aviso_v, compra, punt, ecy, punt_max, SOBRE)
         ESTADO = LIBRETA["estado"]
-        TOCA = reglas.que_toca(HOY, ULTIMO_VIERNES, ecy, punt, punt_max, compra, falta_c, aviso_v, falta_av, _sahm_t, _d40_t, dxy_r["estado"] if dxy_r else None, ESTADO, sc, SOBRE)
-    RESULTADO.update(ecy=ecy, punt=punt, punt_max=punt_max, compra=compra, aviso=aviso_v, falta_c=falta_c, falta_av=falta_av, sahm=_sahm_t, dist=_d40_t, dolar=dxy_r["estado"] if dxy_r else None,
+        TOCA = reglas.que_toca(HOY, ULTIMO_VIERNES, ecy, punt, punt_max, compra, falta_c, aviso_v, falta_av, _sahm_t, _d40_t, dxy_r["estado"] if dxy_r else None, ESTADO, sc, SOBRE, _infla_t)
+    RESULTADO.update(ecy=ecy, punt=punt, punt_max=punt_max, compra=compra, aviso=aviso_v, falta_c=falta_c, falta_av=falta_av, sahm=_sahm_t, infla=_infla_t, dist=_d40_t, dolar=dxy_r["estado"] if dxy_r else None,
                      corto=sc, toca=TOCA, estado=ESTADO, sobre=SOBRE, verif=VERIF, viernes=ULTIMO_VIERNES, hoy=HOY)
     if ESTADO is not None:
         intento("Libreta de órdenes, guardada", reglas.guardar_libreta, ruta_est, LIBRETA)
@@ -4125,7 +4140,7 @@ def main():
     try:
         dudas_html, dudas_pregs = dudas.construir(HOY, ecy, (fmt(ecy, 2) + _cape_p) if ecy is not None else "sin dato", fecha_ecy, sh, punt, compra, aviso_v, sahm_v, _sahm_t, _d40_t,
                                                   TOCA, ESTADO, faltan=[x for x, f_ in (("el ECY de Shiller", ecy is None), (f"para el aviso de venta, {falta_av}", aviso_v is None),
-                                                                                        (f"para la señal de compra, {falta_c}", compra is None)) if f_])
+                                                                                        (f"para la señal de compra, {falta_c}", compra is None)) if f_], infla=infla_v, infla_t=_infla_t)
         dudas_html = "<style>" + dudas.CSS + "</style>" + dudas_html
     except Exception as ex:  # noqa
         dudas_html, dudas_pregs = "", []
