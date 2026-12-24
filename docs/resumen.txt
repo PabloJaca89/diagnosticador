@@ -28,7 +28,7 @@ VENTA
 CAMBIOS DESDE EL 18-12-2026: ninguno de estado.
 INSTRUCCIONES (reglas a 24-12-2026)
 QUÉ ES CADA COSA
-  · Indexación: los fondos del S&P 500 y del ACWI y el seguro PIAS, juntos. Las reglas la tratan como un solo bloque.
+  · Indexación: los fondos del S&P 500 y del ACWI y el seguro PIAS. El PIAS se vende entero y siempre el último (punto 7).
   · ANTIFRÁGIL: 4 bloques del 25 %: Global Allocation R FI (fondo macro, contrarian), DBMFE (CTA: sigue tendencias), market neutral (Jupiter Merian GEAR EUR y AQR Style Premia UCITS EUR acc, 12,5 % cada uno) y oro físico en euros (ETC).
   · GESTIÓN ACTIVA: bloque aparte, fuera de la indexación y de ANTIFRÁGIL, con dos fondos que casi no se tocan (punto 8): Tercio Capital A (ES0174115040), 15 % del total al empezar, y Gamma Global FI A (ES0140794001), 5 %.
   · ECY: ventaja que ofrece la bolsa de EE. UU. sobre el bono a 10 años, según el CAPE de Shiller. Dice si la bolsa está barata, cara o muy cara (punto 2).
@@ -45,11 +45,12 @@ QUÉ ES CADA COSA
   · Bolsa cara (de 1,5 a 2,5): todo se queda como está.
   · Bolsa muy cara (por debajo de 1,5): la indexación pasa a ANTIFRÁGIL, 1/6 al mes. Con señal de compra, no.
   · Cuánto es 1/6: la sexta parte de lo que había el mes en que empezó el paso, todos los meses lo mismo; el sexto mes, todo lo que quede. Si el ECY sale de su tramo, el paso se pausa y lo ya pasado no se deshace.
+  · De la indexación, 1/6 se calcula solo con los fondos. El PIAS sale entero con el último 1/6, aunque ya no queden fondos.
   · Con aviso de venta, o vendido por un aviso y sin haber terminado la vuelta, el ECY no cuenta.
 3 · VENTA POR EL AVISO
-  · El primer mes con aviso, vende la mitad de la indexación y pásala a ANTIFRÁGIL, con cualquier ECY.
-  · El segundo mes con aviso, aunque no sea seguido, vende el resto.
-  · Si la mitad no llega a 1.001 €, se vende toda de una vez. Si toda no llega, o no tienes, nada: el ECY vuelve a contar al irse el aviso.
+  · El primer mes con aviso, vende la mitad de los fondos de indexación y pásala a ANTIFRÁGIL, con cualquier ECY.
+  · El segundo mes con aviso, aunque no sea seguido, vende el resto y el PIAS.
+  · Si la mitad no llega a 1.001 €, se vende toda la indexación de una vez, con el PIAS. Si toda no llega, o no tienes, nada: el ECY vuelve a contar al irse el aviso.
   · Mientras haya aviso no entra dinero en la indexación, salvo la aportación mensual fija del PIAS (punto 5). ANTIFRÁGIL y GESTIÓN ACTIVA (Tercio y Gamma Global) no se venden por el aviso.
 4 · VUELTA, SOLO DESPUÉS DE UNA VENTA
   · Empieza el primer mes sin aviso en que el S&P 500 esté por encima de su media de 40 semanas o haya 40 puntos o más, lo que llegue antes.
@@ -70,7 +71,7 @@ QUÉ ES CADA COSA
   · Dólar barato (un 5 % o más por debajo): al S&P 500, iShares US Equity Index, clase S (IE000N4ZYX28).
   · Entre medias, sigue como estaba. Solo cuenta para el dinero que entra; lo ya invertido no se cambia de fondo. Los dos están en MyInvestor.
   · Al vender indexación, si hay dinero en los dos fondos, se saca de los dos en proporción. Ejemplo: con 6.000 € en uno y 4.000 € en el otro, vender 1.000 € son 600 € y 400 €.
-  · El PIAS, al final: solo se rescata por la parte que no cubran los fondos. Lo que entra por estas reglas va siempre a un fondo, no al PIAS.
+  · El PIAS, entero y el último: con el último 1/6 o, si es por el aviso de venta, con la segunda parte. Nunca se rescata solo un trozo. Lo que entra por estas reglas va siempre a un fondo, no al PIAS.
 8 · GESTIÓN ACTIVA: TERCIO Y GAMMA GLOBAL
   · El 15 % de Tercio y el 5 % de Gamma Global son el tamaño inicial: no reciben aportaciones y no se mueven con el ECY ni el aviso. Gamma Global no se toca.
   · Tope de Tercio: solo se vende si llega al 20 % del total, y entonces hasta el 15 %, de una vez: a la indexación cuando las aportaciones vayan a ella (punto 5); si no, a ANTIFRÁGIL. Si baja del 15 %, no se hace nada: ni se vende ni se completa.
@@ -93,7 +94,7 @@ QUÉ HABRÍA PASADO
   · Casi sin comprobar: volver con bolsa cara. Desde 1998 solo habría pasado un mes, 12-2022; todos los demás pasos de vuelta fueron con bolsa barata.
   · Hay partes aproximadas: Tercio, con un índice de pequeñas empresas baratas; Gamma Global, con letras; Global Allocation, con letras hasta 2018; GEAR, AQR y DBMFE, con índices equivalentes en los años sin datos reales; el ACWI, hasta 2008, mitad S&P 500 y mitad el resto de países desarrollados. No es una garantía.
 DUDAS DE HOY
-  · La bolsa está muy cara desde 05-2026: ¿llego tarde para empezar el paso? No. Mientras siga así, toca 1/6 cada mes: si no has empezado, el primero es la sexta parte de lo que tengas ahora en la indexación.
+  · La bolsa está muy cara desde 05-2026: ¿llego tarde para empezar el paso? No. Mientras siga así, toca 1/6 cada mes: si no has empezado, el primero es la sexta parte de lo que tengas ahora en los fondos de indexación. El PIAS se vende entero con el último 1/6.
   · ¿Y si 1/6 sale por menos de 1.001 €? Se deja para el mes siguiente y se suma. Ejemplo: con 4.800 €, 1/6 son 800; este mes nada y el que viene, 1.600.
 Tendencia por motor (último cierre semanal de 11-2026: 27-11-2026; media de 10 meses + momentum 12 meses): alcista SPY, RSP, VTV, QUAL, XLE, UUP · mixta ACWI, VGK, WXUS, EEM, QQQ, IWM, DBC · bajista VUG, MTUM, TLT, IEF, TIP, HYG, GLD, URA, FXE · en euros: alcista ACWI, SPY, RSP, VGK, WXUS, QQQ, IWM, VTV, VUG, QUAL, IEF, TIP, HYG, DBC, XLE, UUP · mixta EEM, MTUM, TLT · bajista GLD, URA
 Curva de futuros del VIX: CONTANGO (1.º/2.º 0,953; percentil 17 del último año; 4→7 4,4 %)
