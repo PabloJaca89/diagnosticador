@@ -38,6 +38,7 @@ _c("            # ---- 2. Paso de cada mes.", """            if modo:
                     previa_hecha, paso, cuenta = True, None, False
             # ---- 2. Paso de cada mes.""")
 _c("self.x[min(BLOQUES, key=lambda z: self.x[z])] += dinero", "self.x[min(BLOQUES, key=lambda z: (round(self.x[z], 4), BLOQUES.index(z)))] += dinero")   # empate exacto: el primero de la lista
+_t = _t.replace("sorted(BLOQUES, key=lambda z: self.x[z])", "sorted(BLOQUES, key=lambda z: (round(self.x[z], 4), BLOQUES.index(z)))").replace("sorted(BLOQUES, key=lambda z: -self.x[z])", "sorted(BLOQUES, key=lambda z: (-round(self.x[z], 4), BLOQUES.index(z)))")
 S = {}; exec(compile(_t, "integrada", "exec"), S)
 def uno(*a, **k): return S["simular"](*a, **k)
 
@@ -49,7 +50,7 @@ def dos(fechas, ecy, puntos, aviso0, rend, capital=10000.0, *, sobre, fondo=None
     A = lambda: sum(an.values()); I = lambda: sp + ac
     def mete_anti(q):
         meta = (A() + q) / 4
-        for b in sorted(BL, key=lambda z: an[z]): x = min(max(0.0, meta - an[b]), q); an[b] += x; q -= x
+        for b in sorted(BL, key=lambda z: (round(an[z], 4), BL.index(z))): x = min(max(0.0, meta - an[b]), q); an[b] += x; q -= x
         for b in BL: an[b] += q / 4
     def mete_bolsa(q, t):
         nonlocal sp, ac
@@ -57,7 +58,7 @@ def dos(fechas, ecy, puntos, aviso0, rend, capital=10000.0, *, sobre, fondo=None
         else: sp += q
     def compra_(m, t):
         m = min(m, A()); meta, q = (A() - m) / 4, m
-        for b in sorted(BL, key=lambda z: -an[z]): x = min(max(0.0, an[b] - meta), q); an[b] -= x; q -= x
+        for b in sorted(BL, key=lambda z: (-round(an[z], 4), BL.index(z))): x = min(max(0.0, an[b] - meta), q); an[b] -= x; q -= x
         s = A()
         if q > 1e-9 and s > 0:
             for b in BL: an[b] *= 1 - q / s

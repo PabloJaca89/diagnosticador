@@ -46,11 +46,21 @@ for u, g in ((75, g75), (85, g85)):
     for k, l in tot.items(): print(f"   a {k//52} años: a favor {sum(x for x in l if x > 0):.0f} ({sum(x > 0 for x in l)}), en contra {sum(x for x in l if x < 0):.0f} ({sum(x < 0 for x in l)}), balance {sum(l):.0f}")
 # historias inventadas: los dos programas tienen que coincidir
 rnd = random.Random(5); peor = 0; n_ = 0
-for h in range(400):
+for h in range(3000):
     m = rnd.randint(150, 700); d0 = dt.date(2000, 1, 7) + dt.timedelta(weeks=rnd.randint(0, 200)); v = [d0 + dt.timedelta(weeks=j) for j in range(m)]; e = rnd.uniform(0, 4); ec, pu, av, so, fo, pr = [], [], [], [], [], []; P, A_, O, F, R7 = 0, 0, 1, "barato", 0
     for j in range(m):
         e = min(6, max(-1, e + rnd.gauss(0, .15))); P = rnd.choice((0, 45, 80, 20)) if rnd.random() < .06 else P; A_ = rnd.random() < .4 if rnd.random() < .05 else A_; O = rnd.random() < .6 if rnd.random() < .05 else O; F = rnd.choice(("caro", "barato")) if rnd.random() < .01 else F; R7 = rnd.random() < .5 if rnd.random() < .07 else R7
         ec.append(e); pu.append(P); av.append(A_ and not O); so.append(bool(O)); fo.append(F); pr.append(R7)
     rr = [{q: rnd.gauss(.001, .02) for q in ("index", "acwi", "tercio", "gamma") + X.BL} for _ in range(m)]; modo = rnd.choice((None, "siempre", "hueco")); cap = rnd.choice((6000., 10000., 80000.))
     a = X.uno(v, ec, pu, av, rr, cap, 0.0, sobre=so, fondo=fo, previa=pr, modo=modo)["serie"]; b2, _ = X.dos(v, ec, pu, av, rr, cap, sobre=so, fondo=fo, previa=pr, modo=modo); q = max(abs(x / y - 1) for x, y in zip(a, b2)); n_ += q > 1e-9; peor = max(peor, q)
-print("\n400 historias inventadas: distintas", n_, "peor diferencia", peor)
+print("\n3000 historias inventadas: distintas", n_, "peor diferencia", peor)
+
+# cuándo actúa el tercio del 75 % si solo se usa con bolsa cara, en todos los inicios y viernes
+vis = {}
+for i in T.INI:
+    for k in range(4):
+        r = corre(i, k, "hueco")
+        for v, h in zip(r[2], r[1]["hechos"]):
+            for q_, _ in h:
+                if q_ == "primer tercio": vis.setdefault(f"{v:%m-%Y}", set()).add((i[:4], k))
+print("tercio con bolsa cara:", {a: len(b) for a, b in vis.items()}, "de 20 pruebas")
