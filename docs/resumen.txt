@@ -24,7 +24,7 @@ CONTEXTO
   · Mundo, solo consulta: ECY 2,10 % (CAPE mundial 27,4, percentil 87 desde 1980, 26 % por encima de su mediana; en esa misma ventana, el del S&P 500 está en el percentil 93; dato de 11-2026, Siblis Research)
   · Amplitud del S&P 500 (solo consulta; cierre del 22-12-2026, EODData): 40,1 % de los valores sobre su media de 50 sesiones y 52,7 % sobre la de 200; S&P 500 desde su máximo de 12 meses, sin dato. Sin el cierre del S&P 500 de ese día no se puede medir la caída desde su máximo.
 VENTA
-  · Aviso de venta (paro o inflación, y tendencia rota): no se cumple: Sahm −0,03 (11-2026; salta con 0,5) · la inflación interanual ha bajado 0,4 puntos en 6 meses (11-2026; salta si sube 2,5) · S&P 500 −1,3 % respecto a su media de 40 semanas · para que salte por el paro, este (media de 3 meses) tendría que subir al menos 0,50 puntos
+  · Aviso de venta (paro o inflación, y tendencia rota): no se cumple: Sahm −0,03 (11-2026; salta con 0,5) · la inflación interanual ha bajado 0,4 puntos en 6 meses, hasta el 3,7 % (11-2026; salta si sube 2,5 y pasa del 3 %) · S&P 500 −1,3 % respecto a su media de 40 semanas · para que salte por el paro, este (media de 3 meses) tendría que subir al menos 0,50 puntos
 CAMBIOS DESDE EL 17-12-2026: ninguno de estado.
 INSTRUCCIONES (reglas a 24-12-2026)
 QUÉ ES CADA COSA
@@ -32,7 +32,7 @@ QUÉ ES CADA COSA
   · ANTIFRÁGIL: 4 bloques del 25 %: Global Allocation R FI (fondo macro, contrarian), DBMFE (CTA: sigue tendencias), market neutral (Jupiter Merian GEAR EUR y AQR Style Premia UCITS EUR acc, 12,5 % cada uno) y oro físico en euros (ETC).
   · Bloque fijo: Tercio Capital A (ES0174115040), 15 % del total al empezar, y Gamma Global FI A (ES0140794001), 5 %.
   · ECY: ventaja que ofrece la bolsa de EE. UU. sobre el bono a 10 años, según el CAPE de Shiller. Dice si la bolsa está barata, cara o muy cara (punto 2).
-  · Aviso de venta: S&P 500 por debajo de su media de 40 semanas y, a la vez, un salto del paro o de la inflación de EE. UU., cualquiera de los dos. Paro: la regla de Sahm está en 0,5 o más. Inflación: la interanual está 2,5 puntos o más por encima de la de 6 meses antes; por ejemplo, pasa del 3 % al 5,5 %.
+  · Aviso de venta: S&P 500 por debajo de su media de 40 semanas y, a la vez, un salto del paro o de la inflación de EE. UU., cualquiera de los dos. Paro: la regla de Sahm está en 0,5 o más. Inflación: la interanual pasa del 3 % y está 2,5 puntos o más por encima de la de 6 meses antes; por ejemplo, va del 3 % al 5,5 %.
   · Señal de compra: 40 puntos o más en la puntuación, de 0 a 100, que suma las señales de suelo que se cumplen. Anula el aviso de venta.
   · Vuelta: devolver a la indexación, después de una venta por el aviso, el dinero que salió (punto 4).
 1 · CUÁNDO SE MIRA
