@@ -6,6 +6,10 @@ a = 'otras = S["compra"].values - 10 * S["cap_largo"].astype(int).values\npunt_n
 assert t.count(a) == 1
 t = t.replace(a, '_q = pd.read_csv("pruebas/senales.csv").set_index("viernes"); assert list(_q.index) == [f"{w:%Y-%m-%d}" for w in sem]; punt_n = _q["puntos"].values\n')
 t = t[:t.index("# --- la fila «Aviso de venta»")]
+i, j = t.index("; _d = [V.subida_inflacion("), t.index('; EC = S["ecy"].values')
+t = t[:i] + t[j:] + ""
+b = 'def corre(ini,'
+t = t.replace(b, 'AV0 = (((_q["sahm"] >= .5) | (_q["infla6"] >= 2.5) & (_q["infla"] > 3)) & (_q["bajo40"] == 1)).values; print("aviso: semanas", int(AV0.sum()), "| ECY, máxima diferencia con senales.csv", float(np.abs(_q["ecy"].values - EC).max()), "| sobre su media, distintas", int((SO != (_q["bajo40"].values == 0)).sum()))\n' + b, 1)
 exec(compile(t, "op_tabla", "exec"))
 def anio(y, **k):
     _, r, v = corre("1998-01-02", **k); ap = {}
