@@ -11,8 +11,8 @@ FILAS = ("Venta por el aviso", "Vuelta a la indexación", "Paso de cada mes", "A
 
 
 class Seguidor(Z.Cartera):
-    def __init__(self, capital, indexacion=0.0):
-        super().__init__(capital, indexacion)
+    def __init__(self, capital, indexacion=0.0, pias=0.0):
+        super().__init__(capital, indexacion, pias)
         self.serie = {}                    # {"sube"/"baja": {"base", "pend"}}
         self.vendio = False                # ¿vendió algo por el último aviso?
         self.fuera = 0.0                   # cuánto de eso no ha vuelto
@@ -21,7 +21,7 @@ class Seguidor(Z.Cartera):
     def _hace(self, que, imp):
         self.hecho.append((que, imp))
 
-    def _sexto(self, d, van, total, todo):
+    def _sexto(self, d, van, total, todo, pias=0.0):
         s = self.serie.get(d)
         if van == 1 or s is None:
             self.serie = {}
@@ -29,7 +29,7 @@ class Seguidor(Z.Cartera):
         if s["base"] < 1:                  # al empezar no había nada
             s["base"] = total
         s["pend"] += s["base"] / 6
-        imp = total if todo else min(s["pend"], total)
+        imp = total + pias if todo else min(s["pend"], total)
         if imp < Z.MINIMO:
             return 0.0
         s["pend"] = 0.0
@@ -53,16 +53,19 @@ class Seguidor(Z.Cartera):
 
         c = toca("Venta por el aviso")
         if c:
-            tengo = self.x["index"]
+            fondos, toda = self.x["index"], self.indexacion()
             if c.startswith("Vende la mitad de la indexación y pásala a ANTIFRÁGIL. Si la mitad no llega a 1.001 €, véndela toda; si toda no llega, o no tienes, nada. "):
-                m = tengo / 2 if tengo / 2 >= Z.MINIMO else tengo
+                assert " La mitad es de los fondos; el PIAS se vende con el resto, o ya si se vende toda." in c, c
+                m = fondos / 2 if fondos / 2 >= Z.MINIMO else toda
+                parte = fondos / 2 >= Z.MINIMO
                 self.vendio, self.fuera = m >= Z.MINIMO, 0.0
             elif c.startswith("Vende el resto de la indexación y pásalo a ANTIFRÁGIL: es el segundo mes con aviso. Si no te queda, nada."):
-                m = tengo
+                assert " El PIAS también." in c, c
+                m, parte = toda, False
             else:
                 raise AssertionError(c)
             if self.vendio and m >= Z.MINIMO:
-                self.index_a_anti(m)
+                self.index_a_anti(m) if parte else self.toda_a_anti()
                 self.fuera += m
                 self.serie = {}
                 self._hace("venta", m)
@@ -97,18 +100,19 @@ class Seguidor(Z.Cartera):
             assert m and (m.group(1) == "barata") == m.group(2).endswith("a la indexación"), c
             assert m.group(1) == "barata" or "Si no tienes indexación, nada." in c, c
             sube, van, todo = m.group(1) == "barata", int(m.group(3)), m.group(2).startswith("tod")
-            imp = self._sexto("sube" if sube else "baja", van, self.anti() if sube else self.x["index"], todo)
+            assert sube or ((" El PIAS también." in c) if todo else (" El PIAS no: se vende entero con el último 1/6." in c)), c
+            imp = self._sexto("sube" if sube else "baja", van, self.anti() if sube else self.x["index"], todo, 0.0 if sube else self.x["pias"])
             if imp and sube:
                 self.anti_a_index(imp)
                 self._hace("sexto a la indexación", imp)
             elif imp:
-                self.index_a_anti(imp)
+                self.toda_a_anti() if todo else self.index_a_anti(imp)
                 self._hace("sexto a ANTIFRÁGIL", imp)
         elif b == "NO" and "pásalo cuando llegue" in texto and v.weekday() == 4 and v.day <= 7:
             sube = texto.startswith("Bolsa barata")
-            resto = self.anti() if sube else self.x["index"]
+            resto = self.anti() if sube else self.indexacion()
             if resto >= Z.MINIMO:
-                self.anti_a_index(resto) if sube else self.index_a_anti(resto)
+                self.anti_a_index(resto) if sube else self.toda_a_anti()
                 self._hace("sexto a la indexación" if sube else "sexto a ANTIFRÁGIL", resto)
         c = toca("Tope de Tercio")
         if c and v.weekday() == 4 and v.day <= 7:

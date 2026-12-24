@@ -35,8 +35,8 @@ def datos(hoy, viernes, ecy, punt, punt_max, compra, aviso, dolar, est, toca, so
 # coste: solo para las pruebas}. Va preguntando lo que necesita: si falta una respuesta, devuelve las preguntas; si no, el resultado.
 MOTOR = r"""
 var SIM=(function(){
- var B=['ga','tendencia','neutral','oro'],TODO=['index','tercio','gamma'].concat(B);
- var MES=['','primer mes','segundo mes','tercer mes'],NOM={index:'Indexación',tercio:'Tercio Capital',gamma:'Gamma Global',ga:'Global Allocation',tendencia:'DBMFE',neutral:'Market neutral (GEAR y AQR)',oro:'Oro'};
+ var B=['ga','tendencia','neutral','oro'],TODO=['index','pias','tercio','gamma'].concat(B);
+ var MES=['','primer mes','segundo mes','tercer mes'],NOM={index:'Indexación (fondos)',pias:'Indexación (PIAS)',tercio:'Tercio Capital',gamma:'Gamma Global',ga:'Global Allocation',tendencia:'DBMFE',neutral:'Market neutral (GEAR y AQR)',oro:'Oro'};
  function f(d){return d.slice(8,10)+'-'+d.slice(5,7)+'-'+d.slice(0,4);}
  function n(x){var s=String(Math.round(Math.abs(x))).replace(/\B(?=(\d{3})+(?!\d))/g,'.');return (Math.round(x)<0?'-':'')+s;}
  function eur(x){return n(x)+' €';}
@@ -61,13 +61,13 @@ var SIM=(function(){
   function sale(d){d=Math.min(d,anti());var meta=(anti()-d)/4,q=d;B.slice().sort(function(a,b){return c(b)-c(a);}).forEach(function(b){var m=Math.min(Math.max(0,x[b]-meta),q);x[b]-=m;q-=m;});
    var a=anti();if(q>1e-9&&a>0)B.forEach(function(b){x[b]-=x[b]*q/a;});return d;}
   function aIndex(que,por,m){mov(que,por,m,function(){x.index+=sale(m)*(1-C);});}
-  function aAnti(que,por,m){mov(que,por,m,function(){x.index-=m;entra(m*(1-C));});}
-  function sexto(nom,hay,que){                                    // punto 2: un sexto de lo que había al empezar; el sexto mes, todo; por debajo del mínimo se acumula
+  function aAnti(que,por,m,p){mov(que,por,m,function(){if(p){x.index=0;x.pias=0;}else x.index-=m;entra(m*(1-C));});}      // p: con el PIAS, que sale entero y el último
+  function sexto(nom,hay,que,fin){                                    // punto 2: un sexto de lo que había al empezar; el sexto mes, todo; por debajo del mínimo se acumula
    var van=+pide({id:nom+'_van',t:que.t,ay:que.ay,ops:que.ops});para();var base=hay,pas=0;
-   if(van>0&&van<M.partes){base=pide({id:nom+'_base',t:que.base,eur:1});pas=pide({id:nom+'_pas',t:que.pas,ay:que.ayp,eur:1});para();base=+base;pas=+pas;}
-   return cuenta6(van,base,pas,hay);}
-  function cuenta6(van,base,pas,hay){var k=Math.min(M.partes,van+1);if(base<1){base=hay;pas=base*(k-1)/M.partes;}
-   var imp=k===M.partes?hay:Math.min(base*k/M.partes-pas,hay),va=imp>=M.min;
+   if(van>0&&van<M.partes&&hay>=1){base=pide({id:nom+'_base',t:que.base,eur:1});pas=pide({id:nom+'_pas',t:que.pas,ay:que.ayp,eur:1});para();base=+base;pas=+pas;}
+   return cuenta6(van,base,pas,hay,fin);}
+  function cuenta6(van,base,pas,hay,fin){var k=Math.min(M.partes,van+1);if(base<1){base=hay;pas=base*(k-1)/M.partes;}
+   var imp=k===M.partes?hay+(fin||0):Math.min(base*k/M.partes-pas,hay),va=imp>=M.min;
    return {van:k,imp:va?imp:0,junta:va?0:imp,nota:{van:k,base:base,pas:va?base*k/M.partes:pas}};}
   try{
    if(M.falta.length)return {falta:M.falta,preguntas:[]};
@@ -94,12 +94,12 @@ var SIM=(function(){
     if(partes&&!(m.vende&&hechas)&&!(muycara&&!m.vende)){vendido=+pide({id:'vendido',t:'¿Cuánto de lo que vendiste por ese aviso no ha vuelto todavía a la indexación?',ay:'Está en tu último PDF.',eur:1});para();}}
    if(m.vende){                                                    // 3. Venta
     if(hechas)partes=hechas=0;                                     // el aviso corta la vuelta: desde el principio
-    var tengo=x.index,imp=partes===0&&tengo/2>=M.min?tengo/2:tengo;
+    var tengo=x.index+x.pias,mitad=partes===0&&x.index/2>=M.min,imp=mitad?x.index/2:tengo;
     if(tarde&&!M.vende)avisos.push('La venta del '+f(m.fecha)+' ya no se hace: ahora no hay aviso.');
     else if(partes===2)avisos.push('Sigue el aviso de venta, pero ya has vendido las dos partes.');
     else if(tengo>=M.min){
-     aAnti(imp===tengo?'Vende toda la indexación que te queda y pásala a ANTIFRÁGIL':'Vende la mitad de la indexación y pásala a ANTIFRÁGIL',
-      partes?'Es el segundo mes con aviso de venta.':imp===tengo?'Hay aviso de venta, y la mitad no llega a '+eur(M.min)+'.':'Hay aviso de venta. El resto, el siguiente mes en que haya aviso.',imp);
+     aAnti(!mitad?'Vende toda la indexación que te queda'+(x.pias>0?', con el PIAS entero,':'')+' y pásala a ANTIFRÁGIL':'Vende la mitad de '+(x.pias>0?'los fondos de indexación y pásala':'la indexación y pásala')+' a ANTIFRÁGIL',
+      partes?'Es el segundo mes con aviso de venta.':!mitad?'Hay aviso de venta, y la mitad de los fondos no llega a '+eur(M.min)+'.':'Hay aviso de venta. El resto'+(x.pias>0?' y el PIAS':'')+', el siguiente mes en que haya aviso.',imp,!mitad);
      partes++;vendido+=imp;notas.paso=null;}
     else{avisos.push(tengo<=0?'Aviso de venta: no tienes indexación que vender.':'Aviso de venta: tu indexación no llega a '+eur(M.min)+', así que no se vende.');if(partes)partes=2;}
     notas.partes=partes;notas.vendido=vendido;
@@ -126,9 +126,9 @@ var SIM=(function(){
     else{var b=B.reduce(function(p,q){return c(q)<c(p)?q:p;});mov('Aportación de '+eur(M.aporte)+', a '+NOM[b],'Es el bloque de ANTIFRÁGIL que menos pesa.',M.aporte,function(){x[b]+=M.aporte;});}}
    // 2. Paso de cada mes
    var OP=[['0','Ninguno: empiezo ahora'],['1','Uno'],['2','Dos'],['3','Tres'],['4','Cuatro'],['5','Cinco'],['6','Los seis']];
-   function pregunta(de,a){return {t:'Paso de '+de+' a '+a+': ¿cuántos meses de 6 llevas ya, sin contar este?',ops:OP,
+   function pregunta(de,a,en){return {t:'Paso de '+de+' a '+a+': ¿cuántos meses de 6 llevas ya, sin contar este?',ops:OP,
      ay:'Cuenta también los meses en que no se movió nada por no llegar al mínimo.'+(m.van?' Quien sigue las órdenes desde el principio lleva '+(m.van-1)+'.':'')+' Si diste los seis y después la bolsa salió de ese tramo, empieza de cero.',
-     base:'¿Cuánto había en '+de+' cuando empezaste ese paso?',pas:'¿Cuánto has pasado ya en ese paso?',ayp:'Los dos números están en tu último PDF.'};}
+     base:'¿Cuánto había en '+(en||de)+' cuando empezaste ese paso?',pas:'¿Cuánto has pasado ya en ese paso?',ayp:'Los dos números están en tu último PDF.'};}
    function resto(s,de){if(s.junta>0)avisos.push('Paso de este mes: '+(s.van===M.partes?'lo que queda en '+de+' ('+eur(s.junta)+')':eur(s.junta))+' no llega a '+eur(M.min)+'. No se mueve y se suma al del mes que viene.');}
    if(cuenta&&barata){
     if(anti()>=1){s=sexto('paso',anti(),pregunta('ANTIFRÁGIL','la indexación'));}
@@ -137,10 +137,11 @@ var SIM=(function(){
     if(s.imp)aIndex((s.van===M.partes?'Pasa todo lo que queda en ANTIFRÁGIL':'Pasa '+eur(s.imp)+' de ANTIFRÁGIL')+' a la indexación','Bolsa barata: paso '+s.van+' de 6.',s.imp);
     else resto(s,'ANTIFRÁGIL');
    }else if(cuenta&&muycara&&!m.compra){
-    if(x.index>=1)s=sexto('paso',x.index,pregunta('la indexación','ANTIFRÁGIL'));
+    if(x.index>=1||x.pias>=1)s=sexto('paso',x.index,pregunta('la indexación','ANTIFRÁGIL','los fondos de indexación, sin el PIAS,'),x.pias);
     else{s=cuenta6(+(r.paso_van||0),+(r.paso_base||0),+(r.paso_pas||0),x.index);avisos.push('Bolsa muy cara: no tienes indexación que pasar a ANTIFRÁGIL.');}
     notas.paso={dir:'baja',van:s.nota.van,base:s.nota.base,pas:s.nota.pas};
-    if(s.imp)aAnti((s.van===M.partes?'Pasa toda la indexación que queda':'Pasa '+eur(s.imp)+' de la indexación')+' a ANTIFRÁGIL','Bolsa muy cara: paso '+s.van+' de 6.',s.imp);
+    if(s.van<M.partes&&x.pias>=1)avisos.push('El PIAS no se toca este mes: se vende entero con el último 1/6, y este es el paso '+s.van+' de 6.');
+    if(s.imp)aAnti((s.van===M.partes?'Pasa toda la indexación que queda'+(x.pias>0?', con el PIAS entero,':''):'Pasa '+eur(s.imp)+' de la indexación')+' a ANTIFRÁGIL','Bolsa muy cara: paso '+s.van+' de 6.',s.imp,s.van===M.partes);
     else resto(s,'la indexación');
    }else if(sigue)avisos.push(!cuenta?'El ECY no cuenta este mes para ti.':muycara?'Bolsa muy cara, pero con señal de compra no se vende indexación.':'Bolsa cara: entre la indexación y ANTIFRÁGIL no se mueve nada.');
    // 8. Tope de Tercio
@@ -204,7 +205,7 @@ PANTALLA = r"""
  function el(t,c,x){var z=document.createElement(t);if(c)z.className=c;if(x!==undefined)z.textContent=x;return z;}
  function campo(){var i=el('input');i.type='text';i.inputMode='decimal';i.autocomplete='off';i.placeholder='0';i.setAttribute('data-lpignore','true');return i;}
  function dale(i){var v=SIM.lee(i.value);if(!isNaN(v)&&i.value.trim()!=='')i.value=SIM.cent(v).replace(' €','');}
- var ET={index:'Indexación (S&P 500, ACWI y PIAS)',tercio:'GESTIÓN ACTIVA: Tercio Capital',gamma:'GESTIÓN ACTIVA: Gamma Global',ga:'ANTIFRÁGIL: Global Allocation',tendencia:'ANTIFRÁGIL: DBMFE',neutral:'ANTIFRÁGIL: GEAR y AQR, juntos',oro:'ANTIFRÁGIL: oro'};
+ var ET={index:'Indexación: fondos S&P 500 y ACWI',pias:'Indexación: seguro PIAS',tercio:'GESTIÓN ACTIVA: Tercio Capital',gamma:'GESTIÓN ACTIVA: Gamma Global',ga:'ANTIFRÁGIL: Global Allocation',tendencia:'ANTIFRÁGIL: DBMFE',neutral:'ANTIFRÁGIL: GEAR y AQR, juntos',oro:'ANTIFRÁGIL: oro'};
  SIM.TODO.forEach(function(k){var l=el('label'),i=campo();l.appendChild(el('b','',ET[k]+', €'));l.appendChild(i);i.id='sim-'+k;E[k]=i;$('sim-x').appendChild(l);
   i.addEventListener('input',cambia);i.addEventListener('blur',function(){dale(i);});});
  function euros(){var x={},mal=false,s=0;SIM.TODO.forEach(function(k){var v=SIM.lee(E[k].value),m=isNaN(v);E[k].parentNode.className=m?'sim-mal':'';if(m)mal=true;else{x[k]=v;s+=v;}});return {x:x,mal:mal,total:s};}
@@ -212,7 +213,7 @@ PANTALLA = r"""
  function cuentas(){var e=euros(),R=null;                          // las preguntas salen según lo que se va contestando
   if(!e.mal&&e.total>0){for(var v=0;v<12;v++){R=SIM.calcula(M,{x:e.x,r:respuestas()});var ids=R.preguntas.map(function(q){return q.id;}),igual=ids.join()===Object.keys(Q).filter(function(k){return Q[k].on;}).join();pon(R.preguntas);if(igual)break;}}
   else pon([]);
-  $('sim-t').textContent=e.total>0?'Total: '+SIM.eur(e.total)+' · GESTIÓN ACTIVA: '+SIM.eur((e.x.tercio||0)+(e.x.gamma||0))+' · ANTIFRÁGIL: '+SIM.eur(SIM.B.reduce(function(a,b){return a+(e.x[b]||0);},0)):'';
+  $('sim-t').textContent=e.total>0?'Total: '+SIM.eur(e.total)+' · Indexación: '+SIM.eur((e.x.index||0)+(e.x.pias||0))+' · GESTIÓN ACTIVA: '+SIM.eur((e.x.tercio||0)+(e.x.gamma||0))+' · ANTIFRÁGIL: '+SIM.eur(SIM.B.reduce(function(a,b){return a+(e.x[b]||0);},0)):'';
   return {e:e,R:R};}
  function pon(ps){var ids=ps.map(function(q){return q.id;});
   Object.keys(Q).forEach(function(k){if(ids.indexOf(k)<0){Q[k].n.remove();delete Q[k];}});
@@ -227,9 +228,9 @@ PANTALLA = r"""
  function cambia(){ult=null;$('sim-r').textContent='';$('sim-e').textContent='';cuentas();}
  function que(m){return m.que+'.';}
  function donde(l){return l.map(function(z){return SIM.NOM[z[0]]+' '+SIM.eur(z[1]);}).join(' · ');}
- function notas(N){var o=[],s=function(p,q,w){return q+': llevas '+(p.van===1?'1 mes':p.van+' meses')+' de 6; '+w+' '+SIM.cent(p.base)+'; has pasado '+SIM.cent(p.pas)+'.';};
+ function notas(N,R){var o=[],s=function(p,q,w){return q+': llevas '+(p.van===1?'1 mes':p.van+' meses')+' de 6; '+(p.base>=1?w+' '+SIM.cent(p.base)+'; has pasado '+SIM.cent(p.pas)+'.':'todavía no has pasado nada.');};
   if(N.partes)o.push('Aviso de venta: has vendido '+(N.partes===1?'una parte':'las dos partes')+'; sin volver a la indexación, '+SIM.cent(N.vendido)+'.');
-  if(N.paso&&N.paso.base>=1)o.push(s(N.paso,N.paso.dir==='sube'?'Paso de ANTIFRÁGIL a la indexación':'Paso de la indexación a ANTIFRÁGIL','al empezar había'));
+  if(N.paso&&(N.paso.base>=1||N.paso.dir==='baja'&&R.x.pias>=1))o.push(s(N.paso,N.paso.dir==='sube'?'Paso de ANTIFRÁGIL a la indexación':'Paso de la indexación a ANTIFRÁGIL',N.paso.dir==='sube'?'al empezar había':'al empezar había en los fondos'));
   return o;}
  function mercado(){return 'Datos del cierre del '+SIM.f(M.v)+': ECY '+String(Math.round(100*M.ecy)/100).replace('.',',')+' (bolsa '+(M.ecy>M.barata?'barata':M.ecy<M.muycara?'muy cara':'cara')+'), '+M.punt+' puntos de compra, '+(M.vende?'con aviso de venta':'sin aviso de venta')+(M.dolar?', dólar '+M.dolar:'')+'.';}
  function calcula(){
@@ -238,7 +239,7 @@ PANTALLA = r"""
   if(!z.e.total){err.textContent='Escribe primero lo que tienes.';return;}
   if(!z.R.movs){z.R.preguntas.forEach(function(q){if(q.falta)Q[q.id].n.classList.add('sim-mal');});err.textContent='Falta contestar lo marcado en rojo.';return;}
   err.textContent='';var R=z.R,D=$('sim-r'),L=[],a=function(t,o){L.push(Object.assign({t:t},o||{}));};
-  var ahora=R.movs.filter(function(m){return m.cuando==='ahora';}),luego=R.movs.filter(function(m){return m.cuando!=='ahora';}),N=notas(R.notas),ya=new Date();
+  var ahora=R.movs.filter(function(m){return m.cuando==='ahora';}),luego=R.movs.filter(function(m){return m.cuando!=='ahora';}),N=notas(R.notas,R),ya=new Date();
   function lista(tit,ms,vacio){D.appendChild(el('h4','',tit));a(tit,{tam:13,neg:1,sep:12,junto:1});if(!ms.length){D.appendChild(el('p','',vacio));a(vacio);return;}
    var ol=el('ol');ms.forEach(function(m,i){var li=el('li');li.appendChild(el('b','',que(m)));li.appendChild(document.createTextNode(' '+m.por));a((i+1)+'. '+que(m),{neg:1,sep:6,junto:1});a(m.por,{x:14});
     var fondo=m.a.some(function(q){return q[0]==='index';}),t='Sale de: '+(donde(m.de)||'tu cuenta')+'. Entra en: '+donde(m.a)+'.'+(fondo?' '+(M.fondo?'Fondo: '+M.fondo+'.':'El fondo, según la regla del dólar (hoy falta el dato).'):'');

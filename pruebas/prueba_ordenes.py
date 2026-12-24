@@ -63,15 +63,18 @@ def web(g, est, v, e, p, pmax, compra, aviso, sobre, dolar="caro", dias=1):
     return g.que_toca(v + dt.timedelta(days=dias), v, e, p, pmax, compra, "dato", aviso, "dato", "0,60" if aviso else "0,10", "1,0 % por debajo" if aviso else "1,0 % por encima", dolar, est, False, sobre)
 
 
-def seguir(g, v, e, p, a, so, capital, semilla, viva=1.0, cada=None, r=None):
-    """El seguidor contra la simulación. Devuelve (órdenes cumplidas, diferencias, qué se hizo cada día). cada(t, estado antes): para probar otras cosas.
+def seguir(g, v, e, p, a, so, capital, semilla, viva=1.0, cada=None, r=None, pias=0.0):
+    """El seguidor contra la simulación. pias: la parte que está en el PIAS (y un 1 % de ella más, cada mes).
+    Devuelve (órdenes cumplidas, diferencias, qué se hizo cada día). cada(t, estado antes): para probar otras cosas.
     r: las rentabilidades de cada viernes; si no se dan, inventadas."""
-    r, s = r or rentas(len(v), semilla, viva), seguidor.Seguidor(capital)
+    r, s = r or rentas(len(v), semilla, viva), seguidor.Seguidor(capital, pias=pias)
     caja = {"est": g.libreta_nueva()["estado"], "n": 0, "mal": [], "hecho": []}
 
     def dentro(t, c, h):
         if t:
             s.crece(r[t])
+        if pias and Z.primer_viernes(v[t]):
+            s.x["pias"] += capital * pias / 100
         antes, compra = caja["est"], p[t] >= 40
         est = g.avanzar(antes, v[t], a[t], compra, p[t], e[t], p[t], so[t])
         try:
@@ -89,7 +92,7 @@ def seguir(g, v, e, p, a, so, capital, semilla, viva=1.0, cada=None, r=None):
         if cada:
             cada(t, antes)
 
-    Z.simular(v, e, p, a, r, capital, 0.0, dentro, sobre=so)
+    Z.simular(v, e, p, a, r, capital, 0.0, dentro, sobre=so, pias=pias, mensual=capital * pias / 100)
     return caja["n"], caja["mal"], caja["hecho"]
 
 
@@ -179,7 +182,7 @@ def cortes(g, semilla):
 VUELTA3 = [("2027-02-05", 3.0, 0, 0, True, False)] + [(x, 3.0, 0, 0, False, True) for x in ("2027-03-05", "2027-04-02", "2027-05-07")]
 CASOS = [
     ("un dato que faltó el primer viernes y vuelve el siguiente", [("2027-02-05", 1.0, 20, 60, False, True), ("2027-02-12", 1.0, 20, 20, False, True)], "Paso de cada mes",
-     "SÍ. Bolsa muy cara: 1/6 de la indexación a ANTIFRÁGIL (1.º de 6). Si no tienes indexación, nada. Tocaba el 12-02-2027."),
+     "SÍ. Bolsa muy cara: 1/6 de la indexación a ANTIFRÁGIL (1.º de 6). Si no tienes indexación, nada. El PIAS no: se vende entero con el último 1/6. Tocaba el 12-02-2027."),
     ("lo mismo, pero al volver el dato hay aviso: se vende por el aviso, no el 1/6", [("2027-02-05", 1.0, 20, 60, False, True), ("2027-02-12", 1.0, 20, 20, True, False)], "Paso de cada mes", "NO. Con aviso de venta, el ECY no cuenta."),
     ("lo mismo: la venta", [("2027-02-05", 1.0, 20, 60, False, True), ("2027-02-12", 1.0, 20, 20, True, False)], "Venta por el aviso", "SÍ. Vende la mitad de la indexación"),
     ("mientras falta el dato", [("2027-02-05", 1.0, 20, 60, False, True)], "Paso de cada mes", "NO SE PUEDE DECIDIR HOY. "),
@@ -347,7 +350,7 @@ def todo(g, historias=60, corto=False):
                 faltas.extend(sin_dato(g, est, v[t], e[t], p[t], a[t], so[t], R))
                 cta["semanas sin algún dato"] += 1
         for cap in ((100000.0, 10000.0) if not corto else (100000.0,)):
-            n, m, _ = seguir(g, v, e, p, a, so, cap, s, viva, cada if cap == 100000.0 else None)
+            n, m, _ = seguir(g, v, e, p, a, so, cap, s, viva, cada if cap == 100000.0 else None, pias=(0.0, 0.05, 0.2)[k % 3])
             cta["órdenes"] += n
             cta["historias"] += 1
             mal += [f"historia {s}, {cap:.0f} €, {x}" for x in m]
