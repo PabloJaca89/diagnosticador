@@ -35,7 +35,7 @@ def corre(ini, punt=punt_n, ecy=EC, aviso=AV0, capital=10000.0, k=0, indexacion=
     rend = [{q: RD[q][t + k] for q in RD} for t in range(i, n)]
     r = Z.simular(v, ecy[i:n], punt[i:n], aviso[i:n], rend, capital, indexacion, sobre=SO[i:n], fondo=FO[i:n] if fondo == "dólar" else [fondo] * (n - i) if fondo else None); return Z.resultado(v, r), r, v
 INI = ["1998-01-02", "2003-01-03", "2009-01-02", "2012-01-06", "2015-01-02"]
-def linea(nom, **k): print(f"{nom:<58}", " | ".join(f"{z['anual']:.2f} {z['caida']:.1f} m{z['mov']}" for z in (corre(i, **k)[0] for i in INI)), flush=True)
+def linea(nom, **k): print(f"{nom:<58}", " | ".join(f"{z['anual']:.3f} {z['caida']:.1f} m{z['mov']}" for z in (corre(i, **k)[0] for i in INI)), flush=True)
 for i in INI:
     z, r, v = corre(i); print("TABLA", i[:4], f"{z['anual']:.3f} {z['caida']:.3f} final {z['final']:.0f} aportado {z['aportado']:.0f} mov {z['mov']}")
 linea("tabla"); linea("solo el aviso del paro (reglas de antes)", aviso=AVP); linea("todo al S&P 500", fondo="barato"); linea("todo al ACWI", fondo="caro"); linea("sin fondos (control del S&P 500)", fondo=None); linea("100.000 € al empezar", capital=100000.0); linea("ya indexado al 80 %", indexacion=.80)

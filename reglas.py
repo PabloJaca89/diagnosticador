@@ -130,15 +130,16 @@ REGLAS = [
 # Resultado de estas mismas reglas en el pasado (pruebas/simulacion.py, 24-12-2026, datos hasta el 04-12-2026; en euros, semana a semana, 10.000 € al empezar
 # y 1.000 € en marzo y en octubre; 0,1 % de coste por movimiento; el dinero nuevo de indexación, al fondo que dice la regla del dólar). (inicio, reglas: % anual, peor caída; S&P 500 sin vender: % anual, peor caída)
 # Siguiendo al pie de la letra las órdenes de la web sale lo mismo. Si cambia una regla, pruebas/prueba_ordenes.py obliga a repetir esta tabla.
-PASADO = [("1998", 13.0, -30.5, 8.8, -64.2), ("2003", 13.8, -30.4, 10.6, -51.1), ("2009", 14.1, -30.0, 15.6, -30.8),
-          ("2012", 13.3, -29.8, 15.3, -30.8), ("2015", 9.3, -29.3, 13.8, -30.8)]
+PASADO = [("1998", 13.1, -30.5, 8.8, -64.2), ("2003", 13.9, -30.4, 10.6, -51.1), ("2009", 14.2, -30.0, 15.6, -30.8),
+          ("2012", 13.6, -29.8, 15.3, -30.8), ("2015", 9.7, -29.3, 13.8, -30.8)]
 PASADO_NOTAS = [
     "En euros y hasta el 04-12-2026, con 10.000 € al empezar, todo en el bloque fijo y ANTIFRÁGIL, y las aportaciones de marzo y octubre.",
     "**La ventaja sale de dos crisis**, 2000–02 y 2008. Empezando después, comprar y mantener el S&P 500 rindió más, con una caída parecida.",
     "**El fondo cuenta mucho:** el dinero nuevo de indexación va al que dice la regla del dólar (punto 7), que solo ha cambiado dos veces desde 1998. Acertó con lo comprado en 2003 "
     "y falló de 2014 a 2024. Con todo siempre al S&P 500 habría sido un 12,5, 13,3, 14,3, 13,8 y 11,7 % anual.",
+    "**El aviso por la inflación** (desde el 24-12-2026) solo habría saltado una vez desde 1998, en 05-2022: vender la mitad dejó ese año en un −6 % en vez de un −13 %.",
     "**En una caída rápida no protege:** la peor es la de marzo de 2020, con lo de ANTIFRÁGIL ya en la indexación.",
-    "**De 1960 a 1997**, años que no se usaron para elegir las reglas, rindieron un 8,4 % anual frente al 11,6 % del S&P 500, con una peor caída del −31 % frente al −46 % (en dólares, "
+    "**De 1960 a 1997**, años que solo se usaron para elegir el aviso por la inflación, rindieron un 9,1 % anual frente al 11,6 % del S&P 500, con una peor caída del −30 % frente al −46 % (en dólares, "
     "con datos mensuales, letras en lugar de ANTIFRÁGIL y sin la puntuación, que no existe antes de 1998).",
     "**Sin comprobar:** desde 1998 todas las vueltas fueron con bolsa barata. Volver con bolsa cara no ha pasado nunca.",
     "**Hay partes aproximadas:** Tercio, con un índice de pequeñas empresas baratas; Gamma Global, con letras; Global Allocation, con letras hasta 2018; GEAR, AQR y "
