@@ -108,6 +108,14 @@ S["liquidez"] = ((liq > liq.shift(13)) & (nf < nf.shift(13))).reindex(W).fillna(
 liq_desde = liq.index[13]
 # Estrés de crédito extremo
 S["estres_extremo"] = ((baa_w > baa_w.shift(13)) & (ratio_w.reindex(baa_w.index) > 1)).reindex(W).fillna(False).astype(bool)
+# Amplitud: en algún cierre de la semana, a la vez, pocas empresas sobre su media de 50 sesiones y el S&P 500 lejos de su máximo de 252 sesiones
+am = pd.read_csv(os.path.join("pruebas", "amplitud_1996.csv"), parse_dates=["fecha"]).set_index("fecha")["m50"]
+am_hoy = dg.amplitud_que_decide(dg.leer_hist("amplitud.csv"))
+am = pd.concat([am, am_hoy[am_hoy.index > am.index[-1]]]).sort_index()
+def pocas(w):                      # la misma función que usa la web
+    r_ = dg.senal_amplitud(am, spy_clo, w)
+    return bool(r_ and r_["senal"])
+S["amplitud"] = [pocas(w) for w in W]
 # Aviso de venta: Sahm en tiempo real >= 0,5 (conocido ~38 días después del inicio del mes) o inflación interanual 2,5 puntos más alta que 6 meses antes y por encima del 3 % (~48 días), y S&P 500 bajo su media de 40 semanas
 sahm = dg.fred("SAHMREALTIME").dropna()
 sahm.index = pd.to_datetime(sahm.index) + pd.Timedelta(days=38)
@@ -130,7 +138,7 @@ S["ideal"] = np.where(S["r36"].notna(), ((S["r12"] > 0) & (S["r36"] > 0) & (S["d
 NOMBRES = {"salidas": "Salidas de fondos (Fed)", "estres_extremo": "Estrés de crédito extremo",
            "media200": "Precio cerca de su media de 200 semanas", "credito_giro": "Crédito girando a la baja desde un pico",
            "liquidez": "Liquidez", "cap_largo": "Capitulación a largo", "vix_contango": "VIX vuelve a contango",
-           "confirmacion": "Confirmación (S&P 500 sobre su media de 40 sem.)"}
+           "confirmacion": "Confirmación (S&P 500 sobre su media de 40 sem.)", "amplitud": "20 % o menos de empresas sobre su media de 50 sesiones"}
 PESOS = {k: reglas.PESOS[n] for k, n in NOMBRES.items()}          # los mismos puntos que usa la web
 DESDE = {k: "1998-01-02" for k in PESOS}
 DESDE.update({"vix_contango": "2009-10-01", "estres_extremo": "2009-10-01", "liquidez": str(liq_desde.date())})
@@ -156,8 +164,8 @@ for s_ in senales:
                       f"(eficacia {f1(s_['eficacia'], 1)} puntos): ha dejado de funcionar en la comprobación.")
 
 # ---------------------------------------------------------------- 2) franjas de la puntuación
-REF = {"0–19": (0.07, 0.29, 0.38), "20–29": (0.11, 0.18, 0.30), "30–39": (0.13, 0.11, 0.37), "40–59": (0.22, 0.10, 0.07),
-       "60 o más": (0.22, 0.00, 0.00)}
+REF = {"0–19": (0.09, 0.24, 0.34), "20–29": (0.09, 0.21, 0.32), "30–39": (0.12, 0.15, 0.53), "40–59": (0.23, 0.09, 0.08),
+       "60 o más": (0.21, 0.00, 0.00)}
 franjas = []
 d12 = S[S["r12"].notna()]
 for nom, lo, hi in [("0–19", 0, 20), ("20–29", 20, 30), ("30–39", 30, 40), ("40–59", 40, 60), ("60 o más", 60, 1000)]:

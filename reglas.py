@@ -21,6 +21,7 @@ FECHA_REGLAS = "24-12-2026"
 ECY_BARATA, ECY_MUY_CARA = 2.5, 1.5
 COMPRA = 40                              # puntos
 SAHM = 0.5
+AMPLITUD, AMPLITUD_CAIDA = 20, 10         # % de empresas del S&P 500 sobre su media de 50 sesiones, y % que tiene que haber caído el índice desde su máximo de 252 sesiones
 INFLA, INFLA_MESES, INFLA_MIN = 2.5, 6, 3        # puntos que sube la inflación interanual de EE. UU., en cuántos meses, y el % que tiene que pasar
 PARTES, VUELTA = 6, 3                    # meses del paso por el ECY; meses de la vuelta tras un aviso
 MINIMO = 1001
@@ -29,8 +30,8 @@ FIJO, FIJO_GAMMA, TOPE_TERCIO = 15, 5, 20               # % del total: Tercio, G
 DOLAR = 0.05                             # distancia a la media de 10 años
 
 # Señales que puntúan: nombre en el panel -> puntos (peso según su eficacia, 1998–2026)
-PESOS = {"Salidas de fondos (Fed)": 29, "Estrés de crédito extremo": 14, "Precio cerca de su media de 200 semanas": 14,
-         "Crédito girando a la baja desde un pico": 12, "Liquidez": 12, "Capitulación a largo": 10, "VIX vuelve a contango": 5,
+PESOS = {"Salidas de fondos (Fed)": 27, "Estrés de crédito extremo": 13, "Precio cerca de su media de 200 semanas": 13,
+         "Crédito girando a la baja desde un pico": 11, "Liquidez": 11, "Capitulación a largo": 9, "20 % o menos de empresas sobre su media de 50 sesiones": 8, "VIX vuelve a contango": 4,
          "Confirmación (S&P 500 sobre su media de 40 sem.)": 4}
 
 # ---------------------------------------------------------------- fondos
@@ -133,13 +134,13 @@ REGLAS = [
 # Resultado de estas mismas reglas en el pasado (pruebas/simulacion.py, 24-12-2026, datos hasta el 04-12-2026; en euros, semana a semana, 10.000 € al empezar
 # y 1.000 € en marzo y en octubre; 0,1 % de coste por movimiento; el dinero nuevo de indexación, al fondo que dice la regla del dólar). (inicio, reglas: % anual, peor caída; S&P 500 sin vender: % anual, peor caída)
 # Siguiendo al pie de la letra las órdenes de la web sale lo mismo. Si cambia una regla, pruebas/prueba_ordenes.py obliga a repetir esta tabla.
-PASADO = [("1998", 13.1, -30.5, 8.8, -64.2), ("2003", 13.9, -30.4, 10.6, -51.1), ("2009", 14.2, -30.0, 15.6, -30.8),
+PASADO = [("1998", 13.3, -30.5, 8.8, -64.2), ("2003", 14.2, -30.4, 10.6, -51.1), ("2009", 14.6, -30.1, 15.6, -30.8),
           ("2012", 13.6, -29.8, 15.3, -30.8), ("2015", 9.7, -29.3, 13.8, -30.8)]
 PASADO_NOTAS = [
     "En euros y hasta el 04-12-2026, con 10.000 € al empezar, todo en GESTIÓN ACTIVA y ANTIFRÁGIL, y las aportaciones de marzo y octubre. Sin PIAS ni su aportación mensual.",
     "**La ventaja sale de dos crisis**, 2000–02 y 2008. Empezando después, comprar y mantener el S&P 500 rindió más, con una caída parecida.",
     "**El fondo cuenta mucho:** el dinero nuevo de indexación va al que dice la regla del dólar (punto 7), que solo ha cambiado dos veces desde 1998. Acertó con lo comprado en 2003 "
-    "y falló de 2014 a 2024. Con todo siempre al S&P 500 habría sido un 12,7, 13,6, 14,6, 14,2 y 12,2 % anual.",
+    "y falló de 2014 a 2024. Con todo siempre al S&P 500 habría sido un 12,9, 13,9, 15,1, 14,2 y 12,2 % anual.",
     "**El aviso por la inflación** (desde el 24-12-2026) solo habría saltado una vez desde 1998, en 05-2022: vender la mitad dejó ese año en un −6 % en vez de un −13 %.",
     "**En una caída rápida no protege:** la peor es la de marzo de 2020, con lo de ANTIFRÁGIL ya en la indexación.",
     "**De 1960 a 1997**, años que solo se usaron para elegir el aviso por la inflación, rindieron un 9,1 % anual frente al 11,6 % del S&P 500, con una peor caída del −30 % frente al −46 % (en dólares, "

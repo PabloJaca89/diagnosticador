@@ -67,8 +67,9 @@ Secretos de GitHub: `TIINGO_API_KEY` y `FRED_API_KEY`. Las dos cuentas son gratu
 | VIX y VIX3M | Cboe | CNBC |
 | Precios | Tiingo | Yahoo Finance |
 | DXY | CNBC | Yahoo Finance → calculado con FRED |
+| Empresas del S&P 500 sobre su media de 50 sesiones | EODData ($S5FI de Barchart) | Cálculo propio con Yahoo Finance (no decide si queda a 1,5 puntos o menos del 20 %) |
 | IPC (salto de la inflación, en el aviso de venta) | FRED | BLS |
-| Diferencial Baa (26 de los 100 puntos) y liquidez (12) | FRED | **Sin sustituto conocido** |
+| Diferencial Baa (24 de los 100 puntos) y liquidez (11) | FRED | **Sin sustituto conocido** |
 
 Si una fuente recorta su historia, la web la completa con su archivo propio.
 
