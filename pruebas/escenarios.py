@@ -1,11 +1,12 @@
 """LA WEB ENTERA, CON LOS DATOS GRABADOS DE LA ÚLTIMA ACTUALIZACIÓN (0 consultas), en situaciones distintas de la de hoy.
 
-  python pruebas/escenarios.py situaciones      hace la web con los datos cambiados (aviso de venta, chollazo, datos que faltan, errores…)
+  python pruebas/escenarios.py situaciones      hace la web con los datos cambiados (aviso de venta, vuelta, datos que faltan, errores…)
   python pruebas/escenarios.py historia         hace la web «como si fuera» un sábado del pasado y compara lo que decide con pruebas/senales.csv
   python pruebas/escenarios.py CASO             uno solo
 Las páginas quedan en salida/ para revisarlas con pruebas/paginas.py. Necesita la grabación (grabacion/) y REHACER=1.
 """
 import csv
+import datetime
 import json
 import os
 import re
@@ -17,39 +18,125 @@ from concurrent.futures import ThreadPoolExecutor
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 RAIZ = os.path.dirname(AQUI)
-V_VENDIDA = {"fase": "vendida", "primera": -28, "segunda": 0, "hecha": None, "anulada": False}
-# Los cambios se hacen en los datos de partida, así que pasan por los dos cálculos. «espera»: lo que la web tiene que decidir
+# Los cambios se hacen en los datos de partida, así que pasan por los dos cálculos. «espera»: lo que la web tiene que decidir; «orden»: la que tiene que dar
+# «dia»: el viernes con el que se decide (sin él, el de la última actualización). El 04-12-2026 fue primer viernes de mes: ese sábado salen las órdenes
 C40 = {"flujos": -250, "liquidez": 1}                    # 29 + 12 puntos: siempre 40 o más
+PV = {"dia": "2026-12-04"}
+AVISO = {"sahm": 0.6, "spy": 0.8, "flujos": 100, "liquidez": 0}
+VENDIDA = {"venta": {"fase": "vendida", "partes": 1, "primera": "2026-11-06"}}
+VOLVIENDO = {"venta": {"fase": "vuelta", "partes": 2, "hechas": 1, "primera": "2026-08-07"}}
 SITUACIONES = {
     "hoy": {},
-    "aviso": {"sahm": 0.6, "spy": 0.8, "flujos": 100, "liquidez": 0, "espera": {"aviso": True}},
-    "aviso_anulado": {"sahm": 0.6, "spy": 0.8, **C40, "espera": {"aviso": True, "compra": True}},
-    "aviso_barata": {"sahm": 0.6, "spy": 0.8, "ecy": 3.0, "flujos": 100, "liquidez": 0, "espera": {"aviso": True, "ecy": 3.0}},
-    "barata": {"ecy": 3.0, "sahm": 0.1, "espera": {"aviso": False, "ecy": 3.0}},
-    "barata_compra": {"ecy": 3.0, "sahm": 0.1, **C40, "espera": {"compra": True, "ecy": 3.0}},
-    "chollazo": {"ecy": 3.0, "sahm": 0.1, "credito": 1, **C40, "espera": {"compra": True, "chollazo": True}},
-    "cara": {"ecy": 1.8, "sahm": 0.1, "espera": {"ecy": 1.8}},
-    "sin_ecy": {"sin": "shiller,ecy_github,ecy_propio", "sahm": 0.1, "espera": {"ecy": None}},
-    "sin_sahm": {"sin": "sahm", "spy": 0.8, "espera": {"aviso": None}},
-    "sin_precio": {"sin": "precio spy", "sahm": 0.6, "espera": {"aviso": None}},
-    "sin_dolar": {"sin": "dxy (índice", "espera": {"dolar": None}},
+    "aviso": {**PV, **AVISO, "espera": {"aviso": True}, "orden": ("Venta por el aviso", "Vende la mitad")},
+    "aviso_segundo": {**PV, **AVISO, **VENDIDA, "espera": {"aviso": True}, "orden": ("Venta por el aviso", "Vende el resto")},
+    "aviso_a_mitad": {"dia": "2026-12-18", **AVISO, "mes": "2026-12-04", "espera": {"aviso": True}, "sin_orden": True},
+    "aviso_anulado": {**PV, "sahm": 0.6, "spy": 0.8, **C40, "espera": {"aviso": True, "compra": True}},
+    "aviso_barata": {**PV, **AVISO, "ecy": 2.8, "espera": {"aviso": True, "ecy": 2.8}, "orden": ("Venta por el aviso", "Vende la mitad")},
+    "barata": {**PV, "ecy": 2.8, "sahm": 0.1, "espera": {"aviso": False, "ecy": 2.8}, "orden": ("Paso de cada mes", "Bolsa barata: 1/6")},
+    "barata_compra": {**PV, "ecy": 2.8, "sahm": 0.1, **C40, "espera": {"compra": True, "ecy": 2.8}, "orden": ("Paso de cada mes", "Bolsa barata: 1/6")},
+    "muy_cara": {**PV, "sahm": 0.1, "flujos": 100, "liquidez": 0, "espera": {"aviso": False}, "orden": ("Paso de cada mes", "Bolsa muy cara: 1/6")},
+    "cara": {**PV, "ecy": 1.8, "sahm": 0.1, "espera": {"ecy": 1.8}, "sin_orden": True},
+    "sin_ecy": {**PV, "sin": "shiller,ecy_github,ecy_propio", "sahm": 0.1, "espera": {"ecy": None}, "sin_orden": True},
+    "sin_sahm": {**PV, "sin": "sahm", "spy": 0.8, "flujos": 100, "liquidez": 0, "espera": {"aviso": None}, "sin_orden": True},
+    "aviso_inflacion": {**PV, **AVISO, "sahm": 0.1, "infla": 3.0, "espera": {"aviso": True}, "orden": ("Venta por el aviso", "Vende la mitad")},
+    "inflacion_arriba": {**PV, "sahm": 0.1, "infla": 3.0, "spy": 1.1, "flujos": 100, "liquidez": 0, "espera": {"aviso": False, "sobre": True}, "orden": ("Paso de cada mes", "Bolsa muy cara: 1/6")},
+    "inflacion_casi": {**PV, **AVISO, "sahm": 0.1, "infla": 2.4, "espera": {"aviso": False}, "orden": ("Paso de cada mes", "Bolsa muy cara: 1/6")},
+    "inflacion_rebote": {**PV, **AVISO, "sahm": 0.1, "infla": 2.8, "infla_desde": 0.0, "espera": {"aviso": False}, "orden": ("Paso de cada mes", "Bolsa muy cara: 1/6")},
+    "sin_ipc": {**PV, **AVISO, "sin": "ipc ee. uu.", "sahm": 0.1, "espera": {"aviso": None}, "sin_orden": True},
+    "sin_ipc_con_paro": {**PV, **AVISO, "sin": "ipc ee. uu.", "espera": {"aviso": True, "compra": None}, "sin_orden": True},     # sin IPC tampoco hay salidas de fondos (29 puntos): podría haber señal de compra
+    "sin_precio": {**PV, "sin": "precio spy", "sahm": 0.6, "espera": {"aviso": None}, "sin_orden": True},
+    "sin_dolar": {**PV, "sin": "dxy (índice", "ecy": 2.8, "sahm": 0.1, "espera": {"dolar": None}, "orden": ("Paso de cada mes", "Bolsa barata: 1/6")},
     "sin_flujos": {"sin": "fed z.1", "liquidez": 1, "spy": 0.8, "sahm": 0.6, "espera": {"aviso": True}},
-    "vendida": {"sahm": 0.6, "spy": 0.8, "flujos": 100, "liquidez": 0, "venta": V_VENDIDA, "espera": {"aviso": True}},
-    "vendida_compra": {"sahm": 0.1, **C40, "venta": V_VENDIDA, "espera": {"compra": True}},
-    "recompra": {"ecy": 1.8, "sahm": 0.1, "venta": {"fase": "recompra", "tramos": [-28, 0, 28], "hechos": 1, "ultimo": -28}, "espera": {"ecy": 1.8}},
+    "vuelta_media": {**PV, **VENDIDA, "ecy": 1.8, "sahm": 0.1, "spy": 1.1, "espera": {"sobre": True}, "orden": ("Vuelta a la indexación", "Solo si vendiste por el aviso. Pasa 1/3 de lo que vendiste")},
+    "vuelta_puntos": {**PV, **VOLVIENDO, "ecy": 2.8, "sahm": 0.6, "spy": 0.8, **C40, "espera": {"compra": True, "aviso": True, "sobre": False}, "orden": ("Vuelta a la indexación", "Solo si vendiste por el aviso. Pasa la mitad de lo que quede en ANTIFRÁGIL")},
+    "vuelta_espera": {**PV, **VOLVIENDO, "ecy": 2.8, "sahm": 0.1, "spy": 0.8, "flujos": 100, "liquidez": 0, "espera": {"sobre": False, "aviso": False}, "sin_orden": True},
+    "vuelta_muy_cara": {**PV, **VENDIDA, "sahm": 0.1, "spy": 1.1, "flujos": 100, "liquidez": 0, "espera": {"sobre": True}, "orden": ("Paso de cada mes", "Bolsa muy cara: 1/6")},
     "libreta_danada": {"libreta": "mala", "espera": {"sin_ordenes": True}},
     "libreta_copia": {"libreta": "copia", "espera": {"avisa": "Libreta de órdenes"}},
     "no_coincide": {"cambia_segundo": True, "espera": {"aviso": None, "avisa": "Aviso de venta"}},
     "sin_segundo": {"rompe": ["verificacion.calcular"], "espera": {"aviso": None, "ecy": None, "dolar": None, "avisa": "Segundo cálculo"}},
     "dato_imposible": {"vix": 450.0, "espera": {"avisa": "VIX: valor imposible"}},
+    "fondos": {"fondos": "bien", "espera": {}},                      # la vista en base 100 con tres fondos simulados, de 2011, 2017 y 2021
+    "fondos_mal": {"fondos": "mal", "espera": {"avisa": "Gamma Global A"}},
     "errores": {"rompe": ["reglas.que_toca", "svg_medidor", "bloques.b_credito", "resumen_amplitud", "bloques.estado_html"], "espera": {"sin_ordenes": True}},
     "errores_2": {"rompe": ["detector_fallos", "reglas.leer_libreta", "estacionalidad", "dxy_regla", "puerta_comun"], "espera": {"sin_ordenes": True}},
 }
 # Sábados del pasado: crisis, suelos, avisos, recompras y años tranquilos
-FECHAS = ["2003-01-03", "2003-04-04", "2006-06-02", "2008-05-09", "2008-06-20", "2008-10-10", "2009-04-17", "2009-06-26", "2010-05-21", "2011-08-05", "2013-06-07", "2016-02-12",
-          "2018-12-21", "2020-03-13", "2020-05-15", "2020-06-12", "2022-06-17", "2022-10-14", "2025-04-04", "2026-11-27"]
+FECHAS = ["2003-01-03", "2003-04-04", "2006-06-02", "2008-05-09", "2008-06-06", "2008-06-20", "2008-10-10", "2009-05-01", "2009-06-26", "2010-06-04", "2011-08-05", "2013-06-07", "2016-02-12",
+          "2018-12-21", "2020-03-13", "2020-05-15", "2020-06-05", "2022-04-01", "2022-05-06", "2022-06-17", "2022-10-14", "2025-04-04", "2026-11-27"]
 SENAL = {"salidas": "Salidas de fondos (Fed)", "estres_extremo": "Estrés de crédito extremo", "media200": "Precio cerca de su media de 200 semanas", "credito_giro": "Crédito girando a la baja desde un pico",
          "liquidez": "Liquidez", "cap_largo": "Capitulación a largo", "vix_contango": "VIX vuelve a contango", "confirmacion": "Confirmación (S&P 500 sobre su media de 40 sem.)"}
+
+
+FONDOS = {"GEAR": ("0P00013398.F", "IE00BLP5S460", "Jupiter Merian Glb Eq Abs Rt L € H Acc", "2011-11-24", 1.0, .00018), "AQR": ("0P0001BD9S.F", "LU1662506093", "AQR Style Premia UCITS RAE EUR", "2017-10-19", 100.0, .0002),
+          "GAMMA": ("0P0001MABK.F", "ES0140794001", "Gamma Global A FI", "2021-04-23", 10.0, .00024)}
+
+
+def valores(k, hasta):
+    """Valores liquidativos inventados de un fondo, de lunes a viernes: [(día, valor)]."""
+    import math
+    import pandas as pd
+    _, _, _, ini, v0, m = FONDOS[k]
+    return [(d, v0 * math.exp(m * n + .03 * math.sin(n / 37 + len(k)) - .03 * math.sin(len(k)))) for n, d in enumerate(pd.bdate_range(ini, hasta))]
+
+
+def fuentes_simuladas(modo, hasta):
+    """Yahoo y las fichas de los tres fondos. «mal»: un fondo que no es el que se pide, otro que no cuadra con su ficha y otro con una variación imposible."""
+    import requests
+    _get = requests.get
+
+    def get(url, params=None, **k):
+        for f, (y, isin, nombre, *_) in FONDOS.items():
+            if y not in url and isin not in url:
+                continue
+            v = valores(f, hasta)
+            if y in url:
+                px = [x for _, x in v]
+                px[len(px) // 2] *= 1.4                                # un dato suelto erróneo: se quita
+                if modo == "mal" and f == "GEAR":
+                    nombre = "Jupiter Merian World Equity L EUR Acc"
+                if modo == "mal" and f == "GAMMA":
+                    px[-400:] = [x * 1.5 for x in px[-400:]]
+                c = json.dumps({"chart": {"result": [{"meta": {"currency": "EUR", "longName": nombre}, "timestamp": [int(d.timestamp()) + 43200 for d, _ in v], "indicators": {"quote": [{"close": px}]}}]}})
+            else:
+                d, x = v[-2]
+                x *= 1.02 if modo == "mal" and f == "AQR" else 1
+                n = f"{x:.6f}".replace(".", ",")
+                c = f"<p>{isin}</p><b>Valor liquidativo</b><span>{n} €</span><i>{d:%d/%m/%Y}</i>" if f == "AQR" else f"<p>{isin}</p>Valor liquidativo: <b>{n} EUR</b> Patrimonio: 1,00 Fecha: {d:%d/%m/%Y}"
+            r = requests.Response()
+            r.status_code, r._content, r._content_consumed, r.encoding, r.url = 200, c.encode("utf-8"), True, "utf-8", url
+            return r
+        return _get(url, params=params, **k)
+    requests.get = get
+
+
+def revisa_fondos(modo, idx, hasta):
+    """Lo que dibuja la gráfica en base 100, frente a los valores inventados."""
+    D = json.loads(re.search(r'id="b100-datos" type="application/json">(.*?)</script>', idx, re.S).group(1).replace("<\\/", "</"))
+    if modo == "mal":
+        return [f"sale {k}, que no es de fiar" for k in FONDOS if k in D["s"]]
+    mal = []
+    if not D["se"] or not D.get("l"):
+        return ["no está la vista en euros o la de toda la historia"]
+    for k in FONDOS:
+        v = {f"{d:%Y-%m-%d}": x for d, x in valores(k, hasta)}
+        for vista, F, E, U in (("5 años", D["f"], D["se"], D["s"]), ("toda", D["l"]["eur"]["f"], D["l"]["eur"]["s"], D["l"]["usd"]["s"])):
+            if k not in E or k not in U:
+                mal.append(f"{vista}: no sale {k}")
+                continue
+            q = [(f, x) for f, x in zip(F, E[k]) if x is not None]
+            if vista == "toda" and abs((datetime.date.fromisoformat(q[0][0]) - datetime.date.fromisoformat(FONDOS[k][3])).days) > 7:
+                mal.append(f"{k} empieza el {q[0][0]} y tiene datos desde el {FONDOS[k][3]}")
+            for f, x in q[:-1]:                                        # la última puede ser la semana en curso
+                if f in v and q[0][0] in v and abs(x / (v[f] / v[q[0][0]] * 100) - 1) > 2e-3:
+                    mal.append(f"{vista}, {k}, {f}: {x} y tendría que ser {v[f] / v[q[0][0]] * 100:.2f}")
+                    break
+        # en dólares: lo que separa las dos monedas es el cambio, el mismo para un motor y para el fondo
+        i = -2
+        a, b = (D["s"][k][i] / D["s"][k][0]) / (D["se"][k][i] / D["se"][k][0]), (D["s"]["SPY"][i] / D["s"]["SPY"][0]) / (D["se"]["SPY"][i] / D["se"]["SPY"][0])
+        if abs(a / b - 1) > 2e-3:
+            mal.append(f"{k}: el paso a dólares ({a:.4f}) no es el de los motores ({b:.4f})")
+    return mal
 
 
 def prepara(caso):
@@ -62,7 +149,7 @@ def prepara(caso):
     sys.path.insert(0, RAIZ)
     import pandas as pd
     import grabadora
-    D = pd.Timestamp(fecha) if fecha else None
+    D = pd.Timestamp(fecha or C.get("dia")) if fecha or C.get("dia") else None
     if D is not None:
         grabadora.ahora = lambda: (D + pd.Timedelta(days=1, hours=8)).tz_localize("Europe/Madrid").tz_convert("UTC")
     import diagnosticador as g
@@ -71,22 +158,34 @@ def prepara(caso):
 
     def corta(nombre, a, x):
         """Lo que se sabía ese día: cada dato, desde que se publica."""
-        if not isinstance(getattr(x, "index", None), pd.DatetimeIndex) or a[:1] == ("CPIAUCSL",):      # el IPC solo pasa el umbral de 2018 a dinero de cada fecha
+        if not isinstance(getattr(x, "index", None), pd.DatetimeIndex) or fecha and a[:1] == ("CPIAUCSL",):      # el IPC entero pasa el umbral de 2018 a dinero de cada fecha
             return x
         s = x.sort_index()
         i = s.index
-        sale = (i + pd.offsets.QuarterEnd(0) + pd.Timedelta(days=72) if "Z.1" in nombre else i + pd.Timedelta(days=38) if a[:1] == ("SAHMREALTIME",) else
+        sale = (i + pd.offsets.QuarterEnd(0) + pd.Timedelta(days=72) if "Z.1" in nombre else i + pd.Timedelta(days=38) if a[:1] == ("SAHMREALTIME",) else i + pd.Timedelta(days=48) if a[:1] == ("CPIAUCSL",) else
                 i + pd.offsets.MonthEnd(0) + pd.Timedelta(days=31) if "Shiller" in nombre else i)
         s = s[sale <= D]
         return s if len(s) else None
 
     def cambia(nombre, a, x):
-        if x is None or D is not None:
+        if x is None or fecha:
             return x
         sid = a[0] if a and isinstance(a[0], str) else ""
         if sid == "SAHMREALTIME" and "sahm" in C:
             x = x.copy()
             x.iloc[-1] = C["sahm"]
+        if sid == "CPIAUCSL" and "infla" in C:                      # los cuatro últimos meses suben lo que haga falta para que la inflación gane esos puntos en 6 meses
+            x = x.dropna().copy()
+            y = x.resample("MS").last().interpolate(limit_area="inside")
+            if "infla_desde" in C:                                  # y seis meses antes estaba ahí: hasta entonces baja poco a poco, y se queda abajo
+                z = (1 + C["infla_desde"] / 100) * y.iloc[-19] / y.iloc[-7]
+                x = y
+                for k in range(1, 13):
+                    x.iloc[-k] *= z ** (min(13 - k, 6) / 6)
+                y = x.copy()
+            falta = (1 + (y / y.shift(12) - 1).shift(6).iloc[-1] + C["infla"] / 100) * y.shift(12).iloc[-1] / y.iloc[-1]
+            for k in range(1, 5):
+                x.iloc[-k] *= falta ** ((5 - k) / 4)
         if sid in ("BOGZ1FA653064100Q", "BOGZ1FA563064100Q") and "flujos" in C:
             x = x.copy()
             x.iloc[-1] = C["flujos"] * 2000
@@ -111,16 +210,23 @@ def prepara(caso):
             x = x.copy()
             x[x.index > x.index[-1] - pd.Timedelta(days=9)] *= C["spy"]
         return x
+    if C.get("fondos"):
+        fuentes_simuladas(C["fondos"], g.HOY - pd.Timedelta(days=1))
     _seguro = g.seguro
 
     def seguro(nombre, fn, *a, **k):
         x = _seguro(nombre, fn, *a, **k)
-        return corta(nombre, a, x) if D is not None and x is not None else cambia(nombre, a, x)
+        return cambia(nombre, a, corta(nombre, a, x) if D is not None and x is not None else x)
     g.seguro = seguro
 
     class Precios(dict):                                            # los cierres sin ajustar de cada fondo
         def __setitem__(self, t, s):
-            super().__setitem__(t, s[s.index <= D] if D is not None else s)
+            s = s[s.index <= D] if D is not None else s
+            ya = t in self and len(self[t]) and self[t].index[-1] in s.index and s[self[t].index[-1]] == self[t].iloc[-1]          # ya cambiado
+            if t == "SPY" and "spy" in C and len(s) and not ya:      # con estos se mide la media de 40 semanas
+                s = s.copy()
+                s[s.index > s.index[-1] - pd.Timedelta(days=9)] *= C["spy"]
+            super().__setitem__(t, s)
     g.BRUTO = Precios()
     if "precio" in C.get("sin", ""):                                # tampoco la copia de los precios
         _copia = g.copia_precios_leer
@@ -132,6 +238,11 @@ def prepara(caso):
             raise ValueError("fallo provocado en " + _n)
         m_, n_ = r_.split(".") if "." in r_ else (None, r_)
         setattr(getattr(g, m_) if m_ else g, n_, _roto)
+    if fecha:                                                       # la subida de la inflación, con lo que se había publicado ese día
+        hasta = lambda s: s[s.index + pd.Timedelta(days=48) <= D] if s is not None else s
+        _si, _cal2 = g.subida_inflacion, verificacion.subida_inflacion
+        g.subida_inflacion = lambda s: _si(hasta(s))
+        verificacion.subida_inflacion = lambda s: _cal2([(d, x) for d, x in s if pd.Timestamp(d) + pd.Timedelta(days=48) <= D])
     if C.get("cambia_segundo"):
         _cal = verificacion.calcular
 
@@ -146,12 +257,11 @@ def prepara(caso):
         if os.path.exists(x):
             os.remove(x)
     v = g.ULTIMO_VIERNES
-    if "venta" in C or C.get("libreta") == "copia":
-        d = lambda x: f"{v + pd.Timedelta(days=x):%Y-%m-%d}"
-        ve = {k: d(x) if isinstance(x, int) and not isinstance(x, bool) and k != "hechos" else [d(y) for y in x] if isinstance(x, list) else x for k, x in C.get("venta", {"fase": "normal"}).items()}
-        lib = reglas.libreta_nueva(True)
-        lib["inicio"] = lib["estado"] = {**lib["estado"], "semana": d(-7), "venta": ve}
-        reglas.guardar_libreta(ruta if "venta" in C else ruta.replace(".json", "_copia.json"), lib)
+    if "venta" in C or "mes" in C or C.get("libreta") == "copia":
+        lib = reglas.libreta_nueva()
+        antes = reglas.avanzar(lib["estado"], C.get("mes", v - pd.offsets.MonthBegin(1) - pd.Timedelta(days=3)), False, False, 0, 2.0, 0, True)       # la revisión anterior, sin nada que hacer
+        lib["inicio"] = lib["estado"] = {**antes, "venta": C.get("venta", {"fase": "normal"})}
+        reglas.guardar_libreta(ruta.replace(".json", "_copia.json") if C.get("libreta") == "copia" else ruta, lib)
     if C.get("libreta"):
         with open(ruta, "w", encoding="utf-8") as f:
             f.write('{"entradas": [["2026-12-18", false, fal')
@@ -180,23 +290,28 @@ def revisa(g, caso, espera, fecha):
                     mal.append(f"{k}: la web da {a} y el segundo cálculo {b}")
             if g.NO_COINCIDE and "avisa" not in espera:
                 mal.append(f"no coinciden los dos cálculos: {g.NO_COINCIDE}")
-        toca = reglas.que_toca(R["hoy"], R["viernes"], R["ecy"], R["punt"], R["punt_max"], R["compra"], R["falta_c"], R["aviso"], R["falta_av"], R["sahm"], R["dist"], R["dolar"], R["estado"], R["corto"])
+        toca = reglas.que_toca(R["hoy"], R["viernes"], R["ecy"], R["punt"], R["punt_max"], R["compra"], R["falta_c"], R["aviso"], R["falta_av"], R["sahm"], R["dist"], R["dolar"], R["estado"], R["corto"], R["sobre"], R["infla"], R["nivel"])
         if toca != R["toca"]:
             mal.append("las órdenes de la página no son las de las reglas")
     for k, x in espera.items():
         if k == "avisa":
             if x not in txt.split("DETECTOR DE FALLOS", 1)[-1]:
                 mal.append(f"el detector de fallos no avisa de «{x}»")
-        elif k == "chollazo":
-            if not any(a == "Gamma Global" and b == "SÍ" for a, b, _ in R["toca"]):
-                mal.append("no da la orden del chollazo")
         elif k != "sin_ordenes" and R.get(k) != x:
             mal.append(f"{k}: se esperaba {x} y la web decide {R.get(k)}")
+    C = SITUACIONES.get(caso, {})
+    if C.get("fondos"):
+        mal += revisa_fondos(C["fondos"], idx, g.HOY - datetime.timedelta(days=1))
+    hay = [(a, c) for a, b, c in R["toca"] if b == "SÍ" and a != "Parte especulativa"]
+    if "orden" in C and not any(a == C["orden"][0] and c.startswith(C["orden"][1]) for a, c in hay):
+        mal.append(f"no da la orden «{C['orden'][0]}: {C['orden'][1]}…» sino {hay}")
+    if C.get("sin_orden") and hay:
+        mal.append(f"no tendría que ordenar nada y ordena {hay}")
     if fecha:
         with open(os.path.join(AQUI, "senales.csv"), encoding="utf-8") as f:
             s = next(x for x in csv.DictReader(f) if x["viernes"] == fecha)
-        av = float(s["sahm"]) >= 0.5 and s["bajo40"] == "1"
-        for k, a, b in [("aviso", R["aviso"], av), ("puntos", R["punt"], int(s["puntos"])), ("ECY", round(R["ecy"] or -99, 4), float(s["ecy"]))] + [(n, R["senales"].get(n), s[k] == "1") for k, n in SENAL.items()]:
+        av = (float(s["sahm"]) >= 0.5 or float(s["infla6"]) >= 2.5 and float(s["infla"]) > 3) and s["bajo40"] == "1"
+        for k, a, b in [("aviso", R["aviso"], av), ("puntos", R["punt"], int(s["puntos"])), ("ECY", round(R["ecy"] or -99, 4), float(s["ecy"])), ("sobre su media", R["sobre"], s["bajo40"] == "0")] + [(n, R["senales"].get(n), s[k] == "1") for k, n in SENAL.items()]:
             if a is None and b is False:                             # esa serie aún no existía
                 continue
             if a != b:
@@ -216,9 +331,11 @@ def uno(caso):
     except BaseException:  # noqa
         pass
     mal = revisa(g, caso, espera, fecha)
+    if os.path.exists("docs/manual.html"):
+        mal.append("se publica el plan manual: el autor no lo quiere en la web")
     os.makedirs("salida", exist_ok=True)
     if not fecha:
-        for a, b in (("index.html", ".html"), ("resumen.txt", ".txt"), ("manual.html", "_manual.html")):
+        for a, b in (("index.html", ".html"), ("resumen.txt", ".txt")):
             shutil.copy(f"docs/{a}", f"salida/{caso}{b}")
     json.dump({"caso": caso, "mal": mal, "toca": g.RESULTADO.get("toca")}, open(f"salida/{caso}.json", "w", encoding="utf-8"), ensure_ascii=False)
 

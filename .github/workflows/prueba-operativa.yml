@@ -1,7 +1,7 @@
 name: Prueba operativa (0 consultas)
 on:
   push:
-    branches: [prueba-supervision]
+    branches: [prueba-krinsky]
     paths: ["sonda/op_*.py", "pruebas/simulacion.py", ".github/workflows/prueba-operativa.yml"]
 permissions:
   contents: read
@@ -11,7 +11,7 @@ jobs:
     timeout-minutes: 30
     strategy:
       matrix:
-        que: [op_infla_csv]
+        que: [op_krinsky]
     steps:
       - uses: actions/checkout@v6
       - uses: actions/cache/restore@v5

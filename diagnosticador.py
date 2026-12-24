@@ -25,7 +25,9 @@ import archivo             # archivo propio y privado de los datos que deciden (
 import bloques
 import dudas
 import recompras
+import registro
 import reglas
+import simulador
 import verificacion
 
 
@@ -40,8 +42,8 @@ INFO = {
     "puntuacion": ("Puntuación de compra (sobre 100)", """
 <p>Suma los puntos de las señales de suelo que se cumplen. Cada una pesa según su <b>eficacia</b>: cuánto sube, con la señal activa, la probabilidad de un
 <b>resultado ideal</b> (S&amp;P 500 más alto a 12 meses y a 3 años, sin caídas de más del 10 % en los 12 meses siguientes) frente a una semana cualquiera (1998–2026).</p>
-<p><b>Para qué sirve:</b> con 40 o más hay señal de compra: anula el aviso de venta, pone en marcha la recompra y, si es el primer viernes del mes y la bolsa está barata, adelanta la siguiente aportación.
-Con 50 o más y bolsa barata hay chollazo. Por debajo de 40 no cambia nada.</p>
+<p><b>Para qué sirve:</b> con 40 o más hay señal de compra: con ella nunca se vende indexación, y después de una venta por el aviso pone en marcha la vuelta.
+Solo cuenta la que haya el primer viernes de cada mes. Por debajo de 40 no cambia nada.</p>
 <p><b>Resultado por franja</b> (resultado ideal · S&amp;P 500 a 12 meses · semanas): <b>rojo</b>, 0–19: 43 %, +7 % (832; con 0 puntos, 22 % y −1 %); <b>gris</b>, 20–29: 68 %, +11 % (243);
 <b>amarillo</b>, 30–39: 62 %, +13 % (142); <b>verde</b>, 40–59: 88 %, +22 % (92); <b>verde intenso</b>, 60 o más: 100 %, +22 % y +40 % a 3 años (44). Máximo: 86, en junio de 2020.</p>
 <p><b>Cuidado:</b> los pesos se fijaron con los mismos años con los que se comprueban: en el futuro es probable que funcione algo peor. Las puntuaciones altas tienen pocos casos.</p>""", []),
@@ -66,9 +68,16 @@ Las dos, posición completa; una, la mitad; ninguna, a liquidez. Se revisa una v
 <p>Cada línea muestra en cuánto se ha convertido lo que valía 100 al inicio del periodo elegido, con los dividendos reinvertidos. Todas parten del mismo punto, así que se comparan directamente.</p>
 <ul><li><b>Línea negra discontinua:</b> las letras del Tesoro (BIL), la referencia de liquidez. Lo que queda por debajo lo ha hecho peor que tener el dinero en liquidez.</li>
 <li><b>Escala logarítmica:</b> la misma distancia vertical equivale al mismo porcentaje de subida o bajada, esté la línea arriba o abajo.</li>
-<li>Debajo, la rentabilidad de cada motor en el periodo, de mayor a menor.</li>
+<li>Debajo, la rentabilidad de cada uno en el periodo, de mayor a menor.</li>
+<li><b>«Desde que hay datos»:</b> toda la historia desde el primer dato del fondo más antiguo, con un punto cada 4 semanas. El que empieza más tarde parte de 100 en su primer dato, y la lista dice desde qué día: no son periodos iguales, así que entre ellos no se pueden comparar directamente. El color compara a cada uno con la liquidez en sus mismas fechas.</li>
 </ul>
-<p><b>Moneda.</b> En dólares, o en euros sin cubrir la divisa: cada precio se pasa con el cambio del BCE de ese día y la referencia pasa a ser la liquidez en euros (€STR; antes de 10-2019, EONIA).</p>""", []),
+<p><b>Moneda.</b> En dólares, o en euros sin cubrir la divisa: cada precio se pasa con el cambio del BCE de ese día y la referencia pasa a ser la liquidez en euros (€STR; antes de 10-2019, EONIA).</p>
+<p><b>Correlación (de −1 a +1).</b> Compara lo que sube o baja cada uno cada semana, en el periodo y la moneda elegidos.</p>
+<ul><li><b>Cerca de +1:</b> suben y bajan a la vez. Tener los dos reparte poco el riesgo.</li>
+<li><b>Cerca de 0:</b> van cada uno por su lado.</li>
+<li><b>Cerca de −1:</b> cuando uno sube, el otro suele bajar.</li></ul>
+<p>No dice cuál gana más ni cuánto se mueve cada uno, y cambia con el tiempo: no asegura que en la próxima caída se comporten igual. Con pocas semanas puede salir una correlación por casualidad; la web dice hasta qué cifra.</p>
+<p class="nota">Correlación de Pearson de las variaciones semanales, con dividendos, de cierre de viernes a cierre de viernes; la semana en curso no cuenta. Hacen falta 20 semanas en común. No sale la liquidez, que casi no varía, ni FXE en euros. Los fondos (TERCIO, GEAR, AQR y GAMMA) publican su valor a su propia hora y los demás son cierres de EE. UU.: su correlación con ellos puede salir algo más baja de lo que es.</p>""", []),
     "variables": ("Variables", """
 <p><b>Percentil histórico:</b> qué parte de toda su historia, desde el año indicado, queda por debajo del valor actual (100 = máximo; 50 = lo normal).</p>
 <p><b>Cambio reciente:</b> en 13 semanas.</p>""", []),
@@ -374,7 +383,26 @@ COLOR_GRUPO = {"Renta variable": "#2f6fdb", "Factores": "#8e44ad", "Renta fija":
 B100_SEMANAS = 260          # historia máxima de la vista en base 100 (5 años)
 EXCLUIR_TOP = {"Alternativos"}      # coberturas y estrategias: fuera de la tendencia por motor
 MOTOR_INICIAL = "SPY"             # único motor marcado de inicio en la vista en base 100
-TERCIO_CLAVE, TERCIO_COLOR = "TERCIO", "#d81b60"   # Tercio Capital A en la vista en base 100 (marcado de inicio)
+# Fondos de inversión en la vista en base 100, marcados de inicio (21-12-2026 y 24-12-2026): solo para verlos junto a los motores; no son motores ni entran
+# en ninguna regla. «yahoo»: valor liquidativo diario en euros. «titulo»: palabras que tiene que llevar el nombre que da Yahoo. «ficha»: página que da el
+# último valor buscándolo por su ISIN; sirve para comprobar y como segunda fuente. Cada
+# fondo cuesta 2 consultas al día (Yahoo y ficha).
+QUEFONDOS = "https://www.quefondos.com/es/fondos/ficha/index.html?isin="
+FONDOS_B100 = {
+    "TERCIO": {"nombre": "Tercio Capital A", "isin": "ES0174115040", "yahoo": "0P0001OR4G.F", "titulo": ("TERCIO CAPITAL A",), "desde": "2022-03-01",
+               "archivo": "tercio_a.csv", "color": "#d81b60", "ficha": QUEFONDOS + "ES0174115040", "web": "quefondos", "corto": "tercio"},
+    "GEAR": {"nombre": "Jupiter Merian Global Equity Absolute Return (GEAR), clase L EUR cubierta", "isin": "IE00BLP5S460", "yahoo": "0P00013398.F",
+             "titulo": ("MERIAN", "L € H"), "desde": "2009-01-01", "archivo": "fondo_gear.csv", "color": "#00a3bf",
+             "ficha": QUEFONDOS + "IE00BLP5S460", "web": "quefondos", "corto": "gear"},
+    "AQR": {"nombre": "AQR Style Premia UCITS, clase RAE EUR", "isin": "LU1662506093", "yahoo": "0P0001BD9S.F", "titulo": ("AQR STYLE PREMIA", "RAE EUR"),
+            "desde": "2017-01-01", "archivo": "fondo_aqr.csv", "color": "#8a8d00",
+            "ficha": "https://ironia.tech/alternativos/aqr-capital-management-llc/aqr-style-premia-ucit-rae-eurhdg/LU1662506093", "web": "IronIA", "corto": "aqr"},
+    "GAMMA": {"nombre": "Gamma Global A", "isin": "ES0140794001", "yahoo": "0P0001MABK.F", "titulo": ("GAMMA GLOBAL A",), "desde": "2021-01-01",
+              "archivo": "fondo_gamma.csv", "color": "#5d3a2e", "ficha": QUEFONDOS + "ES0140794001", "web": "quefondos", "corto": "gamma_global"},
+}
+FONDO_MIN_DIAS, FONDO_SALTO = 600, 0.15           # días de historia que hacen falta la primera vez y mayor variación creíble de un día a otro
+B100_LARGO_PASO = 4                               # «desde que hay datos»: un punto cada 4 semanas
+B100_PERIODOS, CORREL_MIN = (24, 52, 156, 260), 20   # periodos que se pueden elegir (semanas) y semanas en común que hacen falta para dar una correlación
 REF_EUR = "€STR"                                  # referencia de liquidez de la vista en base 100 en euros
 DESC = {
     "ACWI": "iShares MSCI ACWI: bolsa mundial, países desarrollados y emergentes.",
@@ -1227,6 +1255,17 @@ def sahm_bls(sid="SAHMREALTIME"):
 def ipc_bls(sid="CPIAUCSL"):
     """IPC general desestacionalizado del BLS (CUSR0000SA0): es la serie que FRED publica como CPIAUCSL."""
     return bls_serie("CUSR0000SA0", 1947).rename(sid)
+
+
+def subida_inflacion(ipc):
+    """(puntos que ha subido la inflación interanual en INFLA_MESES meses, la inflación interanual en %), con el último IPC publicado (24-12-2026). (None, None) si no se puede calcular.
+    Un mes que no se publicó (10-2025) se pone a medio camino entre el anterior y el siguiente, como en la comprobación."""
+    if ipc is None or not len(ipc.dropna()):
+        return None, None
+    m = ipc.dropna().resample("MS").last().interpolate(limit_area="inside")
+    y = (m / m.shift(12) - 1) * 100
+    v = float((y - y.shift(reglas.INFLA_MESES)).iloc[-1])
+    return (None, None) if v != v else (v, float(y.iloc[-1]))
 
 
 _Z1_ZIP = {}
@@ -2147,7 +2186,7 @@ def descargar_move():
 # mismo índice ICE); 3) el DXY calculado con su fórmula oficial a partir de los 6 tipos de cambio de la Reserva Federal (FRED, H.10,
 # publicación semanal). Histórico propio en datos/dxy.csv: con él basta pedir las últimas semanas (una sola petición si la primera responde).
 # Cada tramo nuevo se comprueba contra el histórico guardado (diferencia máxima del 1 % en los días comunes) antes de aceptarlo.
-DXY_COLCHON = 0.05
+DXY_COLCHON = reglas.DOLAR
 DXY_PESOS = {"DEXUSEU": -0.576, "DEXJPUS": 0.136, "DEXUSUK": -0.119, "DEXCAUS": 0.091, "DEXSDUS": 0.042, "DEXSZUS": 0.036}
 DXY_INFO = {}          # fuente usada hoy y avisos
 
@@ -2326,90 +2365,147 @@ def texto_mundial(cm, em):
     return t + f"; dato de {cm['fecha']:%m-%Y}, Siblis Research)"
 
 
-# ===== TERCIO CAPITAL CLASE A (ES0174115040) EN LA VISTA EN BASE 100 (21-12-2026): solo para verlo junto a los motores; no es
-# motor ni entra en ninguna regla. Fuente: Yahoo Finance (0P0001OR4G.F, valor liquidativo diario en euros, desde el 21-03-2022; el mismo
-# servidor que el respaldo de precios). Comprobación: quefondos (VDOS) publica el último valor liquidativo con su fecha; si ese día está en
-# Yahoo, tienen que coincidir (0,5 %). Segunda fuente: si Yahoo falla, el valor de quefondos se añade al histórico propio (datos/tercio_a.csv),
-# siempre que no tenga más de 10 días. En la vista se pasa a dólares con el cambio del BCE, como los motores.
-TERCIO_ISIN, TERCIO_YAHOO = "ES0174115040", "0P0001OR4G.F"
-TERCIO_QUEFONDOS = "https://www.quefondos.com/es/fondos/ficha/index.html?isin=" + TERCIO_ISIN
-TERCIO_INFO = {}
+# ===== FONDOS DE LA VISTA EN BASE 100 (FONDOS_B100). Fuente: Yahoo Finance (el mismo servidor que el respaldo de precios). Comprobación: la ficha del
+# fondo por su ISIN publica el último valor liquidativo con su fecha; si ese día está en Yahoo, tienen que coincidir (0,5 %). Segunda fuente: si Yahoo
+# falla, el valor de la ficha se añade al histórico propio (datos/), siempre que no tenga más de 10 días.
+FONDO_INFO = {k: {} for k in FONDOS_B100}
+
+
+def correlaciones(precios):
+    """{periodo: {"n": {motor: semanas con dato}, "m": {motor: {otro: correlación}}}} entre las variaciones de cada semana cerrada (sin redondear antes)."""
+    d = pd.DataFrame(precios).pct_change(fill_method=None)
+    out = {}
+    for n in B100_PERIODOS:
+        x = d.iloc[-n:]
+        c = x.corr(min_periods=CORREL_MIN)
+        out[str(n)] = {"n": {t: int(x[t].notna().sum()) for t in x}, "m": {a: {b: round(float(c.loc[a, b]), 2) + 0.0 for b in list(x)[j + 1:] if pd.notna(c.loc[a, b])} for j, a in enumerate(x)}}      # cada pareja, una vez
+    return out
 
 
 def _yahoo_todo(desde):
     """Historia completa de Yahoo Finance día a día. Con range=max da un dato por semana o por mes aunque se pidan días (21 y 22-12-2026:
-    248 datos de Tercio en casi 5 años, y la serie se rechazaba); con las fechas de inicio y fin, no."""
+    248 datos de un fondo en casi 5 años, y la serie se rechazaba); con las fechas de inicio y fin, no."""
     return {"period1": int(pd.Timestamp(desde).timestamp()), "period2": int((HOY_NY + pd.Timedelta(days=2)).timestamp()), "interval": "1d"}
 
 
-def _tercio_yahoo(rango):
-    r = get(f"https://query1.finance.yahoo.com/v8/finance/chart/{TERCIO_YAHOO}", params=_yahoo_todo("2022-03-01") if rango == "max" else {"range": rango, "interval": "1d"},
+def _sin_picos(s):
+    """Quita el dato suelto que se aparta más de un 5 % del anterior y del siguiente cuando estos dos casi no difieren (error de la fuente)."""
+    a, b = s.shift(1), s.shift(-1)
+    return s[~(((s / a - 1).abs() > 0.05) & ((s / b - 1).abs() > 0.05) & ((a / b - 1).abs() < 0.03))]
+
+
+def _fondo_yahoo(F, todo):
+    """(valores liquidativos, ¿el nombre que da Yahoo es el del fondo?)"""
+    r = get(f"https://query1.finance.yahoo.com/v8/finance/chart/{F['yahoo']}", params=_yahoo_todo(F["desde"]) if todo else {"range": "3mo", "interval": "1d"},
             intentos=2, cabeceras={"User-Agent": "Mozilla/5.0"}, timeout=(10, 60))
     res = r.json()["chart"]["result"][0]
     meta = res.get("meta") or {}
-    if meta.get("currency") != "EUR" or "TERCIO CAPITAL A" not in str(meta.get("longName", "")).upper():
-        raise RuntimeError(f"no es el fondo esperado ({meta.get('longName')}, {meta.get('currency')})")
+    nombre = " ".join(str(meta.get(k) or "") for k in ("longName", "shortName")).upper()
+    if meta.get("currency") != "EUR" or not all(x in nombre for x in F["titulo"]):
+        raise RuntimeError(f"no es el fondo esperado ({nombre[:60]}, {meta.get('currency')})")
     idx = pd.to_datetime(res["timestamp"], unit="s", utc=True).tz_convert("Europe/Madrid").tz_localize(None).normalize()
     s = pd.Series(res["indicators"]["quote"][0]["close"], index=idx, dtype=float).dropna()
     s = s[~s.index.duplicated(keep="last")]
-    return s[(s > 0) & (s.index <= HOY)]
+    return _sin_picos(s[(s > 0) & (s.index <= HOY)].sort_index())
 
 
-def leer_quefondos(pagina):
-    t = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", pagina)))
-    if TERCIO_ISIN not in t or "TERCIO CAPITAL A" not in t.upper():
+def leer_ficha(pagina, isin):
+    """(fecha, valor liquidativo) de la ficha de un fondo: quefondos («Valor liquidativo: 14,12 EUR … Fecha: 21/12/2026») o IronIA («Valor liquidativo 159,77 € 22/12/2026»)."""
+    t = re.sub(r"\s+", " ", html.unescape(re.sub(r"<[^>]+>", " ", re.sub(r"<(script|style)\b.*?</\1>", " ", pagina, flags=re.S))))
+    if isin not in t:
         raise RuntimeError("no es la ficha del fondo esperado")
-    m = re.search(r"Valor liquidativo:\s*([\d.]+,\d+)\s*EUR.{0,200}?Fecha:\s*(\d{2}/\d{2}/\d{4})", t)
+    m = (re.search(r"Valor liquidativo:\s*([\d.]+,\d+)\s*EUR.{0,200}?Fecha:\s*(\d{2}/\d{2}/\d{4})", t)
+         or re.search(r"Valor liquidativo:?\s*([\d.]+,\d+)\s*€\s*(\d{1,2}/\d{1,2}/\d{4})", t))
     if not m:
         raise RuntimeError("formato no reconocido (valor liquidativo)")
     return pd.Timestamp(dt.datetime.strptime(m.group(2), "%d/%m/%Y")), float(m.group(1).replace(".", "").replace(",", "."))
 
 
-def descargar_tercio():
-    h = leer_hist("tercio_a.csv")
+def descargar_fondo(clave):
+    F, info = FONDOS_B100[clave], FONDO_INFO[clave]
+    h = leer_hist(F["archivo"])
     viejo = h["vl"].dropna() if "vl" in h else pd.Series(dtype=float)
     f_viejo = h["fuente"].reindex(viejo.index) if "fuente" in h else pd.Series("", index=viejo.index)
-    completo = bool(len(viejo)) and viejo.index[0] <= pd.Timestamp("2022-04-30") and (HOY - viejo.index[-1]).days < 60
-    qf = None
+    completo = len(viejo) >= FONDO_MIN_DIAS and (HOY - viejo.index[-1]).days < 60        # solo se guarda tras una descarga completa
+    ficha = None
     try:
-        if PRUEBA_SIN and "tercio_quefondos" in PRUEBA_SIN:
+        if PRUEBA_SIN and f"{F['corto']}_ficha" in PRUEBA_SIN:
             raise RuntimeError("PRUEBA: fuente anulada a propósito")
-        qf = leer_quefondos(get(TERCIO_QUEFONDOS, cabeceras={"User-Agent": "Mozilla/5.0"}).text)
+        ficha = leer_ficha(get(F["ficha"], cabeceras={"User-Agent": "Mozilla/5.0"}).text, F["isin"])
     except Exception as ex:  # noqa
-        TERCIO_INFO["aviso_qf"] = str(ex)[:90]
+        info["aviso_ficha"] = str(ex)[:90]
     fallo = ""
     try:
-        if PRUEBA_SIN and "tercio_yahoo" in PRUEBA_SIN:
+        if PRUEBA_SIN and f"{F['corto']}_yahoo" in PRUEBA_SIN:
             raise RuntimeError("PRUEBA: fuente anulada a propósito")
-        nuevo = _tercio_yahoo("3mo" if completo else "max")
-        if len(nuevo) < (5 if completo else 600):
+        nuevo = _fondo_yahoo(F, not completo)
+        if len(nuevo) < (5 if completo else FONDO_MIN_DIAS):
             raise RuntimeError(f"pocos datos ({len(nuevo)} días)")
         if (HOY - nuevo.index[-1]).days > 10:
             raise RuntimeError(f"su último dato es del {nuevo.index[-1]:%d-%m-%Y}: desfasado")
+        salto = nuevo.pct_change().abs()
+        if float(salto.max()) > FONDO_SALTO:
+            raise RuntimeError(f"variación imposible el {salto.idxmax():%d-%m-%Y} ({float(salto.max()) * 100:.0f} % en un día)")
         com = viejo.index.intersection(nuevo.index)
         if len(com) >= 3 and float((nuevo[com] / viejo[com] - 1).abs().max()) > 0.01:
             raise RuntimeError("no cuadra con el histórico guardado (más del 1 % de diferencia)")
-        if qf is not None and qf[0] in nuevo.index and abs(nuevo[qf[0]] / qf[1] - 1) > 0.005:
-            raise RuntimeError(f"no cuadra con quefondos el {qf[0]:%d-%m-%Y} ({nuevo[qf[0]]:.4f} frente a {qf[1]:.4f})")
-        fuente, corto = f"Yahoo Finance ({TERCIO_YAHOO})", "Yahoo"
-        TERCIO_INFO["comprobado"] = (f"coincide con quefondos el {qf[0]:%d-%m-%Y}" if qf is not None and qf[0] in nuevo.index
-                                     else "sin comprobar hoy con quefondos")
+        cuadra = ficha is not None and ficha[0] in nuevo.index
+        if cuadra and abs(nuevo[ficha[0]] / ficha[1] - 1) > 0.005:
+            raise RuntimeError(f"no cuadra con {F['web']} el {ficha[0]:%d-%m-%Y} ({nuevo[ficha[0]]:.4f} frente a {ficha[1]:.4f})")
+        fuente, corto = f"Yahoo Finance ({F['yahoo']})", "Yahoo"
+        info["comprobado"] = f"coincide con {F['web']} el {ficha[0]:%d-%m-%Y}" if cuadra else f"sin comprobar hoy con {F['web']}"
     except Exception as ex:  # noqa
-        fallo = str(ex)[:120]
-        if qf is None or not completo or (HOY - qf[0]).days > 10:
-            raise RuntimeError(f"Yahoo: {fallo}; quefondos: {TERCIO_INFO.get('aviso_qf', 'sin dato al día o sin histórico')}")
-        if abs(qf[1] / float(viejo.iloc[-1]) - 1) > 0.15:
-            raise RuntimeError(f"Yahoo: {fallo}; quefondos: {qf[1]:.4f} no cuadra con el último guardado ({float(viejo.iloc[-1]):.4f})")
-        nuevo = pd.Series([qf[1]], index=[qf[0]])
-        fuente, corto = "quefondos (VDOS), último valor liquidativo", "quefondos"
-        AVISOS.append(("Tercio Capital A (valor liquidativo)", f"no se pudo descargar de Yahoo ({fallo[:90]}); se usa la segunda fuente: "
-                       f"quefondos, valor del {qf[0]:%d-%m-%Y}", "segunda"))
+        fallo = str(ex)[:160]
+        if ficha is None or not completo or (HOY - ficha[0]).days > 10:
+            raise RuntimeError(f"Yahoo: {fallo}; {F['web']}: {info.get('aviso_ficha', 'sin dato al día o sin histórico')}")
+        if abs(ficha[1] / float(viejo.iloc[-1]) - 1) > 0.15:
+            raise RuntimeError(f"Yahoo: {fallo}; {F['web']}: {ficha[1]:.4f} no cuadra con el último guardado ({float(viejo.iloc[-1]):.4f})")
+        nuevo = pd.Series([ficha[1]], index=[ficha[0]])
+        fuente, corto = f"{F['web']}, último valor liquidativo", F["web"]
+        AVISOS.append((nombre_fondo(clave), f"no se pudo descargar de Yahoo ({fallo[:90]}); se usa la segunda fuente: "
+                       f"{F['web']}, valor del {ficha[0]:%d-%m-%Y}", "segunda"))
     s = pd.concat([viejo[~viejo.index.isin(nuevo.index)], nuevo]).sort_index()
     f_ = pd.concat([f_viejo[~f_viejo.index.isin(nuevo.index)], pd.Series(corto, index=nuevo.index)]).sort_index()
     if not PRUEBA_SIN:
-        guardar_hist("tercio_a.csv", pd.DataFrame({"vl": s.round(6), "fuente": f_}))
-    TERCIO_INFO.update(fuente=fuente, fallo=fallo)
+        guardar_hist(F["archivo"], pd.DataFrame({"vl": s.round(6), "fuente": f_}))
+    info.update(fuente=fuente, fallo=fallo)
     return s
+
+
+def nombre_fondo(clave):
+    return f"{FONDOS_B100[clave]['nombre']} (valor liquidativo)"
+
+
+def en_dolares(vl, fx):
+    """Valor liquidativo en euros pasado a dólares con el cambio del BCE de ese día (o el último publicado)."""
+    return (vl * fx.reindex(fx.index.union(vl.index)).ffill().reindex(vl.index)).dropna()
+
+
+def semanas_fondo(s, idx, con_prov):
+    """Un fondo en las semanas de la gráfica: cierres de viernes y, si la semana en curso está, su último valor."""
+    w = semanal(s)
+    if w is None or not len(w):
+        return None
+    w = w.reindex(idx)
+    if con_prov and s.index[-1] > ULTIMO_VIERNES:
+        w.iloc[-1] = float(s.iloc[-1])
+    return w if w.notna().any() else None
+
+
+def base100(s):
+    """(serie con su primer dato = 100, como lista para la página)"""
+    v = s.dropna()
+    return [None if pd.isna(a) else float(a) for a in (s / v.iloc[0] * 100).round(2).values]
+
+
+def larga_b100(idx, series):
+    """Vista «desde que hay datos»: un punto cada B100_LARGO_PASO semanas contando desde la última, más la primera semana de cada serie, para que cada
+    una empiece de verdad en su primer dato. Con 5 cifras significativas."""
+    puntos = set(range(len(idx) - 1, -1, -B100_LARGO_PASO)) | {0}
+    for s in series.values():
+        puntos.add(int(s.notna().values.argmax()))
+    puntos = sorted(puntos)
+    return puntos, {t: [None if pd.isna(a) else float(f"{a / s.dropna().iloc[0] * 100:.5g}") for a in s.iloc[puntos].values] for t, s in series.items()}
 
 
 def dxy_regla(s):
@@ -3032,7 +3128,10 @@ def main():
         if move is not None:
             registrar("Volatilidad de los tipos (MOVE)", move)
     cm = intento("CAPE mundial (Siblis Research)", seguro, "CAPE mundial (Siblis Research)", cape_mundial)      # solo informativo (21-12-2026)
-    tercio = intento("Tercio Capital A (valor liquidativo)", seguro, "Tercio Capital A (valor liquidativo)", descargar_tercio)   # solo para la vista en base 100 (21-12-2026)
+    fondos = {}                      # solo para la vista en base 100
+    for k in FONDOS_B100:
+        with parte(f"Descarga de {k}"):
+            fondos[k] = seguro(nombre_fondo(k), descargar_fondo, k)
     # --- Bloques ampliados (ronda 13) y estado de cada dato
     bloques.iniciar(globals())
     for n, s_ in cb.items():
@@ -3044,11 +3143,12 @@ def main():
             bloques.meta_simple("DXY", DXY_INFO.get("fuente", "CNBC"), dxy.index[-1], "D", publicacion="Índice del dólar (DXY)",
                                 url="https://www.cnbc.com/quotes/.DXY", valor_estado="SEGUNDA FUENTE" if DXY_INFO.get("fallos") else "",
                                 origen=["DXY (índice del dólar)"])
-    with parte("Estado de Tercio"):
-        if tercio is not None:
-            bloques.meta_simple("TERCIO", TERCIO_INFO.get("fuente", "Yahoo Finance"), tercio.index[-1], "W",
-                                publicacion="Tercio Capital A (ES0174115040), valor liquidativo", url=TERCIO_QUEFONDOS,
-                                valor_estado="SEGUNDA FUENTE" if TERCIO_INFO.get("fallo") else "", origen=["Tercio Capital A (valor liquidativo)"])
+    for k, s_ in fondos.items():
+        with parte(f"Estado de {k}"):
+            if s_ is not None:
+                bloques.meta_simple(k, FONDO_INFO[k].get("fuente", "Yahoo Finance"), s_.index[-1], "W",
+                                    publicacion=f"{FONDOS_B100[k]['nombre']} ({FONDOS_B100[k]['isin']}), valor liquidativo", url=FONDOS_B100[k]["ficha"],
+                                    valor_estado="SEGUNDA FUENTE" if FONDO_INFO[k].get("fallo") else "", origen=[nombre_fondo(k)])
     with parte("Estado de CAPE mundial"):
         if cm is not None:
             bloques.meta_simple("SIBLIS:CAPE", "Siblis Research", cm["fecha"], "M", publicacion="CAPE mundial (World CAPE ratio)",
@@ -3273,7 +3373,7 @@ def main():
         if ref_w is not None and motores:
             con_prov = bool(PROV)
             idx = (ref_p if con_prov else ref_w).index[-(B100_SEMANAS + 1):]
-            ser = {}
+            ser, crudo, crudo_e = {}, {}, {}        # crudo: sin redondear, para las correlaciones
             for t in [m["t"] for m in motores] + [REFERENCIA]:
                 s = extendida(t) if (t in W and W[t] is not None) else None
                 if s is None:
@@ -3282,28 +3382,22 @@ def main():
                 v = s.dropna()
                 if v.empty:
                     continue
+                crudo[t] = s
                 s = (s / v.iloc[0] * 100).round(2)
                 ser[t] = [None if pd.isna(a) else float(a) for a in s.values]
             fechas_b = [f"{d:%Y-%m-%d}" for d in idx]
             if con_prov:
                 fechas_b[-1] = f"{PROV[REFERENCIA][0]:%Y-%m-%d}"
-            # Tercio Capital A: valor liquidativo en euros pasado a dólares con el cambio del BCE (como los motores, en dólares)
+            # Fondos (FONDOS_B100): valor liquidativo en euros pasado a dólares con el cambio del BCE (como los motores, en dólares)
             fx_d = eur_d.get("usd") if isinstance(eur_d, dict) else None
-            with parte("Tercio en la base 100"):
-                if tercio is not None and fx_d is not None and len(tercio) and len(fx_d):
-                    fx_t = fx_d.reindex(fx_d.index.union(tercio.index)).ffill().reindex(tercio.index)
-                    t_usd = (tercio * fx_t).dropna()
-                    w_ = semanal(t_usd)
-                    if w_ is not None and len(w_):
-                        w_ = w_.reindex(idx)
-                        if con_prov and t_usd.index[-1] > ULTIMO_VIERNES:
-                            w_.iloc[-1] = float(t_usd.iloc[-1])
-                        v_ = w_.dropna()
-                        if len(v_):
-                            w_ = (w_ / v_.iloc[0] * 100).round(2)
-                            ser[TERCIO_CLAVE] = [None if pd.isna(a) else float(a) for a in w_.values]
+            for k, s_ in fondos.items():
+                with parte(f"{k} en la base 100"):
+                    if s_ is not None and fx_d is not None and len(s_) and len(fx_d):
+                        w_ = semanas_fondo(en_dolares(s_, fx_d), idx, con_prov)
+                        if w_ is not None:
+                            crudo[k], ser[k] = w_, base100(w_)
             # Misma vista en euros (botón «En euros», 21-12-2026): cada precio en dólares dividido por el cambio euro-dólar del BCE de ese
-            # día (o el último publicado); Tercio, en su euro original; referencia: liquidez en euros (€STR, antes EONIA) en vez de las letras.
+            # día (o el último publicado); los fondos, en su euro original; referencia: liquidez en euros (€STR, antes EONIA) en vez de las letras.
             ser_e = {}
             with parte("Base 100 en euros"):
                 if fx_d is not None and len(fx_d):
@@ -3320,18 +3414,14 @@ def main():
                         v = s.dropna()
                         if v.empty:
                             continue
+                        crudo_e[t] = s
                         s = (s / v.iloc[0] * 100).round(2)
                         ser_e[t] = [None if pd.isna(a) else float(a) for a in s.values]
-                    if TERCIO_CLAVE in ser and tercio is not None:
-                        w_ = semanal(tercio)
-                        if w_ is not None and len(w_):
-                            w_ = w_.reindex(idx)
-                            if con_prov and tercio.index[-1] > ULTIMO_VIERNES:
-                                w_.iloc[-1] = float(tercio.iloc[-1])
-                            v_ = w_.dropna()
-                            if len(v_):
-                                w_ = (w_ / v_.iloc[0] * 100).round(2)
-                                ser_e[TERCIO_CLAVE] = [None if pd.isna(a) else float(a) for a in w_.values]
+                    for k, s_ in fondos.items():
+                        if k in ser:
+                            w_ = semanas_fondo(s_, idx, con_prov)
+                            if w_ is not None:
+                                crudo_e[k], ser_e[k] = w_, base100(w_)
                     if caja_eur is not None and len(caja_eur):
                         c_ = caja_eur.reindex(caja_eur.index.union(pd.DatetimeIndex(fechas_r))).ffill().reindex(pd.DatetimeIndex(fechas_r))
                         c_.index = idx
@@ -3342,11 +3432,40 @@ def main():
             if REF_EUR not in ser_e:
                 ser_e = {}               # sin la referencia en euros, el botón no se ofrece
             b100 = {"f": fechas_b, "s": ser, "ref": REFERENCIA, "prov": con_prov, "se": ser_e, "refe": REF_EUR,
-                    "c": {**{m["t"]: COLOR_GRUPO.get(GRUPO.get(m["t"], ""), "#555") for m in motores}, TERCIO_CLAVE: TERCIO_COLOR},
+                    "c": {**{m["t"]: COLOR_GRUPO.get(GRUPO.get(m["t"], ""), "#555") for m in motores}, **{k: F["color"] for k, F in FONDOS_B100.items()}},
                     "n": {**{m["t"]: m["nombre"] for m in motores}, REFERENCIA: "Letras del Tesoro",
-                          TERCIO_CLAVE: "Tercio Capital A (tu fondo; valor liquidativo en euros pasado a dólares)",
+                          **{k: f"{F['nombre']} (fondo; valor liquidativo en euros pasado a dólares)" for k, F in FONDOS_B100.items()},
                           REF_EUR: "Liquidez en euros (€STR; antes de 10-2019, EONIA)"},
-                    "ne": {TERCIO_CLAVE: "Tercio Capital A (tu fondo; valor liquidativo en euros)"}}
+                    "ne": {k: f"{F['nombre']} (fondo; valor liquidativo en euros)" for k, F in FONDOS_B100.items()}}
+            # Correlación entre los que se marquen: solo semanas cerradas; sin la liquidez, y en euros sin FXE (es el euro medido en euros: no varía)
+            with parte("Correlaciones de la base 100"):
+                cerradas = lambda q, fuera: {t: x[x.index <= ULTIMO_VIERNES] for t, x in q.items() if t not in fuera}
+                b100["k"] = {"usd": correlaciones(cerradas(crudo, (REFERENCIA,))), "eur": correlaciones(cerradas(crudo_e, ("FXE",))) if ser_e else {},
+                             "hasta": f"{ULTIMO_VIERNES:%Y-%m-%d}", "min": CORREL_MIN}
+            # «Desde que hay datos» (24-12-2026): desde el primer dato del fondo con más historia, si pasa de los 5 años de la vista normal
+            with parte("Base 100 desde que hay datos"):
+                inicios = [s_.index[0] for k, s_ in fondos.items() if k in ser and s_ is not None]
+                todo_i = (ref_p if con_prov else ref_w).index
+                todo_i = todo_i[todo_i >= min(inicios)] if inicios else todo_i[:0]
+                if len(todo_i) > B100_SEMANAS + 1:
+                    fechas_l = [pd.Timestamp(x) for x in todo_i]
+                    if con_prov:
+                        fechas_l[-1] = pd.Timestamp(PROV[REFERENCIA][0])
+                    fx_l = fx_d.reindex(fx_d.index.union(pd.DatetimeIndex(fechas_l))).ffill().reindex(pd.DatetimeIndex(fechas_l))
+                    fx_l.index = todo_i
+                    l_usd = {t: extendida(t).reindex(todo_i) for t in ser if t not in FONDOS_B100}
+                    l_eur = {t: s_ / fx_l for t, s_ in l_usd.items() if t in ser_e}
+                    for k in FONDOS_B100:
+                        if k in ser:
+                            l_usd[k] = semanas_fondo(en_dolares(fondos[k], fx_d), todo_i, con_prov)
+                        if k in ser_e:
+                            l_eur[k] = semanas_fondo(fondos[k], todo_i, con_prov)
+                    if ser_e:
+                        l_eur[REF_EUR] = caja_eur.reindex(caja_eur.index.union(pd.DatetimeIndex(fechas_l))).ffill().reindex(pd.DatetimeIndex(fechas_l)).set_axis(todo_i)
+                    quita = lambda q: {t: s_ for t, s_ in q.items() if s_ is not None and s_.notna().any()}
+                    p_l, s_l = larga_b100(todo_i, quita(l_usd))
+                    p_e, s_e = larga_b100(todo_i, quita(l_eur)) if ser_e else ([], {})
+                    b100["l"] = {"usd": {"f": [f"{fechas_l[q]:%Y-%m-%d}" for q in p_l], "s": s_l}, "eur": {"f": [f"{fechas_l[q]:%Y-%m-%d}" for q in p_e], "s": s_e}}
     if p_.fallo:
         b100 = None
 
@@ -3672,18 +3791,22 @@ def main():
         if b100 and motores:
             H.append(f'<h2>Evolución en base 100{i("base100")}</h2>')
             H.append('<div class="vista">Periodo <select id="b100-per"><option value="24">24 semanas</option>'
-                     '<option value="52" selected>1 año</option><option value="156">3 años</option><option value="260">5 años</option></select>'
+                     '<option value="52" selected>1 año</option><option value="156">3 años</option><option value="260">5 años</option>'
+                     + ('<option value="todo">Desde que hay datos</option>' if b100.get("l") else "") + '</select>'
                      + (' · Moneda <span class="moneda"><label><input type="radio" name="b100-mon" value="usd" checked> Dólares</label> '
                         '<label><input type="radio" name="b100-mon" value="eur"> <b>En euros</b></label></span>' if b100.get("se") else
                         ' · <span class="nota">Vista en euros no disponible hoy (falta el cambio del BCE o el €STR).</span>')
                      + '</div>')
+            hay_f = [k for k in FONDOS_B100 if k in b100["s"]]
+            empiezan = "Sus datos empiezan: " + "; ".join(f"{k}, {fondos[k].index[0]:%d-%m-%Y}" for k in hay_f) + "." if hay_f else ""
             H.append('<p class="nota" id="b100-nota-usd">Cuánto vale hoy lo que valía 100 al inicio del periodo (dividendos incluidos, en dólares). '
                      'Línea negra discontinua: letras del Tesoro (BIL). Escala logarítmica. Marca o desmarca motores o grupos enteros. '
-                     '<b>TERCIO</b> (rosa): Tercio Capital A, tu fondo (no es un motor), pasado a dólares para compararlo; sus datos empiezan el 21-03-2022.</p>'
+                     + (f'<b>{e(" · ".join(hay_f))}</b>: fondos de inversión, no motores, pasados a dólares para compararlos. ' if hay_f else "")
+                     + f'{e(empiezan)}</p>'
                      '<p class="nota" id="b100-nota-eur" hidden>En euros: lo que ha ganado o perdido un inversor en euros que no cubre la divisa (dividendos '
-                     'incluidos). Cada precio en dólares se pasa a euros con el cambio de referencia del BCE de ese día (o el último publicado); TERCIO, '
-                     'con su valor liquidativo en euros. Línea negra discontinua: liquidez en euros (€STR; antes de 10-2019, EONIA), en vez de las letras '
-                     'del Tesoro. FXE (euro) queda casi plano: es el euro medido en euros. Escala logarítmica.</p>')
+                     'incluidos). Cada precio en dólares se pasa a euros con el cambio de referencia del BCE de ese día (o el último publicado); los '
+                     'fondos, con su valor liquidativo en euros. Línea negra discontinua: liquidez en euros (€STR; antes de 10-2019, EONIA), en vez de las letras '
+                     'del Tesoro. FXE (euro) queda casi plano: es el euro medido en euros. Escala logarítmica. ' + f'{e(empiezan)}</p>')
             grupos_presentes = [g for g in COLOR_GRUPO if any(GRUPO.get(m["t"]) == g for m in motores)]
             H.append('<div class="leyenda">' + "".join(
                 f'<label><input type="checkbox" class="fg" value="{e(g)}"> <span class="chip" style="background:{COLOR_GRUPO[g]}"></span>{e(g)}</label>'
@@ -3691,14 +3814,15 @@ def main():
             H.append('<div class="filtros">' + "".join(
                 f'<label data-tip="{e(m["t"] + " · " + DESC.get(m["t"], ""))}"><input type="checkbox" class="fm" value="{m["t"]}" '
                 f'data-g="{e(GRUPO.get(m["t"], ""))}"{" checked" if m["t"] == MOTOR_INICIAL else ""}> {e(m["t"])}</label>' for m in motores)
-                     + (f'<label class="tercio" data-tip="Tercio Capital A (ES0174115040) · tu fondo, no es un motor: valor liquidativo diario en euros '
-                        f'(fuente: {e(TERCIO_INFO.get("fuente", "Yahoo Finance"))}) pasado a dólares con el cambio del BCE para compararlo con los motores. '
-                        f'Datos desde el 21-03-2022."><input type="checkbox" class="fm" value="{TERCIO_CLAVE}" checked> '
-                        f'<span class="chip" style="background:{TERCIO_COLOR}"></span><b>TERCIO</b></label>' if TERCIO_CLAVE in b100["s"] else "")
+                     + "".join(f'<label class="fondo" data-tip="{e(F["nombre"])} ({F["isin"]}) · fondo de inversión, no es un motor: valor liquidativo diario en euros '
+                               f'(fuente: {e(FONDO_INFO[k].get("fuente", "Yahoo Finance"))}; {e(FONDO_INFO[k].get("comprobado", "segunda fuente"))}) pasado a dólares con el cambio '
+                               f'del BCE para compararlo con los motores. Datos desde el {fondos[k].index[0]:%d-%m-%Y}."><input type="checkbox" class="fm" value="{k}" checked> '
+                               f'<span class="chip" style="background:{F["color"]}"></span><b>{k}</b></label>' for k, F in FONDOS_B100.items() if k in hay_f)
                      + '</div>')
-            if TERCIO_CLAVE not in b100["s"]:
-                H.append('<p class="nota">Tercio Capital A: sin dato hoy (ver el detector de fallos).</p>')
-            H.append('<div id="b100"><div class="b100-graf"></div><div class="b100-rank"></div></div>')
+            for k in FONDOS_B100:
+                if k not in hay_f:
+                    H.append(f'<p class="nota">{e(FONDOS_B100[k]["nombre"])}: sin dato hoy (ver el detector de fallos).</p>')
+            H.append('<div id="b100"><div class="b100-graf"></div><div class="b100-rank"></div><div class="b100-cor"></div></div>')
 
     D_TEND = H[_i0:]
     del H[_i0:]
@@ -3843,7 +3967,8 @@ def main():
         F_CONTEXTO.append(fila_p("Capitulación a corto", bool(sc) if cap_c else None, f"{cap_c['n']} de 8 indicios (salta con 6)" if cap_c else "sin dato",
                                  None, f"{cap_c['n']} indicios" if cap_c else None))
     completa(F_CONTEXTO, ("Valoración (ECY)", "Dólar (DXY)", "Capitulación a corto"))
-    # Aviso de venta: regla de Sahm en tiempo real + S&P 500 bajo su media de 40 semanas (regla de la estrategia desde el 10-12-2026)
+    # Aviso de venta: S&P 500 bajo su media de 40 semanas y, a la vez, salto del paro (Sahm en tiempo real, desde el 10-12-2026) o de la inflación (desde el 24-12-2026)
+    infla_v, nivel_v = None, None
     sahm_s, sahm_v, sahm_dudosa, aviso_v, av_nc = None, None, False, None, False
     with parte("Aviso de venta") as p_:
         sahm_s = fr.get("SAHMREALTIME")
@@ -3852,44 +3977,48 @@ def main():
         sahm_dudosa = bool(sahm_seg and sahm_v is not None and abs(sahm_v - reglas.SAHM) <= SAHM_MARGEN)
         if sahm_dudosa:
             sahm_v = None                                  # ni sí ni no: con esa diferencia posible, la segunda fuente no decide
-        # True / False / None (no se puede comprobar: falta un dato y el otro no lo descarta)
-        if (dist40 is not None and tend_ok) or (sahm_v is not None and sahm_v < reglas.SAHM):
-            aviso_v = False
-        elif sahm_v is None or dist40 is None:
-            aviso_v = None
-        else:
-            aviso_v = True
+        infla_v, nivel_v = subida_inflacion(fr.get("CPIAUCSL"))
+        # True / False / None (no se puede comprobar: falta un dato y los otros no bastan)
+        aviso_v = reglas.hay_aviso(None if dist40 is None else not tend_ok, sahm_v, infla_v, nivel_v)
         n_nc = len(NO_COINCIDE)
         aviso_v = doble("Aviso de venta", aviso_v, VERIF.get("aviso"), lambda x: "que hay aviso" if x else "que no hay aviso")
         av_nc = len(NO_COINCIDE) > n_nc
     if p_.fallo:
-        sahm_v, sahm_dudosa, aviso_v = None, False, None
-    falta_av = "la regla de Sahm o el precio del S&P 500"
-    _sahm_t = _d40_t = "sin dato"
-    txt_sahm, txt_dist = "Sahm sin dato", ""
+        sahm_v, sahm_dudosa, infla_v, nivel_v, aviso_v = None, False, None, None, None
+    falta_av = "la regla de Sahm, el IPC o el precio del S&P 500"
+    _sahm_t = _infla_t = _nivel_t = _d40_t = "sin dato"
+    txt_sahm, txt_infla, txt_dist = "Sahm sin dato", "inflación sin dato", ""
     with parte("Texto del aviso de venta"):
         falta_av = ", ".join(x for x, f_ in (("la regla de Sahm" + (f": la de FRED no se pudo descargar y la calculada con el paro del BLS da {fmt(float(sahm_s.iloc[-1]), 2)}, a menos de "
                                                                       f"{fmt(SAHM_MARGEN, 2)} de 0,5" if sahm_dudosa else ""), sahm_v is None),
-                                             ("el precio del S&P 500", dist40 is None), ("que el segundo cálculo lo confirme", av_nc)) if f_)
+                                             ("el IPC de EE. UU.", infla_v is None), ("el precio del S&P 500", dist40 is None), ("que el segundo cálculo lo confirme", av_nc)) if f_)
         _sahm_t = fmt(sahm_v, 2) if sahm_v is not None else "sin dato"
+        _infla_t, _nivel_t = (fmt(infla_v, 1), fmt(nivel_v, 1)) if infla_v is not None else ("sin dato", "sin dato")
         _d40_t = f"{fmt(abs(dist40), 1)} % {'por encima' if dist40 >= 0 else 'por debajo'}" if dist40 is not None else "sin dato"
         txt_sahm = f"Sahm {_sahm_t}" + (f" ({sahm_s.index[-1]:%m-%Y}; salta con 0,5)" if sahm_v is not None else "")
+        txt_infla = (f"la inflación interanual ha {'subido' if infla_v > 0 else 'bajado'} {fmt(abs(infla_v), 1)} puntos en {reglas.INFLA_MESES} meses, hasta el {_nivel_t} % "
+                     f"({fr['CPIAUCSL'].dropna().index[-1]:%m-%Y}; salta si sube {reglas.u(reglas.INFLA)} y pasa del {reglas.INFLA_MIN} %)") if infla_v is not None else "inflación sin dato"
         # Distancia hasta el aviso (petición del autor, 22-12-2026): solo informativa, no cambia ninguna regla
         dist_sahm = sahm_distancia(sahm_v)
-        txt_dist = f"para que llegue, el paro (media de 3 meses) tendría que subir al menos {fmt(dist_sahm, 2)} puntos" if dist_sahm is not None else ""
+        txt_dist = f"para que salte por el paro, este (media de 3 meses) tendría que subir al menos {fmt(dist_sahm, 2)} puntos" if dist_sahm is not None else ""
     with parte("Fila «Aviso de venta»"):
-        F_VENTA.append(fila_p("Aviso de venta (Sahm + tendencia rota)", "nivel" if aviso_v else aviso_v,
-                              (f"NO SE PUEDE COMPROBAR: falta {falta_av} · " if aviso_v is None else "") + f"{txt_sahm} · S&P 500 {_con_signo(dist40) if dist40 is not None else 'sin dato'} "
+        F_VENTA.append(fila_p("Aviso de venta (paro o inflación, y tendencia rota)", "nivel" if aviso_v else aviso_v,
+                              (f"NO SE PUEDE COMPROBAR: falta {falta_av} · " if aviso_v is None else "") + f"{txt_sahm} · {txt_infla} · S&P 500 {_con_signo(dist40) if dist40 is not None else 'sin dato'} "
                               "respecto a su media de 40 semanas" + (f" · {txt_dist}" if txt_dist else ""),
-                              '<p>Salta cuando se cumplen <b>las dos cosas</b> a la vez: la <b>regla de Sahm</b> en tiempo real llega a 0,5 (la media de 3 meses del paro de EE. UU. sube medio punto sobre su '
-                              'mínimo de los 12 meses anteriores: suele marcar el inicio de una recesión) y el <b>S&amp;P 500 cierra la semana bajo su media de 40 semanas</b>.</p>'
+                              '<p>Salta cuando el <b>S&amp;P 500 cierra la semana bajo su media de 40 semanas</b> y, a la vez, da un salto <b>el paro o la inflación</b> de EE. UU.; basta uno de los dos.</p>'
+                              '<p><b>Paro:</b> la regla de Sahm en tiempo real llega a 0,5 (la media de 3 meses del paro sube medio punto sobre su mínimo de los 12 meses anteriores: suele marcar el inicio '
+                              f'de una recesión).</p><p><b>Inflación:</b> la interanual (IPC) está {reglas.u(reglas.INFLA)} puntos o más por encima de la de {reglas.INFLA_MESES} meses antes y pasa del {reglas.INFLA_MIN} %.</p>'
                               '<p>Lo que tendría que subir el paro es un mínimo y solo informa: al ser una media de 3 meses, una subida tarda 3 meses en contar entera.</p>'
-                              '<p>Comprobación (1998–2026): vender al saltar y recomprar con 40 puntos dio un 11,2 % anual frente al 9,05 % de no vender, con una caída máxima del −32 % frente al −55 % (S&amp;P 500 en dólares, con dividendos). '
-                              'Acertó en 2001 y 2008; falsas alarmas en 2010 y 2020. Desde 2012, casi igual que no vender (14,1 % y 14,3 %). <b>Dos aciertos grandes no son una prueba.</b></p>'
+                              '<p><b>Solo decide el que haya el primer viernes de cada mes.</b></p>'
+                              '<p>Comprobación (1998–2026): vender y volver como dicen las reglas dio un 11,0 % anual frente al 9,05 % de no vender, con una caída máxima del −32 % frente al −55 % (S&amp;P 500 en dólares, con dividendos; fuera de la bolsa, letras). '
+                              'Acertó en 2001–02 y 2008; falsa alarma en 2010. Desde 2012, solo en 05-2022, por la inflación. <b>Dos aciertos grandes no son una prueba.</b></p>'
+                              '<p>El salto de la inflación se comprobó de 1927 a 2026: con la bolsa bajo su media, y sin aviso del paro desde 1960, saltó 8 veces y salir fue mejor en 6. Desde 1998, solo en 2022. Se eligió entre '
+                              'unas 65 variantes: lo normal es que en el futuro rinda menos.</p>'
                               '<p class="nota">Fuentes: <a href="https://fred.stlouisfed.org/series/SAHMREALTIME" target="_blank" rel="noopener">FRED, SAHMREALTIME</a>; '
+                              '<a href="https://fred.stlouisfed.org/series/CPIAUCSL" target="_blank" rel="noopener">FRED, CPIAUCSL</a>; '
                               '<a href="https://www.hamiltonproject.org/assets/files/Sahm_web_20190506.pdf" target="_blank" rel="noopener">Sahm (2019)</a>.</p>',
-                              f"Sahm {_sahm_t}; S&P 500 {_con_signo(dist40) if dist40 is not None else 'sin dato'}", "rojo" if aviso_v else None))
-    completa(F_VENTA, ("Aviso de venta (Sahm + tendencia rota)",))
+                              f"Sahm {_sahm_t}; inflación {_infla_t}; S&P 500 {_con_signo(dist40) if dist40 is not None else 'sin dato'}", "rojo" if aviso_v else None))
+    completa(F_VENTA, ("Aviso de venta (paro o inflación, y tendencia rota)",))
     filas_p, punt, punt_max, compra, falta_c = [], 0, 100, None, "toda la puntuación"
     dca_si = extra_si = vende_hoy = False
     with parte("Puntuación de compra") as p_:
@@ -3907,7 +4036,7 @@ def main():
         dca_si = extra_si = vende_hoy = False
     # Qué ha cambiado frente a la foto de hace al menos 6 días: primero lo que cambia de estado; después, solo las cifras
     PALABRA = {"Liquidez": {"verde": "favorable", "ambar": "neutral", "rojo": "desfavorable"}, "Valoración (ECY)": {"verde": "barata", "ambar": "cara", "rojo": "muy cara"},
-               "Aviso de venta (Sahm + tendencia rota)": {"rojo": "activo", "no": "no hay"}}
+               "Aviso de venta (paro o inflación, y tendencia rota)": {"rojo": "activo", "no": "no hay"}}
     _pal = lambda n_, c_: PALABRA.get(n_, {}).get(c_) or {"compra": "se cumple", "si": "se cumple", "no": "no se cumple", "gris": "sin dato"}.get(c_, c_)
     foto = {}
     with parte("Foto del panel"):
@@ -4047,17 +4176,18 @@ def main():
                  '15 minutos y se puede hacer una vez al día).</span></p>' + VIVO_HTML)
     # ===== QUÉ TOCA AHORA: las reglas y sus textos están en reglas.py; aquí solo se le dan los datos de hoy
     # Sin la libreta de órdenes o sin las órdenes no se inventa nada: «NO SE PUEDE DECIDIR HOY»
-    ruta_est, LIBRETA, ESTADO = os.path.join(CARPETA_DATOS, "estrategia.json"), None, None
+    ruta_est, LIBRETA, ESTADO, SOBRE = os.path.join(CARPETA_DATOS, "estrategia.json"), None, None, None
     TOCA = [("Órdenes de hoy", reglas.FALTA, "No se han podido preparar por un error del programa (ver el detector de fallos). No muevas nada hasta que vuelvan.")]
     with parte("Órdenes de hoy"):
         LIBRETA, av_l = reglas.leer_libreta(ruta_est)
         if av_l:
             AVISOS.append(("Libreta de órdenes", av_l, "SE USA LA COPIA"))
-        LIBRETA = reglas.apuntar(LIBRETA, ULTIMO_VIERNES, aviso_v, compra, punt, ecy, punt_max)
+        SOBRE = RESULTADO["senales"].get("Confirmación (S&P 500 sobre su media de 40 sem.)")            # ya comprobada con el segundo cálculo
+        LIBRETA = reglas.apuntar(LIBRETA, ULTIMO_VIERNES, aviso_v, compra, punt, ecy, punt_max, SOBRE)
         ESTADO = LIBRETA["estado"]
-        TOCA = reglas.que_toca(HOY, ULTIMO_VIERNES, ecy, punt, punt_max, compra, falta_c, aviso_v, falta_av, _sahm_t, _d40_t, dxy_r["estado"] if dxy_r else None, ESTADO, sc)
-    RESULTADO.update(ecy=ecy, punt=punt, punt_max=punt_max, compra=compra, aviso=aviso_v, falta_c=falta_c, falta_av=falta_av, sahm=_sahm_t, dist=_d40_t, dolar=dxy_r["estado"] if dxy_r else None,
-                     corto=sc, toca=TOCA, estado=ESTADO, verif=VERIF, viernes=ULTIMO_VIERNES, hoy=HOY)
+        TOCA = reglas.que_toca(HOY, ULTIMO_VIERNES, ecy, punt, punt_max, compra, falta_c, aviso_v, falta_av, _sahm_t, _d40_t, dxy_r["estado"] if dxy_r else None, ESTADO, sc, SOBRE, _infla_t, _nivel_t)
+    RESULTADO.update(ecy=ecy, punt=punt, punt_max=punt_max, compra=compra, aviso=aviso_v, falta_c=falta_c, falta_av=falta_av, sahm=_sahm_t, infla=_infla_t, nivel=_nivel_t, dist=_d40_t, dolar=dxy_r["estado"] if dxy_r else None,
+                     corto=sc, toca=TOCA, estado=ESTADO, sobre=SOBRE, verif=VERIF, viernes=ULTIMO_VIERNES, hoy=HOY)
     if ESTADO is not None:
         intento("Libreta de órdenes, guardada", reglas.guardar_libreta, ruta_est, LIBRETA)
     # Si un dato de la decisión no viene hoy de su fuente habitual, se dice junto a las órdenes (el resto, en el detector de fallos)
@@ -4073,28 +4203,34 @@ def main():
                  (("SIN AVISO DE VENTA", "verde") if aviso_v is False else ("AVISO DE VENTA: SIN DATO", "gris") if aviso_v is None else
                   ("AVISO DE VENTA ANULADO", "ambar") if compra is True else ("AVISO DE VENTA SIN CONFIRMAR", "ambar") if compra is None else ("AVISO DE VENTA", "rojo")),
                  (f"DÓLAR {dxy_r['estado'].upper()}" if dxy_r else "DÓLAR SIN DATO", "azul" if dxy_r else "gris")]
-    CLS_T = {reglas.SI: "si", reglas.NO: "no", reglas.MIRA: "mira", reglas.MARCHA: "marcha", reglas.FALTA: "falta"}
+    CLS_T = {reglas.SI: "si", reglas.NO: "no", reglas.MIRA: "mira", reglas.FALTA: "falta"}
     with parte("Qué toca ahora", H, TOCA_ROTA):
         H.append('<div class="hoy toca"><h2 class="primero">Qué toca ahora</h2><p>' + " ".join(f'<span class="etq {c_}">{e(t_)}</span>' for t_, c_ in CHIPS) + '</p>'
                  '<table class="p-tabla toca-t">' + "".join(f'<tr class="t-{CLS_T.get(b_, "mira")}"><td>{e(a_)}</td><td><b>{e(b_)}</b></td><td>{con_fechas(c_)}</td></tr>' for a_, b_, c_ in TOCA) + '</table>'
                  + (f'<p class="nota"><b>OJO.</b> {e("; ".join(OJO))}.</p>' if OJO else '')
-                 + '<p class="nota">El cierre de cada viernes sale aquí el sábado. El primer viernes de cada mes, mira también si Tercio llega al '
-                 f'{reglas.TOPE_TERCIO} % del total (punto 8). Las reglas, en INSTRUCCIONES.</p></div>')
+                 + '<p class="nota">Solo se decide una vez al mes, con el cierre del primer viernes, que sale aquí el sábado. Ese día, mira también si Tercio llega al '
+                 f'{reglas.TOPE_TERCIO} % del total (punto 8). Lo de semanas anteriores, en el REGISTRO DE ÓRDENES; las reglas, en INSTRUCCIONES.</p></div>')
+    # Registro de órdenes: las de este viernes se añaden y ya no se tocan. Si el archivo está dañado, se dice y no se escribe encima
+    REG = None
+    with parte("Registro de órdenes", H, '<p class="nota"><b>Registro de órdenes:</b> hoy no se puede enseñar (ver el detector de fallos).</p>'):
+        ordenes_ = registro.anotar(registro.leer(), ESTADO["historial"], ULTIMO_VIERNES, ecy, punt)
+        sp_reg = W["SPY"].dropna() if W.get("SPY") is not None else None
+        sp_reg = sp_reg[sp_reg.index <= ULTIMO_VIERNES] if sp_reg is not None else None
+        REG = registro.filas(ordenes_, ESTADO, ULTIMO_VIERNES, ecy, punt, compra, aviso_v, SOBRE, sp_reg)
+        H.append(registro.html_registro(REG, registro.antes(min([x["fecha"] for x in ordenes_] or [f"{HOY:%Y-%m-%d}"])), sp_reg))
+        registro.guardar(ordenes_)
+    with parte("Simulador", H):         # lo que el autor escribe en él no sale de su navegador
+        H.append(simulador.html(simulador.datos(HOY, ULTIMO_VIERNES, ecy, punt, punt_max, compra, aviso_v, dxy_r["estado"] if dxy_r else None, ESTADO, TOCA, SOBRE)))
     try:
         dudas_html, dudas_pregs = dudas.construir(HOY, ecy, (fmt(ecy, 2) + _cape_p) if ecy is not None else "sin dato", fecha_ecy, sh, punt, compra, aviso_v, sahm_v, _sahm_t, _d40_t,
                                                   TOCA, ESTADO, faltan=[x for x, f_ in (("el ECY de Shiller", ecy is None), (f"para el aviso de venta, {falta_av}", aviso_v is None),
-                                                                                        (f"para la señal de compra, {falta_c}", compra is None)) if f_])
+                                                                                        (f"para la señal de compra, {falta_c}", compra is None)) if f_], infla=infla_v, infla_t=_infla_t)
         dudas_html = "<style>" + dudas.CSS + "</style>" + dudas_html
     except Exception as ex:  # noqa
         dudas_html, dudas_pregs = "", []
         AVISOS.append(("Dudas de hoy", f"no se pudieron preparar: {str(ex)[:80]}", "NO SE PUDIERON PREPARAR"))
     with parte("INSTRUCCIONES"):
         H[0] = H[0].replace("<!--INSTRUCCIONES-->", reglas.instrucciones_html() + dudas_html)
-    try:                        # el plan manual (una hoja, para imprimir) sale de las mismas reglas y se rehace con la web
-        with open(os.path.join(CARPETA_WEB, "manual.html"), "w", encoding="utf-8") as f_m:
-            f_m.write(reglas.manual_html(flujos["umbral"] if flujos else None, f"{dxy_r['estado']}, a {dxy_r['mes']:%m-%Y}" if dxy_r else None))
-    except Exception as ex:  # noqa
-        AVISOS.append(("Plan manual", f"no se pudo rehacer: {str(ex)[:80]}", "SE MANTIENE EL ANTERIOR"))
     _tabla_p = lambda filas_, puntos: ('<table class="p-tabla"><tr><th>Señal</th>' + ('<th>Puntos</th>' if puntos else '') + '<th>Hoy</th></tr>' + "".join(x["html"] for x in filas_) + '</table>')
     with parte("Panel de señales", H):
         H.append(f'<div class="panel-s"><div class="p-punt"><div class="p-punt-n {col_pt}">{punt}<span>/100</span></div>'
@@ -4397,6 +4533,8 @@ def main():
     with parte("Resumen en texto, puntuación", R, f"  · {SIN_CALCULO}"):
         R.append(f"PUNTUACIÓN DE COMPRA: {punt}/100" + (f" (INCOMPLETA: sin dato de {falta_c}; podría llegar a {punt_max})" if PUNT_FALTA else "") + f". {TRAMO_PUNT(punt)}")
         R += [f"  · {x_['nombre']}: {x_['pts']} puntos · {_que(x_)}" for x_ in F_COMPRA]
+    with parte("Resumen en texto, registro de órdenes", R, "REGISTRO DE ÓRDENES: hoy no se puede enseñar."):
+        R += registro.texto(REG)
     R.append("CONTEXTO")
     with parte("Resumen en texto, contexto", R, f"  · {SIN_CALCULO}"):
         R += [f"  · {x_['nombre']}: {_que(x_)}" for x_ in F_CONTEXTO] + [f"  · {_mundo[0].upper()}{_mundo[1:]}"]
@@ -4580,7 +4718,7 @@ details.instr table{margin:6px 0;display:block;max-width:100%;overflow-x:auto}@m
 .toca{background:var(--panel);border:1px solid var(--b);border-left:5px solid var(--acento);border-radius:12px;padding:8px 14px 6px;margin:6px 0 12px}.toca p{margin:4px 0 8px}
 .p-tabla{display:table;width:100%;table-layout:auto;border-collapse:collapse;background:none}.p-tabla td,.p-tabla th{white-space:normal;padding:5px 6px;border-bottom:1px solid var(--b);text-align:left;vertical-align:top}
 .toca-t{font-size:.95em}.toca-t tr:last-child td{border-bottom:0}.toca-t td:first-child{font-weight:600;width:21%}.toca-t td:nth-child(2){width:15%}
-.t-si td:nth-child(2){color:#1f7a45}.t-si td{background:rgba(46,125,50,.09)}.t-falta td:nth-child(2){color:#c0392b}.t-marcha td:nth-child(2){color:#b7791f}.t-mira td:nth-child(2){color:var(--acento)}.t-no td:nth-child(2){color:var(--s)}
+.t-si td:nth-child(2){color:#1f7a45}.t-si td{background:rgba(46,125,50,.09)}.t-falta td:nth-child(2){color:#c0392b}.t-mira td:nth-child(2){color:var(--acento)}.t-no td:nth-child(2){color:var(--s)}
 .panel-s{background:var(--panel);border:1px solid var(--b);border-radius:12px;padding:10px 12px;margin:6px 0 12px}
 .p-punt{display:flex;align-items:center;gap:12px;margin:0 0 8px}
 .p-punt-n{font-size:2.2em;font-weight:800;color:#fff;border-radius:12px;padding:2px 12px;line-height:1.2;white-space:nowrap}
@@ -4629,7 +4767,10 @@ svg.historico{max-width:760px;width:100%;background:var(--panel);border-radius:8
 .vista select{font-size:1em;border:1px solid var(--b);border-radius:6px;background:var(--panel);color:var(--f);padding:2px 4px;max-width:100%}
 .leyenda{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:.82em;margin:6px 0}.filtros{display:flex;flex-wrap:wrap;gap:4px 10px;font-size:.8em;margin:4px 0}
 .b100-rank ol{columns:3 210px;column-gap:18px;margin:4px 0 6px;padding-left:24px;font-size:.84em}
+.b100-rank .desde{opacity:.75;font-size:.92em}
 .b100-rank li{break-inside:avoid;margin:1px 0}.b100-rank li.ref{font-weight:700}.b100-rank .v{font-variant-numeric:tabular-nums;font-weight:600}
+.b100-cor{margin:8px 0}.b100-cor h3{margin:8px 0 2px}.b100-cor .cor-caja{overflow-x:auto;max-width:100%}.b100-cor table{width:auto;display:table;font-size:.82em}
+.b100-cor th,.b100-cor td{padding:4px 7px;text-align:center;white-space:nowrap;font-variant-numeric:tabular-nums}.b100-cor tr>th:first-child{text-align:right;position:sticky;left:0;background:var(--panel)}
 .b100-rank .mas{color:#1f7a45}.b100-rank .menos{color:#c0392b}
 /* ayudas */
 .info{border:0;background:none;color:var(--acento);cursor:pointer;font-size:.95em;padding:0 3px;line-height:1;vertical-align:baseline}
@@ -4689,17 +4830,31 @@ window.addEventListener('scroll',function(){var t0=document.getElementById('tip'
 // ---- Vista en base 100
 (function(){var D=null;try{D=JSON.parse(document.getElementById('b100-datos').textContent);}catch(e){}
  var caja=document.getElementById('b100'),per=document.getElementById('b100-per');if(!caja||!per)return;
- var graf=caja.querySelector('.b100-graf'),rank=caja.querySelector('.b100-rank');
+ var graf=caja.querySelector('.b100-graf'),rank=caja.querySelector('.b100-rank'),cor=caja.querySelector('.b100-cor');
  function num(x,d){return x.toFixed(d).replace('.',',');}
  function pctTxt(v){var p=v-100;return (p>=0?'+':'−')+num(Math.abs(p),1)+'\u00a0%';}
  function fch(iso,dia){var p=iso.split('-');return dia?(p[2]+'-'+p[1]+'-'+p[0]):(p[1]+'-'+p[0]);}
  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
- var MON='usd';function S(){return MON==='eur'?D.se:D.s;}function REF(){return MON==='eur'?D.refe:D.ref;}
+ var MON='usd';function LAR(){return per.value==='todo'&&D&&D.l&&D.l[MON]&&D.l[MON].f.length?D.l[MON]:null;}function S(){var l=LAR();return l?l.s:MON==='eur'?D.se:D.s;}function REF(){return MON==='eur'?D.refe:D.ref;}
  function NOM(t){return (MON==='eur'&&D.ne&&D.ne[t])||D.n[t]||'';}
  function visibles(){var v=[],s=S();document.querySelectorAll('.fm').forEach(function(c){if(c.checked&&s[c.value])v.push(c.value);});return v;}
- function dibujar(){if(caja.hidden)return;
+ function cTxt(v){return v==null?'—':(v>0?'+':v<0?'−':'')+num(Math.abs(v),2);}
+ // Correlaciones entre los marcados: ya vienen calculadas del programa (con los precios sin redondear); aquí solo se pintan
+ function correl(N){if(!cor)return;var K=D&&D.k,q=K&&K[MON]&&K[MON][N],h='<h3>Correlación entre los marcados</h3>';
+  if(per.value==='todo'){cor.innerHTML=h+'<p class="nota">Elige un periodo de hasta 5 años para verla.</p>';return;}
+  if(!q){cor.innerHTML=h+'<p class="nota">Sin dato hoy.</p>';return;}
+  var t=visibles().filter(function(x){return q.m[x];}),fuera=visibles().filter(function(x){return !q.m[x];});
+  if(t.length<2){cor.innerHTML=h+'<p class="nota">Marca al menos dos para ver su correlación.</p>';return;}
+  var nn=Math.max.apply(null,Object.keys(q.n).map(function(x){return q.n[x];})),az=Math.round(196/Math.sqrt(nn))/100,corto=t.filter(function(x){return q.n[x]<0.95*nn;}),y=K.hasta.split('-');
+  h+='<p class="nota">+1: se mueven a la vez · 0: sin relación · −1: al revés. Variaciones semanales de las últimas '+nn+' semanas cerradas, hasta el '+y[2]+'-'+y[1]+'-'+y[0]+(MON==='eur'?', en euros':', en dólares')+'. Entre −'+num(az,2)+' y +'+num(az,2)+' puede ser casualidad.'+
+   (corto.length?' Con menos semanas: '+corto.map(function(x){return esc(x)+' ('+q.n[x]+')';}).join(', ')+'.':'')+(fuera.length?' Sin correlación en euros: '+fuera.map(esc).join(', ')+', porque es el euro medido en euros.':'')+'</p>';
+  h+='<div class="cor-caja"><table><tr><th></th>'+t.map(function(a){return '<th>'+esc(a)+'</th>';}).join('')+'</tr>'+t.map(function(a){return '<tr><th>'+esc(a)+'</th>'+t.map(function(b){
+   if(a===b)return '<td>·</td>';var v=q.m[a][b];if(v===undefined)v=q.m[b][a];if(v===undefined)v=null;
+   return '<td data-a="'+esc(a)+'" data-b="'+esc(b)+'"'+(v==null?'':' style="background:rgba('+(v>=0?'47,111,219':'224,123,40')+','+(Math.abs(v)*0.55).toFixed(2)+')"')+' data-tip="'+esc(a+' y '+b+': '+cTxt(v)+(v==null?' (menos de '+K.min+' semanas en común)':''))+'">'+cTxt(v)+'</td>';}).join('')+'</tr>';}).join('')+'</table></div>';
+  cor.innerHTML=h;}
+ function dibujar(){if(caja.hidden)return;correl(String(parseInt(per.value,10)||24));
   if(!D||!D.f||D.f.length<2){graf.innerHTML='<p class="nota">Sin datos suficientes.</p>';rank.innerHTML='';return;}
-  var N=parseInt(per.value,10)||24,F=D.f.slice(-(N+1)),n=F.length;
+  var LL=LAR(),N=LL?LL.f.length-1:parseInt(per.value,10)||24,F=LL?LL.f:D.f.slice(-(N+1)),n=F.length;
   var SS=S(),RR=REF(),tks=visibles();if(SS[RR])tks.push(RR);
   var L=[];tks.forEach(function(t){var a=SS[t].slice(-(N+1)),b=null,i0=0;
    for(var i=0;i<a.length;i++){if(a[i]!=null){b=a[i];i0=i;break;}}if(b==null)return;
@@ -4709,7 +4864,8 @@ window.addEventListener('scroll',function(){var t0=document.getElementById('tip'
   var lo=100,hi=100;L.forEach(function(l){l.v.forEach(function(x){if(x!=null){if(x<lo)lo=x;if(x>hi)hi=x;}});});
   var ll=Math.log(lo),lh=Math.log(hi),pad=(lh-ll)*0.06||0.02;ll-=pad;lh+=pad;
   var W=760,H=430,ml=44,mr=114,mt=12,mb=28;
-  function X(i){return ml+i/(n-1)*(W-ml-mr);}
+  var T=F.map(function(x){return Date.parse(x);});
+  function X(i){return ml+(LL?(T[i]-T[0])/(T[n-1]-T[0]):i/(n-1))*(W-ml-mr);}
   function Y(v){return mt+(lh-Math.log(v))/(lh-ll)*(H-mt-mb);}
   var vmin=Math.exp(ll),vmax=Math.exp(lh),cand=[];
   if(vmax/vmin<2.2){var span=vmax-vmin,steps=[1,2,2.5,5,10,20,25,50,100],st=100;
@@ -4735,20 +4891,21 @@ window.addEventListener('scroll',function(){var t0=document.getElementById('tip'
   L.forEach(function(l){var d='',pen=false;l.v.forEach(function(x,i){if(x==null){pen=false;return;}
     d+=(pen?'L':'M')+X(i).toFixed(1)+','+Y(x).toFixed(1);pen=true;});
    var col=l.ref?'#1b2a3a':(D.c[l.t]||'#555'),nom=NOM(l.t)||l.t,ye=Y(l.fin),yl=pos[l.t];
-   var tip=l.t+' · '+nom+': '+pctTxt(l.fin)+' en el periodo'+(l.i0>0?' (sus datos empiezan más tarde)':'')+'.'+(l.ref?' Referencia de liquidez.':'');
+   var tip=l.t+' · '+nom+': '+pctTxt(l.fin)+' en el periodo'+(l.i0>0?' (sus datos empiezan más tarde, el '+fch(F[l.i0],true)+')':'')+'.'+(l.ref?' Referencia de liquidez.':'');
    o.push('<g class="serie'+(l.ref?' ref':'')+'"'+(l.ref?'':' data-k="'+esc(l.t)+'"')+' data-tip="'+esc(tip)+'">');
    o.push('<path class="l" d="'+d+'" fill="none" stroke="'+col+'" stroke-width="'+(l.ref?2.2:1.5)+'"'+(l.ref?' stroke-dasharray="6 4"':' stroke-opacity="0.85"')+'/>');
    o.push('<circle cx="'+(W-mr).toFixed(1)+'" cy="'+ye.toFixed(1)+'" r="2" fill="'+col+'"/>');
    if(Math.abs(yl-ye)>1.5)o.push('<line x1="'+(W-mr+3).toFixed(1)+'" y1="'+ye.toFixed(1)+'" x2="'+(W-mr+20).toFixed(1)+'" y2="'+yl.toFixed(1)+'" stroke="'+col+'" stroke-width="0.7" stroke-opacity="0.55" stroke-dasharray="1.5 2"/>');
    o.push('<text x="'+(W-mr+22)+'" y="'+(yl+3.5).toFixed(1)+'" class="etq2" fill="'+col+'">'+esc(l.t)+' '+pctTxt(l.fin)+'</text></g>');});
   o.push('</svg>');graf.innerHTML=o.join('');
-  var refFin=null;L.forEach(function(l){if(l.ref)refFin=l.fin;});
+  var rl=null;L.forEach(function(l){if(l.ref)rl=l;});
+  function liq(l){return rl&&rl.v[l.i0]!=null?rl.fin/rl.v[l.i0]*100:null;}   // la liquidez, desde el primer dato de cada uno
   var R=L.slice().sort(function(a,b){return b.fin-a.fin;});
   rank.innerHTML='<p class="nota">Rentabilidad en el periodo (<span class="fd">'+fch(F[0],true)+'</span> → <span class="fd">'+fch(F[n-1],true)+
-   '</span>'+(D.prov?', último dato provisional de la semana en curso':'')+(MON==='eur'?', en euros':', en dólares')+'), de mayor a menor. Verde: mejor que '+(MON==='eur'?'la liquidez en euros':'las letras del Tesoro')+'; rojo: peor.</p><ol>'+R.map(function(l){
-   var col=l.ref?'#1b2a3a':(D.c[l.t]||'#555'),cls=l.ref||refFin==null?'':(l.fin>=refFin?'mas':'menos');
+   '</span>'+(D.prov?', último dato provisional de la semana en curso':'')+(MON==='eur'?', en euros':', en dólares')+'), de mayor a menor'+(L.some(function(l){return l.i0>0;})?' (los que empiezan más tarde, desde su primer dato)':'')+'. Verde: mejor que '+(MON==='eur'?'la liquidez en euros':'las letras del Tesoro')+'; rojo: peor.</p><ol>'+R.map(function(l){
+   var col=l.ref?'#1b2a3a':(D.c[l.t]||'#555'),q=liq(l),cls=l.ref||q==null?'':(l.fin>=q?'mas':'menos');
    return '<li'+(l.ref?' class="ref"':'')+'><span class="chip" style="background:'+col+'"></span><b>'+esc(l.t)+'</b> '+esc(NOM(l.t))+
-    ' <span class="v '+cls+'">'+pctTxt(l.fin)+'</span></li>';}).join('')+'</ol>';
+    ' <span class="v '+cls+'">'+pctTxt(l.fin)+'</span>'+(l.i0>0?' <span class="desde">desde el '+fch(F[l.i0],true)+'</span>':'')+'</li>';}).join('')+'</ol>';
   var nu=document.getElementById('b100-nota-usd'),ne=document.getElementById('b100-nota-eur');if(nu&&ne){nu.hidden=MON==='eur';ne.hidden=MON!=='eur';}
 }
  per.addEventListener('change',dibujar);
@@ -4772,7 +4929,7 @@ window.addEventListener('scroll',function(){var t0=document.getElementById('tip'
  b.addEventListener("click",function(){var u=nuevo();if(navigator.clipboard&&navigator.clipboard.writeText)
   navigator.clipboard.writeText(u).then(function(){dicho("✔ Enlace copiado");},function(){aMano(u);});else aMano(u);});})();
 </script>
-<footer class="pie-web"><!--FALLOS_LARGOS--><p><a href="manual.html"><b>PLAN MANUAL</b>: qué hacer si esta web deja de funcionar</a> · <a href="https://github.com/PabloJaca89/diagnosticador#readme">Guía para continuar el proyecto</a></p>
+<footer class="pie-web"><!--FALLOS_LARGOS-->
 <p>This product uses the FRED® API but is not endorsed or certified by the Federal Reserve Bank of St. Louis. (Esta web usa la API de FRED®, pero el Banco de la Reserva Federal de San Luis no la avala ni la certifica.) <a href="https://fred.stlouisfed.org/docs/api/terms_of_use.html" target="_blank" rel="noopener">Condiciones de uso</a></p></footer>
 </body></html>
 """

@@ -34,7 +34,7 @@ def reales():
     with open(os.path.join(AQUI, "senales.csv"), encoding="utf-8") as g:
         f = list(csv.DictReader(g))
     return ([dt.date.fromisoformat(x["viernes"]) for x in f], [float(x["ecy"]) for x in f], [int(x["puntos"]) for x in f],
-            [(float(x["sahm"]) >= 0.5 or float(x["infla6"]) >= 2.5) and x["bajo40"] == "1" for x in f], [x["bajo40"] == "0" for x in f])
+            [(float(x["sahm"]) >= 0.5 or float(x["infla6"]) >= 2.5 and float(x["infla"]) > 3) and x["bajo40"] == "1" for x in f], [x["bajo40"] == "0" for x in f])
 
 
 def historia(R, n=520):
@@ -63,15 +63,18 @@ def web(g, est, v, e, p, pmax, compra, aviso, sobre, dolar="caro", dias=1):
     return g.que_toca(v + dt.timedelta(days=dias), v, e, p, pmax, compra, "dato", aviso, "dato", "0,60" if aviso else "0,10", "1,0 % por debajo" if aviso else "1,0 % por encima", dolar, est, False, sobre)
 
 
-def seguir(g, v, e, p, a, so, capital, semilla, viva=1.0, cada=None, r=None):
-    """El seguidor contra la simulación. Devuelve (órdenes cumplidas, diferencias, qué se hizo cada día). cada(t, estado antes): para probar otras cosas.
+def seguir(g, v, e, p, a, so, capital, semilla, viva=1.0, cada=None, r=None, pias=0.0):
+    """El seguidor contra la simulación. pias: la parte que está en el PIAS (y un 1 % de ella más, cada mes).
+    Devuelve (órdenes cumplidas, diferencias, qué se hizo cada día). cada(t, estado antes): para probar otras cosas.
     r: las rentabilidades de cada viernes; si no se dan, inventadas."""
-    r, s = r or rentas(len(v), semilla, viva), seguidor.Seguidor(capital)
+    r, s = r or rentas(len(v), semilla, viva), seguidor.Seguidor(capital, pias=pias)
     caja = {"est": g.libreta_nueva()["estado"], "n": 0, "mal": [], "hecho": []}
 
     def dentro(t, c, h):
         if t:
             s.crece(r[t])
+        if pias and Z.primer_viernes(v[t]):
+            s.x["pias"] += capital * pias / 100
         antes, compra = caja["est"], p[t] >= 40
         est = g.avanzar(antes, v[t], a[t], compra, p[t], e[t], p[t], so[t])
         try:
@@ -89,7 +92,7 @@ def seguir(g, v, e, p, a, so, capital, semilla, viva=1.0, cada=None, r=None):
         if cada:
             cada(t, antes)
 
-    Z.simular(v, e, p, a, r, capital, 0.0, dentro, sobre=so)
+    Z.simular(v, e, p, a, r, capital, 0.0, dentro, sobre=so, pias=pias, mensual=capital * pias / 100)
     return caja["n"], caja["mal"], caja["hecho"]
 
 
@@ -179,7 +182,7 @@ def cortes(g, semilla):
 VUELTA3 = [("2027-02-05", 3.0, 0, 0, True, False)] + [(x, 3.0, 0, 0, False, True) for x in ("2027-03-05", "2027-04-02", "2027-05-07")]
 CASOS = [
     ("un dato que faltó el primer viernes y vuelve el siguiente", [("2027-02-05", 1.0, 20, 60, False, True), ("2027-02-12", 1.0, 20, 20, False, True)], "Paso de cada mes",
-     "SÍ. Bolsa muy cara: 1/6 de la indexación a ANTIFRÁGIL (1.º de 6). Si no tienes indexación, nada. Tocaba el 12-02-2027."),
+     "SÍ. Bolsa muy cara: 1/6 de la indexación a ANTIFRÁGIL (1.º de 6). Si no tienes indexación, nada. El PIAS no: se vende entero con el último 1/6. Tocaba el 12-02-2027."),
     ("lo mismo, pero al volver el dato hay aviso: se vende por el aviso, no el 1/6", [("2027-02-05", 1.0, 20, 60, False, True), ("2027-02-12", 1.0, 20, 20, True, False)], "Paso de cada mes", "NO. Con aviso de venta, el ECY no cuenta."),
     ("lo mismo: la venta", [("2027-02-05", 1.0, 20, 60, False, True), ("2027-02-12", 1.0, 20, 20, True, False)], "Venta por el aviso", "SÍ. Vende la mitad de la indexación"),
     ("mientras falta el dato", [("2027-02-05", 1.0, 20, 60, False, True)], "Paso de cada mes", "NO SE PUEDE DECIDIR HOY. "),
@@ -214,14 +217,15 @@ CASOS = [
 ]
 
 
-# El aviso de venta: (S&P 500 bajo su media, regla de Sahm, subida de la inflación en 6 meses) -> ¿hay aviso? None: falta el dato
+# El aviso de venta: (S&P 500 bajo su media, regla de Sahm, subida de la inflación en 6 meses, inflación) -> ¿hay aviso? None: falta el dato
 _N = None
-AVISOS = [(True, 0.5, 0.0, True), (True, 0.49, 2.49, False), (True, 0.1, 2.5, True), (True, 0.6, 3.0, True), (False, 0.6, 3.0, False), (False, _N, _N, False), (_N, 0.1, 0.1, False), (_N, 0.6, 0.1, _N),
-          (_N, 0.1, 2.6, _N), (True, _N, 0.1, _N), (True, _N, 2.6, True), (True, 0.1, _N, _N), (True, 0.6, _N, True), (True, _N, _N, _N), (_N, _N, _N, _N), (True, -0.03, -0.43, False)]
+AVISOS = [(True, 0.5, 0.0, 2.0, True), (True, 0.49, 2.49, 6.0, False), (True, 0.1, 2.5, 5.0, True), (True, 0.6, 3.0, 6.0, True), (False, 0.6, 3.0, 6.0, False), (False, _N, _N, _N, False), (_N, 0.1, 0.1, 2.0, False),
+          (_N, 0.6, 0.1, 2.0, _N), (_N, 0.1, 2.6, 5.0, _N), (True, _N, 0.1, 2.0, _N), (True, _N, 2.6, 5.0, True), (True, 0.1, _N, _N, _N), (True, 0.6, _N, _N, True), (True, _N, _N, _N, _N), (_N, _N, _N, _N, _N),
+          (True, -0.03, -0.43, 3.73, False), (True, 0.1, 2.6, 3.0, False), (True, 0.1, 2.6, 3.01, True), (True, 0.1, 4.6, 2.72, False), (True, 0.1, 4.0, -0.5, False), (True, 0.6, 4.0, 1.0, True), (True, _N, 4.0, 1.0, _N)]
 
 
 def casos(g):
-    mal = [f"aviso con {a}: dice {g.hay_aviso(*a[:3])}" for a in AVISOS if g.hay_aviso(*a[:3]) is not a[3]]
+    mal = [f"aviso con {a}: dice {g.hay_aviso(*a[:4])}" for a in AVISOS if g.hay_aviso(*a[:4]) is not a[4]]
     for que, pasos, fila, dice in CASOS:
         lib = g.libreta_nueva()
         lib["inicio"]["semana"] = lib["estado"]["semana"] = "2027-01-01"
@@ -301,6 +305,15 @@ def cambios_del_dolar(g):
     return [f"{a[1]:02d}-{a[0]} {b}" for k, (a, b) in enumerate(d) if k == 0 or d[k - 1][1] != b]
 
 
+def vueltas_sin_barata(g):
+    """Los días de vuelta desde 1998 en que la bolsa no estaba barata: lo que dice la nota «Volver con bolsa cara» tiene que ser verdad."""
+    est, sale = g.libreta_nueva()["estado"], []
+    for v, e, p, a, so in zip(*reales()):
+        est = g.avanzar(est, v, a, p >= 40, p, e, p, so)
+        sale += [f"{d} {g.situacion(e)}" for d, q, _, _ in est["historial"] if d == str(v) and q == "vuelta" and e <= 2.5]
+    return sale
+
+
 def dos_fondos():
     """La simulación con dos fondos de indexación, contada a mano."""
     v = [Z.primer_viernes_de(2001, 3) + dt.timedelta(7 * k) for k in range(12)]
@@ -337,7 +350,7 @@ def todo(g, historias=60, corto=False):
                 faltas.extend(sin_dato(g, est, v[t], e[t], p[t], a[t], so[t], R))
                 cta["semanas sin algún dato"] += 1
         for cap in ((100000.0, 10000.0) if not corto else (100000.0,)):
-            n, m, _ = seguir(g, v, e, p, a, so, cap, s, viva, cada if cap == 100000.0 else None)
+            n, m, _ = seguir(g, v, e, p, a, so, cap, s, viva, cada if cap == 100000.0 else None, pias=(0.0, 0.05, 0.2)[k % 3])
             cta["órdenes"] += n
             cta["historias"] += 1
             mal += [f"historia {s}, {cap:.0f} €, {x}" for x in m]
@@ -354,6 +367,8 @@ def todo(g, historias=60, corto=False):
         pas = json.load(f)
     if huella(g) != pas["huella"] or [list(x) for x in g.PASADO] != pas["tabla"]:
         mal.append("«Qué habría pasado» no corresponde a estas reglas: hay que repetir la simulación con dinero (sonda/op_tabla.py) y poner su resultado en PASADO y en pasado.json")
+    if vueltas_sin_barata(g) != pas.get("vueltas_sin_barata"):
+        mal.append(f"la nota sobre volver con bolsa cara ya no es verdad: {vueltas_sin_barata(g)}")
     if cambios_del_dolar(g) != pas.get("dolar"):
         mal.append(f"«Qué habría pasado» no está hecha con la regla del dólar de estas reglas: {cambios_del_dolar(g)}")
     return cta, mal + dos_fondos()
@@ -361,9 +376,10 @@ def todo(g, historias=60, corto=False):
 
 # Errores metidos a propósito: (qué, texto del programa, texto cambiado). Todos tienen que ser detectados.
 AVERIAS = [
-    ("la inflación salta con 3 puntos", 'INFLA, INFLA_MESES = 2.5, 6', 'INFLA, INFLA_MESES = 3.0, 6'),
-    ("sin el dato de inflación, no hay aviso", 'if sahm is None or infla is None:', 'if sahm is None:'),
-    ("hace falta que suban el paro y la inflación", 'if sahm is not None and sahm >= SAHM or infla is not None and infla >= INFLA:', 'if sahm is not None and sahm >= SAHM and infla is not None and infla >= INFLA:'),
+    ("la inflación salta con 3 puntos", 'INFLA, INFLA_MESES, INFLA_MIN = 2.5, 6, 3', 'INFLA, INFLA_MESES, INFLA_MIN = 3.0, 6, 3'),
+    ("sin el dato de inflación, no hay aviso", 'if sahm is None or salto is None:', 'if sahm is None:'),
+    ("hace falta que suban el paro y la inflación", 'if sahm is not None and sahm >= SAHM or salto:', 'if sahm is not None and sahm >= SAHM and salto:'),
+    ("la inflación salta por debajo del 3 %", 'infla >= INFLA and nivel > INFLA_MIN', 'infla >= INFLA'),
     ("vende con señal de compra", 'r = {"vende": bool(aviso and not compra)', 'r = {"vende": bool(aviso)'),
     ("dólar caro o barato con un 10 %", 'DOLAR = 0.05 ', 'DOLAR = 0.10 '),
     ("compra con 45 puntos", 'COMPRA = 40 ', 'COMPRA = 45 '),

@@ -1,7 +1,7 @@
 """Comprobación histórica de las señales de la web, repetida con los datos de hoy (botón «Repetir la comprobación»).
 
 Repite, con las mismas reglas que usa la web (las funciones salen de diagnosticador.py), la comprobación 22 de la puntuación de compra
-(eficacia de cada señal y resultado por franjas) y la del aviso de venta (regla de Sahm en tiempo real + S&P 500 bajo su media de 40 semanas).
+(eficacia de cada señal y resultado por franjas) y la del aviso de venta (regla de Sahm en tiempo real o salto de la inflación + S&P 500 bajo su media de 40 semanas).
 No comprueba la estrategia completa de la cartera (ANTIFRÁGIL, paso progresivo): eso necesita muchos más datos.
 
 Consumo: los precios del S&P 500 salen del archivo privado (privado/precios_tiingo.csv: ninguna consulta a Tiingo ni a Yahoo), 12 series de FRED,
@@ -73,7 +73,8 @@ S = pd.DataFrame(index=W)
 # Salidas de fondos (Fed Z.1): umbral 20 mil M$ de dic-2018 actualizado con el IPC, vigente desde la publicación (+72 días)
 fq = dg.fred("BOGZ1FA653064100Q").add(dg.fred("BOGZ1FA563064100Q"), fill_value=0) / 4 / 1000
 fq.index = fq.index + pd.offsets.QuarterEnd(0)
-ipc = dg.fred("CPIAUCSL").resample("QE").mean()
+ipc_m = dg.fred("CPIAUCSL")
+ipc = ipc_m.resample("QE").mean()
 um = (20 * ipc / float(ipc[ipc.index <= "2018-12-31"].iloc[-1])).reindex(fq.index).ffill()
 sal = pd.Series(np.nan, index=W)
 for q in fq.index:
@@ -107,11 +108,16 @@ S["liquidez"] = ((liq > liq.shift(13)) & (nf < nf.shift(13))).reindex(W).fillna(
 liq_desde = liq.index[13]
 # Estrés de crédito extremo
 S["estres_extremo"] = ((baa_w > baa_w.shift(13)) & (ratio_w.reindex(baa_w.index) > 1)).reindex(W).fillna(False).astype(bool)
-# Aviso de venta: Sahm en tiempo real >= 0,5 (conocido ~38 días después del inicio del mes) y S&P 500 bajo su media de 40 semanas
+# Aviso de venta: Sahm en tiempo real >= 0,5 (conocido ~38 días después del inicio del mes) o inflación interanual 2,5 puntos más alta que 6 meses antes y por encima del 3 % (~48 días), y S&P 500 bajo su media de 40 semanas
 sahm = dg.fred("SAHMREALTIME").dropna()
 sahm.index = pd.to_datetime(sahm.index) + pd.Timedelta(days=38)
 sahm_w = sahm.resample("W-FRI").last().ffill().reindex(W, method="ffill")
-S["aviso_venta"] = ((sahm_w >= reglas.SAHM) & (clo < clo.rolling(40).mean())).fillna(False)
+ipc_m = ipc_m.dropna().resample("MS").last().interpolate(limit_area="inside")
+infla = (ipc_m / ipc_m.shift(12) - 1) * 100
+infla = ((infla - infla.shift(reglas.INFLA_MESES) >= reglas.INFLA) & (infla > reglas.INFLA_MIN))[18:]
+infla.index = infla.index + pd.Timedelta(days=48)
+infla_w = infla.resample("W-FRI").last().ffill().reindex(W, method="ffill").astype(bool)
+S["aviso_venta"] = (((sahm_w >= reglas.SAHM) | infla_w) & (clo < clo.rolling(40).mean())).fillna(False)
 
 # Resultados futuros (S&P 500 con dividendos)
 r12 = adj.shift(-52) / adj - 1
@@ -213,7 +219,7 @@ for x in franjas:
     T.append(f"  · {x['franja']}: {x['semanas']} semanas · {pc(x['r12'])} a 12 meses (referencia {pc(x['ref_r12'])}) · años negativos "
              f"{pc(x['neg'])[1:] if x['neg'] is not None else '—'} (ref. {pc(x['ref_neg'])[1:]}) · caídas de más del 10 % en 12 meses "
              f"{pc(x['caida10'])[1:] if x['caida10'] is not None else '—'} (ref. {pc(x['ref_caida10'])[1:]}).")
-T.append("Aviso de venta (Sahm en tiempo real ≥ 0,5 y S&P 500 bajo su media de 40 semanas), cada vez que saltó:")
+T.append("Aviso de venta (S&P 500 bajo su media de 40 semanas y, a la vez, Sahm en tiempo real ≥ 0,5 o inflación interanual por encima del 3 % y 2,5 puntos más alta que 6 meses antes), cada vez que saltó:")
 for e_ in epis:
     T.append(f"  · {e_['inicio']} a {e_['fin']} ({sem(e_['semanas'])}): S&P 500 {pc(e_['r12'])} a 12 meses, peor caída {caida(e_['dd12'])} → {e_['lectura']}.")
 T.append("Aviso: los pesos se fijaron en diciembre de 2026 mirando estos mismos años; repetir la comprobación sirve para ver si una señal deja de "

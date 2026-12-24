@@ -1,11 +1,11 @@
 """¿SE VE BIEN LA PÁGINA? Abre en un navegador, en tamaño de móvil y de ordenador, todas las páginas de salida/ (las deja pruebas/escenarios.py; «hoy.html» es la que se va a publicar).
 
 En cada una: sin errores del navegador, sin textos que se salgan de la pantalla, cada pestaña enseña lo suyo, las órdenes del día están a la vista y enteras,
-los botones de información abren, y nada de lo prohibido (que salga en buscadores, el nombre del autor). El plan manual cabe en una hoja por las dos caras. Uso: python pruebas/paginas.py [página…]
+los botones de información abren, el simulador funciona, baja su PDF y no guarda ni envía nada, y nada de lo prohibido (que salga en buscadores, el nombre del autor). Uso: python pruebas/paginas.py [página…]
 """
 import glob
-import io
 import json
+import math
 import os
 import re
 import sys
@@ -74,16 +74,180 @@ def revisa(pg, ruta, ancho, toca):
     return mal + [f"error del navegador: {x}" for x in sorted(set(errores))]
 
 
-def manual(nav, ruta):
-    """El plan para imprimir: una hoja por las dos caras, con una letra del ancho de la de Windows, el iPhone o Android (la de esta máquina es más ancha)
-    y con sitio para dos líneas más."""
-    pg = nav.new_page()
+def _pearson(a, b):
+    """Escrita aparte: variaciones de cada semana en que los dos tienen dato esa semana y la anterior."""
+    x = [(a[i] / a[i - 1], b[i] / b[i - 1]) for i in range(1, len(a)) if None not in (a[i], a[i - 1], b[i], b[i - 1])]
+    n = len(x)
+    if n < 20:
+        return None
+    ma, mb = sum(p for p, _ in x) / n, sum(q for _, q in x) / n
+    return sum((p - ma) * (q - mb) for p, q in x) / math.sqrt(sum((p - ma) ** 2 for p, _ in x) * sum((q - mb) ** 2 for _, q in x))
+
+
+def toda_la_historia(pg, D):
+    """«Desde que hay datos»: solo se ofrece si los hay; cada rentabilidad es la de su primer a su último dato, se dice desde cuándo y el color la compara con la liquidez en esas fechas."""
+    hay = bool(pg.query_selector('#b100-per option[value="todo"]'))
+    if hay != bool(D.get("l")):
+        return ["«Desde que hay datos» no corresponde a los datos"]
+    mal = []
+    for mon, ref in (("usd", D["ref"]), ("eur", D["refe"])) if hay else ():
+        L = D["l"][mon]
+        if not L["f"]:
+            continue
+        pg.check(f'input[name="b100-mon"][value="{mon}"]')
+        pg.select_option("#b100-per", "todo")
+        pg.wait_for_timeout(40)
+        filas = pg.eval_on_selector_all(".b100-rank li", "l => l.map(x => [x.querySelector('b').textContent, x.querySelector('.v').textContent, x.querySelector('.v').className, (x.querySelector('.desde') || {}).textContent || ''])")
+        if len(filas) != len(L["s"]) or not pg.query_selector(".b100-graf svg") or "NaN" in pg.inner_html(".b100-graf"):
+            mal.append(f"toda la historia, {mon}: {len(filas)} filas para {len(L['s'])} series, o la gráfica está mal")
+        for t, v, clase, desde in filas:
+            con = [i for i, x in enumerate(L["s"][t]) if x is not None]
+            gana, i0 = L["s"][t][con[-1]] / L["s"][t][con[0]], con[0]
+            if abs(float(v.replace("−", "-").replace("%", "").replace("\u00a0", "").replace(",", ".")) - (gana - 1) * 100) > 0.06:
+                mal.append(f"toda la historia, {mon}, {t}: dice {v} y sale {(gana - 1) * 100:.1f} %")
+            a, m, d = L["f"][i0].split("-")
+            if (desde != "") != (i0 > 0) or i0 and f"{d}-{m}-{a}" not in desde:
+                mal.append(f"toda la historia, {mon}, {t}: no dice bien desde cuándo ({desde!r})")
+            R = L["s"][ref]
+            if t != ref and R[i0] is not None and ("mas" in clase) != (gana >= [x for x in R if x is not None][-1] / R[i0]):
+                mal.append(f"toda la historia, {mon}, {t}: el color no es el de compararlo con la liquidez")
+    return mal
+
+
+def correlaciones(pg, ruta):
+    """La tabla de correlaciones dice lo mismo que se calcula aquí con lo que dibuja la gráfica, en cada periodo y moneda, y cabe en su sitio."""
     pg.goto("file://" + os.path.abspath(ruta))
-    pg.add_style_tag(content='body{font-family:"Liberation Sans",Arial,sans-serif !important}')
-    pg.evaluate("() => { for (let k = 0; k < 2; k++) document.body.insertAdjacentHTML('beforeend', '<p>x</p>'); }")
-    n = len(PdfReader(io.BytesIO(pg.pdf(format="A4", print_background=True))).pages)
-    pg.close()
-    return [] if n <= 2 else [f"ocupa {n} páginas: tiene que caber en una hoja por las dos caras"]
+    D = json.loads(pg.eval_on_selector("#b100-datos", "x => x.textContent") if pg.query_selector("#b100-datos") else "null")
+    if not D or not pg.query_selector("#b100"):
+        return []
+    if not D.get("k"):
+        return [] if "Sin dato hoy" in pg.inner_text(".b100-cor") else ["sin correlaciones y no lo dice"]
+    mal, vistas = [], 0
+    pg.evaluate("document.querySelectorAll('.fm').forEach(c => { c.checked = true; c.dispatchEvent(new Event('change')); })")
+    for mon, serie in (("usd", D["s"]), ("eur", D["se"])):
+        if not serie:
+            continue
+        pg.check(f'input[name="b100-mon"][value="{mon}"]')
+        for per in ("24", "52", "156", "260"):
+            pg.select_option("#b100-per", per)
+            pg.wait_for_timeout(40)
+            fin = -1 if D["prov"] else None                            # la semana en curso no cuenta
+            corta = {t: v[:fin][-(int(per) + 1):] for t, v in serie.items()}
+            celdas = pg.eval_on_selector_all(".b100-cor td[data-a]", "l => l.map(x => [x.dataset.a, x.dataset.b, x.textContent])")
+            esperadas = len([t for t in serie if t not in (D["ref"], D["refe"]) and not (mon == "eur" and t == "FXE")])
+            if len(celdas) != esperadas * (esperadas - 1):
+                mal.append(f"correlaciones {mon} {per}: {len(celdas)} casillas para {esperadas} activos")
+            for a, b, x in celdas:
+                r = _pearson(corta[a], corta[b])
+                v = None if x == "—" else float(x.replace("−", "-").replace(",", "."))
+                fino = min(y for t in (a, b) for y in corta[t] if y is not None) > 20      # con cifras muy pequeñas pesa el redondeo de la gráfica
+                if (r is None) != (v is None) or r is not None and (abs(r - v) > (0.012 if fino else 0.05) or abs(v) > 1):
+                    mal.append(f"correlación {mon} {per} semanas, {a} y {b}: la web dice {x} y sale {r}")
+                vistas += 1
+    if not vistas:
+        mal.append("no se ve ninguna correlación")
+    mal += toda_la_historia(pg, D)
+    y = pg.evaluate(VE)
+    if y["ancho"] > y["ventana"] + 1:
+        mal.append("la tabla de correlaciones se sale de la pantalla")
+    pg.evaluate("localStorage.clear()")
+    return mal
+
+
+def registro(pg, ruta, toca):
+    """El registro de órdenes se abre, tiene sus filas, cabe en la pantalla y lleva la orden de esta semana."""
+    pg.goto("file://" + os.path.abspath(ruta))
+    if not pg.query_selector("#registro"):
+        return [] if "hoy no se puede enseñar" in pg.inner_text("body") else ["no está el registro de órdenes ni lo dice"]
+    pg.evaluate("document.querySelectorAll('#registro, #registro details').forEach(d => { d.open = true; })")
+    t = re.sub(r"\s+", " ", pg.inner_text("#registro"))
+    filas = len(pg.query_selector_all("#registro .reg-hoy tr"))
+    mal = [f"el registro tiene {x!r}" for x in ("undefined", "nan", "None", "NaT") if x in t]
+    if not filas and "Todavía ninguna" not in t:
+        mal.append("el registro está vacío y no lo dice")
+    if len(pg.query_selector_all("#registro .reg-antes tr")) == 1:
+        mal.append("la reconstrucción está vacía")
+    if toca and any(b == "SÍ" and a in ("Venta por el aviso", "Vuelta a la indexación", "Paso de cada mes") for a, b, _ in toca) and "es la de esta semana" not in t:
+        mal.append("la orden de esta semana no está en el registro")
+    y = pg.evaluate(VE)
+    if y["ancho"] > y["ventana"] + 1 or pg.evaluate("[...document.querySelectorAll('#registro .reg-caja')].some(x => x.scrollWidth > x.clientWidth + 1)"):
+        mal.append("el registro no cabe en la pantalla")
+    return mal
+
+
+GUARDADO = """async () => ({local: Object.keys(localStorage).filter(k => k !== 'tema'), sesion: Object.keys(sessionStorage), galletas: document.cookie,
+  bases: (indexedDB.databases ? (await indexedDB.databases()).map(d => d.name) : []), caches: (self.caches ? await caches.keys() : []), url: location.href})"""
+LLENO = {"index": "20.000", "pias": "4.000", "tercio": "30000", "gamma": "4.000,50", "ga": "9000", "tendencia": "8.000", "neutral": "12.000", "oro": "0"}
+
+
+def simulador(pg, ruta, toca, vuelta):
+    """Se rellena, contesta a lo que salga (vuelta 0: la primera opción; 1: la última), y se mira el resultado, el PDF y que no queda rastro."""
+    mal, pide = [], []
+    pg.goto("file://" + os.path.abspath(ruta))
+    if not pg.query_selector("#sim"):
+        return ["no está el simulador"]
+    pg.click("#sim > summary")
+    if toca and any(b == "NO SE PUEDE DECIDIR HOY" for _, b, _ in toca):
+        return [] if "Hoy no se puede calcular" in pg.inner_text("#sim") and not pg.query_selector("#sim-ver") else ["faltan datos y el simulador calcula igual"]
+    antes = pg.evaluate(GUARDADO)
+    a3 = lambda q: pide.append(q.url[:80]) if not q.url.startswith(("blob:", "data:")) else None
+    pg.on("request", a3)
+    pg.click("#sim-ver")
+    if "Escribe primero" not in pg.inner_text("#sim-e"):
+        mal.append("vacío, no pide las cantidades")
+    pg.fill("#sim-index", "12 mil")
+    pg.click("#sim-ver")
+    if "no entiendo" not in pg.inner_text("#sim-e") or pg.inner_text("#sim-r").strip():
+        mal.append("calcula con una cantidad que no se entiende")
+    for k, v in LLENO.items():
+        pg.fill(f"#sim-{k}", v)
+    pg.click("#sim-ver")
+    if pg.query_selector("#sim-q select") and "Falta contestar" not in pg.inner_text("#sim-e"):
+        mal.append("calcula sin contestar a las preguntas")
+    contestado = []
+    for _ in range(14):
+        libres = pg.eval_on_selector_all("#sim-q select, #sim-q input", "l => l.filter(x => !x.value).map(x => [x.id, x.tagName, [...(x.options || [])].map(o => o.value).filter(Boolean)])")
+        if not libres:
+            break
+        for i, que, ops in libres:
+            if que == "SELECT":
+                pg.select_option("#" + i, ops[-1 if vuelta else 0])
+            else:
+                pg.fill("#" + i, "18.000" if i.endswith("base") else "3.000")
+            contestado.append(i)
+    pg.click("#sim-ver")
+    r = re.sub(r"\s+", " ", pg.inner_text("#sim-r"))
+    if pg.inner_text("#sim-e").strip() or not all(x in r for x in ("Qué te toca ahora", "Cómo queda", "87.001 €", "Próxima revisión mensual")) or re.search("undefined|NaN|null|Infinity", r):
+        return mal + [f"el simulador no da un resultado completo ({contestado}): {pg.inner_text('#sim-e')} {r[:200]}"]
+    y = pg.evaluate(VE)
+    if y["ancho"] > y["ventana"] + 1 or pg.evaluate("[...document.querySelectorAll('#sim *')].some(x => x.getBoundingClientRect().right > document.querySelector('#sim').getBoundingClientRect().right + 1)"):
+        mal.append("el resultado del simulador se sale de su sitio")
+    with pg.expect_download() as d:
+        pg.click("#sim-pdf")
+    if not re.fullmatch(r"simulador \d\d-\d\d-\d{4}\.pdf", d.value.suggested_filename):
+        mal.append(f"el PDF se llama {d.value.suggested_filename}")
+    pdf = PdfReader(d.value.path(), strict=True)
+    plano = lambda t: re.sub(r"[\s\u00a0]+", "", t).replace("−", "-")
+    t = plano("".join(p.extract_text() for p in pdf.pages))
+    for x in pg.eval_on_selector_all("#sim-r li, #sim-r td, #sim-r h4", "l => l.map(x => x.textContent)"):
+        trozos = re.split(r"(?<=\.) ", x)
+        if any(plano(z) not in re.sub(r"\d+de\d+(?=\D|$)", "", t) and plano(z) not in t for z in trozos):
+            mal.append(f"en el PDF falta «{x[:80]}»")
+    if len(pdf.pages) > 3:
+        mal.append(f"el PDF ocupa {len(pdf.pages)} páginas")
+    pg.wait_for_timeout(100)
+    if pg.evaluate(GUARDADO) != antes or antes["local"] or antes["sesion"] or antes["galletas"] or antes["bases"]:
+        mal.append(f"el simulador deja algo guardado: {pg.evaluate(GUARDADO)}")
+    if pide:
+        mal.append(f"el simulador se conecta a {pide[:3]}")
+    pg.fill("#sim-oro", "1")
+    if pg.inner_text("#sim-r").strip():
+        mal.append("al cambiar una cantidad se queda el resultado anterior")
+    pg.remove_listener("request", a3)
+    pg.reload()
+    if any(pg.eval_on_selector_all("#sim input, #sim select", "l => l.map(x => x.value)")):
+        mal.append("al recargar sigue lo escrito")
+    return mal
 
 
 def texto(ruta):
@@ -93,11 +257,18 @@ def texto(ruta):
         mal.append("puede salir en buscadores (falta noindex)")
     if re.search(r"\bPablo\b", re.sub(r"(?i)pablojaca89", "", t)):
         mal.append("aparece el nombre del autor")
+    if re.search(r"(?i)manual\.html|plan manual|diagnosticador#readme|guía para continuar", t):
+        mal.append("enlaza el plan manual o la guía del proyecto: el autor no los quiere en la web")
+    if "indexacion" in t.split('id="sim-datos"')[-1].split("</script>")[0]:
+        mal.append("la página dice si el autor tiene indexación")
+    prohibido = re.findall(r"localStorage|sessionStorage|indexedDB|cookie|fetch\(|XMLHttpRequest|sendBeacon|WebSocket|new Image", t.split('id="sim-datos"')[-1].split("</script>")[1] if 'id="sim-datos"' in t else "")
+    if prohibido:
+        mal.append(f"el simulador puede guardar o enviar: {sorted(set(prohibido))}")
     return mal
 
 
 if __name__ == "__main__":
-    rutas = sys.argv[1:] or sorted(x for x in glob.glob(os.path.join(RAIZ, "salida", "*.html")) if not x.endswith("_manual.html"))
+    rutas = sys.argv[1:] or sorted(x for x in glob.glob(os.path.join(RAIZ, "salida", "*.html")))
     if not rutas:
         sys.exit("No hay páginas en salida/: antes, python pruebas/escenarios.py situaciones")
     peor = 0
@@ -112,15 +283,14 @@ if __name__ == "__main__":
             for ancho in (390, 1100):
                 try:
                     mal += [f"a {ancho} px: {x}" for x in revisa(pg, ruta, ancho, toca)]
+                    mal += [f"a {ancho} px: {x}" for x in correlaciones(pg, ruta)]
+                    mal += [f"a {ancho} px: {x}" for x in registro(pg, ruta, toca)]
+                    mal += [f"a {ancho} px, simulador: {x}" for x in simulador(pg, ruta, toca, ancho > 1000)]
                 except Exception as ex:  # noqa
                     mal.append(f"a {ancho} px: {type(ex).__name__}: {str(ex)[:200]}")
             print(f"{'BIEN' if not mal else 'MAL '} {os.path.basename(ruta)}", flush=True)
             for x in mal[:8]:
                 print("     ·", x, flush=True)
-            peor += bool(mal)
-        for ruta in sorted(glob.glob(os.path.join(RAIZ, "salida", "*_manual.html"))) if not sys.argv[1:] else ():
-            mal = texto(ruta) + manual(nav, ruta)
-            print(f"{'BIEN' if not mal else 'MAL '} {os.path.basename(ruta)}" + "".join(f"\n     · {x}" for x in mal), flush=True)
             peor += bool(mal)
         nav.close()
     print(f"{len(rutas)} páginas, {peor} con fallos")
