@@ -84,6 +84,36 @@ def _pearson(a, b):
     return sum((p - ma) * (q - mb) for p, q in x) / math.sqrt(sum((p - ma) ** 2 for p, _ in x) * sum((q - mb) ** 2 for _, q in x))
 
 
+def toda_la_historia(pg, D):
+    """«Desde que hay datos»: solo se ofrece si los hay; cada rentabilidad es la de su primer a su último dato, se dice desde cuándo y el color la compara con la liquidez en esas fechas."""
+    hay = bool(pg.query_selector('#b100-per option[value="todo"]'))
+    if hay != bool(D.get("l")):
+        return ["«Desde que hay datos» no corresponde a los datos"]
+    mal = []
+    for mon, ref in (("usd", D["ref"]), ("eur", D["refe"])) if hay else ():
+        L = D["l"][mon]
+        if not L["f"]:
+            continue
+        pg.check(f'input[name="b100-mon"][value="{mon}"]')
+        pg.select_option("#b100-per", "todo")
+        pg.wait_for_timeout(40)
+        filas = pg.eval_on_selector_all(".b100-rank li", "l => l.map(x => [x.querySelector('b').textContent, x.querySelector('.v').textContent, x.querySelector('.v').className, (x.querySelector('.desde') || {}).textContent || ''])")
+        if len(filas) != len(L["s"]) or not pg.query_selector(".b100-graf svg") or "NaN" in pg.inner_html(".b100-graf"):
+            mal.append(f"toda la historia, {mon}: {len(filas)} filas para {len(L['s'])} series, o la gráfica está mal")
+        for t, v, clase, desde in filas:
+            con = [i for i, x in enumerate(L["s"][t]) if x is not None]
+            gana, i0 = L["s"][t][con[-1]] / L["s"][t][con[0]], con[0]
+            if abs(float(v.replace("−", "-").replace("%", "").replace("\u00a0", "").replace(",", ".")) - (gana - 1) * 100) > 0.06:
+                mal.append(f"toda la historia, {mon}, {t}: dice {v} y sale {(gana - 1) * 100:.1f} %")
+            a, m, d = L["f"][i0].split("-")
+            if (desde != "") != (i0 > 0) or i0 and f"{d}-{m}-{a}" not in desde:
+                mal.append(f"toda la historia, {mon}, {t}: no dice bien desde cuándo ({desde!r})")
+            R = L["s"][ref]
+            if t != ref and R[i0] is not None and ("mas" in clase) != (gana >= [x for x in R if x is not None][-1] / R[i0]):
+                mal.append(f"toda la historia, {mon}, {t}: el color no es el de compararlo con la liquidez")
+    return mal
+
+
 def correlaciones(pg, ruta):
     """La tabla de correlaciones dice lo mismo que se calcula aquí con lo que dibuja la gráfica, en cada periodo y moneda, y cabe en su sitio."""
     pg.goto("file://" + os.path.abspath(ruta))
@@ -116,6 +146,7 @@ def correlaciones(pg, ruta):
                 vistas += 1
     if not vistas:
         mal.append("no se ve ninguna correlación")
+    mal += toda_la_historia(pg, D)
     y = pg.evaluate(VE)
     if y["ancho"] > y["ventana"] + 1:
         mal.append("la tabla de correlaciones se sale de la pantalla")

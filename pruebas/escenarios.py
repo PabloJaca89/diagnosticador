@@ -6,6 +6,7 @@
 Las páginas quedan en salida/ para revisarlas con pruebas/paginas.py. Necesita la grabación (grabacion/) y REHACER=1.
 """
 import csv
+import datetime
 import json
 import os
 import re
@@ -55,6 +56,8 @@ SITUACIONES = {
     "no_coincide": {"cambia_segundo": True, "espera": {"aviso": None, "avisa": "Aviso de venta"}},
     "sin_segundo": {"rompe": ["verificacion.calcular"], "espera": {"aviso": None, "ecy": None, "dolar": None, "avisa": "Segundo cálculo"}},
     "dato_imposible": {"vix": 450.0, "espera": {"avisa": "VIX: valor imposible"}},
+    "fondos": {"fondos": "bien", "espera": {}},                      # la vista en base 100 con tres fondos simulados, de 2011, 2017 y 2021
+    "fondos_mal": {"fondos": "mal", "espera": {"avisa": "Gamma Global A"}},
     "errores": {"rompe": ["reglas.que_toca", "svg_medidor", "bloques.b_credito", "resumen_amplitud", "bloques.estado_html"], "espera": {"sin_ordenes": True}},
     "errores_2": {"rompe": ["detector_fallos", "reglas.leer_libreta", "estacionalidad", "dxy_regla", "puerta_comun"], "espera": {"sin_ordenes": True}},
 }
@@ -63,6 +66,77 @@ FECHAS = ["2003-01-03", "2003-04-04", "2006-06-02", "2008-05-09", "2008-06-06", 
           "2018-12-21", "2020-03-13", "2020-05-15", "2020-06-05", "2022-04-01", "2022-05-06", "2022-06-17", "2022-10-14", "2025-04-04", "2026-11-27"]
 SENAL = {"salidas": "Salidas de fondos (Fed)", "estres_extremo": "Estrés de crédito extremo", "media200": "Precio cerca de su media de 200 semanas", "credito_giro": "Crédito girando a la baja desde un pico",
          "liquidez": "Liquidez", "cap_largo": "Capitulación a largo", "vix_contango": "VIX vuelve a contango", "confirmacion": "Confirmación (S&P 500 sobre su media de 40 sem.)"}
+
+
+FONDOS = {"GEAR": ("0P00013398.F", "IE00BLP5S460", "Jupiter Merian Glb Eq Abs Rt L € H Acc", "2011-11-24", 1.0, .00018), "AQR": ("0P0001BD9S.F", "LU1662506093", "AQR Style Premia UCITS RAE EUR", "2017-10-19", 100.0, .0002),
+          "GAMMA": ("0P0001MABK.F", "ES0140794001", "Gamma Global A FI", "2021-04-23", 10.0, .00024)}
+
+
+def valores(k, hasta):
+    """Valores liquidativos inventados de un fondo, de lunes a viernes: [(día, valor)]."""
+    import math
+    import pandas as pd
+    _, _, _, ini, v0, m = FONDOS[k]
+    return [(d, v0 * math.exp(m * n + .03 * math.sin(n / 37 + len(k)) - .03 * math.sin(len(k)))) for n, d in enumerate(pd.bdate_range(ini, hasta))]
+
+
+def fuentes_simuladas(modo, hasta):
+    """Yahoo y las fichas de los tres fondos. «mal»: un fondo que no es el que se pide, otro que no cuadra con su ficha y otro con una variación imposible."""
+    import requests
+    _get = requests.get
+
+    def get(url, params=None, **k):
+        for f, (y, isin, nombre, *_) in FONDOS.items():
+            if y not in url and isin not in url:
+                continue
+            v = valores(f, hasta)
+            if y in url:
+                px = [x for _, x in v]
+                px[len(px) // 2] *= 1.4                                # un dato suelto erróneo: se quita
+                if modo == "mal" and f == "GEAR":
+                    nombre = "Jupiter Merian World Equity L EUR Acc"
+                if modo == "mal" and f == "GAMMA":
+                    px[-400:] = [x * 1.5 for x in px[-400:]]
+                c = json.dumps({"chart": {"result": [{"meta": {"currency": "EUR", "longName": nombre}, "timestamp": [int(d.timestamp()) + 43200 for d, _ in v], "indicators": {"quote": [{"close": px}]}}]}})
+            else:
+                d, x = v[-2]
+                x *= 1.02 if modo == "mal" and f == "AQR" else 1
+                n = f"{x:.6f}".replace(".", ",")
+                c = f"<p>{isin}</p><b>Valor liquidativo</b><span>{n} €</span><i>{d:%d/%m/%Y}</i>" if f == "AQR" else f"<p>{isin}</p>Valor liquidativo: <b>{n} EUR</b> Patrimonio: 1,00 Fecha: {d:%d/%m/%Y}"
+            r = requests.Response()
+            r.status_code, r._content, r._content_consumed, r.encoding, r.url = 200, c.encode("utf-8"), True, "utf-8", url
+            return r
+        return _get(url, params=params, **k)
+    requests.get = get
+
+
+def revisa_fondos(modo, idx, hasta):
+    """Lo que dibuja la gráfica en base 100, frente a los valores inventados."""
+    D = json.loads(re.search(r'id="b100-datos" type="application/json">(.*?)</script>', idx, re.S).group(1).replace("<\\/", "</"))
+    if modo == "mal":
+        return [f"sale {k}, que no es de fiar" for k in FONDOS if k in D["s"]]
+    mal = []
+    if not D["se"] or not D.get("l"):
+        return ["no está la vista en euros o la de toda la historia"]
+    for k in FONDOS:
+        v = {f"{d:%Y-%m-%d}": x for d, x in valores(k, hasta)}
+        for vista, F, E, U in (("5 años", D["f"], D["se"], D["s"]), ("toda", D["l"]["eur"]["f"], D["l"]["eur"]["s"], D["l"]["usd"]["s"])):
+            if k not in E or k not in U:
+                mal.append(f"{vista}: no sale {k}")
+                continue
+            q = [(f, x) for f, x in zip(F, E[k]) if x is not None]
+            if vista == "toda" and abs((datetime.date.fromisoformat(q[0][0]) - datetime.date.fromisoformat(FONDOS[k][3])).days) > 7:
+                mal.append(f"{k} empieza el {q[0][0]} y tiene datos desde el {FONDOS[k][3]}")
+            for f, x in q[:-1]:                                        # la última puede ser la semana en curso
+                if f in v and q[0][0] in v and abs(x / (v[f] / v[q[0][0]] * 100) - 1) > 2e-3:
+                    mal.append(f"{vista}, {k}, {f}: {x} y tendría que ser {v[f] / v[q[0][0]] * 100:.2f}")
+                    break
+        # en dólares: lo que separa las dos monedas es el cambio, el mismo para un motor y para el fondo
+        i = -2
+        a, b = (D["s"][k][i] / D["s"][k][0]) / (D["se"][k][i] / D["se"][k][0]), (D["s"]["SPY"][i] / D["s"]["SPY"][0]) / (D["se"]["SPY"][i] / D["se"]["SPY"][0])
+        if abs(a / b - 1) > 2e-3:
+            mal.append(f"{k}: el paso a dólares ({a:.4f}) no es el de los motores ({b:.4f})")
+    return mal
 
 
 def prepara(caso):
@@ -136,6 +210,8 @@ def prepara(caso):
             x = x.copy()
             x[x.index > x.index[-1] - pd.Timedelta(days=9)] *= C["spy"]
         return x
+    if C.get("fondos"):
+        fuentes_simuladas(C["fondos"], g.HOY - pd.Timedelta(days=1))
     _seguro = g.seguro
 
     def seguro(nombre, fn, *a, **k):
@@ -224,6 +300,8 @@ def revisa(g, caso, espera, fecha):
         elif k != "sin_ordenes" and R.get(k) != x:
             mal.append(f"{k}: se esperaba {x} y la web decide {R.get(k)}")
     C = SITUACIONES.get(caso, {})
+    if C.get("fondos"):
+        mal += revisa_fondos(C["fondos"], idx, g.HOY - datetime.timedelta(days=1))
     hay = [(a, c) for a, b, c in R["toca"] if b == "SÍ" and a != "Parte especulativa"]
     if "orden" in C and not any(a == C["orden"][0] and c.startswith(C["orden"][1]) for a, c in hay):
         mal.append(f"no da la orden «{C['orden'][0]}: {C['orden'][1]}…» sino {hay}")
