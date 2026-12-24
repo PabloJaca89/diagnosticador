@@ -41,7 +41,7 @@ SITUACIONES = {
     "inflacion_arriba": {**PV, "sahm": 0.1, "infla": 3.0, "spy": 1.1, "flujos": 100, "liquidez": 0, "espera": {"aviso": False, "sobre": True}, "orden": ("Paso de cada mes", "Bolsa muy cara: 1/6")},
     "inflacion_casi": {**PV, **AVISO, "sahm": 0.1, "infla": 2.4, "espera": {"aviso": False}, "orden": ("Paso de cada mes", "Bolsa muy cara: 1/6")},
     "sin_ipc": {**PV, **AVISO, "sin": "ipc ee. uu.", "sahm": 0.1, "espera": {"aviso": None}, "sin_orden": True},
-    "sin_ipc_con_paro": {**PV, **AVISO, "sin": "ipc ee. uu.", "espera": {"aviso": True}, "orden": ("Venta por el aviso", "Vende la mitad")},
+    "sin_ipc_con_paro": {**PV, **AVISO, "sin": "ipc ee. uu.", "espera": {"aviso": True, "compra": None}, "sin_orden": True},     # sin IPC tampoco hay salidas de fondos (29 puntos): podría haber señal de compra
     "sin_precio": {**PV, "sin": "precio spy", "sahm": 0.6, "espera": {"aviso": None}, "sin_orden": True},
     "sin_dolar": {**PV, "sin": "dxy (índice", "ecy": 2.8, "sahm": 0.1, "espera": {"dolar": None}, "orden": ("Paso de cada mes", "Bolsa barata: 1/6")},
     "sin_flujos": {"sin": "fed z.1", "liquidez": 1, "spy": 0.8, "sahm": 0.6, "espera": {"aviso": True}},
