@@ -74,7 +74,7 @@ REGLAS = [
     ("Qué es cada cosa", [
         "**Indexación:** los fondos del S&P 500 y del ACWI, juntos. Las reglas la tratan como un solo bloque.",
         f"**ANTIFRÁGIL:** {COMPOSICION}.",
-        f"**Bloque fijo:** {TERCIO}, {FIJO} % del total al empezar, y {GAMMA}, {FIJO_GAMMA} %.",
+        f"**GESTIÓN ACTIVA:** bloque aparte, fuera de la indexación y de ANTIFRÁGIL, con dos fondos que casi no se tocan (punto 8): {TERCIO}, {FIJO} % del total al empezar, y {GAMMA}, {FIJO_GAMMA} %.",
         "**ECY:** ventaja que ofrece la bolsa de EE. UU. sobre el bono a 10 años, según el CAPE de Shiller. Dice si la bolsa está barata, cara o muy cara (punto 2).",
         "**Aviso de venta:** S&P 500 por debajo de su media de 40 semanas y, a la vez, un salto del paro o de la inflación de EE. UU., cualquiera de los dos. **Paro:** la regla de Sahm está en "
         f"{u(SAHM)} o más. **Inflación:** la interanual pasa del {INFLA_MIN} % y está {u(INFLA)} puntos o más por encima de la de {INFLA_MESES} meses antes; por ejemplo, va del 3 % al 5,5 %.",
@@ -96,7 +96,7 @@ REGLAS = [
         "**El primer mes con aviso,** vende la mitad de la indexación y pásala a ANTIFRÁGIL, con cualquier ECY.",
         "**El segundo mes con aviso,** aunque no sea seguido, vende el resto.",
         f"Si la mitad no llega a {_MIN}, se vende toda de una vez. Si toda no llega, o no tienes, nada: el ECY vuelve a contar al irse el aviso.",
-        "Mientras haya aviso no entra dinero en la indexación. ANTIFRÁGIL, Tercio y Gamma Global no se venden."]),
+        "Mientras haya aviso no entra dinero en la indexación. ANTIFRÁGIL y GESTIÓN ACTIVA (Tercio y Gamma Global) no se venden por el aviso."]),
     ("4 · Vuelta, solo después de una venta", [
         f"Empieza el primer mes sin aviso en que el S&P 500 esté **por encima de su media de 40 semanas o haya {COMPRA} puntos o más**, lo que llegue antes.",
         f"Son **{VUELTA} meses:** el primero, 1/3; el segundo, la mitad de lo que quede; el tercero, todo. Un mes en que no se cumpla ninguna de las dos cosas, se espera.",
@@ -117,7 +117,7 @@ REGLAS = [
         f"**Dólar barato** (un {n(100 * DOLAR, 0)} % o más por debajo): al S&P 500, {FONDO_SP}.",
         "Entre medias, sigue como estaba. Solo cuenta para el dinero que entra; lo ya invertido no se cambia de fondo. Los dos están en MyInvestor.",
         "**Al vender indexación,** si hay dinero en los dos fondos, se saca de los dos en proporción. Ejemplo: con 6.000 € en uno y 4.000 € en el otro, vender 1.000 € son 600 € y 400 €."]),
-    ("8 · Bloque fijo", [
+    ("8 · GESTIÓN ACTIVA: Tercio y Gamma Global", [
         f"El {FIJO} % de Tercio y el {FIJO_GAMMA} % de Gamma Global son el tamaño inicial: no reciben aportaciones y no se mueven con el ECY ni el aviso. Gamma Global no se toca.",
         f"**Tope de Tercio:** solo se vende si llega al {TOPE_TERCIO} % del total, y entonces hasta el {FIJO} %, de una vez: a la indexación cuando las aportaciones vayan a ella "
         f"(punto 5); si no, a ANTIFRÁGIL. Si baja del {FIJO} %, no se hace nada: ni se vende ni se completa."]),
@@ -133,7 +133,7 @@ REGLAS = [
 PASADO = [("1998", 13.1, -30.5, 8.8, -64.2), ("2003", 13.9, -30.4, 10.6, -51.1), ("2009", 14.2, -30.0, 15.6, -30.8),
           ("2012", 13.6, -29.8, 15.3, -30.8), ("2015", 9.7, -29.3, 13.8, -30.8)]
 PASADO_NOTAS = [
-    "En euros y hasta el 04-12-2026, con 10.000 € al empezar, todo en el bloque fijo y ANTIFRÁGIL, y las aportaciones de marzo y octubre.",
+    "En euros y hasta el 04-12-2026, con 10.000 € al empezar, todo en GESTIÓN ACTIVA y ANTIFRÁGIL, y las aportaciones de marzo y octubre.",
     "**La ventaja sale de dos crisis**, 2000–02 y 2008. Empezando después, comprar y mantener el S&P 500 rindió más, con una caída parecida.",
     "**El fondo cuenta mucho:** el dinero nuevo de indexación va al que dice la regla del dólar (punto 7), que solo ha cambiado dos veces desde 1998. Acertó con lo comprado en 2003 "
     "y falló de 2014 a 2024. Con todo siempre al S&P 500 habría sido un 12,7, 13,6, 14,6, 14,2 y 12,2 % anual.",
