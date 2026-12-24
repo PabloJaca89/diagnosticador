@@ -3128,7 +3128,10 @@ def main():
         if move is not None:
             registrar("Volatilidad de los tipos (MOVE)", move)
     cm = intento("CAPE mundial (Siblis Research)", seguro, "CAPE mundial (Siblis Research)", cape_mundial)      # solo informativo (21-12-2026)
-    fondos = {k: intento(nombre_fondo(k), seguro, nombre_fondo(k), descargar_fondo, k) for k in FONDOS_B100}      # solo para la vista en base 100
+    fondos = {}                      # solo para la vista en base 100
+    for k in FONDOS_B100:
+        with parte(f"Descarga de {k}"):
+            fondos[k] = seguro(nombre_fondo(k), descargar_fondo, k)
     # --- Bloques ampliados (ronda 13) y estado de cada dato
     bloques.iniciar(globals())
     for n, s_ in cb.items():
