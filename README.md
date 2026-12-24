@@ -1,15 +1,17 @@
 # Diagnosticador de mercados
 
-Web: https://pablojaca89.github.io/diagnosticador/ · Texto: [docs/resumen.txt](docs/resumen.txt) · Reglas en una hoja: [docs/manual.html](docs/manual.html)
+Web: https://pablojaca89.github.io/diagnosticador/ · Texto: [docs/resumen.txt](docs/resumen.txt)
 
 Web personal del autor. Una vez al día descarga datos públicos, calcula unas pocas señales comprobadas con la historia (1998–2026) y dice qué toca hacer con la cartera. Está pensada para durar décadas. El autor no programa: quien la continúe (persona o IA) escribe y sube todo el código, **con el procedimiento de [CLAUDE.md](CLAUDE.md)**.
 
 ## Cómo funciona
 | Archivo | Qué hace |
 |---|---|
-| `reglas.py` | **Las reglas de la estrategia, en un solo sitio**: umbrales, puntos, INSTRUCCIONES, «Qué toca ahora» y plan manual. Para cambiar una regla, solo aquí |
+| `reglas.py` | **Las reglas de la estrategia, en un solo sitio**: umbrales, puntos, INSTRUCCIONES y «Qué toca ahora». Para cambiar una regla, solo aquí |
 | `diagnosticador.py` | Programa principal: descargas, señales, tarjetas y página |
 | `bloques.py` | Datos de apoyo por bloques (crédito, inflación, empleo, Europa…): no deciden nada |
+| `registro.py` | Registro de órdenes: las que ha dado la web (`datos/ordenes.json`: se añaden y ya no se tocan), si siguen en pie con los datos de hoy y las que habrían salido desde 1998 |
+| `simulador.py` | El simulador de la página: el autor escribe lo que tiene, sale lo que le toca y lo baja en PDF. Todo en su navegador: nada se guarda ni se envía |
 | `dudas.py` | «Dudas de hoy»: solo las que pueden surgir con los datos de ese día |
 | `recompras.py` | Blackout de recompras |
 | `archivo.py` | Archivo propio y privado de los datos que deciden, con copia mensual cifrada |
@@ -28,15 +30,18 @@ Al subir un cambio a main, `comprobar-y-publicar.yml` hace estas pruebas. Si pas
 | Prueba | Qué comprueba |
 |---|---|
 | `prueba_ordenes.py` | Un seguidor cumple al pie de la letra las frases de la web (`seguidor.py`) y tiene que acabar cada semana con la misma cartera que una simulación escrita aparte a partir de las INSTRUCCIONES (`simulacion.py`): con las señales reales de 1998 a 2026 y con historias inventadas. Con un dato perdido, ninguna orden que dependa de él, ni un «NO» que podría ser «SÍ»; con cortes de meses, ninguna orden perdida ni repetida. La libreta dañada se detecta. «Qué habría pasado» corresponde a estas reglas. Y con cada uno de los errores metidos a propósito en las reglas (`AVERIAS`), la prueba tiene que fallar |
-| `escenarios.py` | La web entera en otras situaciones (aviso, chollazo, recompra, datos que faltan, cálculos que no coinciden…) y en 20 sábados del pasado, en los que tiene que decidir lo mismo que la simulación (`senales.csv`) |
-| `paginas.py` | Cómo se ve en móvil y en ordenador: sin errores, nada se sale de la pantalla y las órdenes se leen enteras |
+| `escenarios.py` | La web entera en otras situaciones (aviso, vuelta, datos que faltan, cálculos que no coinciden…) y en 23 sábados del pasado, en los que tiene que decidir lo mismo que la simulación (`senales.csv`) |
+| `prueba_registro.py` | Cada orden de «Qué toca ahora» está en el registro el día que sale, y ninguna más; pasada su semana ya no se manda; nunca hay dos órdenes contrarias a la vez; «en pie» dice lo mismo que el simulador; lo apuntado no cambia |
+| `prueba_grabadora.py` | Rehacer la web sin consultas parte exactamente de los mismos archivos que la actualización grabada |
+| `prueba_simulador.py` | Alguien que rellena el simulador cada sábado, contesta con sus notas de la vez anterior y hace lo que sale acaba cada semana con la misma cartera que `simulacion.py`, con mucho y con poco dinero; más unas cuantas situaciones a mano (necesita node) |
+| `paginas.py` | Cómo se ve en móvil y en ordenador: sin errores, nada se sale de la pantalla y las órdenes se leen enteras. El simulador se rellena, su PDF se abre y se lee, y no deja nada guardado ni se conecta a nada. Las correlaciones de la gráfica en base 100 se vuelven a calcular aparte y tienen que coincidir |
 | `prueba_fallos.py` | Un error provocado en cada instrucción del programa: la web sale igual, lo dice y no cambia ninguna orden |
 | `flujos.py` y `ensayo_diaria.py` | Los trabajos automáticos no publican datos privados ni usan un programa sin comprobar. Se ejecutan de verdad, paso a paso, en una copia: un día normal, con un cambio sin comprobar, con el programa parado y la comprobación a mano |
 | `publicable.py` | Las órdenes de hoy no cambian, o el cambio lo dice («[cambia órdenes]» en su mensaje), y la web no pierde nada |
 
-`pruebas/anotar.py` apunta en la libreta lo que la web no puede saber (si hay o no indexación, si una venta no se hizo).
+La web no sabe ni apunta qué tiene el autor: sus órdenes son generales («si no tienes indexación, nada») y las suyas las calcula él en el simulador.
 
-La tabla «Qué habría pasado» sale de `simulacion.py` con las rentabilidades reales: `sonda/op_tabla.py`, en la rama `prueba-supervision`.
+La tabla «Qué habría pasado» sale de `simulacion.py` con las rentabilidades reales y la regla del dólar: `sonda/op_tabla.py`, en la rama `prueba-supervision`.
 
 Secretos de GitHub: `TIINGO_API_KEY` y `FRED_API_KEY`. Las dos cuentas son gratuitas y las claves se pueden volver a ver en ellas.
 
@@ -62,8 +67,9 @@ Secretos de GitHub: `TIINGO_API_KEY` y `FRED_API_KEY`. Las dos cuentas son gratu
 | VIX y VIX3M | Cboe | CNBC |
 | Precios | Tiingo | Yahoo Finance |
 | DXY | CNBC | Yahoo Finance → calculado con FRED |
-| IPC | FRED | BLS |
-| Diferencial Baa (26 de los 100 puntos) y liquidez (12) | FRED | **Sin sustituto conocido** |
+| Empresas del S&P 500 sobre su media de 50 sesiones | EODData ($S5FI de Barchart) | Cálculo propio con Yahoo Finance (no decide si queda a 1,5 puntos o menos del 20 %) |
+| IPC (salto de la inflación, en el aviso de venta) | FRED | BLS |
+| Diferencial Baa (24 de los 100 puntos) y liquidez (11) | FRED | **Sin sustituto conocido** |
 
 Si una fuente recorta su historia, la web la completa con su archivo propio.
 
@@ -81,7 +87,7 @@ Si se cambia una clave en Tiingo o FRED, basta con actualizar el secreto en GitH
 1. `diagnosticador.py`: fechas de la Fed (`FOMC`, hasta 01-2028) y del IPC (`IPC_EEUU`, hasta 12-2027).
 2. `requirements.txt`, versión de Python y de las acciones de GitHub: subirlas y probar antes en una rama.
 3. Detector de fallos: fuentes que lleven tiempo caídas. Arreglarlas, cambiarlas o quitarlas.
-4. `reglas.py`: fechas y cifras de «Qué habría pasado». `docs/manual.html` se rehace solo cada día con esas reglas.
+4. `reglas.py`: fechas y cifras de «Qué habría pasado».
 5. Que los fondos sigan existiendo, con el mismo gestor y los mismos gastos.
 6. Repetir la comprobación histórica.
 

@@ -41,20 +41,20 @@ def _racha_ecy(sh):
         return None
 
 
-def construir(hoy, ecy, ecy_t, fecha_ecy, sh, punt, compra, aviso, sahm_v, sahm_t, d40_t, toca, est, faltan=()):
+def construir(hoy, ecy, ecy_t, fecha_ecy, sh, punt, compra, aviso, sahm_v, sahm_t, d40_t, toca, est, faltan=(), infla=None, infla_t="sin dato"):
     """Devuelve (html, preguntas). toca: lo que da reglas.que_toca; est: en qué punto está la estrategia."""
     f, n, sit = reglas.f, reglas.n, reglas.situacion(ecy)
     fase = est["venta"]["fase"]
     prox = reglas.proxima_revision(hoy)
     racha = _racha_ecy(sh) if sh is not None and ecy is not None else None
     D = []
-    if fase == "normal" and sit in ("bolsa barata", "bolsa muy cara") and aviso is False and not (sit == "bolsa muy cara" and est["indexacion"] is False):
-        que = "ANTIFRÁGIL" if sit == "bolsa barata" else "la indexación"
+    if fase == "normal" and sit in ("bolsa barata", "bolsa muy cara") and aviso is False:
+        que = "ANTIFRÁGIL" if sit == "bolsa barata" else "los fondos de indexación. El PIAS se vende entero con el último 1/6"
         if racha and racha[1] > 1:
             D.append((f"La {sit.replace('bolsa', 'bolsa está')} desde {racha[0]:%m-%Y}: ¿llego tarde para empezar el paso?",
-                      f"No. Mientras siga así, toca un sexto cada mes: si no has empezado, el primero es la sexta parte de lo que tengas ahora en {que}."))
-        D.append((f"¿Y si un sexto sale por menos de {n(reglas.MINIMO, 0)} €?",
-                  "Se deja para el mes siguiente y se suma. Ejemplo: con 4.800 € el sexto es 800; este mes nada y el que viene, 1.600."))
+                      f"No. Mientras siga así, toca 1/6 cada mes: si no has empezado, el primero es la sexta parte de lo que tengas ahora en {que}."))
+        D.append((f"¿Y si 1/6 sale por menos de {n(reglas.MINIMO, 0)} €?",
+                  "Se deja para el mes siguiente y se suma. Ejemplo: con 4.800 €, 1/6 son 800; este mes nada y el que viene, 1.600."))
     if ecy is not None:
         for um in (reglas.ECY_MUY_CARA, reglas.ECY_BARATA):
             if abs(ecy - um) <= 0.2:
@@ -62,22 +62,26 @@ def construir(hoy, ecy, ecy_t, fecha_ecy, sh, punt, compra, aviso, sahm_v, sahm_
         if fecha_ecy is not None and (pd.Timestamp(fecha_ecy).year, pd.Timestamp(fecha_ecy).month) != (pd.Timestamp(hoy).year, pd.Timestamp(hoy).month):
             D.append(("¿El ECY está al día?", f"Es el último publicado, de {pd.Timestamp(fecha_ecy):%m-%Y}. El de este mes aún no ha salido."))
     if aviso is False and sahm_v is not None and 0.3 <= sahm_v < reglas.SAHM:
-        D.append((f"La regla de Sahm ({sahm_t}) se acerca a {reglas.u(reglas.SAHM)}: ¿vendo algo antes?", "No. Solo cuenta cuando llega y, a la vez, el S&P 500 está bajo su media de 40 semanas."))
+        D.append((f"La regla de Sahm ({sahm_t}) se acerca a {reglas.u(reglas.SAHM)}: ¿vendo algo antes?", "No. Solo cuenta si un primer viernes de mes ha llegado y, a la vez, el S&P 500 está bajo su media de 40 semanas."))
+    if aviso is False and infla is not None and 1.5 <= infla < reglas.INFLA:
+        D.append((f"La inflación ha subido {infla_t} puntos en {reglas.INFLA_MESES} meses, cerca de {reglas.u(reglas.INFLA)}: ¿vendo algo antes?", f"No. Solo cuenta si además pasa del {reglas.INFLA_MIN} %, un primer viernes de mes ha llegado y, a la vez, el S&P 500 está bajo su media de 40 semanas."))
     if compra is True and fase == "normal" and sit in ("bolsa cara", "bolsa muy cara"):
         D.append((f"Hay señal de compra, pero {sit.replace('bolsa', 'la bolsa está')}: ¿compro indexación?",
                   "No. Sin una venta previa, la señal de compra solo sirve para anular el aviso de venta. Con la bolsa así manda el ECY."))
-    if fase == "vendida":
-        D.append(("No tenía indexación que vender: ¿qué hago?", "Nada mientras haya aviso. Cuando se vaya, manda el ECY como siempre; la recompra es solo para quien vendió. Pide a Claude que lo apunte en la web: "
-                  "si no, seguirá dando las órdenes de quien vendió."))
+    if aviso is True and compra is False and est["mes"] and not est["mes"]["vende"]:
+        D.append(("Hoy hay aviso de venta: ¿vendo ya?", f"No. Solo cuenta el que haya el primer viernes de mes; el próximo, el {f(prox)}."))
+    if fase != "normal":
+        D.append(("No vendí nada por el aviso: ¿qué hago?", "Nada mientras haya aviso. Cuando se vaya, para ti manda el ECY como siempre; la vuelta es solo para quien vendió. La web no sabe lo que tienes y "
+                  "seguirá dando las órdenes de quien vendió: rellena el simulador y te dirá las tuyas."))
     if faltan:
         D = [("¿Puedo hacer hoy lo que dice «QUÉ TOCA AHORA»?", "Solo lo que no salga como «no se puede decidir». Faltan: " + "; ".join(faltan) + ".")]
 
     ctx = [f"Hola, Claude. Tengo una duda sobre mi estrategia de cartera (proyecto NOTION, diagnosticador). Datos de la web a {f(hoy)}:",
            f"- ECY {ecy_t}: {sit}" + (f" desde {racha[0]:%m-%Y}" if racha else "") + ".",
-           f"- Puntuación de compra: {punt}/100. Aviso de venta: {'sí' if aviso else 'no se puede comprobar' if aviso is None else 'no'} (Sahm {sahm_t}; S&P 500 {d40_t} de su media de 40 semanas).",
+           f"- Puntuación de compra: {punt}/100. Aviso de venta: {'sí' if aviso else 'no se puede comprobar' if aviso is None else 'no'} (Sahm {sahm_t}; inflación, {infla_t} puntos en {reglas.INFLA_MESES} meses; S&P 500 {d40_t} de su media de 40 semanas).",
            "- Qué toca, según la web:"] + [f"  · {a}: {b}. {c}" for a, b, c in toca]
     ctx += ["Las reglas completas están en el resumen de la web (botón «Copiar enlace para la IA»).", "",
-            "Mi cartera: indexación ___ € · Tercio ___ € · Gamma Global ___ € · ANTIFRÁGIL ___ € · Movimientos hechos: ___", "Mi duda: ___"]
+            "Mi cartera: fondos de indexación ___ € · PIAS ___ € · GESTIÓN ACTIVA (Tercio ___ €, Gamma Global ___ €) · ANTIFRÁGIL ___ € · Movimientos hechos: ___", "Mi duda: ___"]
     _e = lambda t: html.escape(str(t), quote=False)
     h = ('<details class="instr dudas"><summary>DUDAS DE HOY</summary>'
          + ("<ol>" + "".join(f"<li><b>{_e(p)}</b><br>{_e(r)}</li>" for p, r in D) + "</ol>" if D else "<p>Ninguna con la situación de hoy.</p>")

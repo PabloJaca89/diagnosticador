@@ -1,20 +1,21 @@
 """SEGUNDO CÁLCULO de todo lo que decide (22-12-2026).
 
-Vuelve a calcular, por otro camino y sin usar ninguna función del programa principal, las ocho señales de compra, el aviso de venta, el ECY y la regla
+Vuelve a calcular, por otro camino y sin usar ninguna función del programa principal, las nueve señales de compra, el aviso de venta, el ECY y la regla
 del dólar. Está escrito a partir de las definiciones de la web, con listas y sumas, para que un error de un cálculo no esté también en el otro.
 Si los dos no coinciden, el programa principal no da por buena esa señal: «NO SE PUEDE DECIDIR HOY». Lo comprueban pruebas/.
 """
 import datetime as dt
 
-SALIDAS, ESTRES, CERCA, CREDITO, LIQUIDEZ, CAPITULACION, CONTANGO, CONFIRMACION = (
+SALIDAS, ESTRES, CERCA, CREDITO, LIQUIDEZ, CAPITULACION, CONTANGO, CONFIRMACION, AMPLITUD = (
     "Salidas de fondos (Fed)", "Estrés de crédito extremo", "Precio cerca de su media de 200 semanas", "Crédito girando a la baja desde un pico", "Liquidez",
-    "Capitulación a largo", "VIX vuelve a contango", "Confirmación (S&P 500 sobre su media de 40 sem.)")
+    "Capitulación a largo", "VIX vuelve a contango", "Confirmación (S&P 500 sobre su media de 40 sem.)", "20 % o menos de empresas sobre su media de 50 sesiones")
 MEMORIA = 13            # semanas que se mantiene una señal «reciente»
 DESDE = dt.date(1993, 1, 1)            # desde cuándo cuentan los percentiles de la capitulación a largo: con ellos se comprobaron los puntos
 # Un dato fuera de lo que ha pasado alguna vez no decide: es más fácil que sea un error de la fuente. (mínimo, máximo, mayor salto entre dos datos seguidos,
 # ¿el salto en %?). Con todos los datos de 1993 a 2026 no salta ni una vez (sonda/op_senales.py).
 CREIBLE = {"S&P 500": (20, 1e5, 25, True), "VIX": (5, 120, 400, True), "VIX a 3 meses": (5, 120, 400, True), "ECY": (-3, 15, 2, False), "regla de Sahm": (-2, 15, 6, False), "IPC": (15, 5000, 2.5, True),
-           "crédito (BAA10Y)": (0.5, 10, 1.5, False), "balance de la Fed": (4e5, 3e7, 40, True), "condiciones financieras (NFCI)": (-2, 8, 2.5, False), "dólar (DXY)": (60, 180, 12, True)}
+           "crédito (BAA10Y)": (0.5, 10, 1.5, False), "balance de la Fed": (4e5, 3e7, 40, True), "condiciones financieras (NFCI)": (-2, 8, 2.5, False), "dólar (DXY)": (60, 180, 12, True),
+           "amplitud (empresas sobre su media de 50 sesiones)": (0.1, 100, 45, False)}
 
 
 def _lista(serie):
@@ -105,6 +106,26 @@ def vuelve_contango(ratio):
     return False
 
 
+def pocas_sobre_su_media(amplitud, spy, viernes):
+    """En algún cierre de la semana que acaba ese viernes, a la vez: 20 % o menos de las empresas sobre su media de 50 sesiones y el S&P 500 un 10 % o más por debajo de
+    su cierre más alto de las 252 últimas sesiones. Un día sin dato solo impide decir que no si ese día el S&P 500 había caído lo bastante."""
+    px = [(d, x) for d, x in spy if d <= viernes]
+    am = dict(amplitud)
+    semana = sum(1 for d, _ in px if (viernes - d).days < 7)
+    if not semana or len(px) - semana < 251:                # todos los días de la semana necesitan 252 sesiones
+        return None
+    duda, k = False, len(px) - 1
+    while (viernes - px[k][0]).days < 7:
+        d, x = px[k]
+        if x <= 0.9 * max(y for _, y in px[k - 251:k + 1]):
+            if d not in am:
+                duda = True
+            elif am[d] <= 20:
+                return True
+        k -= 1
+    return None if duda else False
+
+
 def dolar(serie, hoy_ny):
     """«caro» o «barato»: cierres de mes terminados frente a la media de los últimos 120; solo cambia al pasar el 5 % por el otro lado."""
     meses = {}
@@ -140,9 +161,9 @@ def subida_inflacion(ipc):
     return (None, None) if None in q else (100 * (q[0] / q[1] - q[2] / q[3]), 100 * (q[0] / q[1] - 1))
 
 
-def calcular(viernes, spy=None, vix=None, vix3m=None, fred=None, ecy=None, etf=None, fondos=None, dxy=None, hoy_ny=None, pesos=None):
+def calcular(viernes, spy=None, vix=None, vix3m=None, fred=None, ecy=None, etf=None, fondos=None, dxy=None, hoy_ny=None, pesos=None, amplitud=None):
     """Todo con los datos hasta el viernes indicado (el último cerrado). Lo que no se puede calcular sale como None (nunca como «no»).
-    spy: S&P 500 (SPY) sin ajustar; ecy: serie de Shiller en %; etf y fondos: flujos Z.1 de la Fed; fred: series por su código."""
+    spy: S&P 500 (SPY) sin ajustar; ecy: serie de Shiller en %; etf y fondos: flujos Z.1 de la Fed; fred: series por su código; amplitud: % de empresas del S&P 500 sobre su media de 50 sesiones."""
     viernes = viernes.date() if hasattr(viernes, "date") else viernes
     fred = fred or {}
     r = {"senales": {}, "ecy": None, "sahm": None, "infla": None, "nivel": None, "dist40": None, "dist200": None, "sentimiento": None, "aviso": None, "dolar": None, "dudosos": []}
@@ -209,6 +230,11 @@ def calcular(viernes, spy=None, vix=None, vix3m=None, fred=None, ecy=None, etf=N
                 liq.append(ult[0] - ult[1] - 1000 * ult[2])
         if len(liq) >= 14:
             s[LIQUIDEZ] = liq[-1] > liq[-14] and nfci[-1] < nfci[-14]
+    diario = [(d, x) for d, x in _lista(spy) if d <= viernes]
+    raro = dudoso("S&P 500", [x for _, x in diario], 260)
+    if raro and raro not in r["dudosos"]:
+        r["dudosos"].append(raro)
+    s[AMPLITUD] = None if raro else pocas_sobre_su_media(creible("amplitud (empresas sobre su media de 50 sesiones)", [(d, x) for d, x in _lista(amplitud) if d <= viernes]), diario, viernes)
     s[SALIDAS] = salidas_de_fondos(etf, fondos, fred.get("CPIAUCSL"))
     if dxy is not None and hoy_ny is not None and creible("dólar (DXY)", _lista(dxy)):
         r["dolar"] = dolar(dxy, hoy_ny)

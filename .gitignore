@@ -4,3 +4,5 @@ __pycache__/
 grabacion/
 rehacer_faltan.txt
 privado/
+salida/
+fallos.json

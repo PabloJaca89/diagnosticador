@@ -20,7 +20,8 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 RAIZ = os.path.dirname(AQUI)
 # Los cambios se hacen en los datos de partida, así que pasan por los dos cálculos. «espera»: lo que la web tiene que decidir; «orden»: la que tiene que dar
 # «dia»: el viernes con el que se decide (sin él, el de la última actualización). El 04-12-2026 fue primer viernes de mes: ese sábado salen las órdenes
-C40 = {"flujos": -250, "liquidez": 1}                    # 29 + 12 puntos: siempre 40 o más
+C40 = {"flujos": -250, "liquidez": 1, "amplitud": 15, "spy": 0.8}      # 27 + 11 + 8 puntos: siempre 40 o más
+A50 = "20 % o menos de empresas sobre su media de 50 sesiones"
 PV = {"dia": "2026-12-04"}
 AVISO = {"sahm": 0.6, "spy": 0.8, "flujos": 100, "liquidez": 0}
 VENDIDA = {"venta": {"fase": "vendida", "partes": 1, "primera": "2026-11-06"}}
@@ -43,10 +44,17 @@ SITUACIONES = {
     "inflacion_casi": {**PV, **AVISO, "sahm": 0.1, "infla": 2.4, "espera": {"aviso": False}, "orden": ("Paso de cada mes", "Bolsa muy cara: 1/6")},
     "inflacion_rebote": {**PV, **AVISO, "sahm": 0.1, "infla": 2.8, "infla_desde": 0.0, "espera": {"aviso": False}, "orden": ("Paso de cada mes", "Bolsa muy cara: 1/6")},
     "sin_ipc": {**PV, **AVISO, "sin": "ipc ee. uu.", "sahm": 0.1, "espera": {"aviso": None}, "sin_orden": True},
-    "sin_ipc_con_paro": {**PV, **AVISO, "sin": "ipc ee. uu.", "espera": {"aviso": True, "compra": None}, "sin_orden": True},     # sin IPC tampoco hay salidas de fondos (29 puntos): podría haber señal de compra
+    "sin_ipc_con_paro": {**PV, **AVISO, "sin": "ipc ee. uu.", "espera": {"aviso": True, "compra": None}, "sin_orden": True},     # sin IPC tampoco hay salidas de fondos (27 puntos): podría haber señal de compra
     "sin_precio": {**PV, "sin": "precio spy", "sahm": 0.6, "espera": {"aviso": None}, "sin_orden": True},
     "sin_dolar": {**PV, "sin": "dxy (índice", "ecy": 2.8, "sahm": 0.1, "espera": {"dolar": None}, "orden": ("Paso de cada mes", "Bolsa barata: 1/6")},
     "sin_flujos": {"sin": "fed z.1", "liquidez": 1, "spy": 0.8, "sahm": 0.6, "espera": {"aviso": True}},
+    "suelo": {**PV, "spy": 0.8, "amplitud": 15, "espera": {"senales": {A50: True}}},
+    "suelo_sin_caida": {**PV, "spy": 1.1, "amplitud": 15, "espera": {"senales": {A50: False}}},
+    "caida_sin_suelo": {**PV, "spy": 0.8, "amplitud": 20.5, "espera": {"senales": {A50: False}}},
+    "sin_amplitud": {**PV, "spy": 0.8, "amplitud": "falta", "espera": {"senales": {A50: None}}},
+    "sin_amplitud_sin_caida": {**PV, "spy": 1.1, "amplitud": "falta", "espera": {"senales": {A50: False}}},      # sin caída no hace falta el dato
+    "amplitud_dudosa": {**PV, "spy": 0.8, "amplitud": 19.0, "amplitud_propia": True, "espera": {"senales": {A50: None}}},      # el cálculo propio, demasiado cerca del 20 %
+    "amplitud_imposible": {**PV, "spy": 0.8, "amplitud": 0.0, "espera": {"senales": {A50: None}, "avisa": "amplitud"}},
     "vuelta_media": {**PV, **VENDIDA, "ecy": 1.8, "sahm": 0.1, "spy": 1.1, "espera": {"sobre": True}, "orden": ("Vuelta a la indexación", "Solo si vendiste por el aviso. Pasa 1/3 de lo que vendiste")},
     "vuelta_puntos": {**PV, **VOLVIENDO, "ecy": 2.8, "sahm": 0.6, "spy": 0.8, **C40, "espera": {"compra": True, "aviso": True, "sobre": False}, "orden": ("Vuelta a la indexación", "Solo si vendiste por el aviso. Pasa la mitad de lo que quede en ANTIFRÁGIL")},
     "vuelta_espera": {**PV, **VOLVIENDO, "ecy": 2.8, "sahm": 0.1, "spy": 0.8, "flujos": 100, "liquidez": 0, "espera": {"sobre": False, "aviso": False}, "sin_orden": True},
@@ -65,7 +73,8 @@ SITUACIONES = {
 FECHAS = ["2003-01-03", "2003-04-04", "2006-06-02", "2008-05-09", "2008-06-06", "2008-06-20", "2008-10-10", "2009-05-01", "2009-06-26", "2010-06-04", "2011-08-05", "2013-06-07", "2016-02-12",
           "2018-12-21", "2020-03-13", "2020-05-15", "2020-06-05", "2022-04-01", "2022-05-06", "2022-06-17", "2022-10-14", "2025-04-04", "2026-11-27"]
 SENAL = {"salidas": "Salidas de fondos (Fed)", "estres_extremo": "Estrés de crédito extremo", "media200": "Precio cerca de su media de 200 semanas", "credito_giro": "Crédito girando a la baja desde un pico",
-         "liquidez": "Liquidez", "cap_largo": "Capitulación a largo", "vix_contango": "VIX vuelve a contango", "confirmacion": "Confirmación (S&P 500 sobre su media de 40 sem.)"}
+         "liquidez": "Liquidez", "cap_largo": "Capitulación a largo", "vix_contango": "VIX vuelve a contango", "confirmacion": "Confirmación (S&P 500 sobre su media de 40 sem.)",
+         "amplitud": "20 % o menos de empresas sobre su media de 50 sesiones"}
 
 
 FONDOS = {"GEAR": ("0P00013398.F", "IE00BLP5S460", "Jupiter Merian Glb Eq Abs Rt L € H Acc", "2011-11-24", 1.0, .00018), "AQR": ("0P0001BD9S.F", "LU1662506093", "AQR Style Premia UCITS RAE EUR", "2017-10-19", 100.0, .0002),
@@ -210,6 +219,25 @@ def prepara(caso):
             x = x.copy()
             x[x.index > x.index[-1] - pd.Timedelta(days=9)] *= C["spy"]
         return x
+    _amplitud = g.actualizar_amplitud
+
+    def amplitud(ult):
+        """La amplitud como si la web la guardara desde 1996 y hasta ese día, y cambiada si el caso lo pide."""
+        a = _amplitud(ult)
+        if D is not None:
+            h = pd.read_csv(os.path.join(AQUI, "amplitud_1996.csv"), parse_dates=["fecha"]).set_index("fecha")
+            h["fuente"] = "EODData"
+            a = h if a is None else pd.concat([h[~h.index.isin(a.index)], a]).sort_index()
+            a = a[a.index <= D]
+        if C.get("amplitud") == "falta":
+            a = a.iloc[:-10]
+        elif "amplitud" in C:
+            a = a.copy()
+            a.iloc[-10:, a.columns.get_loc("m50")] = C["amplitud"]
+            if C.get("amplitud_propia"):
+                a.iloc[-10:, a.columns.get_loc("fuente")] = "cálculo propio (Yahoo Finance)"
+        return a
+    g.actualizar_amplitud = amplitud
     if C.get("fondos"):
         fuentes_simuladas(C["fondos"], g.HOY - pd.Timedelta(days=1))
     _seguro = g.seguro
@@ -297,6 +325,8 @@ def revisa(g, caso, espera, fecha):
         if k == "avisa":
             if x not in txt.split("DETECTOR DE FALLOS", 1)[-1]:
                 mal.append(f"el detector de fallos no avisa de «{x}»")
+        elif k == "senales":
+            mal += [f"{n}: se esperaba {y} y la web decide {R['senales'].get(n)}" for n, y in x.items() if R["senales"].get(n) != y]
         elif k != "sin_ordenes" and R.get(k) != x:
             mal.append(f"{k}: se esperaba {x} y la web decide {R.get(k)}")
     C = SITUACIONES.get(caso, {})
