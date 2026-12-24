@@ -2100,7 +2100,7 @@ tipos de referencia diarios del BCE. Complementa al MOVE: el estrés de financia
         [("BCE: tipos de cambio de referencia", "https://data.ecb.europa.eu/data/datasets/EXR")]),
     "amplitud": ("Amplitud por sectores", """
 <p>Cuántos de los 11 sectores del S&amp;P 500 (fondos Select Sector SPDR) cotizan por encima de su media de 40 semanas (≈ 200 sesiones). Muchos: subidas generalizadas; pocos,
-concentradas. El dato con las 500 acciones está en la pestaña principal (Amplitud del S&amp;P 500), pero solo tiene historia desde diciembre de 2026; este, desde 1999.</p>""", []),
+concentradas. El dato con las 500 acciones está en la pestaña principal (Amplitud del S&amp;P 500), pero su gráfica solo empieza en diciembre de 2026; este, en 1999.</p>""", []),
     "hy": ("Diferencial high yield", """
 <p>Rentabilidad extra que pagan los bonos corporativos de alto rendimiento (peor calificación) frente a la deuda del Tesoro (ICE BofA US High Yield,
 diferencial ajustado por opciones). Sube cuando el mercado teme impagos; suele adelantarse a la bolsa en las crisis de crédito.</p>

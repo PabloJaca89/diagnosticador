@@ -44,8 +44,8 @@ INFO = {
 <b>resultado ideal</b> (S&amp;P 500 más alto a 12 meses y a 3 años, sin caídas de más del 10 % en los 12 meses siguientes) frente a una semana cualquiera (1998–2026).</p>
 <p><b>Para qué sirve:</b> con 40 o más hay señal de compra: con ella nunca se vende indexación, y después de una venta por el aviso pone en marcha la vuelta.
 Solo cuenta la que haya el primer viernes de cada mes. Por debajo de 40 no cambia nada.</p>
-<p><b>Resultado por franja</b> (resultado ideal · S&amp;P 500 a 12 meses · semanas): <b>rojo</b>, 0–19: 43 %, +7 % (832; con 0 puntos, 22 % y −1 %); <b>gris</b>, 20–29: 68 %, +11 % (243);
-<b>amarillo</b>, 30–39: 62 %, +13 % (142); <b>verde</b>, 40–59: 88 %, +22 % (92); <b>verde intenso</b>, 60 o más: 100 %, +22 % y +40 % a 3 años (44). Máximo: 86, en junio de 2020.</p>
+<p><b>Resultado por franja</b> (resultado ideal · S&amp;P 500 a 12 meses · semanas): <b>rojo</b>, 0–19: 48 %, +9 % (915; con 0 puntos, 18 % y −1 %); <b>gris</b>, 20–29: 65 %, +9 % (193);
+<b>amarillo</b>, 30–39: 46 %, +12 % (110); <b>verde</b>, 40–59: 88 %, +23 % (119); <b>verde intenso</b>, 60 o más: 100 %, +21 % y +50 % a 3 años (17). Máximo: 79, en junio de 2020.</p>
 <p><b>Cuidado:</b> los pesos se fijaron con los mismos años con los que se comprueban: en el futuro es probable que funcione algo peor. Las puntuaciones altas tienen pocos casos.</p>""", []),
     "ind_tend": ("Tendencia por motor", """
 <p>Dos señales con cierres de mes: precio por encima de la media de sus 10 últimos cierres (Faber) y rentabilidad de 12 meses mayor que la de la liquidez (Moskowitz, Ooi y Pedersen).
@@ -176,21 +176,25 @@ SqueezeMetrics desde 2011. Solo consulta: no se ha comprobado como señal.</p>""
 <p><b>Percentiles.</b> El histórico compara con toda su historia desde 1990; el anual, con el último año. El nivel del SKEW ha tendido a subir en las últimas décadas, así que el percentil anual es más útil para ver si está extremo ahora.</p>""",
         [("Cboe: metodología del SKEW", "https://cdn.cboe.com/resources/release_notes/2025/Consultation-Regarding-Proposed-Changes-to-the-Cboe-SKEW-Index.pdf"),
          ("Cboe: origen del skew", "https://www.cboe.com/insights/posts/dawn-of-a-new-era-brings-on-the-existence-of-skew")]),
-    "amplitud_sp": ("Amplitud del S&P 500 (solo consulta)", """
+    "amplitud_sp": ("Amplitud del S&P 500", """
 <p><b>Qué es.</b> Porcentaje de las acciones del S&amp;P 500 que cierran por encima de su media de 50 sesiones (unos 2,5 meses) y de 200 sesiones (unos 10 meses).
 Mide si la caída alcanza a casi todo el mercado o solo a una parte. Ejemplo: 27 % = solo 27 de cada 100 acciones están sobre su media de 50 sesiones.</p>
 <p><b>Referencia de suelo (BTIG, Jonathan Krinsky, 1-12-2026 y 16-12-2026, datos de Bloomberg).</b> En el peor momento de cada una de las 11 correcciones
 del S&amp;P 500 de más del 10 % desde 1997, entre el 0,2 % y el 17,1 % de sus acciones seguía sobre su media de 50 sesiones: ningún suelo con más del 17 %.
 Es una condición necesaria, no suficiente: bajar del 17 % no garantiza el suelo, y con solo 11 casos es una regla de criterio, no calibrada.</p>
-<p><b>Por qué no cuenta para ninguna señal.</b> No hay histórico gratuito del dato exacto para comprobarlo con datos propios (el histórico propio empieza
-el 04-12-2026). La aproximación con los 11 sectores sí se comprobó desde 1999 y se retiró: tras sus avisos el mercado hizo lo mismo que cualquier día
-(confirma el suelo, no lo anticipa).</p>
+<p><b>Cómo puntúa (desde el 24-12-2026).</b> Suma 8 puntos si en algún cierre de la última semana cerrada se dan a la vez dos cosas: el 20 % o menos de las empresas
+está sobre su media de 50 sesiones y el S&amp;P 500 ha caído un 10 % o más desde su máximo de 252 sesiones. Es un 20 % y no un 17 % para tener margen: con el dato de cada día desde 1996, en los 21 suelos
+de 1997 a 2025 (el cierre más bajo de 3 meses antes y después, con una caída de más del 10 %) había un 20 % o menos el mismo día; con un 18 % se habrían quedado fuera los de 04-2001 (19,4 %)
+y 02-2016 (19,2 %). El porcentaje sobre la media de 200 sesiones es solo consulta. La aproximación con los 11 sectores se
+comprobó desde 1999 y se retiró: tras sus avisos el mercado hizo lo mismo que cualquier día (confirma el suelo, no lo anticipa).</p>
 <p><b>Cómo se calcula aquí.</b> Índices $S5FI (media de 50) y $S5TH (media de 200) de Barchart, cierre de cada sesión, leídos de la página gratuita de EODData.
 Si falla, cálculo propio con los cierres de Yahoo Finance de los 503 valores (diferencia medida el 17-12-2026: hasta 1,3 puntos). La caída se mide con
-el fondo SPY (sin dividendos) desde su cierre más alto de las últimas 252 sesiones.</p>""",
+el fondo SPY (sin dividendos) desde su cierre más alto de las últimas 252 sesiones, que son un año de bolsa: no tiene que ver con la media de 50, solo dice cuánto ha bajado el índice. Con el cálculo propio, si el resultado
+queda a 1,5 puntos o menos del 20 %, ese día no decide.</p>""",
         [("EODData: $S5FI (media de 50)", "https://www.eoddata.com/stockquote/INDEX/S5FI.htm"),
          ("EODData: $S5TH (media de 200)", "https://www.eoddata.com/stockquote/INDEX/S5TH.htm"),
-         ("StockCharts ChartSchool: porcentaje sobre la media", "https://chartschool.stockcharts.com/table-of-contents/market-indicators/percent-above-moving-average")]),
+         ("StockCharts ChartSchool: porcentaje sobre la media", "https://chartschool.stockcharts.com/table-of-contents/market-indicators/percent-above-moving-average"),
+         ("Histórico desde 1996 (RThong/market-breadth-data, CC BY 4.0)", "https://github.com/RThong/market-breadth-data")]),
     "putcall": ("Ratio put/call", """
 <p><b>Qué es.</b> Volumen diario de opciones put (protección) dividido por el de calls (apuestas alcistas) en Cboe.</p>
 <ul><li><b>Acciones:</b> refleja sobre todo al inversor particular; es el más usado como señal.</li>
@@ -1065,8 +1069,36 @@ def detector_fallos(precios):
     return html_, f"DETECTOR DE FALLOS: {resumen}. " + "; ".join(f"{d}: {q}" + (f" ({det})" if g == 2 or "CÁLCULOS" in q else "") for g, d, q, det, _ in filas) + f".\n{t_prog.upper()}"
 
 
+def amplitud_que_decide(amp):
+    """La serie de la media de 50 con la que se decide: sin los días del cálculo propio que quedan demasiado cerca del umbral (su cifra puede diferir de la oficial)."""
+    if amp is None or "m50" not in amp:
+        return None
+    m = amp["m50"].astype(float)
+    if "fuente" in amp:
+        m = m[~(~amp["fuente"].astype(str).str.startswith("EODData") & ((m - reglas.AMPLITUD).abs() <= AMPLITUD_MARGEN))]
+    return m.dropna()
+
+
+def senal_amplitud(m50, spy_d, viernes):
+    """¿En algún cierre de la semana que acaba ese viernes había a la vez pocas empresas sobre su media de 50 sesiones y una caída suficiente del S&P 500?
+    Con lo que se ha mirado, para contarlo. «senal»: True, False o None (falta algún día que podría cambiar la respuesta)."""
+    if spy_d is None:
+        return None
+    c = spy_d.dropna().sort_index()
+    c = c[c.index <= viernes]
+    caida = (c / c.rolling(252).max() - 1) * 100
+    caida = caida[caida.index > viernes - pd.Timedelta(days=7)]
+    if not len(caida) or caida.isna().any():
+        return None
+    m = (m50 if m50 is not None else pd.Series(dtype=float)).reindex(caida.index)
+    baja = caida <= -reglas.AMPLITUD_CAIDA + 1e-9
+    hay = baja & (m <= reglas.AMPLITUD)
+    return {"senal": True if hay.any() else None if (baja & m.isna()).any() else False, "caida": float(caida.min()), "m50": float(m.min()) if m.notna().any() else None,
+            "dia": hay[hay].index[0] if hay.any() else None}
+
+
 def resumen_amplitud(amp, spy_d):
-    """Último dato de amplitud, caída del S&P 500 desde su máximo de 12 meses y lectura de la regla de BTIG (solo consulta)."""
+    """Último dato de amplitud, caída del S&P 500 desde su máximo de 12 meses y lectura de la regla de BTIG (solo informa: los puntos, en senal_amplitud)."""
     if amp is None or "m50" not in amp or not amp["m50"].notna().any():
         return None
     a = amp.dropna(subset=["m50"])
@@ -1847,13 +1879,14 @@ def actualizar_putcall():
     return hist.sort_index()
 
 
-# ---------------- Amplitud del S&P 500 (17-12-2026; solo consulta) ----------------
+# ---------------- Amplitud del S&P 500 (17-12-2026; desde el 24-12-2026, la media de 50 puntúa: senal_amplitud) ----------------
 # % de valores del S&P 500 que cierran sobre su media de 50 y de 200 sesiones (índices $S5FI y $S5TH de Barchart).
-# Fuente: EODData, página gratuita con los cierres de los últimos 10 días (2 peticiones al día). Sin histórico gratuito anterior:
-# el histórico propio (datos/amplitud.csv) empieza el 04-12-2026. Segunda fuente: cálculo propio con los cierres de Yahoo Finance de
+# Fuente: EODData, página gratuita con los cierres de los últimos 10 días (2 peticiones al día). El histórico propio
+# (datos/amplitud.csv) empieza el 04-12-2026; el de las pruebas (pruebas/amplitud_1996.csv), en 1996: github.com/RThong/market-breadth-data, CC BY 4.0. Segunda fuente: cálculo propio con los cierres de Yahoo Finance de
 # los valores de datos/sp500_lista.csv (26 peticiones, solo si EODData falla; comprobado el 17-12-2026: diferencia de 0,0–1,3 puntos).
 AMPLITUD_SIM = (("S5FI", "m50"), ("S5TH", "m200"))
 AMPLITUD_URL = "https://www.eoddata.com/stockquote/INDEX/{}.htm"
+AMPLITUD_MARGEN = 1.5    # máxima diferencia medida (12-2026: 1,3) entre el cálculo propio y el índice oficial
 AMPLITUD_SUELO = 17      # BTIG (J. Krinsky): tras caídas del S&P 500 de más del 10 % desde 1997, ningún suelo con más del 17 % sobre su media de 50
 
 
@@ -3527,6 +3560,13 @@ def main():
     except Exception as ex:  # noqa
         AVISOS.append(("Amplitud del S&P 500", f"no se pudo calcular: {str(ex)[:80]}", "NO SE PUDO CALCULAR"))
 
+    am_d, am_s = None, None
+    with parte("Señal de amplitud") as p_:
+        am_d = amplitud_que_decide(amp)
+        am_s = senal_amplitud(am_d, BRUTO.get("SPY"), ULTIMO_VIERNES)
+    if p_.fallo:
+        am_s = None
+
     # --- Calendario y estacionalidad
     eventos, bk = [], None
     with parte("Calendario"):
@@ -3734,11 +3774,11 @@ def main():
         card_c += '</div>'
     if p_.fallo:
         card_c = tarjeta_rota("Capitulación a corto")
-    # --- Amplitud del S&P 500 (solo consulta)
+    # --- Amplitud del S&P 500 (lo que puntúa sale en su fila de la puntuación)
     card_a = ""
     with parte("Tarjeta de amplitud") as p_:
         if amp_r:
-            card_a = (f'<div class="ind" id="ind-7"><div class="t"><b>Amplitud del S&amp;P 500</b> <span class="nota">· solo consulta</span>{i("amplitud_sp")}</div><table class="val">'
+            card_a = (f'<div class="ind" id="ind-7"><div class="t"><b>Amplitud del S&amp;P 500</b>{i("amplitud_sp")}</div><table class="val">'
                       f'<tr><td>Valores sobre su media de 50 sesiones</td><td class="nw"><b>{fmt(amp_r["m50"], 1, " %")}</b></td></tr>'
                       f'<tr><td>Valores sobre su media de 200 sesiones</td><td class="nw">{fmt(amp_r["m200"], 1, " %")}</td></tr>'
                       f'<tr><td>S&amp;P 500 desde su máximo de 12 meses</td><td class="nw">{e(_con_signo(amp_r["caida"], 1)) if amp_r["caida"] is not None else "—"}</td></tr>'
@@ -3830,7 +3870,7 @@ def main():
     VERIF = {}
     with parte("Segundo cálculo de las señales"):
         VERIF = verificacion.calcular(ULTIMO_VIERNES, BRUTO.get("SPY"), cb.get("VIX"), cb.get("VIX3M"), fr, sh["ECY"].dropna() if sh is not None and "ECY" in sh else None,
-                                      z1_hoy["BOGZ1FA563064100Q"], z1_hoy["BOGZ1FA653064100Q"], dxy, HOY_NY, reglas.PESOS)
+                                      z1_hoy["BOGZ1FA563064100Q"], z1_hoy["BOGZ1FA653064100Q"], dxy, HOY_NY, reglas.PESOS, am_d)
 
     def doble(que, valor, segundo, dice=str):
         """El valor calculado, solo si el segundo cálculo da lo mismo. Si no, None (sin dato) y al detector de fallos."""
@@ -3849,17 +3889,17 @@ def main():
     # ---- Panel de señales: qué se cumple y qué no, de un vistazo. Los puntos de cada señal están en reglas.PESOS
     PUNT, PUNT_FALTA = [], []      # puntos conseguidos · (señal, puntos) de las que hoy no se pueden comprobar
 
-    def TRAMO_PUNT(x):     # resultado histórico de cada franja de puntuación (1998–2026, comprobación 22)
+    def TRAMO_PUNT(x):     # resultado histórico de cada franja de puntuación (1998–2026, con los puntos del 24-12-2026)
         if x < 20:
-            return ("Entre 0 y 19, históricamente: S&P 500 +7 % a 12 meses, años negativos 29 %, caídas de más del 10 % en 12 meses 38 %"
-                    + (" (con 0 puntos exactos: −1 %, 57 % y 59 %)." if x <= 0 else "."))
+            return ("Entre 0 y 19, históricamente: S&P 500 +9 % a 12 meses, años negativos 24 %, caídas de más del 10 % en 12 meses 34 %"
+                    + (" (con 0 puntos exactos: −1 %, 60 % y 61 %)." if x <= 0 else "."))
         if x < 30:
-            return "Entre 20 y 29, históricamente: +11 % a 12 meses, años negativos 18 %, caídas de más del 10 % en 12 meses 30 %."
+            return "Entre 20 y 29, históricamente: +9 % a 12 meses, años negativos 21 %, caídas de más del 10 % en 12 meses 32 %."
         if x < 40:
-            return "Entre 30 y 39, históricamente: +13 % a 12 meses, años negativos 11 %, caídas de más del 10 % en 12 meses 37 %."
+            return "Entre 30 y 39, históricamente: +12 % a 12 meses, años negativos 15 %, caídas de más del 10 % en 12 meses 53 %."
         if x < 60:
-            return "Entre 40 y 59, históricamente: +22 % a 12 meses, años negativos 10 %, caídas de más del 10 % en 12 meses 7 %."
-        return "Con 60 o más, históricamente: +22 % a 12 meses y +40 % a 3 años, sin años negativos ni caídas de más del 10 % (44 semanas)."
+            return "Entre 40 y 59, históricamente: +23 % a 12 meses, años negativos 9 %, caídas de más del 10 % en 12 meses 8 %."
+        return "Con 60 o más, históricamente: +21 % a 12 meses y +50 % a 3 años, sin años negativos ni caídas de más del 10 % (17 semanas)."
 
     def fila_p(nombre, estado, txt, det=None, cifra=None, clase=None, reg=None):
         """estado: True (se cumple), False (no), None (sin dato) o «nivel» (no es sí o no: lleva clase de color). cifra: la corta, para «Cambios».
@@ -3938,6 +3978,19 @@ def main():
         F_COMPRA.append(fila_p("Confirmación (S&P 500 sobre su media de 40 sem.)", bool(tend_ok) if dist40 is not None else None,
                                f"{_con_signo(dist40)} respecto a su media" if dist40 is not None else "sin dato: falta el precio del S&P 500", None,
                                _con_signo(dist40) if dist40 is not None else None, "si" if tend_ok and dist40 is not None else None))
+    with parte("Fila «20 % o menos de empresas sobre su media de 50 sesiones»"):
+        _am = am_s or {"senal": None}
+        F_COMPRA.append(fila_p("20 % o menos de empresas sobre su media de 50 sesiones", _am["senal"],
+                               "sin dato: falta la amplitud o el precio del S&P 500" if _am["senal"] is None else
+                               (f"se dio el {_am['dia']:%d-%m-%Y}" if _am["senal"] else "no se ha dado en la última semana cerrada") + ": mínimo de la semana, "
+                               + (f"{fmt(_am['m50'], 1)} %" if _am["m50"] is not None else "sin dato") + f" de las empresas; S&P 500, hasta un {fmt(abs(_am['caida']), 1)} % bajo su máximo de 12 meses "
+                               f"(cuenta con {reglas.AMPLITUD} % o menos y una caída de {reglas.AMPLITUD_CAIDA} % o más)",
+                               '<p>En algún cierre de la última semana cerrada, a la vez: el 20 % o menos de las empresas del S&amp;P 500 sobre su media de 50 sesiones y el índice un 10 % o más por debajo de su '
+                               'máximo de 252 sesiones (un año de bolsa). Casi todo el mercado ha caído: así estaba el día de cada uno de los 21 suelos de 1997 a 2025.</p>'
+                               '<p><b>Se ha dado en todos los suelos, pero no basta:</b> en 2001 y en 2007 se dio más de 15 meses antes del suelo definitivo.</p>'
+                               '<p>Comprobación (1998–2026): con la señal, resultado ideal el 62 % de las semanas frente al 54 % de una cualquiera; S&amp;P 500 +19 % a 12 meses frente a +10 %. Una de cada tres veces '
+                               'cayó otro 10 % o más.</p>' if _am["senal"] is not None else None,
+                               f"{fmt(_am['m50'], 1)} % de las empresas" if _am["senal"] is not None and _am["m50"] is not None else None))
     with parte("Fila «Liquidez»"):
         F_COMPRA.append(fila_p("Liquidez", None if vc is None else vc == 1, txt_liq, det_liq, cif_liq, reg={1: "verde", 0: "ambar", -1: "rojo"}.get(vc)))
     with parte("Fila «Estrés de crédito extremo»"):
@@ -4010,7 +4063,7 @@ def main():
                               f'de una recesión).</p><p><b>Inflación:</b> la interanual (IPC) está {reglas.u(reglas.INFLA)} puntos o más por encima de la de {reglas.INFLA_MESES} meses antes y pasa del {reglas.INFLA_MIN} %.</p>'
                               '<p>Lo que tendría que subir el paro es un mínimo y solo informa: al ser una media de 3 meses, una subida tarda 3 meses en contar entera.</p>'
                               '<p><b>Solo decide el que haya el primer viernes de cada mes.</b></p>'
-                              '<p>Comprobación (1998–2026): vender y volver como dicen las reglas dio un 11,0 % anual frente al 9,05 % de no vender, con una caída máxima del −32 % frente al −55 % (S&amp;P 500 en dólares, con dividendos; fuera de la bolsa, letras). '
+                              '<p>Comprobación (1998–2026): vender y volver como dicen las reglas dio un 11,5 % anual frente al 9,05 % de no vender, con una caída máxima del −32 % frente al −55 % (S&amp;P 500 en dólares, con dividendos; fuera de la bolsa, letras). '
                               'Acertó en 2001–02 y 2008; falsa alarma en 2010. Desde 2012, solo en 05-2022, por la inflación. <b>Dos aciertos grandes no son una prueba.</b></p>'
                               '<p>El salto de la inflación se comprobó de 1927 a 2026: con la bolsa bajo su media, y sin aviso del paro desde 1960, saltó 8 veces y salir fue mejor en 6. Desde 1998, solo en 2022. Se eligió entre '
                               'unas 65 variantes: lo normal es que en el futuro rinda menos.</p>'
@@ -4540,7 +4593,7 @@ def main():
         R += [f"  · {x_['nombre']}: {_que(x_)}" for x_ in F_CONTEXTO] + [f"  · {_mundo[0].upper()}{_mundo[1:]}"]
     with parte("Resumen en texto, amplitud", R, f"  · {SIN_CALCULO}"):
         if amp_r:
-            R.append(f"  · Amplitud del S&P 500 (solo consulta; cierre del {amp_r['fecha']:%d-%m-%Y}, {amp_r['fuente']}): {fmt(amp_r['m50'], 1, ' %')} de los valores "
+            R.append(f"  · Amplitud del S&P 500 (cierre del {amp_r['fecha']:%d-%m-%Y}, {amp_r['fuente']}): {fmt(amp_r['m50'], 1, ' %')} de los valores "
                      f"sobre su media de 50 sesiones y {fmt(amp_r['m200'], 1, ' %')} sobre la de 200; S&P 500 desde su máximo de 12 meses, "
                      f"{_con_signo(amp_r['caida'], 1) if amp_r['caida'] is not None else 'sin dato'}. {amp_r['lect']}")
     R.append("VENTA")
