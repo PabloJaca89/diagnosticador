@@ -125,10 +125,10 @@ def dolar(serie, hoy_ny):
 
 
 def subida_inflacion(ipc):
-    """Puntos que ha subido en 6 meses la inflación interanual, con los últimos IPC publicados. Un mes que no se publicó (10-2025) se pone a medio camino entre sus vecinos."""
+    """(puntos que ha subido en 6 meses la inflación interanual, la inflación interanual en %), con los últimos IPC publicados. Un mes que no se publicó (10-2025) se pone a medio camino entre sus vecinos."""
     m = {12 * d.year + d.month: x for d, x in ipc}
     if not m:
-        return None
+        return None, None
     u = max(m)
 
     def vale(k):
@@ -137,7 +137,7 @@ def subida_inflacion(ipc):
         a, b = [q for q in m if q < k], [q for q in m if q > k]
         return m[max(a)] + (m[min(b)] - m[max(a)]) * (k - max(a)) / (min(b) - max(a)) if a and b else None
     q = [vale(u - k) for k in (0, 12, 6, 18)]
-    return None if None in q else 100 * (q[0] / q[1] - q[2] / q[3])
+    return (None, None) if None in q else (100 * (q[0] / q[1] - q[2] / q[3]), 100 * (q[0] / q[1] - 1))
 
 
 def calcular(viernes, spy=None, vix=None, vix3m=None, fred=None, ecy=None, etf=None, fondos=None, dxy=None, hoy_ny=None, pesos=None):
@@ -145,7 +145,7 @@ def calcular(viernes, spy=None, vix=None, vix3m=None, fred=None, ecy=None, etf=N
     spy: S&P 500 (SPY) sin ajustar; ecy: serie de Shiller en %; etf y fondos: flujos Z.1 de la Fed; fred: series por su código."""
     viernes = viernes.date() if hasattr(viernes, "date") else viernes
     fred = fred or {}
-    r = {"senales": {}, "ecy": None, "sahm": None, "infla": None, "dist40": None, "dist200": None, "sentimiento": None, "aviso": None, "dolar": None, "dudosos": []}
+    r = {"senales": {}, "ecy": None, "sahm": None, "infla": None, "nivel": None, "dist40": None, "dist200": None, "sentimiento": None, "aviso": None, "dolar": None, "dudosos": []}
     s = r["senales"]
 
     def creible(que, filas):
@@ -163,7 +163,7 @@ def calcular(viernes, spy=None, vix=None, vix3m=None, fred=None, ecy=None, etf=N
     sahm = creible("regla de Sahm", _lista(fred.get("SAHMREALTIME")))
     if sahm:
         r["sahm"] = sahm[-1][1]
-    r["infla"] = subida_inflacion(creible("IPC", _lista(fred.get("CPIAUCSL"))))
+    r["infla"], r["nivel"] = subida_inflacion(creible("IPC", _lista(fred.get("CPIAUCSL"))))
     # --- precio del S&P 500 y sus medias
     if len(px) > 41:
         r["dist40"] = 100 * (px[-1] / _media(px[-40:]) - 1)
@@ -178,7 +178,7 @@ def calcular(viernes, spy=None, vix=None, vix3m=None, fred=None, ecy=None, etf=N
         r["dist200"] = 100 * d200[-1]
     s[CERCA] = None if not d200 else min(d200[-MEMORIA:]) <= 0.05
     # --- aviso de venta sin contar la señal de compra: la bolsa bajo su media y, a la vez, un salto del paro o de la inflación
-    causas = [None if x is None else x >= tope for x, tope in ((r["sahm"], 0.5), (r["infla"], 2.5))]
+    causas = [None if r["sahm"] is None else r["sahm"] >= 0.5, None if r["infla"] is None else r["infla"] >= 2.5 and r["nivel"] > 3]
     rota = None if r["dist40"] is None else r["dist40"] <= 0
     if rota is False or causas == [False, False]:
         r["aviso"] = False

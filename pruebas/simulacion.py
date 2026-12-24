@@ -84,7 +84,7 @@ class Cartera:
 
 
 def simular(viernes, ecy, puntos, aviso0, rend, capital=10000.0, indexacion=0.0, dentro=None, *, sobre, fondo=None):
-    """viernes: fechas; ecy, puntos, aviso0 (Sahm ≥ 0,5, o la inflación interanual 2,5 puntos más alta que 6 meses antes, y S&P 500 bajo su media, sin mirar la puntuación) y sobre (S&P 500 por encima de su media de 40 semanas): lo de cada
+    """viernes: fechas; ecy, puntos, aviso0 (Sahm ≥ 0,5, o la inflación interanual 2,5 puntos más alta que 6 meses antes y por encima del 3 %, y S&P 500 bajo su media, sin mirar la puntuación) y sobre (S&P 500 por encima de su media de 40 semanas): lo de cada
     viernes; rend[k]: rentabilidades de cada pieza por fecha (dict pieza -> valor). dentro(t, cartera, hecho): para mirar cada semana.
     fondo: «caro» o «barato» cada viernes (punto 7); entonces la indexación son dos fondos: rend trae «index» (S&P 500) y «acwi», lo que entra va al que toca, lo que sale se toma de los
     dos en proporción y nada se cambia de uno a otro. Las órdenes no dependen de ello. Sin fondo, todo es el mismo."""

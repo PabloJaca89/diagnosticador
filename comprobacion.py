@@ -108,16 +108,16 @@ S["liquidez"] = ((liq > liq.shift(13)) & (nf < nf.shift(13))).reindex(W).fillna(
 liq_desde = liq.index[13]
 # Estrés de crédito extremo
 S["estres_extremo"] = ((baa_w > baa_w.shift(13)) & (ratio_w.reindex(baa_w.index) > 1)).reindex(W).fillna(False).astype(bool)
-# Aviso de venta: Sahm en tiempo real >= 0,5 (conocido ~38 días después del inicio del mes) o inflación interanual 2,5 puntos más alta que 6 meses antes (~48 días), y S&P 500 bajo su media de 40 semanas
+# Aviso de venta: Sahm en tiempo real >= 0,5 (conocido ~38 días después del inicio del mes) o inflación interanual 2,5 puntos más alta que 6 meses antes y por encima del 3 % (~48 días), y S&P 500 bajo su media de 40 semanas
 sahm = dg.fred("SAHMREALTIME").dropna()
 sahm.index = pd.to_datetime(sahm.index) + pd.Timedelta(days=38)
 sahm_w = sahm.resample("W-FRI").last().ffill().reindex(W, method="ffill")
 ipc_m = ipc_m.dropna().resample("MS").last().interpolate(limit_area="inside")
 infla = (ipc_m / ipc_m.shift(12) - 1) * 100
-infla = (infla - infla.shift(reglas.INFLA_MESES)).dropna()
+infla = ((infla - infla.shift(reglas.INFLA_MESES) >= reglas.INFLA) & (infla > reglas.INFLA_MIN))[18:]
 infla.index = infla.index + pd.Timedelta(days=48)
-infla_w = infla.resample("W-FRI").last().ffill().reindex(W, method="ffill")
-S["aviso_venta"] = (((sahm_w >= reglas.SAHM) | (infla_w >= reglas.INFLA)) & (clo < clo.rolling(40).mean())).fillna(False)
+infla_w = infla.resample("W-FRI").last().ffill().reindex(W, method="ffill").astype(bool)
+S["aviso_venta"] = (((sahm_w >= reglas.SAHM) | infla_w) & (clo < clo.rolling(40).mean())).fillna(False)
 
 # Resultados futuros (S&P 500 con dividendos)
 r12 = adj.shift(-52) / adj - 1
@@ -219,7 +219,7 @@ for x in franjas:
     T.append(f"  · {x['franja']}: {x['semanas']} semanas · {pc(x['r12'])} a 12 meses (referencia {pc(x['ref_r12'])}) · años negativos "
              f"{pc(x['neg'])[1:] if x['neg'] is not None else '—'} (ref. {pc(x['ref_neg'])[1:]}) · caídas de más del 10 % en 12 meses "
              f"{pc(x['caida10'])[1:] if x['caida10'] is not None else '—'} (ref. {pc(x['ref_caida10'])[1:]}).")
-T.append("Aviso de venta (S&P 500 bajo su media de 40 semanas y, a la vez, Sahm en tiempo real ≥ 0,5 o inflación interanual 2,5 puntos más alta que 6 meses antes), cada vez que saltó:")
+T.append("Aviso de venta (S&P 500 bajo su media de 40 semanas y, a la vez, Sahm en tiempo real ≥ 0,5 o inflación interanual por encima del 3 % y 2,5 puntos más alta que 6 meses antes), cada vez que saltó:")
 for e_ in epis:
     T.append(f"  · {e_['inicio']} a {e_['fin']} ({sem(e_['semanas'])}): S&P 500 {pc(e_['r12'])} a 12 meses, peor caída {caida(e_['dd12'])} → {e_['lectura']}.")
 T.append("Aviso: los pesos se fijaron en diciembre de 2026 mirando estos mismos años; repetir la comprobación sirve para ver si una señal deja de "

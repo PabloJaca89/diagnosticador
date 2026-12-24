@@ -40,6 +40,7 @@ SITUACIONES = {
     "aviso_inflacion": {**PV, **AVISO, "sahm": 0.1, "infla": 3.0, "espera": {"aviso": True}, "orden": ("Venta por el aviso", "Vende la mitad")},
     "inflacion_arriba": {**PV, "sahm": 0.1, "infla": 3.0, "spy": 1.1, "flujos": 100, "liquidez": 0, "espera": {"aviso": False, "sobre": True}, "orden": ("Paso de cada mes", "Bolsa muy cara: 1/6")},
     "inflacion_casi": {**PV, **AVISO, "sahm": 0.1, "infla": 2.4, "espera": {"aviso": False}, "orden": ("Paso de cada mes", "Bolsa muy cara: 1/6")},
+    "inflacion_rebote": {**PV, **AVISO, "sahm": 0.1, "infla": 2.8, "infla_desde": 0.0, "espera": {"aviso": False}, "orden": ("Paso de cada mes", "Bolsa muy cara: 1/6")},
     "sin_ipc": {**PV, **AVISO, "sin": "ipc ee. uu.", "sahm": 0.1, "espera": {"aviso": None}, "sin_orden": True},
     "sin_ipc_con_paro": {**PV, **AVISO, "sin": "ipc ee. uu.", "espera": {"aviso": True, "compra": None}, "sin_orden": True},     # sin IPC tampoco hay salidas de fondos (29 puntos): podría haber señal de compra
     "sin_precio": {**PV, "sin": "precio spy", "sahm": 0.6, "espera": {"aviso": None}, "sin_orden": True},
@@ -102,6 +103,12 @@ def prepara(caso):
         if sid == "CPIAUCSL" and "infla" in C:                      # los cuatro últimos meses suben lo que haga falta para que la inflación gane esos puntos en 6 meses
             x = x.dropna().copy()
             y = x.resample("MS").last().interpolate(limit_area="inside")
+            if "infla_desde" in C:                                  # y seis meses antes estaba ahí: hasta entonces baja poco a poco, y se queda abajo
+                z = (1 + C["infla_desde"] / 100) * y.iloc[-19] / y.iloc[-7]
+                x = y
+                for k in range(1, 13):
+                    x.iloc[-k] *= z ** (min(13 - k, 6) / 6)
+                y = x.copy()
             falta = (1 + (y / y.shift(12) - 1).shift(6).iloc[-1] + C["infla"] / 100) * y.shift(12).iloc[-1] / y.iloc[-1]
             for k in range(1, 5):
                 x.iloc[-k] *= falta ** ((5 - k) / 4)
@@ -207,7 +214,7 @@ def revisa(g, caso, espera, fecha):
                     mal.append(f"{k}: la web da {a} y el segundo cálculo {b}")
             if g.NO_COINCIDE and "avisa" not in espera:
                 mal.append(f"no coinciden los dos cálculos: {g.NO_COINCIDE}")
-        toca = reglas.que_toca(R["hoy"], R["viernes"], R["ecy"], R["punt"], R["punt_max"], R["compra"], R["falta_c"], R["aviso"], R["falta_av"], R["sahm"], R["dist"], R["dolar"], R["estado"], R["corto"], R["sobre"], R["infla"])
+        toca = reglas.que_toca(R["hoy"], R["viernes"], R["ecy"], R["punt"], R["punt_max"], R["compra"], R["falta_c"], R["aviso"], R["falta_av"], R["sahm"], R["dist"], R["dolar"], R["estado"], R["corto"], R["sobre"], R["infla"], R["nivel"])
         if toca != R["toca"]:
             mal.append("las órdenes de la página no son las de las reglas")
     for k, x in espera.items():
@@ -225,7 +232,7 @@ def revisa(g, caso, espera, fecha):
     if fecha:
         with open(os.path.join(AQUI, "senales.csv"), encoding="utf-8") as f:
             s = next(x for x in csv.DictReader(f) if x["viernes"] == fecha)
-        av = (float(s["sahm"]) >= 0.5 or float(s["infla6"]) >= 2.5) and s["bajo40"] == "1"
+        av = (float(s["sahm"]) >= 0.5 or float(s["infla6"]) >= 2.5 and float(s["infla"]) > 3) and s["bajo40"] == "1"
         for k, a, b in [("aviso", R["aviso"], av), ("puntos", R["punt"], int(s["puntos"])), ("ECY", round(R["ecy"] or -99, 4), float(s["ecy"])), ("sobre su media", R["sobre"], s["bajo40"] == "0")] + [(n, R["senales"].get(n), s[k] == "1") for k, n in SENAL.items()]:
             if a is None and b is False:                             # esa serie aún no existía
                 continue

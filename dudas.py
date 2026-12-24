@@ -64,7 +64,7 @@ def construir(hoy, ecy, ecy_t, fecha_ecy, sh, punt, compra, aviso, sahm_v, sahm_
     if aviso is False and sahm_v is not None and 0.3 <= sahm_v < reglas.SAHM:
         D.append((f"La regla de Sahm ({sahm_t}) se acerca a {reglas.u(reglas.SAHM)}: ¿vendo algo antes?", "No. Solo cuenta si un primer viernes de mes ha llegado y, a la vez, el S&P 500 está bajo su media de 40 semanas."))
     if aviso is False and infla is not None and 1.5 <= infla < reglas.INFLA:
-        D.append((f"La inflación ha subido {infla_t} puntos en {reglas.INFLA_MESES} meses, cerca de {reglas.u(reglas.INFLA)}: ¿vendo algo antes?", "No. Solo cuenta si un primer viernes de mes ha llegado y, a la vez, el S&P 500 está bajo su media de 40 semanas."))
+        D.append((f"La inflación ha subido {infla_t} puntos en {reglas.INFLA_MESES} meses, cerca de {reglas.u(reglas.INFLA)}: ¿vendo algo antes?", f"No. Solo cuenta si además pasa del {reglas.INFLA_MIN} %, un primer viernes de mes ha llegado y, a la vez, el S&P 500 está bajo su media de 40 semanas."))
     if compra is True and fase == "normal" and sit in ("bolsa cara", "bolsa muy cara"):
         D.append((f"Hay señal de compra, pero {sit.replace('bolsa', 'la bolsa está')}: ¿compro indexación?",
                   "No. Sin una venta previa, la señal de compra solo sirve para anular el aviso de venta. Con la bolsa así manda el ECY."))

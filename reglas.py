@@ -21,7 +21,7 @@ FECHA_REGLAS = "24-12-2026"
 ECY_BARATA, ECY_MUY_CARA = 2.5, 1.5
 COMPRA = 40                              # puntos
 SAHM = 0.5
-INFLA, INFLA_MESES = 2.5, 6              # puntos que sube la inflación interanual de EE. UU., y en cuántos meses
+INFLA, INFLA_MESES, INFLA_MIN = 2.5, 6, 3        # puntos que sube la inflación interanual de EE. UU., en cuántos meses, y el % que tiene que pasar
 PARTES, VUELTA = 6, 3                    # meses del paso por el ECY; meses de la vuelta tras un aviso
 MINIMO = 1001
 APORTACION, MESES = 1000, (3, 10)
@@ -77,7 +77,7 @@ REGLAS = [
         f"**Bloque fijo:** {TERCIO}, {FIJO} % del total al empezar, y {GAMMA}, {FIJO_GAMMA} %.",
         "**ECY:** ventaja que ofrece la bolsa de EE. UU. sobre el bono a 10 años, según el CAPE de Shiller. Dice si la bolsa está barata, cara o muy cara (punto 2).",
         "**Aviso de venta:** S&P 500 por debajo de su media de 40 semanas y, a la vez, un salto del paro o de la inflación de EE. UU., cualquiera de los dos. **Paro:** la regla de Sahm está en "
-        f"{u(SAHM)} o más. **Inflación:** la interanual está {u(INFLA)} puntos o más por encima de la de {INFLA_MESES} meses antes; por ejemplo, pasa del 3 % al 5,5 %.",
+        f"{u(SAHM)} o más. **Inflación:** la interanual pasa del {INFLA_MIN} % y está {u(INFLA)} puntos o más por encima de la de {INFLA_MESES} meses antes; por ejemplo, va del 3 % al 5,5 %.",
         f"**Señal de compra:** {COMPRA} puntos o más en la puntuación, de 0 a 100, que suma las señales de suelo que se cumplen. Anula el aviso de venta.",
         "**Vuelta:** devolver a la indexación, después de una venta por el aviso, el dinero que salió (punto 4)."]),
     ("1 · Cuándo se mira", [
@@ -393,28 +393,30 @@ def _festivo(d):
     return (d.month, d.day) == (1, 1) or d.date() == easter(d.year) - pd.Timedelta(days=2).to_pytimedelta()
 
 
-def hay_aviso(bajo, sahm, infla):
+def hay_aviso(bajo, sahm, infla, nivel):
     """¿Hay aviso de venta, sin contar la señal de compra? bajo: ¿S&P 500 por debajo de su media de 40 semanas?; sahm: regla de Sahm; infla: puntos que ha subido la inflación interanual en
-    INFLA_MESES meses. Cualquiera puede ser None (sin dato): entonces, True o False solo si los demás bastan; si no, None."""
-    if sahm is not None and sahm >= SAHM or infla is not None and infla >= INFLA:
+    INFLA_MESES meses; nivel: inflación interanual, en %. Cualquiera puede ser None (sin dato): entonces, True o False solo si los demás bastan; si no, None."""
+    salto = None if infla is None or nivel is None else infla >= INFLA and nivel > INFLA_MIN
+    if sahm is not None and sahm >= SAHM or salto:
         return bajo
-    if sahm is None or infla is None:
+    if sahm is None or salto is None:
         return False if bajo is False else None
     return False
 
 
-def _sin_aviso(sahm_t, d40_t, infla_t="sin dato"):
-    """Por qué no hay aviso de venta: qué le falta. infla_t: puntos que ha subido la inflación en 6 meses, ya escrito («−0,4»)."""
+def _sin_aviso(sahm_t, d40_t, infla_t="sin dato", nivel_t="sin dato"):
+    """Por qué no hay aviso de venta: qué le falta. infla_t: puntos que ha subido la inflación en 6 meses, ya escrito («−0,4»); nivel_t: la inflación, en %."""
     def num(t):
         try:
             return float(t.replace("−", "-").replace(",", "."))
         except ValueError:
             return None
     sp = f"el S&P 500 está un {d40_t} de su media de 40 semanas" if "por " in d40_t else "falta la distancia del S&P 500 a su media de 40 semanas"
-    s, i = num(sahm_t), num(infla_t)
+    s, i, k = num(sahm_t), num(infla_t), num(nivel_t)
+    salto, poca = i is not None and i >= INFLA and k is not None and k > INFLA_MIN, i is not None and i >= INFLA and k is not None and k <= INFLA_MIN
     paro = None if s is None else f"la regla de Sahm está en {sahm_t}" + ("" if s >= SAHM else f" y salta con {u(SAHM)}")
-    prec = None if i is None else f"la inflación ha {'subido' if i > 0 else 'bajado'} {infla_t.lstrip('−')} puntos en {INFLA_MESES} meses" + ("" if i >= INFLA else f" y salta con {u(INFLA)} de subida")
-    ya = [x for x, si in ((paro, s is not None and s >= SAHM), (prec, i is not None and i >= INFLA)) if si]
+    prec = None if i is None else f"la inflación ha {'subido' if i > 0 else 'bajado'} {infla_t.lstrip('−')} puntos en {INFLA_MESES} meses" + (f", pero está en el {nivel_t} % y tiene que pasar del {INFLA_MIN} %" if poca else "" if salto else f" y salta con {u(INFLA)} de subida")
+    ya = [x for x, si in ((paro, s is not None and s >= SAHM), (prec, salto)) if si]
     if ya:
         return f"No hay aviso: {' y '.join(ya)}, pero {sp}."
     faltan = "; ".join(x for x in (paro, prec) if x)
@@ -465,7 +467,7 @@ def _filas(m, est):
     return o
 
 
-def que_toca(hoy, viernes, ecy, punt, punt_max, compra, falta_c, aviso, falta_av, sahm_t, d40_t, dolar, est, capitulacion=False, sobre=None, infla_t="sin dato"):
+def que_toca(hoy, viernes, ecy, punt, punt_max, compra, falta_c, aviso, falta_av, sahm_t, d40_t, dolar, est, capitulacion=False, sobre=None, infla_t="sin dato", nivel_t="sin dato"):
     """Lo que toca con los datos de hoy: [(qué, estado, explicación)]. Solo salen las filas que hoy pueden aplicarse.
     viernes: el último cerrado. compra, aviso y sobre: True, False o None (no se puede saber). dolar: 'caro', 'barato' o None. est: el «estado» de la libreta, ya avanzado."""
     hoy, v, m = pd.Timestamp(hoy).normalize(), f"{pd.Timestamp(viernes):%Y-%m-%d}", est["mes"]
@@ -487,7 +489,7 @@ def que_toca(hoy, viernes, ecy, punt, punt_max, compra, falta_c, aviso, falta_av
     elif aviso:
         av_t = "Hay aviso, pero solo cuenta el que haya el primer viernes de mes."
     else:
-        av_t = _sin_aviso(sahm_t, d40_t, infla_t)
+        av_t = _sin_aviso(sahm_t, d40_t, infla_t, nivel_t)
     fo = []
     if hecho:                                       # la revisión de este mes ya está hecha: la orden sale durante su semana; después está en el registro
         d, filas = pd.Timestamp(m["viernes"]), _filas(m, est)
