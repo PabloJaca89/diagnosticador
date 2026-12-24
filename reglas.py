@@ -578,7 +578,7 @@ def que_toca(hoy, viernes, ecy, punt, punt_max, compra, falta_c, aviso, falta_av
                   _APOR: hoy.month in MESES or bool(est["debe"])}
         for t in TODAS:
             if ordena[t]:
-                fo.append((t, FALTA, f"Falta {que}. Espera a que vuelva el dato: se decide el primer viernes en que esté."))
+                fo.append((t, FALTA, f"Falta {que.rstrip('.')}. Espera a que vuelva el dato: se decide el primer viernes en que esté."))
             elif t in (_VENTA, _FUERTE):
                 fo.append((t, NO, av_t if t == _VENTA else fu_t))
             elif t == _PASO:

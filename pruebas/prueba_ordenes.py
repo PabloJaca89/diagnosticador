@@ -60,7 +60,7 @@ def rentas(n, semilla, viva=1.0):
 
 def web(g, est, v, e, p, pmax, compra, aviso, sobre, dolar="caro", dias=1):
     """Las órdenes que enseña la web «dias» después del viernes v."""
-    return g.que_toca(v + dt.timedelta(days=dias), v, e, p, pmax, compra, "dato", aviso, "dato", "0,60" if aviso else "0,10", "1,0 % por debajo" if aviso else "1,0 % por encima", dolar, est, False, sobre)
+    return g.que_toca(v + dt.timedelta(days=dias), v, e, p, pmax, compra, "Liquidez", aviso, "el IPC de EE. UU.", "0,60" if aviso else "0,10", "1,0 % por debajo" if aviso else "1,0 % por encima", dolar, est, False, sobre)
 
 
 def seguir(g, v, e, p, a, so, capital, semilla, viva=1.0, cada=None, r=None, pias=0.0):
@@ -350,9 +350,23 @@ def dos_fondos():
     return mal
 
 
+def pasado(g):
+    """¿«Qué habría pasado» y sus notas son de estas reglas?"""
+    mal = []
+    with open(os.path.join(AQUI, "pasado.json"), encoding="utf-8") as f:
+        pas = json.load(f)
+    if huella(g) != pas["huella"] or [list(x) for x in g.PASADO] != pas["tabla"]:
+        mal.append("«Qué habría pasado» no corresponde a estas reglas: hay que repetir la simulación con dinero (sonda/op_definitiva.py, rama prueba-krinsky) y poner su resultado en PASADO y en pasado.json")
+    if vueltas_sin_barata(g) != pas.get("vueltas_sin_barata"):
+        mal.append(f"la nota sobre volver con bolsa cara ya no es verdad: {vueltas_sin_barata(g)}")
+    if cambios_del_dolar(g) != pas.get("dolar"):
+        mal.append(f"«Qué habría pasado» no está hecha con la regla del dólar de estas reglas: {cambios_del_dolar(g)}")
+    return mal
+
+
 def todo(g, historias=60, corto=False):
     """Todas las comprobaciones: (cuentas, fallos). corto: para en el primer fallo."""
-    cta, mal = collections.Counter(), casos(g)
+    cta, mal = collections.Counter(), casos(g) + pasado(g)            # lo rápido, primero
     if corto and mal:
         return cta, mal
     v, e, p, a, so = reales()
@@ -382,14 +396,6 @@ def todo(g, historias=60, corto=False):
         if corto and mal:
             return cta, mal
     mal += [f"libreta: {x}" for x in libreta(g)]
-    with open(os.path.join(AQUI, "pasado.json"), encoding="utf-8") as f:
-        pas = json.load(f)
-    if huella(g) != pas["huella"] or [list(x) for x in g.PASADO] != pas["tabla"]:
-        mal.append("«Qué habría pasado» no corresponde a estas reglas: hay que repetir la simulación con dinero (sonda/op_definitiva.py, rama prueba-krinsky) y poner su resultado en PASADO y en pasado.json")
-    if vueltas_sin_barata(g) != pas.get("vueltas_sin_barata"):
-        mal.append(f"la nota sobre volver con bolsa cara ya no es verdad: {vueltas_sin_barata(g)}")
-    if cambios_del_dolar(g) != pas.get("dolar"):
-        mal.append(f"«Qué habría pasado» no está hecha con la regla del dólar de estas reglas: {cambios_del_dolar(g)}")
     return cta, mal + dos_fondos()
 
 

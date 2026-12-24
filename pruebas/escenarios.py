@@ -262,11 +262,15 @@ def prepara(caso):
             h["fuente"] = "EODData"
             a = h if a is None else pd.concat([h[~h.index.isin(a.index)], a]).sort_index()
             a = a[a.index <= D]
-        if C.get("amplitud") == "falta":
-            a = a.iloc[:-10]
+        dias = a.index > a.index[-1] - pd.Timedelta(days=9)          # los mismos en los que cambia el precio
+        if C.get("amplitud") == "falta":                            # tampoco en el histórico de las pruebas, que es el que se lee para lo anterior
+            base = pd.read_csv(g.AMPLITUD_BASE)
+            g.AMPLITUD_BASE = os.path.join(tempfile.mkdtemp(), "amplitud.csv")
+            base[pd.to_datetime(base["fecha"]) <= a.index[~dias][-1]].to_csv(g.AMPLITUD_BASE, index=False)
+            a = a[~dias]
         elif "amplitud" in C:
             a = a.copy()
-            a.iloc[-10:, a.columns.get_loc("m50")] = C["amplitud"]
+            a.loc[dias, "m50"] = C["amplitud"]
         elif "suelo" in C:
             a = a.copy()
             for d1, d2, m, _ in tramos():
