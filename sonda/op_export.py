@@ -12,10 +12,15 @@ def saca(nombre, df):
 def intenta(f, *a):
     try: return f(*a)
     except BaseException as e: print("no disponible:", f, a, str(e)[:90]); return None
+dg.bloques.iniciar(vars(dg))
+def serie(k):
+    s = o.FR.get(k)
+    if s is None: s = o.Z.get(k)
+    return s if s is not None else dg.fred(k)
 sem = lambda s: s.dropna().resample("W-FRI").last()
 D = {}
 for k in ("NFCI", "WALCL", "WTREGEN", "RRPONTSYD", "T10Y3M", "DGS10"):
-    s = intenta(dg.fred, k)
+    s = intenta(serie, k)
     if s is not None: D[k] = sem(s); print(k, s.dropna().index[0].date(), s.dropna().index[-1].date())
 ofr = intenta(dg.bloques.ofr_fsi)
 if ofr is not None:
@@ -24,7 +29,7 @@ if ofr is not None:
 saca("semanal", pd.DataFrame(D).round(5))
 D = {}
 for k in ("CPIAUCSL", "SAHMREALTIME", "M2SL", "BOGZ1FA653064100Q", "BOGZ1FA563064100Q", "BOGZ1LM653064100Q", "BOGZ1LM563064100Q", "DRTSCILM"):
-    s = intenta(dg.fred, k)
+    s = intenta(serie, k)
     if s is not None: D[k] = s.dropna(); print(k, D[k].index[0].date(), D[k].index[-1].date())
 saca("mensual", pd.DataFrame(D))
 dec = lambda s, m=104: np.ceil(s.expanding(min_periods=m).rank(pct=True) * 10)
@@ -39,7 +44,7 @@ def credito(n, w):
     r[n+"_up13"] = (w > w.shift(13)).astype(int); r[n+"_up26"] = (w > w.shift(26)).astype(int); r[n+"_dec"] = dec(w)
     return r
 G["baa"] = credito("baa", sem(o.FR["BAA10Y"]))
-hy = intenta(dg.bloques.serie_hy, {"BAMLH0A0HYM2": intenta(dg.fred, "BAMLH0A0HYM2")})
+hy = intenta(dg.bloques.serie_hy, {"BAMLH0A0HYM2": intenta(serie, "BAMLH0A0HYM2")})
 if hy is not None and len(hy) > 300: G["hy"] = credito("hy", sem(hy)); print("HY", hy.index[0].date(), len(hy))
 r = o.ratio_w; G["vix3m"] = pd.DataFrame({"r_mas1": (r > 1).astype(int), "r_men95": (r < .95).astype(int), "r_men90": (r < .90).astype(int)}); print("VIX3M", r.index[0].date())
 for k in ("COR3M", "DSPX", "SKEW"):
