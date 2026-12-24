@@ -208,7 +208,7 @@ CASOS = [
     ("compra fuerte con bolsa barata", [("2027-02-05", 3.0, 40, 40, False, True)], "Compra fuerte",
      "SÍ. Pasa todo ANTIFRÁGIL a la indexación, de una vez: hay 40 puntos o más y la bolsa no está muy cara. Si no llega a 1.001 €, nada. Tocaba el 05-02-2027."),
     ("compra fuerte con bolsa cara, justo en 1,5", [("2027-02-05", 1.5, 40, 40, False, True)], "Compra fuerte", "SÍ. Pasa todo ANTIFRÁGIL a la indexación, de una vez: hay 40 puntos o más"),
-    ("con 39 puntos no hay compra fuerte", [("2027-02-05", 3.0, 39, 39, False, True)], "Compra fuerte", "NO. Hay 39 puntos de los 40 que hacen falta. Se mira el 05-03-2027."),
+    ("con 39 puntos no hay compra fuerte", [("2027-02-05", 3.0, 39, 39, False, True)], "Compra fuerte", "NO. Hay 39 puntos y hacen falta 40. Se mira el 05-03-2027."),
     ("con bolsa muy cara no hay compra fuerte", [("2027-02-05", 1.49, 95, 95, False, True)], "Compra fuerte", "NO. Hay 95 puntos, pero con la bolsa muy cara no se compra: solo se deja de vender indexación. Se mira el 05-03-2027."),
     ("ni se vende", [("2027-02-05", 1.49, 95, 95, False, True)], "Paso de cada mes", "NO. Bolsa muy cara, pero con señal de compra no se vende indexación."),
     ("40 puntos a mitad de mes no cuentan", [("2027-02-05", 2.0, 0, 0, False, True), ("2027-02-12", 2.0, 60, 60, False, True)], "Compra fuerte", "NO. Hay 60 puntos y la bolsa no está muy cara, pero solo cuenta lo que haya el primer viernes de mes. Se mira el 05-03-2027."),

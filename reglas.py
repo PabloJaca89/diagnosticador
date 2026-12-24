@@ -168,7 +168,7 @@ PASADO = [("1998", 13.6, -30.5, 8.8, -64.2), ("2003", 13.9, -30.5, 10.6, -51.1),
 PASADO_NOTAS = [
     "En euros y hasta el 04-12-2026, con 10.000 € al empezar, todo en GESTIÓN ACTIVA y ANTIFRÁGIL, y las aportaciones de marzo y octubre. Sin PIAS ni su aportación mensual.",
     "**La ventaja sale de dos crisis**, 2000–02 y 2008. Empezando después, comprar y mantener el S&P 500 rindió más, con una caída parecida.",
-    "**La compra fuerte** habría movido dinero 7 veces desde 1998: 12-1998, 05-2003, 05-2009, 10-2010, 03-2019, 12-2022 y 01-2024; en las demás ya estaba todo en la indexación. Probada en todas las ocasiones, comprando todo ese día y "
+    "**La compra fuerte** habría movido dinero 7 veces desde 1998: 12-1998, 05-2003, 05-2009, 10-2010, 03-2019, 12-2022 y 01-2024; las demás veces no quedaba nada que pasar. Probada en todas las ocasiones, comprando todo ese día y "
     "siguiendo después estas reglas, no perdía en ninguna: +20 % de media al cabo de 1 año y +58 % a los 3 (10 casos), +107 % a los 5 (8 casos) y +304 % a los 10 (6 casos).",
     "**El fondo cuenta mucho:** el dinero nuevo de indexación va al que dice la regla del dólar (punto 7), que solo ha cambiado dos veces desde 1998. Acertó con lo comprado en 2003 "
     "y falló de 2014 a 2024. Con todo siempre al S&P 500 habría sido un 13,3, 13,5, 15,0, 14,4 y 12,4 % anual.",
@@ -538,11 +538,11 @@ def que_toca(hoy, viernes, ecy, punt, punt_max, compra, falta_c, aviso, falta_av
     else:
         av_t = _sin_aviso(sahm_t, d40_t, infla_t, nivel_t)
     # --- y la compra fuerte
-    muy = "" if ecy is None or situacion(ecy) != "bolsa muy cara" else f" y la bolsa está muy cara (ECY {n(ecy)}; tiene que ser de {_MC} o más)"
+    muy = "" if ecy is None or situacion(ecy) != "bolsa muy cara" else f"; además, la bolsa está muy cara (ECY {n(ecy)}; tiene que ser de {_MC} o más)"
     if compra is None:
         fu_t = f"Hoy falta {podria}."
     elif not compra:
-        fu_t = f"Hay {punt} puntos de los {COMPRA} que hacen falta{muy}."
+        fu_t = f"Hay {punt} puntos y hacen falta {COMPRA}{muy}."
     elif ecy is None:
         fu_t = f"Hay {punt} puntos, pero falta el ECY de Shiller."
     elif muy:

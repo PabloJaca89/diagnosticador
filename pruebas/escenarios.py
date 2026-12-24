@@ -254,6 +254,22 @@ def prepara(caso):
         return x
     _amplitud = g.actualizar_amplitud
 
+    def inventada(a):
+        """La amplitud con lo que pide el caso. Con fechas: los mismos días en los que cambia el precio."""
+        dias = a.index > V_ - pd.Timedelta(days=9)
+        if C.get("amplitud") == "falta":
+            return a[~dias]
+        a = a.copy()
+        if "amplitud" in C:
+            a.loc[dias, "m50"] = C["amplitud"]
+        for d1, d2, m, _ in tramos() if "suelo" in C else ():
+            a.loc[(a.index > d1) & (a.index <= d2 if d2 is not None else True), "m50"] = float(m)
+        return a
+    if "amplitud" in C or "suelo" in C:                             # también en el histórico del que la web lee lo anterior a 12-2026
+        base = inventada(pd.read_csv(g.AMPLITUD_BASE, parse_dates=["fecha"]).set_index("fecha"))
+        g.AMPLITUD_BASE = os.path.join(tempfile.mkdtemp(), "amplitud.csv")
+        base.to_csv(g.AMPLITUD_BASE)
+
     def amplitud(ult):
         """La amplitud como si la web la guardara desde 1996 y hasta ese día, y cambiada si el caso lo pide."""
         a = _amplitud(ult)
@@ -262,19 +278,7 @@ def prepara(caso):
             h["fuente"] = "EODData"
             a = h if a is None else pd.concat([h[~h.index.isin(a.index)], a]).sort_index()
             a = a[a.index <= D]
-        dias = a.index > a.index[-1] - pd.Timedelta(days=9)          # los mismos en los que cambia el precio
-        if C.get("amplitud") == "falta":                            # tampoco en el histórico de las pruebas, que es el que se lee para lo anterior
-            base = pd.read_csv(g.AMPLITUD_BASE)
-            g.AMPLITUD_BASE = os.path.join(tempfile.mkdtemp(), "amplitud.csv")
-            base[pd.to_datetime(base["fecha"]) <= a.index[~dias][-1]].to_csv(g.AMPLITUD_BASE, index=False)
-            a = a[~dias]
-        elif "amplitud" in C:
-            a = a.copy()
-            a.loc[dias, "m50"] = C["amplitud"]
-        elif "suelo" in C:
-            a = a.copy()
-            for d1, d2, m, _ in tramos():
-                a.loc[(a.index > d1) & (a.index <= d2 if d2 is not None else True), "m50"] = float(m)
+        a = inventada(a)
         if C.get("amplitud_propia"):
             a.iloc[-C["amplitud_propia"]:, a.columns.get_loc("fuente")] = "cálculo propio (Yahoo Finance)"
         return a

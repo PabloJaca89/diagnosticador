@@ -53,7 +53,7 @@ crédito girando, liquidez y VIX, 5 cada una.</p>
 <p><b>Sinergias.</b> Hundimiento + recuperación (con el 85 % de las empresas) + tendencia, 10 puntos más. Hundimiento + recuperación (85 %) + capitulación a largo, otros 10. <b>Sin ninguna de las dos, la puntuación no pasa de 39</b>,
 aunque las señales sumen más: con pánico y sin recuperación, la bolsa siguió cayendo a menudo (en la tabla, entre 30 y 39 puntos).</p>
 <p><b>Qué hizo después el S&amp;P 500, sin vender</b> (semanas de 1998 a 2026, con dividendos, 12 meses después):</p>
-<table><tr><th>Puntos</th><th>Semanas</th><th>Ganancia media</th><th>En pérdidas</th><th>Cayó más de un 10 % en esos 12 meses</th></tr>""" + "".join(
+<table><tr><th>Puntos</th><th>Semanas</th><th>Ganancia media</th><th>En pérdidas</th><th>Cayó más de un 10 %</th></tr>""" + "".join(
         f"<tr><td>{n_.replace('Entre ', '').replace('Con ', '').replace(' puntos', '').replace(' y ', '–')}</td><td>{s_}</td><td>+{g} %</td><td>{p_} %</td><td>{c} %</td></tr>" for _, n_, g, p_, c, s_ in FRANJAS[::-1]) + """</table>
 <p><b>Cuidado:</b> los puntos se eligieron mirando estos mismos años, así que en el futuro es probable que funcione algo peor. Las puntuaciones altas tienen pocos casos.
 De 1970 a 1997, con datos aproximados, el S&amp;P 500 ganó de media un 18,5 % en los 12 meses siguientes a llegar a 40 puntos, frente al 15 % de una semana cualquiera; la de octubre de 1973 falló: perdió un 41 %.</p>""", []),
@@ -4030,7 +4030,7 @@ def main():
                                "sin dato: falta algún día de la amplitud o el precio del S&P 500" if _am["hundimiento"] is None else
                                (f"se dio el {_am['dia_h']:%d-%m-%Y}: {fmt(_am['m50_h'], 1)} % de las empresas sobre su media de 50 sesiones y S&P 500 un {fmt(abs(_am['caida_h']), 1)} % bajo su máximo de 12 meses. "
                                 f"Cuenta durante {reglas.HUND_SEMANAS} semanas" if _am["hundimiento"] else f"no se ha dado en las últimas {reglas.HUND_SEMANAS} semanas")
-                               + (f". En el último cierre de la semana, {_hoy_a}" if _hoy_a else ""),
+                               + (f". En el último cierre de la semana, {_hoy_a}" if _hoy_a and not _am["hundimiento"] else ""),
                                f'<p>Cuenta si en algún cierre de las últimas {reglas.HUND_SEMANAS} semanas se dieron a la vez dos cosas: el {reglas.AMPLITUD} % o menos de las empresas del S&amp;P 500 sobre su media de 50 '
                                f'sesiones y el índice un {reglas.AMPLITUD_CAIDA} % o más por debajo de su máximo de 252 sesiones (un año de bolsa). Casi todo el mercado ha caído: así estaba el día de cada uno de los 21 suelos '
                                'de 1997 a 2025.</p>'
