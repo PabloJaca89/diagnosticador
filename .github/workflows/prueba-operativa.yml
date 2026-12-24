@@ -30,6 +30,15 @@ jobs:
           TIINGO_API_KEY: sin-consultas
           FRED_API_KEY: sin-consultas
         run: |
+          python pruebas/escenarios.py hoy > /tmp/s.txt 2>&1; tail -3 /tmp/s.txt
           echo "=====INICIO====="
-          python sonda/${{ matrix.que }}.py 2>&1 | tail -400
+          cat salida/hoy.json | cut -c1-300; echo
+          sed -n '/^QUÉ TOCA/,/^VENTA/p' salida/hoy.txt | cut -c1-700
+          sed -n '/^DETECTOR/,+2p' salida/hoy.txt | cut -c1-900
+          python - <<'PY'
+          import re,html
+          t=open("salida/hoy.html",encoding="utf-8").read()
+          for a in ("20 % o menos de empresas",'id="ind-7"'):
+              i=t.index(a); print("PÁGINA:", html.unescape(re.sub(r"<[^>]+>"," ",t[i-60:i+2600]))[:1500])
+          PY
           echo "=====FIN====="
