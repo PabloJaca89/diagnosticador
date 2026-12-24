@@ -1,0 +1,27 @@
+name: Ver páginas (0 consultas)
+on:
+  push:
+    branches: [prueba-ver]
+permissions:
+  contents: read
+jobs:
+  ver:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/cache/restore@v5
+        with:
+          path: grabacion
+          key: grabacion-ninguna
+          restore-keys: grabacion-
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - run: pip install -q -r requirements.txt playwright==1.63.0 && python -m playwright install --with-deps chromium > /dev/null
+      - env:
+          REHACER: "1"
+          PYTHONHASHSEED: "0"
+          TIINGO_API_KEY: sin-consultas
+          FRED_API_KEY: sin-consultas
+        run: python sonda/ver.py
