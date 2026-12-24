@@ -5,7 +5,7 @@ import sys, io, contextlib
 sys.path.insert(0, "sonda"); sys.path.insert(0, "."); sys.path.insert(0, "pruebas")
 b_ = io.StringIO()
 with contextlib.redirect_stdout(b_):
-    import op_datos as o, op_tabla as T
+    import op_datos as o, op_corre as T
 import pandas as pd, numpy as np, reglas, simulacion as Z
 A = pd.read_csv("sonda/amplitud_hist.csv", parse_dates=["date"]).set_index("date"); A = A.above_50dma / A.members * 100
 d = o.precio("SPY", "close").dropna(); d = d[d.index <= "2026-12-23"]; A = A.reindex(d.index); print("días sin amplitud", int(A["1996":].isna().sum()))
