@@ -1,6 +1,6 @@
 # Antes de tocar nada
 
-El autor decide con esta web qué hace con su dinero, y no programa: no puede detectar un error del código. Leer también el [README](README.md) y, en su proyecto NOTION, `claude/diagnosticador-traspaso.md` y `claude/diagnosticador-registro-cambios.md`.
+El autor decide con esta web qué hace con su dinero, y no programa: no puede detectar un error del código. Leer también el [README](README.md) y, en los archivos de su proyecto [«Diagnosticador 2»](https://claude.ai/code/project/chan_01NfCFJecM64KVSMY4xrEq64), `claude/diagnosticador-traspaso.md` y `claude/diagnosticador-registro-cambios.md` (si falta alguno, pedírselo al autor).
 
 ## Procedimiento obligatorio
 1. **Partir siempre de main recién bajado.** Nunca de una copia vieja. Sin push forzado.
@@ -17,4 +17,4 @@ El autor decide con esta web qué hace con su dinero, y no programa: no puede de
 - Respuestas cortas, en español sencillo, sin contar el proceso. Ni halagos ni consejos de inversión personales.
 - **No lanzar `actualizar.yml` a mano** para publicar cambios: gasta consultas. Una actualización al día.
 - No escribir su nombre ni su cartera en la web, en el código ni en `datos/`: tampoco si tiene o no algo de un fondo. Lo que tiene solo lo escribe él en el simulador, que no guarda ni envía nada. No publicar precios ni nada de `privado/` o `grabacion/`.
-- Cada cambio se apunta en el registro de cambios del proyecto NOTION.
+- Cada cambio se apunta en el registro de cambios del proyecto «Diagnosticador 2».
