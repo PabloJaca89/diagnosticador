@@ -1,6 +1,6 @@
 """¿SE VE BIEN LA PÁGINA? Abre en un navegador, en tamaño de móvil y de ordenador, todas las páginas de salida/ (las deja pruebas/escenarios.py; «hoy.html» es la que se va a publicar).
 
-En cada una: sin errores del navegador, sin textos que se salgan de la pantalla, cada pestaña enseña lo suyo, las órdenes del día están a la vista y enteras,
+En cada una: sin errores del navegador, sin textos que se salgan de la pantalla, cada pestaña enseña lo suyo, la orden del mes y las demás del día están a la vista y enteras, y las tres tarjetas también,
 los botones de información abren, el simulador funciona, baja su PDF y no guarda ni envía nada, y nada de lo prohibido (que salga en buscadores, el nombre del autor). Uso: python pruebas/paginas.py [página…]
 """
 import glob
@@ -21,12 +21,16 @@ VE = """() => {
           ordenes: filas.filter(visible).map(f => f.innerText.replace(/\\s+/g, ' ').trim()),
           fuera: filas.filter(f => visible(f) && [...f.children].some(c => c.scrollWidth > c.clientWidth + 2)).length,
           toca: [...document.querySelectorAll('.toca h2')].some(visible),
+          recuadro: [...document.querySelectorAll('.tb-o')].filter(visible).map(x => x.innerText.replace(/\\s+/g, ' ')).join(' '), sin: [...document.querySelectorAll('.toca')].filter(visible).map(x => x.innerText).join(' '),
+          titular: Math.max(-1, ...[...document.querySelectorAll('.tb-t')].filter(visible).map(x => x.getBoundingClientRect().bottom + scrollY)),
+          tarjetas: [...document.querySelectorAll('.tb-c')].filter(visible).map(x => x.querySelector('.tb-r').innerText.trim()),
+          cortado: [...document.querySelectorAll('.tb-o *, .tb-c *')].filter(x => visible(x) && x.getBoundingClientRect().right > x.closest('.tb-o, .tb-c').getBoundingClientRect().right + 1).length,
           alto: (document.querySelector('.toca') || {getBoundingClientRect: () => ({top: 9999})}).getBoundingClientRect().top + scrollY,
           abiertas: [...document.querySelectorAll('section.pest')].filter(visible).map(s => s.id)};
 }"""
 
 
-def revisa(pg, ruta, ancho, toca):
+def revisa(pg, ruta, ancho, toca, orden=None):
     mal, errores = [], []
     a1 = lambda x: errores.append(str(x)[:200])
     a2 = lambda m: errores.append(m.text[:200]) if m.type == "error" and "ERR_" not in m.text else None        # sin red: las imágenes y enlaces de fuera no cuentan
@@ -37,6 +41,21 @@ def revisa(pg, ruta, ancho, toca):
     x = pg.evaluate(VE)
     if not x["toca"]:
         mal.append("no se ve «Qué toca ahora»")
+    junto = lambda t: re.sub(r"\s+", " ", t)
+    if orden:                                                              # la del mes, en el recuadro grande; las demás, en la tabla de debajo
+        mal += [f"en el recuadro no se lee «{z}»" for z in (orden["titular"], orden["porque"], orden["detalle"], *((orden["hecha"]["orden"], orden["hecha"]["fecha"]) if orden["hecha"] else ()), *((orden["luego"]["fecha"],) if orden["luego"] else ()))
+                if junto(z).strip().lower() not in x["recuadro"].lower()]
+        if not 0 < x["titular"] < 800:
+            mal.append(f"la orden del mes no se ve al abrir la página ({x['titular']:.0f} px)")
+        if len(x["tarjetas"]) != 3 or not all(x["tarjetas"]):
+            mal.append(f"no se ven las tres tarjetas: {x['tarjetas']}")
+        toca = toca[1:]
+    elif toca is not None:
+        if "NO SE PUEDE DECIDIR HOY" not in x["sin"]:
+            mal.append("no hay orden y la página no dice que hoy no se puede decidir")
+        toca = []
+    if x["cortado"]:
+        mal.append(f"{x['cortado']} textos se salen de su tarjeta")
     if toca is not None and len(x["ordenes"]) != len(toca):
         mal.append(f"se ven {len(x['ordenes'])} órdenes de {len(toca)}")
     for a, b, c in toca or ():
@@ -167,7 +186,7 @@ def registro(pg, ruta, toca):
         mal.append("el registro está vacío y no lo dice")
     if len(pg.query_selector_all("#registro .reg-antes tr")) == 1:
         mal.append("la reconstrucción está vacía")
-    if toca and any(b == "SÍ" and a in ("Venta por el aviso", "Compra fuerte", "Vuelta a la indexación", "Paso de cada mes") for a, b, _ in toca) and "es la de esta semana" not in t:
+    if toca and any(b == "SÍ" and a == "Orden del mes" for a, b, _ in toca) and "es la de esta semana" not in t:
         mal.append("la orden de esta semana no está en el registro")
     y = pg.evaluate(VE)
     if y["ancho"] > y["ventana"] + 1 or pg.evaluate("[...document.querySelectorAll('#registro .reg-caja')].some(x => x.scrollWidth > x.clientWidth + 1)"):
@@ -278,11 +297,12 @@ if __name__ == "__main__":
         pg.route("**/*", lambda r: r.continue_() if r.request.url.startswith(("file:", "data:")) else r.abort())
         for ruta in rutas:
             j = ruta.replace(".html", ".json")
-            toca = json.load(open(j, encoding="utf-8"))["toca"] if os.path.exists(j) else None
+            hizo = json.load(open(j, encoding="utf-8")) if os.path.exists(j) else {}
+            toca, orden = hizo.get("toca"), hizo.get("orden") if hizo.get("caso") != "errores_orden" else None
             mal = texto(ruta)
             for ancho in (390, 1100):
                 try:
-                    mal += [f"a {ancho} px: {x}" for x in revisa(pg, ruta, ancho, toca)]
+                    mal += [f"a {ancho} px: {x}" for x in revisa(pg, ruta, ancho, toca, orden)]
                     mal += [f"a {ancho} px: {x}" for x in correlaciones(pg, ruta)]
                     mal += [f"a {ancho} px: {x}" for x in registro(pg, ruta, toca)]
                     mal += [f"a {ancho} px, simulador: {x}" for x in simulador(pg, ruta, toca, ancho > 1000)]

@@ -1,6 +1,7 @@
 """¿SUMAN BIEN LOS PUNTOS Y SE MIDEN BIEN EL HUNDIMIENTO Y LA RECUPERACIÓN? Sin consultas y con precios inventados. Uso: python pruebas/prueba_puntos.py [historias]
 
-1. La puntuación: todas las combinaciones de señales (sí, no y sin dato), en reglas.py y en verificacion.py, frente a la tabla aprobada por el autor el 25-12-2026, escrita aquí a mano.
+1. La puntuación: todas las combinaciones de señales (sí, no y sin dato), en reglas.py y en verificacion.py, frente a la tabla aprobada por el autor el 25-12-2026, escrita aquí a mano. Los puntos ya no deciden nada; el suelo completo, sí.
+   Y si hay suelo (punto 6 de las INSTRUCCIONES): o la subida del 15 %, o el suelo completo con el ECY en 1,5 o más.
 2. Hundimiento y recuperación: los dos cálculos de la web, frente a una cuenta día a día hecha aquí; con días que faltan y con días aproximados, frente a probar todos los valores que podrían tener.
 3. Capitulación a largo en alguna de las 13 últimas semanas: con lo que se sabía cada viernes.
 4. Las pruebas sirven: con errores metidos a propósito, tienen que fallar.
@@ -53,15 +54,11 @@ def puntuacion():
                     mal.append(f"ECY {e}, {s}: tendría que dar {debe}; reglas.py da {a} y verificacion.py {b}")
                     if len(mal) > 3:
                         return mal, n
-            # lo que se decide: desde 60 puntos se compra y desde 50 no se vende. El suelo completo es la única manera de llegar a 60, y a 50 si el ECY no pasa de 5
-            for que, desde, da in (("compra", 60, reglas.senal_compra(debe[2], e)), ("no vender", 50, reglas.no_vender(debe[2], e))):
-                si = {x[0] >= desde for x in res}
-                if da != (si.pop() if len(si) == 1 else None):
-                    mal.append(f"ECY {e}, {h, r, t, c}, techo {techo}: «{que}» sale {da} con {debe} puntos")
-            for av in (True, False, None):
-                si = {a_ and x[0] < 50 for x in res for a_ in abre(av)}
-                if reglas.hay_venta(av, debe[2], e) != (si.pop() if len(si) == 1 else None):
-                    mal.append(f"ECY {e}, {h, r, t, c}, aviso {av}: la venta sale {reglas.hay_venta(av, debe[2], e)} con {debe} puntos")
+            # lo que se decide con el suelo completo: si hay suelo. Con lo que falta, todos sus valores
+            for sube in (True, False, None):
+                si = {x or y and z >= 1.5 for x in abre(sube) for y in abre(debe[2]) for z in ((e,) if e is not None else ECYS)}
+                if reglas.hay_suelo(sube, debe[2], e) != (si.pop() if len(si) == 1 else None):
+                    mal.append(f"ECY {e}, {h, r, t, c}, subida {sube}: el suelo sale {reglas.hay_suelo(sube, debe[2], e)}")
     return mal, n
 
 
@@ -211,11 +208,12 @@ AVERIAS = [
     ("la recuperación empieza en el 80 %", reglas, "ESCALONES = ((85, 15),)", "ESCALONES = ((80, 15),)"),
     ("la confirmación vale 15", reglas, "CONFIRMACION: 20}", "CONFIRMACION: 15}"),
     ("la bolsa barata vale 10", reglas, "VALOR = (0, 10, 15, 50)", "VALOR = (0, 10, 10, 50)"),
-    ("muy barata desde 4,5", reglas, "ECY_NO_VENDER = 5 ", "ECY_NO_VENDER = 4.5 "),
+    ("la valoración vale 50 desde 4,5", reglas, "ECY_NO_VENDER = 60, 50, 5 ", "ECY_NO_VENDER = 60, 50, 4.5 "),
     ("muy barata con 5 justo", reglas, "return VALOR[3] if ecy > ECY_NO_VENDER", "return VALOR[3] if ecy >= ECY_NO_VENDER"),
-    ("se compra con la bolsa muy cara", reglas, "if suelo is False or ecy is not None and ecy < ECY_MUY_CARA:", "if suelo is False:"),
-    ("se vende con el ECY por encima de 5", reglas, "if suelo or ecy is not None and ecy > ECY_NO_VENDER:", "if suelo:"),
-    ("se vende sin saber los puntos", reglas, "None if aviso is None or freno is None else True", "None if aviso is None else True"),
+    ("el suelo completo vale con la bolsa muy cara", reglas, "completo is False or ecy is not None and ecy < ECY_MUY_CARA", "completo is False"),
+    ("el suelo completo no vale con 1,5 justo", reglas, "completo is False or ecy is not None and ecy < ECY_MUY_CARA", "completo is False or ecy is not None and ecy <= ECY_MUY_CARA"),
+    ("la subida sola no basta", reglas, "return True if rebote or otra else", "return True if rebote and otra else"),
+    ("sin saber la subida, se da por que no hay suelo", reglas, "None if rebote is None or otra is None else False", "None if otra is None else False"),
     ("el hundimiento cuenta 25 semanas", reglas, 'HUND_SEMANAS, RECUP_SESIONES, RECUP_SEMANAS, CAP_SEMANAS = 26,', 'HUND_SEMANAS, RECUP_SESIONES, RECUP_SEMANAS, CAP_SEMANAS = 25,'),
     ("la recuperación puede llegar 131 sesiones después", reglas, '= 26, 130, 8, 13', '= 26, 131, 8, 13'),
     ("la recuperación cuenta 9 semanas", reglas, '= 26, 130, 8, 13', '= 26, 130, 9, 13'),

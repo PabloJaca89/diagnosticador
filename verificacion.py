@@ -260,9 +260,9 @@ def calcular(viernes, spy=None, vix=None, vix3m=None, fred=None, ecy=None, etf=N
     r = {"senales": {}, "ecy": None, "sahm": None, "infla": None, "nivel": None, "dist40": None, "dist200": None, "sentimiento": None, "minimo": None, "cape": None, "curva": None, "rebote": None, "dolar": None, "dudosos": []}
     s = r["senales"]
 
-    def creible(que, filas):
+    def creible(que, filas, cuantos=60):
         """Los mismos datos, o ninguno si alguno de los últimos no es creíble."""
-        por_que = dudoso(que, [x for _, x in filas])
+        por_que = dudoso(que, [x for _, x in filas], cuantos)
         if por_que:
             r["dudosos"].append(por_que)
         return [] if por_que else filas
@@ -289,11 +289,11 @@ def calcular(viernes, spy=None, vix=None, vix3m=None, fred=None, ecy=None, etf=N
             d200.append(px[k] / (suma / 200) - 1)
         r["dist200"] = 100 * d200[-1]
     s[CERCA] = None if not d200 else min(d200[-MEMORIA:]) <= 0.05
-    # --- el CAPE con el precio del viernes, la curva de tipos y lo que ha subido el S&P 500 desde su cierre semanal más bajo de 52 semanas
+    # --- el CAPE con el precio del viernes, la curva de tipos y lo que ha subido el S&P 500 desde su cierre semanal más bajo de 52 semanas. Se miran todos los datos que cuentan: 14 meses de curva y 10 años de IPC
     bono = creible("bono a 10 años (Shiller)", _lista(gs10))
     if px and con_dia:
-        r["cape"] = cape_del_viernes(con_dia, bono, creible("IPC (Shiller)", _lista(ipc_shiller)), _lista(spy), viernes)
-    r["curva"] = curva_mas_baja(creible("curva de tipos (T10Y3M)", [(d, x) for d, x in _lista(fred.get("T10Y3M")) if d <= viernes]), bono, viernes)
+        r["cape"] = cape_del_viernes(con_dia, bono, creible("IPC (Shiller)", _lista(ipc_shiller), 130), _lista(spy), viernes)
+    r["curva"] = curva_mas_baja(creible("curva de tipos (T10Y3M)", [(d, x) for d, x in _lista(fred.get("T10Y3M")) if d <= viernes], 300), bono, viernes)
     if len(px) >= 52:
         r["rebote"] = 100 * (px[-1] / min(px[-52:]) - 1)
     # --- VIX y crédito

@@ -1,7 +1,7 @@
 name: Repetir la comprobación histórica
 
 # Solo a mano (botón «Run workflow» de GitHub, enlazado desde la web). Como mucho una vez al día: si ya se hizo hoy, se para en el
-# primer paso sin descargar nada (salvo que se marque «forzar»). Consumo por ejecución: 12 series de FRED, 2 archivos de Cboe y 1 de
+# primer paso sin descargar nada (salvo que se marque «forzar»). Consumo por ejecución: 13 series de FRED, 2 archivos de Cboe y 1 de
 # Shiller; los precios del S&P 500 salen del archivo privado (ninguna consulta a Tiingo ni a Yahoo).
 on:
   workflow_dispatch:

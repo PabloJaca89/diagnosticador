@@ -2,12 +2,13 @@
 
 Web: https://pablojaca89.github.io/diagnosticador/ · Texto: [docs/resumen.txt](docs/resumen.txt)
 
-Web personal del autor. Una vez al día descarga datos públicos, calcula unas pocas señales comprobadas con la historia (1998–2026) y dice qué toca hacer con la cartera. Está pensada para durar décadas. El autor no programa: quien la continúe (persona o IA) escribe y sube todo el código, **con el procedimiento de [CLAUDE.md](CLAUDE.md)**.
+Web personal del autor. Una vez al día descarga datos públicos, calcula unas pocas señales comprobadas con la historia (1929–2026) y dice qué toca hacer con la cartera: una sola orden al mes. Está pensada para durar décadas. El autor no programa: quien la continúe (persona o IA) escribe y sube todo el código, **con el procedimiento de [CLAUDE.md](CLAUDE.md)**.
 
 ## Cómo funciona
 | Archivo | Qué hace |
 |---|---|
-| `reglas.py` | **Las reglas de la estrategia, en un solo sitio**: umbrales, puntos, INSTRUCCIONES y «Qué toca ahora». Para cambiar una regla, solo aquí |
+| `reglas.py` | **Las reglas de la estrategia**: umbrales, INSTRUCCIONES y «Qué toca ahora». Para cambiar una, los cuatro sitios que dice CLAUDE.md |
+| `tablero.py` | Lo primero que se ve: la orden del mes y las tres tarjetas (cómo de cara, peligro y compra). Solo enseña lo que dice `reglas.py` |
 | `diagnosticador.py` | Programa principal: descargas, señales, tarjetas y página |
 | `bloques.py` | Datos de apoyo por bloques (crédito, inflación, empleo, Europa…): no deciden nada |
 | `registro.py` | Registro de órdenes: las que ha dado la web (`datos/ordenes.json`: se añaden y ya no se tocan), si siguen en pie con los datos de hoy y las que habrían salido desde 1998 |
@@ -30,11 +31,11 @@ Al subir un cambio a main, `comprobar-y-publicar.yml` hace estas pruebas. Si pas
 | Prueba | Qué comprueba |
 |---|---|
 | `prueba_ordenes.py` | Un seguidor cumple al pie de la letra las frases de la web (`seguidor.py`) y tiene que acabar cada semana con la misma cartera que una simulación escrita aparte a partir de las INSTRUCCIONES (`simulacion.py`): con las señales reales de 1998 a 2026 y con historias inventadas. Con un dato perdido, ninguna orden que dependa de él, ni un «NO» que podría ser «SÍ»; con cortes de meses, ninguna orden perdida ni repetida. La libreta dañada se detecta. «Qué habría pasado» corresponde a estas reglas. Y con cada uno de los errores metidos a propósito en las reglas (`AVERIAS`), la prueba tiene que fallar |
-| `prueba_puntos.py` | La puntuación: todas las combinaciones de señales, en los dos cálculos, frente a la tabla aprobada; el hundimiento, la recuperación y la capitulación, con precios inventados, frente a una cuenta día a día, con sus límites uno a uno y con días que faltan |
-| `escenarios.py` | La web entera en otras situaciones (aviso, compra fuerte, vuelta, datos que faltan, cálculos que no coinciden…) y en 23 sábados del pasado, en los que tiene que decidir lo mismo que la simulación (`senales.csv`) |
+| `prueba_puntos.py` | La puntuación (que ya solo informa): todas las combinaciones de señales, en los dos cálculos, frente a la tabla aprobada; si hay suelo; el hundimiento, la recuperación y la capitulación, con precios inventados, frente a una cuenta día a día, con sus límites uno a uno y con días que faltan |
+| `escenarios.py` | La web entera en otras situaciones (peligro, burbuja, bolsa muy cara, compra, datos que faltan, cálculos que no coinciden…) y en 27 sábados del pasado, en los que tiene que decidir lo mismo que la simulación (`senales.csv`) |
 | `prueba_registro.py` | Cada orden de «Qué toca ahora» está en el registro el día que sale, y ninguna más; pasada su semana ya no se manda; nunca hay dos órdenes contrarias a la vez; «en pie» dice lo mismo que el simulador; lo apuntado no cambia |
 | `prueba_grabadora.py` | Rehacer la web sin consultas parte exactamente de los mismos archivos que la actualización grabada |
-| `prueba_simulador.py` | Alguien que rellena el simulador cada sábado, contesta con sus notas de la vez anterior y hace lo que sale acaba cada semana con la misma cartera que `simulacion.py`, con mucho y con poco dinero; más unas cuantas situaciones a mano (necesita node) |
+| `prueba_simulador.py` | Alguien que rellena el simulador cada sábado, contesta si ha hecho ya lo de este mes y hace lo que sale acaba cada semana con la misma cartera que `simulacion.py`, con mucho y con poco dinero; más unas cuantas situaciones a mano (necesita node) |
 | `paginas.py` | Cómo se ve en móvil y en ordenador: sin errores, nada se sale de la pantalla y las órdenes se leen enteras. El simulador se rellena, su PDF se abre y se lee, y no deja nada guardado ni se conecta a nada. Las correlaciones de la gráfica en base 100 se vuelven a calcular aparte y tienen que coincidir |
 | `prueba_fallos.py` | Un error provocado en cada instrucción del programa: la web sale igual, lo dice y no cambia ninguna orden |
 | `flujos.py` y `ensayo_diaria.py` | Los trabajos automáticos no publican datos privados ni usan un programa sin comprobar. Se ejecutan de verdad, paso a paso, en una copia: un día normal, con un cambio sin comprobar, con el programa parado y la comprobación a mano |
@@ -42,9 +43,11 @@ Al subir un cambio a main, `comprobar-y-publicar.yml` hace estas pruebas. Si pas
 
 La web no sabe ni apunta qué tiene el autor: sus órdenes son generales («si no tienes indexación, nada») y las suyas las calcula él en el simulador.
 
-La tabla «Qué habría pasado» sale de `simulacion.py` con las rentabilidades reales y la regla del dólar: `sonda/op_definitiva.py`, en la rama `prueba-krinsky`.
+La tabla «Qué habría pasado» sale de `simulacion.py` con las rentabilidades reales y la regla del dólar: `tabla_web.py`, en la carpeta `claude/estudio-plan-indicadores-25-12-2026` del proyecto «Diagnosticador 2» (allí está también el estudio completo).
 
-**La puntuación** (desde 50 puntos no se vende indexación; desde 60, compra fuerte) está en `reglas.py` (`PESOS`, `VALOR`, `ESCALONES`, `puntuar`) y, escrita aparte, en `verificacion.py` (`puntuar`). Puntúan la valoración (ECY), el hundimiento, la recuperación y la confirmación (tendencia o capitulación a largo); las seis señales de `CONSULTA` se calculan y se enseñan, pero no dan puntos. La señal de hundimiento y la de recuperación necesitan 34 semanas de amplitud: lo anterior al 04-12-2026 se lee de `pruebas/amplitud_1996.csv`, que no se puede borrar.
+**El plan, en cinco líneas** (los detalles, en `reglas.py`, `REGLAS`). El primer viernes de cada mes se hace solo lo primero que se cumpla: 1) peligro (S&P 500 bajo su media de 40 semanas y las alarmas que hacen falta: paro, inflación y curva de tipos): vender en dos veces; 2) burbuja: 1/6 al mes hasta salir; 3) bolsa muy cara: bajar en 4 meses hasta un tercio; 4) la bolsa se ha abaratado y hay suelo: comprar en 3 meses (con la bolsa barata y sin alarmas, el primer tercio no espera al suelo); 5) si no, nada.
+
+**La puntuación** no decide nada desde el 25-12-2026: es solo información. El suelo completo (hundimiento, recuperación y confirmación a la vez) sí cuenta, como una de las dos maneras de dar por hecho el suelo. Está en `reglas.py` (`PESOS`, `VALOR`, `ESCALONES`, `puntuar`) y, escrita aparte, en `verificacion.py` (`puntuar`). Puntúan la valoración (ECY), el hundimiento, la recuperación y la confirmación (tendencia o capitulación a largo); las seis señales de `CONSULTA` se calculan y se enseñan, pero no dan puntos. La señal de hundimiento y la de recuperación necesitan 34 semanas de amplitud: lo anterior al 04-12-2026 se lee de `pruebas/amplitud_1996.csv`, que no se puede borrar.
 
 Secretos de GitHub: `TIINGO_API_KEY` y `FRED_API_KEY`. Las dos cuentas son gratuitas y las claves se pueden volver a ver en ellas.
 
@@ -71,7 +74,8 @@ Secretos de GitHub: `TIINGO_API_KEY` y `FRED_API_KEY`. Las dos cuentas son gratu
 | Precios | Tiingo | Yahoo Finance |
 | DXY | CNBC | Yahoo Finance → calculado con FRED |
 | Empresas del S&P 500 sobre su media de 50 sesiones | EODData ($S5FI de Barchart) | Cálculo propio con Yahoo Finance (no se da por seguro si queda a 1,5 puntos o menos del 20 o del 85 %) |
-| IPC (salto de la inflación, en el aviso de venta) | FRED | BLS |
+| IPC (alarma de la inflación) | FRED | BLS |
+| Curva de tipos (T10Y3M) | FRED | Archivo propio, si llega al final del último mes terminado |
 | Diferencial Baa y liquidez (de consulta: no dan puntos) | FRED | **Sin sustituto conocido** |
 
 Si una fuente recorta su historia, la web la completa con su archivo propio.

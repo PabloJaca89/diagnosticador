@@ -85,7 +85,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        caso: [hoy, aviso, compra_barata]
+        caso: [hoy, peligro_paro, compra_completo]
     steps:
       - uses: actions/checkout@v6
       - uses: actions/cache/restore@v5

@@ -31,7 +31,7 @@ def fallos(t):
 
 def ordenes(t):
     """{orden: qué manda}: el estado y la primera frase, sin las cifras que cambian solas."""
-    b = re.search(r"QUÉ TOCA AHORA.*?(?=\nPUNTUACIÓN)", t, re.S)
+    b = re.search(r"QUÉ TOCA AHORA.*?(?=\nLO QUE DECIDE|\nPUNTUACIÓN)", t, re.S)
     out = {}
     for x in re.findall(r"^  · ([^:\n]+): ([^\n]*)$", b.group(0) if b else "", re.M):
         estado, _, resto = x[1].partition(". ")

@@ -4209,7 +4209,7 @@ def main():
         _n = reglas.hacen_falta(NIVEL) if NIVEL else None
         F_DECIDE.append(fila_p("Peligro", "nivel" if PELIGRO else PELIGRO, ("sin dato" if PELIGRO is None else "HAY PELIGRO" if PELIGRO else "no hay") + f": S&P 500 {'sin dato' if D['bajo'] is None else 'por debajo de su media' if D['bajo'] else 'por encima de su media'}, "
                                f"{len(reglas.encendidas(D))} de 3 alarmas encendidas" + (" (con la bolsa muy barata no se vende)" if NIVEL == "muy barata" else f"; {'hace falta 1' if _n == 1 else 'hacen falta 2'} con la bolsa {'en burbuja' if NIVEL == 'burbuja' else NIVEL}" if _n else ""),
-                               '<p>Comprobación (1929–2026, siguiendo las reglas, S&amp;P 500 en dólares): sin vender por peligro, 11,9 % al año y una caída máxima del −45 %; vendiendo, 12,5 % y −33 %. Las ventas fueron cinco: 07-1937, 11-1967, 08 y 11-1973 y 05-2022.</p>'
+                               '<p>Comprobación (1929–2026, siguiendo las reglas, S&amp;P 500 en dólares): sin vender por peligro, 11,9 % al año y una caída máxima del −45 %; vendiendo, 12,5 % y −33 %. Vendió cinco veces: 07-1937, 11-1967, 08 y 11-1973 y 05-2022. Con los datos semanales de esta web, desde 1998, también en 08-2007.</p>'
                                '<p>Con el CAPE en 30 o más basta una alarma. Así se ha encendido en tres épocas desde 1929. En 2000–02 y en 2022, la bolsa siguió cayendo (hasta un 41 % y un 20 % más). De marzo a mayo de 2025 fue una falsa alarma: bajó como mucho otro 10 % y un año después estaba un 19 % más arriba.</p>', None, "rojo" if PELIGRO else None))
     with parte("Fila «Suelo»"):
         F_DECIDE.append(fila_p(DECIDEN["suelo"], D["suelo"], ("sin dato" if D["suelo"] is None else "lo hay" if D["suelo"] else "no lo hay") + ": " + ("falta el precio del S&P 500" if MD["rebote"] is None else
@@ -4405,8 +4405,7 @@ def main():
             AVISOS.append(("Libreta de órdenes", av_l, "SE USA LA COPIA"))
         LIBRETA = reglas.apuntar(LIBRETA, ULTIMO_VIERNES, D)
         ESTADO = LIBRETA["estado"]
-        ORDEN = reglas.orden_del_mes(HOY, ULTIMO_VIERNES, D, ESTADO)
-        TOCA = reglas.que_toca(HOY, ULTIMO_VIERNES, D, ESTADO, dxy_r["estado"] if dxy_r else None, sc)
+        ORDEN, TOCA = reglas.orden_del_mes(HOY, ULTIMO_VIERNES, D, ESTADO), reglas.que_toca(HOY, ULTIMO_VIERNES, D, ESTADO, dxy_r["estado"] if dxy_r else None, sc)      # las dos o ninguna
     RESULTADO.update(datos=D, medidas=MD, tramo=NIVEL, peligro=PELIGRO, ecy=ecy, punt=punt, punt_max=punt_max, suelo=SUELO, falta_c=falta_c, dolar=dxy_r["estado"] if dxy_r else None,
                      corto=sc, toca=TOCA, orden=ORDEN, estado=ESTADO, verif=VERIF, viernes=ULTIMO_VIERNES, hoy=HOY)
     if ESTADO is not None:
@@ -4428,7 +4427,7 @@ def main():
     with parte("Estilo del tablero", H, ""):
         H.append(f"<style>{tablero.CSS}</style>")
     with parte("Qué toca ahora", H, TOCA_ROTA):
-        H.append(tablero.orden(ORDEN, TOCA, "; ".join(OJO)))
+        H.append(tablero.orden(ORDEN, TOCA, "; ".join(OJO)) if ORDEN else TOCA_ROTA)
     with parte("Las tres preguntas", H):
         H.append(tablero.tarjetas(D, MD, ESTADO))
     # Registro de órdenes: las de este viernes se añaden y ya no se tocan. Si el archivo está dañado, se dice y no se escribe encima
@@ -4751,7 +4750,7 @@ def main():
     with parte("Resumen en texto, órdenes", R, f"QUÉ TOCA AHORA: NO SE PUEDE DECIDIR HOY. {SIN_CALCULO}"):
         R.append(f"QUÉ TOCA AHORA ({(ORDEN or {}).get('titular', 'no se puede decidir hoy').upper()})")
         R += [f"  · {a_}: {b_}. {c_}" for a_, b_, c_ in TOCA] + [f"  · OJO: {x_}." for x_ in OJO]
-    with parte("Resumen en texto, lo que decide", R, f"  · {SIN_CALCULO}"):
+    with parte("Resumen en texto, lo que decide", R, f"LO QUE DECIDE: {SIN_CALCULO}"):
         R.append(f"LO QUE DECIDE, con el cierre del {ULTIMO_VIERNES:%d-%m-%Y}")
         R += [f"  · {x_['nombre']}: {_que(x_)}" for x_ in F_DECIDE]
     with parte("Resumen en texto, puntuación", R, f"  · {SIN_CALCULO}"):
