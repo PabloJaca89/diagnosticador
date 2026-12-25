@@ -4141,7 +4141,7 @@ def main():
                               f'de una recesión).</p><p><b>Inflación:</b> la interanual (IPC) está {reglas.u(reglas.INFLA)} puntos o más por encima de la de {reglas.INFLA_MESES} meses antes y pasa del {reglas.INFLA_MIN} %.</p>'
                               '<p>Lo que tendría que subir el paro es un mínimo y solo informa: al ser una media de 3 meses, una subida tarda 3 meses en contar entera.</p>'
                               '<p><b>Solo decide el que haya el primer viernes de cada mes.</b></p>'
-                              '<p>Comprobación (1998–2026): vender y volver como dicen las reglas (con la media de 40 semanas o con una compra fuerte) dio un 10,9 % anual frente al 9,05 % de no vender, con una caída máxima del −32 % frente al −55 % (S&amp;P 500 en dólares, con dividendos; fuera de la bolsa, letras). '
+                              '<p>Comprobación (1998–2026): vender y volver como dicen las reglas (con la media de 40 semanas o con una compra fuerte) dio un 10,5 % anual frente al 9,05 % de no vender, con una caída máxima del −32 % frente al −55 % (S&amp;P 500 en dólares, con dividendos; fuera de la bolsa, letras). '
                               'Acertó en 2001–02 y 2008; falsa alarma en 2010. Desde 2012, solo en 05-2022, por la inflación. <b>Dos aciertos grandes no son una prueba.</b></p>'
                               '<p>El salto de la inflación se comprobó de 1927 a 2026: con la bolsa bajo su media, y sin aviso del paro desde 1960, saltó 8 veces y salir fue mejor en 6. Desde 1998, solo en 2022. Se eligió entre '
                               'unas 65 variantes: lo normal es que en el futuro rinda menos.</p>'

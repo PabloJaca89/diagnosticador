@@ -53,6 +53,7 @@ console.log(JSON.stringify(sal));
 _NO, _B4 = {"mes": "no"}, dict(ga=5000, tendencia=5000, neutral=5000, oro=5000)
 MUY, CARA, BARATA = [("2027-02-05", 1.0, 0, False, True)], [("2027-02-05", 2.0, 0, False, True)], [("2027-02-05", 3.0, 0, False, True)]
 AVISO, AVISO4 = [("2027-02-05", 2.0, 0, True, False)], [("2027-04-02", 2.0, 0, True, False)]
+FU1 = [("2027-02-05", 2.0, 40, False, True)]                      # el primer mes de una compra fuerte
 CASOS = [
     ("tope de Tercio", CARA, "2027-02-06", dict(tercio=20000, gamma=5000, index=55000, **_B4), _NO, [("Vende 5.000 € de Tercio y pásalos a ANTIFRÁGIL", 5000)], ""),
     ("tope de Tercio con bolsa barata", BARATA, "2027-02-06", dict(tercio=20000, gamma=5000, index=75000), _NO, [("Vende 5.000 € de Tercio y pásalos a la indexación", 5000)], ""),
@@ -77,16 +78,22 @@ CASOS = [
      [("Pasa 40.000 € de ANTIFRÁGIL a la indexación", 40000)], ""),
     ("la vuelta con bolsa muy cara: nada", [*AVISO4, ("2027-05-07", 1.0, 45, False, True)], "2027-05-08", dict(ga=30000, tendencia=30000, neutral=30000, oro=30000), {**_NO, "venta": "2"}, [], "no se vuelve"),
     ("sin la media se espera, aunque haya 39 puntos", [*AVISO4, ("2027-05-07", 3.0, 39, False, False)], "2027-05-08", dict(ga=30000, tendencia=30000, neutral=30000, oro=30000), {**_NO, "venta": "2", "vendido": 60000}, [], "Este mes se espera"),
-    ("compra fuerte con bolsa cara: todo ANTIFRÁGIL, sin preguntar nada", [("2027-02-05", 1.5, 40, False, True)], "2027-02-06", dict(index=9000, **_B4), _NO, [("Pasa todo ANTIFRÁGIL a la indexación", 20000, dict(index=20000))], "el ECY no cuenta este mes"),
-    ("compra fuerte después de una venta: todo, y se termina la vuelta", [*AVISO4, ("2027-05-07", 2.0, 40, True, False)], "2027-05-08", dict(ga=30000, tendencia=30000, neutral=30000, oro=30000), _NO, [("Pasa todo ANTIFRÁGIL a la indexación", 120000)], ""),
+    ("compra fuerte con bolsa cara: 1/3 de ANTIFRÁGIL, sin preguntar nada", [("2027-02-05", 1.5, 40, False, True)], "2027-02-06", dict(index=9000, **_B4), _NO, [("Pasa 6.667 € de ANTIFRÁGIL a la indexación", 20000 / 3)], "el ECY no cuenta este mes"),
+    ("compra fuerte después de una venta: 1/3 de todo, y sustituye a la vuelta", [*AVISO4, ("2027-05-07", 2.0, 40, True, False)], "2027-05-08", dict(ga=30000, tendencia=30000, neutral=30000, oro=30000), _NO, [("Pasa 40.000 € de ANTIFRÁGIL a la indexación", 40000, dict(index=40000))], ""),
+    ("compra fuerte, segundo mes: la mitad de lo que queda, sin 40 puntos", [*FU1, ("2027-03-05", 2.0, 0, False, True)], "2027-03-06", dict(index=9000, **_B4), _NO, [("Pasa 10.000 € de ANTIFRÁGIL a la indexación", 10000), ("Aportación de 1.000 €, a la indexación", 1000)], ""),
+    ("compra fuerte, tercer mes: todo", [*FU1, ("2027-03-05", 2.0, 0, False, True), ("2027-04-02", 2.0, 0, False, True)], "2027-04-03", dict(index=9000, **_B4), _NO, [("Pasa todo lo que queda en ANTIFRÁGIL a la indexación", 20000, dict(index=20000))], ""),
+    ("compra fuerte empezada: este mes se espera", [*FU1, ("2027-03-05", 3.0, 0, False, False)], "2027-03-06", dict(index=9000, **_B4), _NO, [("Aportación de 1.000 €, a Global Allocation", 1000)], "Este mes se espera: la compra fuerte sigue"),
+    ("compra fuerte empezada, y salta el aviso: la mitad de la indexación, sin preguntar nada", [*FU1, ("2027-03-05", 2.0, 0, False, False), ("2027-04-02", 2.0, 0, True, False)], "2027-04-03", dict(index=9000, **_B4), _NO, [("Vende la mitad de la indexación", 4500)], ""),
+    ("compra fuerte empezada, y bolsa muy cara: 1/6 a ANTIFRÁGIL", [*FU1, ("2027-03-05", 2.0, 0, False, False), ("2027-04-02", 1.0, 0, False, True)], "2027-04-03", dict(index=9000, **_B4), {**_NO, "paso_van": "0"}, [("Pasa 1.500 € de la indexación a ANTIFRÁGIL", 1500)], ""),
+    ("compra fuerte, segundo mes, tarde y ya bajo la media", [*FU1, ("2027-03-05", 2.0, 0, False, False), ("2027-04-02", 2.0, 0, False, True), ("2027-04-16", 2.0, 0, False, False)], "2027-04-17", dict(index=9000, **_B4), _NO, [], "los datos han cambiado"),
     ("compra fuerte sin nada en ANTIFRÁGIL", [("2027-02-05", 3.0, 45, False, True)], "2027-02-06", dict(index=9000), _NO, [], "no tienes nada en ANTIFRÁGIL"),
-    ("compra fuerte y ANTIFRÁGIL no llega", [("2027-02-05", 3.0, 45, False, True)], "2027-02-06", dict(index=9000, oro=1000), _NO, [], "no llega a 1.001 €"),
+    ("compra fuerte y ANTIFRÁGIL no llega", [("2027-02-05", 3.0, 45, False, True)], "2027-02-06", dict(index=9000, oro=3000), _NO, [], "no llega a 1.001 €, así que no se mueve y se suma"),
     ("con bolsa muy cara, 95 puntos no compran ni venden", [("2027-02-05", 1.49, 95, False, True)], "2027-02-06", dict(index=9000, **_B4), _NO, [], "con señal de compra no se vende indexación"),
     ("compra fuerte y aportación con bolsa cara: las dos a la indexación", [("2027-03-05", 2.0, 70, False, True)], "2027-03-06", dict(index=9000, **_B4), _NO,
-     [("Pasa todo ANTIFRÁGIL a la indexación", 20000), ("Aportación de 1.000 €, a la indexación", 1000)], ""),
+     [("Pasa 6.667 € de ANTIFRÁGIL a la indexación", 20000 / 3), ("Aportación de 1.000 €, a la indexación", 1000)], ""),
     ("tope de Tercio con compra fuerte: a la indexación", [("2027-02-05", 2.0, 70, False, True)], "2027-02-06", dict(tercio=20000, gamma=5000, index=55000, **_B4), _NO,
-     [("Pasa todo ANTIFRÁGIL a la indexación", 20000), ("Vende 5.000 € de Tercio y pásalos a la indexación", 5000)], ""),
-    ("la compra fuerte se hace tarde y sigue la señal", [("2027-02-05", 2.0, 70, False, True), ("2027-02-19", 2.0, 45, False, True)], "2027-02-20", dict(index=9000, **_B4), _NO, [("Pasa todo ANTIFRÁGIL a la indexación", 20000)], ""),
+     [("Pasa 6.667 € de ANTIFRÁGIL a la indexación", 20000 / 3), ("Vende 5.000 € de Tercio y pásalos a la indexación", 5000)], ""),
+    ("la compra fuerte se hace tarde y sigue la señal", [("2027-02-05", 2.0, 70, False, True), ("2027-02-19", 2.0, 45, False, True)], "2027-02-20", dict(index=9000, **_B4), _NO, [("Pasa 6.667 € de ANTIFRÁGIL a la indexación", 20000 / 3)], ""),
     ("la compra fuerte se hace tarde y ya no hay señal", [("2027-02-05", 2.0, 70, False, True), ("2027-02-19", 2.0, 39, False, True)], "2027-02-20", dict(index=9000, **_B4), _NO, [], "ahora no hay señal de compra"),
     ("la compra fuerte se hace tarde y la bolsa ya está muy cara", [("2027-02-05", 1.5, 70, False, True), ("2027-02-19", 1.4, 70, False, True)], "2027-02-20", dict(index=9000, **_B4), _NO, [], "ahora la bolsa está muy cara"),
     ("quien no vendió no espera: bolsa barata, 1/6", [*AVISO4, ("2027-05-07", 3.0, 39, False, False)], "2027-05-08", dict(ga=30000, tendencia=30000, neutral=30000, oro=30000), {**_NO, "venta": "0", "paso_van": "0"},
@@ -136,7 +143,7 @@ def casos(motor):
                                              and (len(w) < 3 or not w[2] or h[2] == w[2]) for h, w in zip(hay, movs)) and avisa in " | ".join(R["avisos"])
         antes, despues = sum(R["antes"].values()), sum(R["x"].values())
         bien = bien and abs(despues - antes - sum(m[1] for m in hay if "portación" in m[0])) < 0.01                     # no aparece ni desaparece dinero
-        if que.startswith("compra fuerte"):                                                                              # no queda nada apuntado para la próxima vez
+        if que.startswith("compra fuerte") and ", y " not in que and "empezada" not in que:                                                                              # no queda nada apuntado para la próxima vez
             bien = bien and [R["notas"].get(z, "nada") for z in ("partes", "vendido", "paso")] == [0, 0, None]
         if any(len(w) > 3 for w in movs):
             bien = bien and R["ahora"] == R["antes"] and not R["notas"]                                              # lo que aún no ha llegado no cuenta como hecho
@@ -159,12 +166,17 @@ AVERIAS = [
     ("vende sin aviso", "if(m.vende){                                                    // 3. Venta", "if(true){"),
     ("el segundo mes vende otra mitad", "mitad=partes===0&&x.index/2>=M.min", "mitad=x.index/2>=M.min"),
     ("el aviso no corta la vuelta", "if(hechas)partes=hechas=0;", ""),
-    ("quien no vendió espera la vuelta", "var cuenta=!m.vende&&!m.fuerte&&!partes&&!volviendo;", "var cuenta=!m.vende&&!m.fuerte&&pr.fase==='normal'&&!volviendo;"),
+    ("quien no vendió espera la vuelta", "&&!parada&&!partes&&!volviendo,", "&&!parada&&pr.fase==='normal'&&!volviendo,"),
     ("sin compra fuerte", "}else if(m.fuerte){", "}else if(false){"),
     ("compra fuerte sin mirar el mínimo", "if(q>=M.min)aIndex", "if(q>0)aIndex"),
-    ("la compra fuerte se hace tarde sin señal", "if(tarde&&!(M.compra&&M.ecy>=M.muycara))avisos", "if(false)avisos"),
-    ("con compra fuerte cuenta también el ECY", "!m.vende&&!m.fuerte&&!partes", "!m.vende&&!partes"),
-    ("con compra fuerte la aportación va a ANTIFRÁGIL", "var ent=fuerte||barata&&", "var ent=barata&&"),
+    ("compra fuerte de una vez", "var q=anti()/(M.tramos-m.fuerte+1);", "var q=anti();"),
+    ("compra fuerte: siempre 1/3 de lo que queda", "var q=anti()/(M.tramos-m.fuerte+1);", "var q=anti()/M.tramos;"),
+    ("esperando la compra fuerte cuenta el ECY", "&&!parada&&", "&&"),
+    ("compra fuerte tarde, sin mirar la media", "m.fuerte>1&&M.vuelve", "m.fuerte>1"),
+    ("terminada la compra, la aportación va a ANTIFRÁGIL", "var ent=fuerte||senal||barata&&", "var ent=fuerte||barata&&"),
+    ("la compra fuerte se hace tarde sin señal", "if(tarde&&!(!M.vende&&M.ecy>=M.muycara&&(M.compra||m.fuerte>1&&M.vuelve)))avisos", "if(false)avisos"),
+    ("con compra fuerte cuenta también el ECY", "!m.vende&&!m.fuerte&&!parada", "!m.vende&&!parada"),
+    ("con compra fuerte la aportación va a ANTIFRÁGIL", "var ent=fuerte||senal||barata&&", "var ent=barata&&"),
     ("la compra fuerte deja la vuelta pendiente", "notas.paso=null;notas.partes=0;notas.vendido=0;", "notas.paso=null;"),
     ("la compra fuerte no termina el paso empezado", "notas.paso=null;notas.partes=0;notas.vendido=0;", "notas.partes=0;notas.vendido=0;"),
     ("vuelve con la bolsa muy cara", "if(muycara){avisos.push('Con la bolsa", "if(false){avisos.push('Con la bolsa"),

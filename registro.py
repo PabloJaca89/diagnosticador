@@ -58,7 +58,15 @@ def en_pie(x, ordenes, est, viernes, ecy, punt, compra, aviso, sobre):
     if t in ("fuerte", "vuelta") and x["fecha"] != est["mes"]["viernes"]:
         return False, "vale lo de la última revisión"
     if t == "fuerte":
-        return (False, "ya no hay señal de compra") if not compra else (False, "ahora la bolsa está muy cara") if sit == "bolsa muy cara" else (True, f"sigue la señal de compra, con {punt} puntos")
+        if sit == "bolsa muy cara":
+            return False, "ahora la bolsa está muy cara"
+        if compra:
+            return True, f"sigue la señal de compra, con {punt} puntos"
+        if est["mes"]["fuerte"] == 1:
+            return False, "ya no hay señal de compra"
+        if sobre is None:
+            return None, "hoy falta un dato"
+        return (True, "la compra sigue") if sobre else (False, "los datos han cambiado desde entonces")
     if t == "vuelta":
         if sobre is None:
             return None, "hoy falta un dato"
@@ -67,7 +75,7 @@ def en_pie(x, ordenes, est, viernes, ecy, punt, compra, aviso, sobre):
         return True, "la vuelta sigue"
     # el paso de cada mes
     if not est["mes"]["cuenta"]:
-        return False, "después hubo una compra fuerte: pasó todo de una vez" if est["mes"]["fuerte"] else "después hubo una venta por el aviso: el ECY no cuenta"
+        return False, "después empezó una compra fuerte: el ECY no cuenta" if est["mes"]["fuerte"] or ve["fase"] == "fuerte" else "después hubo una venta por el aviso: el ECY no cuenta"
     if sit != {"sube": "bolsa barata", "baja": "bolsa muy cara"}[t]:
         return False, f"el ECY ha cambiado de tramo: {sit}"
     if t == "baja" and compra:
@@ -99,12 +107,12 @@ def antes(hasta, ruta=SENALES):
             if d != x["viernes"] or t == "aportacion":
                 continue
             u = next((y for y in reversed(out) if y["tipo"] == t), None)
-            if u and (t in ("sube", "baja", "vuelta") and "(1.º" not in o or t == "fuerte" and (pd.Timestamp(d) - pd.Timestamp(u["fin"])).days < 40):         # la compra fuerte, si se repite al mes siguiente
+            if u and t in ("sube", "baja", "vuelta", "fuerte") and "(1.º" not in o:
                 u["fin"], u["van"] = d, u["van"] + 1
             else:
                 out.append({"tipo": t, "orden": o, "fecha": d, "fin": d, "van": 1, "ecy": e, "punt": p})
     serie = {"sube": ("Bolsa barata: de ANTIFRÁGIL a la indexación, 1/6 al mes", reglas.PARTES), "baja": ("Bolsa muy cara: de la indexación a ANTIFRÁGIL, 1/6 al mes", reglas.PARTES),
-             "vuelta": ("Vuelta a la indexación tras la venta, en 3 meses", reglas.VUELTA)}
+             "vuelta": ("Vuelta a la indexación tras la venta, en 3 meses", reglas.VUELTA), "fuerte": ("Compra fuerte: de ANTIFRÁGIL a la indexación, en 3 meses", reglas.TRAMOS)}
     for x in out:
         if x["tipo"] in serie:
             x["orden"] = "{} ({} de {})".format(serie[x["tipo"]][0], x["van"], serie[x["tipo"]][1])

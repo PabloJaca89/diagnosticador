@@ -29,6 +29,7 @@ PV = {"dia": "2026-12-04"}
 AVISO = {"sahm": 0.6, "spy": 0.8, "flujos": 100, "liquidez": 0}
 VENDIDA = {"venta": {"fase": "vendida", "partes": 1, "primera": "2026-11-06"}}
 VOLVIENDO = {"venta": {"fase": "vuelta", "partes": 2, "hechas": 1, "primera": "2026-08-07"}}
+COMPRANDO = {"venta": {"fase": "fuerte", "hechas": 1}}
 SITUACIONES = {
     "hoy": {},
     "aviso": {**PV, **AVISO, "espera": {"aviso": True}, "orden": ("Venta por el aviso", "Vende la mitad")},
@@ -37,11 +38,14 @@ SITUACIONES = {
     "aviso_anulado": {**PV, "sahm": 0.6, **suelo(88, .8), "panico": True, "espera": {"aviso": True, "compra": True, "sobre": False, "sinergias": {SIN["tendencia"]: False, SIN["capitulación"]: True}}, "sin_orden": True},      # bolsa muy cara: ni se vende ni se compra
     "aviso_barata": {**PV, **AVISO, "ecy": 2.8, "espera": {"aviso": True, "ecy": 2.8}, "orden": ("Venta por el aviso", "Vende la mitad")},
     "barata": {**PV, "ecy": 2.8, "sahm": 0.1, "espera": {"aviso": False, "ecy": 2.8}, "orden": ("Paso de cada mes", "Bolsa barata: 1/6")},
-    "compra_barata": {**PV, "ecy": 2.8, "sahm": 0.1, **C40, "espera": {"compra": True, "ecy": 2.8, "senales": {HUN: True, REC: 15, TEN: True}, "sinergias": {SIN["tendencia"]: True}}, "orden": ("Compra fuerte", "Pasa todo ANTIFRÁGIL a la indexación, de una vez")},
-    "compra_cara": {**PV, "ecy": 1.6, "sahm": 0.1, **C40, "espera": {"compra": True, "ecy": 1.6}, "orden": ("Compra fuerte", "Pasa todo ANTIFRÁGIL a la indexación, de una vez")},
+    "compra_barata": {**PV, "ecy": 2.8, "sahm": 0.1, **C40, "espera": {"compra": True, "ecy": 2.8, "senales": {HUN: True, REC: 15, TEN: True}, "sinergias": {SIN["tendencia"]: True}}, "orden": ("Compra fuerte", "Pasa 1/3 de ANTIFRÁGIL, a la indexación (1.º de 3)")},
+    "compra_cara": {**PV, "ecy": 1.6, "sahm": 0.1, **C40, "espera": {"compra": True, "ecy": 1.6}, "orden": ("Compra fuerte", "Pasa 1/3 de ANTIFRÁGIL, a la indexación (1.º de 3)")},
     "compra_muy_cara": {**PV, "ecy": 1.4, "sahm": 0.1, **C40, "espera": {"compra": True, "ecy": 1.4}, "sin_orden": True},
     "compra_a_mitad": {"dia": "2026-12-18", "ecy": 1.8, "sahm": 0.1, **C40, "mes": "2026-12-04", "espera": {"compra": True}, "sin_orden": True},
-    "compra_con_aviso": {**PV, **VENDIDA, "ecy": 1.8, "sahm": 0.6, **suelo(88, .8), "panico": True, "espera": {"compra": True, "aviso": True, "senales": {CAP: True}, "sinergias": {SIN["capitulación"]: True}}, "orden": ("Compra fuerte", "Pasa todo ANTIFRÁGIL a la indexación, de una vez")},
+    "compra_con_aviso": {**PV, **VENDIDA, "ecy": 1.8, "sahm": 0.6, **suelo(88, .8), "panico": True, "espera": {"compra": True, "aviso": True, "senales": {CAP: True}, "sinergias": {SIN["capitulación"]: True}}, "orden": ("Compra fuerte", "Pasa 1/3 de ANTIFRÁGIL, a la indexación (1.º de 3)")},
+    "compra_segunda": {**PV, **COMPRANDO, "ecy": 1.8, "sahm": 0.1, "spy": 1.1, "espera": {"compra": False, "sobre": True}, "orden": ("Compra fuerte", "Pasa la mitad de lo que quede en ANTIFRÁGIL, a la indexación (2.º de 3): la compra está empezada")},
+    "compra_espera": {**PV, **COMPRANDO, "ecy": 1.8, "sahm": 0.1, "spy": 0.8, "flujos": 100, "liquidez": 0, "espera": {"sobre": False, "aviso": False, "compra": False}, "sin_orden": True},
+    "compra_cortada": {**PV, **COMPRANDO, **AVISO, "ecy": 1.8, "espera": {"aviso": True}, "orden": ("Venta por el aviso", "Vende la mitad")},
     "recuperacion_84": {**PV, "ecy": 1.8, "sahm": 0.1, **suelo(84.9), "espera": {"compra": False, "senales": {HUN: True, REC: 10}, "sinergias": {SIN["tendencia"]: False, SIN["capitulación"]: False}}, "sin_orden": True},
     "recuperacion_75": {**PV, "ecy": 1.8, "sahm": 0.1, **suelo(75), "espera": {"compra": False, "senales": {HUN: True, REC: 5}}, "sin_orden": True},
     "recuperacion_74": {**PV, "ecy": 1.8, "sahm": 0.1, **suelo(74.9), "espera": {"compra": False, "senales": {HUN: True, REC: 0}}, "sin_orden": True},
@@ -70,7 +74,7 @@ SITUACIONES = {
     "amplitud_dudosa": {**PV, "spy": 0.8, "amplitud": 19.0, "amplitud_propia": 10, "espera": {"senales": {HUN: None}}},      # el cálculo propio, demasiado cerca del 20 %
     "amplitud_imposible": {**PV, "spy": 0.8, "amplitud": 0.0, "espera": {"senales": {HUN: None}, "avisa": "amplitud"}},
     "vuelta_media": {**PV, **VENDIDA, "ecy": 1.8, "sahm": 0.1, "spy": 1.1, "espera": {"sobre": True}, "orden": ("Vuelta a la indexación", "Solo si vendiste por el aviso. Pasa 1/3 de lo que vendiste")},
-    "vuelta_compra": {**PV, **VOLVIENDO, "ecy": 2.8, "sahm": 0.1, **C40, "espera": {"compra": True, "aviso": False, "sobre": True}, "orden": ("Compra fuerte", "Pasa todo ANTIFRÁGIL a la indexación, de una vez")},
+    "vuelta_compra": {**PV, **VOLVIENDO, "ecy": 2.8, "sahm": 0.1, **C40, "espera": {"compra": True, "aviso": False, "sobre": True}, "orden": ("Compra fuerte", "Pasa 1/3 de ANTIFRÁGIL, a la indexación (1.º de 3)")},
     "vuelta_segunda": {**PV, **VOLVIENDO, "ecy": 2.8, "sahm": 0.1, "spy": 1.1, "espera": {"compra": False, "sobre": True}, "orden": ("Vuelta a la indexación", "Solo si vendiste por el aviso. Pasa la mitad de lo que quede en ANTIFRÁGIL")},
     "vuelta_espera": {**PV, **VOLVIENDO, "ecy": 2.8, "sahm": 0.1, "spy": 0.8, "flujos": 100, "liquidez": 0, "espera": {"sobre": False, "aviso": False}, "sin_orden": True},
     "vuelta_muy_cara": {**PV, **VENDIDA, "sahm": 0.1, "spy": 1.1, "flujos": 100, "liquidez": 0, "espera": {"sobre": True}, "orden": ("Paso de cada mes", "Bolsa muy cara: 1/6")},

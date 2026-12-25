@@ -106,6 +106,7 @@ def simular(viernes, ecy, puntos, aviso0, rend, capital=10000.0, indexacion=0.0,
     veces = 0                                               # partes vendidas por el aviso (0: no hay nada por volver; 1: la mitad; 2: todo)
     fuera = 0.0                                             # lo vendido por el aviso que aún no ha vuelto
     meses_vuelta = 0
+    tramos, comprada = 0, False                             # compra fuerte: tramos hechos (0: no hay ninguna empezada) y si ya se ha hecho entera con esta misma señal
     paso = None                                             # punto 2: {"dir", "base", "van", "pend"}
     hechos, serie, flujos = [], [], [(viernes[0], capital)]
     acwi = 0.0                                              # la parte de la indexación que está en el ACWI
@@ -125,10 +126,14 @@ def simular(viernes, ecy, puntos, aviso0, rend, capital=10000.0, indexacion=0.0,
         if primer_viernes(v):                               # 1. Un solo día al mes
             e, compra = ecy[t], puntos[t] >= 40
             aviso = bool(aviso0[t]) and not compra
-            fuerte = compra and e >= 1.5                    # 4. señal de compra y bolsa que no está muy cara
-            volviendo = False
+            senal = compra and e >= 1.5                     # 4. señal de compra y bolsa que no está muy cara
+            comprada = comprada and compra                  # al apagarse la señal, la próxima vez es otra compra
+            volviendo = tramo = False
+            if tramos and not aviso and e < 1.5:            # con bolsa muy cara la compra empezada se termina y manda el ECY
+                tramos = 0
             if aviso:
                 # ---- 3. Venta: la mitad y, el segundo mes con aviso, el resto
+                tramos = 0                                  # corta la compra fuerte empezada
                 if meses_vuelta:                            # corta la vuelta: se empieza desde el principio
                     veces, fuera, meses_vuelta = 0, 0.0, 0
                 if veces < 2 and c.indexacion() >= MINIMO:
@@ -141,13 +146,19 @@ def simular(viernes, ecy, puntos, aviso0, rend, capital=10000.0, indexacion=0.0,
                     veces, fuera, paso = veces + 1, fuera + m, None
                 elif veces == 1:
                     veces = 2                               # no quedaba nada que vender
-            elif fuerte:
-                # ---- 4. Compra fuerte: todo ANTIFRÁGIL, de una vez. No queda venta por volver ni paso empezado
-                m = c.anti()
-                if m >= MINIMO:
-                    c.anti_a_index(m)
-                    h.append(("compra fuerte", m))
+            elif tramos or senal and not comprada:
+                # ---- 4. Compra fuerte, en 3 meses. No queda venta por volver ni paso empezado. Para seguir, 40 puntos o S&P 500 sobre su media; si no, se espera
                 veces, fuera, meses_vuelta, paso = 0, 0.0, 0, None
+                if compra or sobre[t]:
+                    tramo = True
+                    m = c.anti() / (3 - tramos)
+                    if m >= MINIMO:
+                        c.anti_a_index(m)
+                        h.append(("compra fuerte", m))
+                    tramos += 1
+                    if tramos == 3:
+                        tramos, comprada = 0, compra
+                        paso = {"dir": "sube", "base": 0.0, "van": 6, "pend": 0.0} if e > 2.5 else None       # todo está ya en la indexación
             elif veces:
                 # ---- 4. Vuelta
                 if e < 1.5:
@@ -164,8 +175,8 @@ def simular(viernes, ecy, puntos, aviso0, rend, capital=10000.0, indexacion=0.0,
                     if meses_vuelta == 3:
                         veces, fuera, meses_vuelta = 0, 0.0, 0
                         paso = {"dir": "sube", "base": 0.0, "van": 6, "pend": 0.0} if e > 2.5 else None       # todo está ya en la indexación
-            cuenta = not aviso and not fuerte and not veces and not volviendo        # el ECY cuenta
-            entra = fuerte or e > 2.5 and (cuenta or volviendo)
+            cuenta = not aviso and not tramos and not tramo and not veces and not volviendo      # el ECY cuenta
+            entra = tramo or senal or e > 2.5 and (cuenta or volviendo)
             # ---- 5. Aportación
             if v.month in (3, 10):
                 if entra:

@@ -71,12 +71,14 @@ class Seguidor(Z.Cartera):
                 self._hace("venta", m)
         c = toca("Compra fuerte")
         if c:
-            assert re.match(r"Pasa todo ANTIFRÁGIL a la indexación, de una vez: hay 40 puntos o más y la bolsa no está muy cara\. Si no llega a 1\.001 €, nada\. ", c), c
-            m = self.anti()
+            q = re.match(r"Pasa (1/3 de ANTIFRÁGIL|la mitad de lo que quede en ANTIFRÁGIL|todo lo que quede en ANTIFRÁGIL), a la indexación \(([123])\.º de 3\): (hay 40 puntos o más y la bolsa no está muy cara|"
+                         r"la compra está empezada y el S&P 500 está por encima de su media de 40 semanas)\. Si no llega a 1\.001 €, nada(: se suma al mes siguiente)?\. ", c)
+            assert q and {"1": "1/3", "2": "la mitad", "3": "todo"}[q.group(2)] == q.group(1).split(" de ")[0].split(" lo ")[0] and (q.group(2) == "3") == (q.group(4) is None), c
+            m = self.anti() / {"1": 3, "2": 2, "3": 1}[q.group(2)]
             if m >= Z.MINIMO:
                 self.anti_a_index(m)
                 self._hace("compra fuerte", m)
-            self.vendio, self.fuera, self.serie = False, 0.0, {}       # punto 4: termina la vuelta pendiente y el paso empezado
+            self.vendio, self.fuera, self.serie = False, 0.0, {}       # punto 4: sustituye a la vuelta pendiente y al paso empezado
         c = toca("Vuelta a la indexación")
         if c:
             m = re.match(r"Solo si vendiste por el aviso\. Pasa (1/3 de|la mitad de|todo) (ANTIFRÁGIL|lo que quede en ANTIFRÁGIL|lo que vendiste por el aviso|"
