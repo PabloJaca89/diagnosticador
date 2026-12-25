@@ -1,6 +1,6 @@
 """SEGUNDO CÁLCULO de todo lo que decide (22-12-2026).
 
-Vuelve a calcular, por otro camino y sin usar ninguna función del programa principal, las diez señales de compra, las sinergias, la puntuación, el aviso de
+Vuelve a calcular, por otro camino y sin usar ninguna función del programa principal, las diez señales, el suelo completo, la puntuación, el aviso de
 venta, el ECY y la regla del dólar. Está escrito a partir de las definiciones de la web, con listas y sumas, para que un error de un cálculo no esté también en el otro.
 Si los dos no coinciden, el programa principal no da por buena esa señal: «NO SE PUEDE DECIDIR HOY». Lo comprueban pruebas/.
 """
@@ -108,7 +108,7 @@ def vuelve_contango(ratio):
 
 def _escalon(x):
     """Puntos que da la recuperación con ese % de empresas sobre su media de 50 sesiones."""
-    return 15 if x >= 85 else 10 if x >= 80 else 5 if x >= 75 else 0
+    return 15 if x >= 85 else 0
 
 
 def hundimiento_y_recuperacion(amplitud, aproximados, spy, viernes):
@@ -140,21 +140,25 @@ def hundimiento_y_recuperacion(amplitud, aproximados, spy, viernes):
     return hundido, (min(pocos), max(muchos))
 
 
-def puntuar(s, techo=None):
-    """(puntos, puntos que podría haber con los datos que faltan, {sinergia: sí, no o None}) con las señales de la semana. techo: lo más que podría dar la recuperación si no se sabe.
-    Hundimiento 10; recuperación 5, 10 o 15; tendencia 5; capitulación a largo 15; salidas de fondos 10; las otras cinco, 5 cada una. Hundimiento y recuperación del 85 % con la tendencia,
-    10 más; con la capitulación, otros 10. Sin ninguna de las dos cosas, 39 como mucho."""
-    def suma(x):
-        r = x[RECUPERACION]
-        base = x[HUNDIMIENTO] and r == 15
-        dos = [bool(base and x[TENDENCIA]), bool(base and x[CAPITULACION])]
-        p = 10 * (x[HUNDIMIENTO] + x[SALIDAS] + sum(dos)) + 15 * x[CAPITULACION] + r + 5 * (x[TENDENCIA] + x[CERCA] + x[ESTRES] + x[CREDITO] + x[LIQUIDEZ] + x[CONTANGO])
-        return (p if any(dos) else min(p, 39)), dos
-    todas = (SALIDAS, ESTRES, CERCA, CREDITO, LIQUIDEZ, CAPITULACION, CONTANGO, TENDENCIA, HUNDIMIENTO)
-    peor = {**{k: int(bool(s.get(k))) for k in todas}, RECUPERACION: s.get(RECUPERACION) or 0}
-    mejor = {**{k: int(s.get(k) is not False) for k in todas}, RECUPERACION: (15 if techo is None else techo) if s.get(RECUPERACION) is None else s[RECUPERACION]}
-    (a, x), (b, y) = suma(peor), suma(mejor)
-    return a, b, {n: p if p == q else None for n, p, q in zip((TENDENCIA, CAPITULACION), x, y)}
+def puntuar(s, ecy, techo=None):
+    """(puntos, puntos que podría haber con los datos que faltan, ¿suelo completo?: sí, no o None) con las señales de la semana. techo: lo más que podría dar la recuperación si no se sabe.
+    El ECY da 0 puntos por debajo de 1,5; 10 hasta 2,5; 15 hasta 5; y 50 por encima. Hundimiento, 15; recuperación del 85 %, 15; tendencia o capitulación a largo (una basta), 20.
+    Sin las tres cosas (suelo completo), 49 como mucho; 59 si el ECY pasa de 5."""
+    r = s.get(RECUPERACION)
+    rs = [r] if r is not None else [0, 15 if techo is None else techo]
+    vs = [0, 10, 15, 50] if ecy is None else [50] if ecy > 5 else [15] if ecy > 2.5 else [0] if ecy < 1.5 else [10]
+    salen, suelos = [], set()
+    for v in vs:                                                    # todos los valores que podría tener lo que falta
+        for h in {s.get(HUNDIMIENTO)} if s.get(HUNDIMIENTO) is not None else {True, False}:
+            for c in {True} if s.get(TENDENCIA) or s.get(CAPITULACION) else {False} if s.get(TENDENCIA) is False and s.get(CAPITULACION) is False else {True, False}:
+                for x in rs:
+                    if h and c and x == 15:
+                        salen.append(v + 50)
+                        suelos.add(True)
+                    else:
+                        salen.append(min(v + x + (15 if h else 0) + (20 if c else 0), 59 if v == 50 else 49))
+                        suelos.add(False)
+    return min(salen), max(salen), suelos.pop() if len(suelos) == 1 else None
 
 
 def dolar(serie, hoy_ny):
@@ -230,7 +234,7 @@ def calcular(viernes, spy=None, vix=None, vix3m=None, fred=None, ecy=None, etf=N
             d200.append(px[k] / (suma / 200) - 1)
         r["dist200"] = 100 * d200[-1]
     s[CERCA] = None if not d200 else min(d200[-MEMORIA:]) <= 0.05
-    # --- aviso de venta sin contar la señal de compra: la bolsa bajo su media y, a la vez, un salto del paro o de la inflación
+    # --- aviso de venta sin contar los puntos: la bolsa bajo su media y, a la vez, un salto del paro o de la inflación
     causas = [None if r["sahm"] is None else r["sahm"] >= 0.5, None if r["infla"] is None else r["infla"] >= 2.5 and r["nivel"] > 3]
     rota = None if r["dist40"] is None else r["dist40"] <= 0
     if rota is False or causas == [False, False]:
@@ -282,5 +286,5 @@ def calcular(viernes, spy=None, vix=None, vix3m=None, fred=None, ecy=None, etf=N
     s[SALIDAS] = salidas_de_fondos(etf, fondos, fred.get("CPIAUCSL"))
     if dxy is not None and hoy_ny is not None and creible("dólar (DXY)", _lista(dxy)):
         r["dolar"] = dolar(dxy, hoy_ny)
-    r["puntos"], r["puntos_max"], r["sinergias"] = puntuar(s, r["techo"])
+    r["puntos"], r["puntos_max"], r["suelo"] = puntuar(s, r["ecy"], r["techo"])
     return r

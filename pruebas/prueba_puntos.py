@@ -1,6 +1,6 @@
 """¿SUMAN BIEN LOS PUNTOS Y SE MIDEN BIEN EL HUNDIMIENTO Y LA RECUPERACIÓN? Sin consultas y con precios inventados. Uso: python pruebas/prueba_puntos.py [historias]
 
-1. La puntuación: todas las combinaciones de señales (sí, no y sin dato), en reglas.py y en verificacion.py, frente a la tabla aprobada por el autor el 24-12-2026, escrita aquí a mano.
+1. La puntuación: todas las combinaciones de señales (sí, no y sin dato), en reglas.py y en verificacion.py, frente a la tabla aprobada por el autor el 25-12-2026, escrita aquí a mano.
 2. Hundimiento y recuperación: los dos cálculos de la web, frente a una cuenta día a día hecha aquí; con días que faltan y con días aproximados, frente a probar todos los valores que podrían tener.
 3. Capitulación a largo en alguna de las 13 últimas semanas: con lo que se sabía cada viernes.
 4. Las pruebas sirven: con errores metidos a propósito, tienen que fallar.
@@ -21,40 +21,47 @@ import reglas  # noqa
 import verificacion as V  # noqa
 
 H, R, T, C = "Hundimiento de la bolsa", "Recuperación tras el hundimiento", "Tendencia (S&P 500 sobre su media de 40 semanas)", "Capitulación a largo"
-OTRAS = {"Salidas de fondos (Fed)": 10, "Precio cerca de su media de 200 semanas": 5, "Estrés de crédito extremo": 5, "Crédito girando a la baja desde un pico": 5, "Liquidez": 5, "VIX vuelve a contango": 5}
+OTRAS = ("Salidas de fondos (Fed)", "Precio cerca de su media de 200 semanas", "Estrés de crédito extremo", "Crédito girando a la baja desde un pico", "Liquidez", "VIX vuelve a contango")
+ECYS = {-1.0: 0, 1.49: 0, 1.5: 10, 2.5: 10, 2.51: 15, 5.0: 15, 5.01: 50, 9.0: 50}              # ECY -> puntos
 
 
-def tabla(h, r, t, c, otras):
-    """La tabla del autor: (puntos, sinergia con tendencia, sinergia con capitulación)."""
-    p = (10 if h else 0) + r + (5 if t else 0) + (15 if c else 0) + sum(OTRAS[k] for k, x in otras.items() if x)
-    a, b = h and r == 15 and t, h and r == 15 and c
-    return (p + 10 * a + 10 * b, a, b) if a or b else (min(p, 39), False, False)
+def tabla(v, h, r, t, c):
+    """La tabla del autor, con los puntos del ECY ya puestos: (puntos, ¿suelo completo?)."""
+    p = v + (15 if h else 0) + r + (20 if t or c else 0)
+    if h and r == 15 and (t or c):
+        return p, True
+    return min(p, 59 if v == 50 else 49), False
 
 
 def puntuacion():
     mal, n = [], 0
-    if set(reglas.PESOS) != {H, R, T, C, *OTRAS} or sum(reglas.PESOS.values()) + 20 != 100:
+    if set(reglas.SUELO) != {H, R, T, C} or set(reglas.CONSULTA) != set(OTRAS) or sum(reglas.PESOS.values()) != 100:
         mal.append("las señales no son las de la tabla o no suman 100")
-    for h, r, t, c in itertools.product((True, False, None), (0, 5, 10, 15, None), (True, False, None), (True, False, None)):
-        for techo in ((None,) if r is not None else (None, 5, 10, 15)):
-            for k, xs in enumerate(itertools.product((True, False, None), repeat=len(OTRAS))):
-                if k % 7 and not (h and r == 15):                    # todas las que pueden llegar a 40; de las demás, una de cada siete
-                    continue
+    abre = lambda x: (True, False) if x is None else (x,)
+    for e, h, r, t, c in itertools.product((*ECYS, None), (True, False, None), (0, 15, None), (True, False, None), (True, False, None)):
+        for techo in ((None,) if r is not None else (None, 0, 15)):
+            res = [tabla(v, h_, r_, t_, c_) for v in ((ECYS[e],) if e is not None else (0, 10, 15, 50)) for h_ in abre(h) for t_ in abre(t) for c_ in abre(c)
+                   for r_ in ((r,) if r is not None else [z for z in (0, 15) if z <= (15 if techo is None else techo)])]
+            suelo = {x[1] for x in res}
+            debe = (min(x[0] for x in res), max(x[0] for x in res), suelo.pop() if len(suelo) == 1 else None)
+            for otras in (True, False, None):                       # las de consulta no cambian nada
                 n += 1
-                o = dict(zip(OTRAS, xs))
-                abre = lambda x: (True, False) if x is None else (x,)
-                res = [tabla(h_, r_, t_, c_, {q: (x if x is not None else lado) for q, x in o.items()}) for lado in (True, False) for h_ in abre(h) for t_ in abre(t) for c_ in abre(c)
-                       for r_ in ((r,) if r is not None else [z for z in (0, 5, 10, 15) if z <= (15 if techo is None else techo)])]
-                debe = (min(x[0] for x in res), max(x[0] for x in res), *[z.pop() if len(z) == 1 else None for z in ({x[1] for x in res}, {x[2] for x in res})])
-                s = {H: h, R: r, T: t, C: c, **o}
-                a, b = reglas.puntuar(s, techo), V.puntuar(s, techo)
-                a, b = (a["puntos"], a["maximo"], *a["sinergias"].values()), (b[0], b[1], *b[2].values())
+                s = {H: h, R: r, T: t, C: c, **dict.fromkeys(OTRAS, otras)}
+                a, b = reglas.puntuar(s, e, techo), V.puntuar(s, e, techo)
+                a = (a["puntos"], a["maximo"], a["suelo"])
                 if a != debe or b != debe:
-                    mal.append(f"{s}: tendría que dar {debe}; reglas.py da {a} y verificacion.py {b}")
+                    mal.append(f"ECY {e}, {s}: tendría que dar {debe}; reglas.py da {a} y verificacion.py {b}")
                     if len(mal) > 3:
                         return mal, n
-                if (debe[0] >= 40) != (True in debe[2:]) and None not in s.values():
-                    mal.append(f"{s}: 40 puntos sin sinergia, o al revés")
+            # lo que se decide: desde 60 puntos se compra y desde 50 no se vende. El suelo completo es la única manera de llegar a 60, y a 50 si el ECY no pasa de 5
+            for que, desde, da in (("compra", 60, reglas.senal_compra(debe[2], e)), ("no vender", 50, reglas.no_vender(debe[2], e))):
+                si = {x[0] >= desde for x in res}
+                if da != (si.pop() if len(si) == 1 else None):
+                    mal.append(f"ECY {e}, {h, r, t, c}, techo {techo}: «{que}» sale {da} con {debe} puntos")
+            for av in (True, False, None):
+                si = {a_ and x[0] < 50 for x in res for a_ in abre(av)}
+                if reglas.hay_venta(av, debe[2], e) != (si.pop() if len(si) == 1 else None):
+                    mal.append(f"ECY {e}, {h, r, t, c}, aviso {av}: la venta sale {reglas.hay_venta(av, debe[2], e)} con {debe} puntos")
     return mal, n
 
 
@@ -74,7 +81,7 @@ def dia_a_dia(m50, cae, viernes):
             ult, puntos = k, []
             hund = hund or d > viernes - dt.timedelta(weeks=26)
         elif ult is not None and k - ult <= 130 and d > viernes - dt.timedelta(weeks=8):
-            puntos.append(15 if m >= 85 else 10 if m >= 80 else 5 if m >= 75 else 0)
+            puntos.append(15 if m >= 85 else 0)
     return hund, max(puntos or [0])
 
 
@@ -112,7 +119,7 @@ def amplitud(historias):
             u = [k for k, (d, _) in enumerate(m50) if d <= w]
             tres = sorted(S.sample(u[-(12 if S.random() < .5 else 175):], 3))
             propios = {m50[k][0] for k in tres if S.random() < .5}
-            op = [[m50[k][1] + z for z in (-1.5, 0, 1.5)] + [q for q in (20, 75, 80, 85) if abs(q - m50[k][1]) <= 1.5] if m50[k][0] in propios else [0, 20, 50, 75, 80, 85, 100] for k in tres]
+            op = [[m50[k][1] + z for z in (-1.5, 0, 1.5)] + [q for q in (20, 85) if abs(q - m50[k][1]) <= 1.5] if m50[k][0] in propios else [0, 20, 50, 85, 100] for k in tres]
             res = set()
             for xs in itertools.product(*op):
                 otra = list(m50)
@@ -137,11 +144,11 @@ def bordes():
     dias, x = [], dt.date(2026, 12, 4)
     while len(dias) < 520:
         dias, x = ([x] + dias if x.weekday() < 5 else dias), x - dt.timedelta(days=1)
-    casos = [((20, 90, 20, 5, 85, False, 60), (True, 15, 15)), ((20, 90, 20, 5, 84.99, False, 60), (True, 10, 10)), ((20, 90, 20, 5, 80, False, 60), (True, 10, 10)), ((20, 90, 20, 5, 79.99, False, 60), (True, 5, 5)),
-             ((20, 90, 20, 5, 75, False, 60), (True, 5, 5)), ((20, 90, 20, 5, 74.99, False, 60), (True, 0, 0)), ((20, 90.01, 20, 5, 85, False, 60), (False, 0, 0)), ((20, 90, 20.01, 5, 85, False, 60), (False, 0, 0)),
+    casos = [((20, 90, 20, 5, 85, False, 60), (True, 15, 15)), ((20, 90, 20, 5, 84.99, False, 60), (True, 0, 0)), ((20, 90, 20, 5, 80, False, 60), (True, 0, 0)),
+             ((20, 90.01, 20, 5, 85, False, 60), (False, 0, 0)), ((20, 90, 20.01, 5, 85, False, 60), (False, 0, 0)),
              ((130, 90, 20, 5, 85, False, 170), (True, 15, 15)), ((131, 90, 20, 5, 85, False, 170), (False, 15, 15)), ((131, 90, 20, 1, 85, False, 170), (False, 15, 15)), ((132, 90, 20, 1, 85, False, 170), (False, 0, 0)),
-             ((60, 90, 20, 40, 85, False, 100), (True, 15, 15)), ((60, 90, 20, 41, 85, False, 100), (True, 0, 0)), ((20, 90, 20, 5, 86.5, True, 60), (True, 15, 15)), ((20, 90, 20, 5, 86.4, True, 60), (True, 10, 15)),
-             ((20, 90, 20, 5, 83.5, True, 60), (True, 10, 15)), ((20, 90, 20, 5, 83.4, True, 60), (True, 10, 10)), ((20, 90, 20, 5, None, False, 60), (True, 0, 15)), ((20, 90, None, 5, 85, False, 60), (None, 0, 15)),
+             ((60, 90, 20, 40, 85, False, 100), (True, 15, 15)), ((60, 90, 20, 41, 85, False, 100), (True, 0, 0)), ((20, 90, 20, 5, 86.5, True, 60), (True, 15, 15)), ((20, 90, 20, 5, 86.4, True, 60), (True, 0, 15)),
+             ((20, 90, 20, 5, 83.5, True, 60), (True, 0, 15)), ((20, 90, 20, 5, 83.4, True, 60), (True, 0, 0)), ((20, 90, 20, 5, None, False, 60), (True, 0, 15)), ((20, 90, None, 5, 85, False, 60), (None, 0, 15)),
              ((20, 90, 20, 5, 85, False, 271), (True, 15, 15)), ((20, 90, 20, 5, 85, False, 272), (False, 0, 0))]
     mal = []
     for (sh, ph, mh, sr, mr, propio, sm), debe in casos:
@@ -196,12 +203,19 @@ def capitulacion(historias):
 
 # Errores metidos a propósito: (qué, módulo, texto, texto cambiado). Todos tienen que ser detectados
 AVERIAS = [
-    ("no hay tope de 39", reglas, 's if any(sin.values()) else min(s, COMPRA - 1)', 's'),
-    ("la sinergia vale con el 80 %", reglas, 'all(pts[q] == PESOS[q] for q in qs)', 'all(pts[q] >= PESOS[q] * .6 for q in qs)'),
-    ("las dos sinergias suman como una", reglas, 'SINERGIA * sum(sin.values())', 'SINERGIA * any(sin.values())'),
-    ("lo que falta cuenta como que no", reglas, 'con(lambda k: tope if k == RECUPERACION else True)', 'con(lambda k: 0)'),
-    ("la recuperación empieza en el 70 %", reglas, 'ESCALONES = ((75, 5)', 'ESCALONES = ((70, 5)'),
-    ("la capitulación vale 9", reglas, 'CAPITULACION: 15,', 'CAPITULACION: 9,'),
+    ("no hay tope sin el suelo completo", reglas, "suma if suelo else min(suma, COMPRA - 1 if pts[VALORACION] == VALOR[3] else NO_VENDER - 1)", "suma"),
+    ("sin el suelo completo se llega a 59 con cualquier ECY", reglas, "COMPRA - 1 if pts[VALORACION] == VALOR[3] else NO_VENDER - 1", "COMPRA - 1"),
+    ("el suelo no pide recuperación", reglas, "for k in (HUNDIMIENTO, RECUPERACION, CONFIRMACION))", "for k in (HUNDIMIENTO, CONFIRMACION))"),
+    ("la confirmación pide las dos cosas", reglas, "if v[TENDENCIA] or v[CAPITULACION] else 0", "if v[TENDENCIA] and v[CAPITULACION] else 0"),
+    ("lo que falta cuenta como que no", reglas, "con(False), con(True)", "con(False), con(False)"),
+    ("la recuperación empieza en el 80 %", reglas, "ESCALONES = ((85, 15),)", "ESCALONES = ((80, 15),)"),
+    ("la confirmación vale 15", reglas, "CONFIRMACION: 20}", "CONFIRMACION: 15}"),
+    ("la bolsa barata vale 10", reglas, "VALOR = (0, 10, 15, 50)", "VALOR = (0, 10, 10, 50)"),
+    ("muy barata desde 4,5", reglas, "ECY_NO_VENDER = 5 ", "ECY_NO_VENDER = 4.5 "),
+    ("muy barata con 5 justo", reglas, "return VALOR[3] if ecy > ECY_NO_VENDER", "return VALOR[3] if ecy >= ECY_NO_VENDER"),
+    ("se compra con la bolsa muy cara", reglas, "if suelo is False or ecy is not None and ecy < ECY_MUY_CARA:", "if suelo is False:"),
+    ("se vende con el ECY por encima de 5", reglas, "if suelo or ecy is not None and ecy > ECY_NO_VENDER:", "if suelo:"),
+    ("se vende sin saber los puntos", reglas, "None if aviso is None or freno is None else True", "None if aviso is None else True"),
     ("el hundimiento cuenta 25 semanas", reglas, 'HUND_SEMANAS, RECUP_SESIONES, RECUP_SEMANAS, CAP_SEMANAS = 26,', 'HUND_SEMANAS, RECUP_SESIONES, RECUP_SEMANAS, CAP_SEMANAS = 25,'),
     ("la recuperación puede llegar 131 sesiones después", reglas, '= 26, 130, 8, 13', '= 26, 131, 8, 13'),
     ("la recuperación cuenta 9 semanas", reglas, '= 26, 130, 8, 13', '= 26, 130, 9, 13'),
@@ -212,7 +226,10 @@ AVERIAS = [
     ("el cálculo propio se da por exacto", g, 'AMPLITUD_MARGEN if f in propias else 0.0', '0.0'),
     ("la caída, desde el máximo de 200 sesiones", g, 'c.rolling(252).max()', 'c.rolling(200).max()'),
     ("la capitulación, con el ECY de hoy todas las semanas", g, 'ecy_m if q == 0 else ecy_m[sale <= w]', 'ecy_m'),
-    ("segundo cálculo: 40 puntos sin sinergia", V, '(p if any(dos) else min(p, 39))', 'p'),
+    ("segundo cálculo: sin tope", V, "59 if v == 50 else 49)", "100)"),
+    ("segundo cálculo: basta el hundimiento y la confirmación", V, "if h and c and x == 15:", "if h and c:"),
+    ("segundo cálculo: lo que falta es que no", V, "{s.get(HUNDIMIENTO)} if s.get(HUNDIMIENTO) is not None else {True, False}", "{bool(s.get(HUNDIMIENTO))}"),
+    ("segundo cálculo: muy barata desde 4", V, "[50] if ecy > 5 else", "[50] if ecy > 4 else"),
     ("segundo cálculo: otro hundimiento no anula", V, 'if not seguros or k >= seguros[-1]]', ']'),
     ("segundo cálculo: la capitulación, 12 semanas", V, 'for k in range(MEMORIA):', 'for k in range(12):'),
 ]
@@ -261,7 +278,7 @@ if __name__ == "__main__":
     m2, n2, vistos = amplitud(N)
     m3, cta = capitulacion(max(12, N // 8))
     mal = m1 + m2 + m3 + bordes()
-    falta = {(h, r) for h in (True, False) for r in (0, 5, 10, 15)} | {(True, True), (True, False), (False, True)}
+    falta = {(h, r) for h in (True, False) for r in (0, 15)} | {(True, True), (True, False), (False, True)}
     mal += [f"no se ha probado {x}" for x in falta - vistos if x != (False, 15)] + ([] if min(cta) else ["la capitulación no se ha probado en los dos sentidos"])
     print(f"Puntuación: {n1} combinaciones; amplitud: {n2} viernes de {N} historias; capitulación: {sum(cta)}; fallos: {len(mal)}")
     for x in mal[:8]:

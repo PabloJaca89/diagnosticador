@@ -47,7 +47,7 @@ def prueba(n):
     for nom, v, e, p, a, so in historias(n):
         est, reg, R = reglas.libreta_nueva()["estado"], [], random.Random(nom)
         for t in range(len(v)):
-            c = p[t] >= 40
+            c = P.suelo(e[t], p[t])
             est = reglas.avanzar(est, v[t], a[t], c, p[t], e[t], p[t], so[t])
             antes = json.dumps(reg)
             reg = registro.anotar(reg, est["historial"], v[t], e[t], p[t])
@@ -92,7 +92,7 @@ def fijo():
     """Lo apuntado no se toca."""
     mal, est, reg = [], reglas.libreta_nueva()["estado"], []
     for v, e, p, a, so in [("2027-02-05", 1.0, 0, False, True), ("2027-03-05", 1.0, 0, True, False), ("2027-03-12", 1.0, 0, False, True)]:
-        est = reglas.avanzar(est, v, a, p >= 40, p, e, p, so)
+        est = reglas.avanzar(est, v, a, P.suelo(e, p), p, e, p, so)
         reg = registro.anotar(reg, est["historial"], v, e, p)
     fs = registro.filas(reg, est, "2027-03-12", 1.0, 0, False, False, True, None)
     dice = [(a, o, v, m) for a, o, _, _, _, v, m in fs]
@@ -132,7 +132,7 @@ def fijo():
 AVERIAS = [
     ("en pie con aviso de venta", registro, 'if vende:\n        return False, "ahora', 'if False:\n        return False, "ahora'),
     ("en pie aunque el ECY haya cambiado", registro, 'if sit != {"sube"', 'if False and sit != {"sube"'),
-    ("en pie con señal de compra", registro, 'if t == "baja" and compra:', "if False:"),
+    ("en pie con el suelo completo", registro, 'if t == "baja" and freno:', "if False:"),
     ("la venta, en pie sin aviso", registro, '(True, "sigue el aviso de venta") if vende else', '(True, "sigue el aviso de venta") if True else'),
     ("la vuelta, en pie sin la media", registro, 'or not sobre:', 'or False:'),
     ("la compra fuerte, en pie sin señal", registro, 'if est["mes"]["fuerte"] == 1:', "if False:"),
