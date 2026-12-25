@@ -118,7 +118,7 @@ SITUACIONES = {
     "fondos": {"fondos": "bien", "espera": {}},                      # la vista en base 100 con cuatro fondos simulados, de 2011, 2017, 2018 y 2021
     "fondos_mal": {"fondos": "mal", "espera": {"avisa": "Gamma Global A"}},
     "errores": {"rompe": ["reglas.que_toca", "svg_medidor", "bloques.b_credito", "resumen_amplitud", "bloques.estado_html"], "espera": {"sin_ordenes": True}},
-    "errores_tarjetas": {**PV, **NADA, "rompe": ["tablero.tarjetas"], "espera": {}, "orden": SEXTO},      # la orden sigue saliendo
+    "errores_tarjetas": {**PV, **NADA, "rompe": ["tablero.tarjetas"], "espera": {"dice": "hoy no se pueden enseñar (ver el detector de fallos)"}, "orden": SEXTO},      # la orden sigue saliendo
     "errores_orden": {**PV, **NADA, "rompe": ["tablero.orden"], "espera": {"pagina": "NO SE PUEDE DECIDIR HOY. No se han podido preparar las órdenes"}},
     "errores_2": {"rompe": ["detector_fallos", "reglas.leer_libreta", "estacionalidad", "dxy_regla", "puerta_comun"], "espera": {"sin_ordenes": True}},
 }
@@ -403,8 +403,7 @@ def revisa(g, caso, espera, fecha):
     sin_nbsp = lambda t: re.sub(r"\s+", " ", t.replace("\u00a0", " "))
     plano = sin_nbsp(html.unescape(re.sub(r"<[^>]+>", "", idx)))
     o = R.get("orden") or {}
-    if espera.get("pagina", "") not in plano:
-        mal.append(f"la página no dice «{espera['pagina']}»")
+    mal += [f"la página no dice «{espera[k]}»" for k in ("pagina", "dice") if espera.get(k, "") not in plano]
     for a, b, c in R["toca"] if "pagina" not in espera else ():       # las órdenes están en la página y en el texto, enteras. La del mes, en la página, es el recuadro de arriba
         en_pagina = [c] if a != "Orden del mes" or not o else [x for x in (o["titular"], o["porque"], o["detalle"], *((o["hecha"]["orden"], o["hecha"]["fecha"]) if o["hecha"] else ())) if x]
         if any(sin_nbsp(x) not in plano for x in en_pagina) or f"{a}: {b}" not in txt or c not in txt:
@@ -435,7 +434,7 @@ def revisa(g, caso, espera, fecha):
             mal += [f"{n}: se esperaba {y} y la web decide {R['senales'].get(n)}" for n, y in x.items() if R["senales"].get(n) != y]
         elif k == "datos":
             mal += [f"{n}: se esperaba {y} y la web decide {(R.get('datos') or {}).get(n)}" for n, y in x.items() if (R.get("datos") or {}).get(n) != y]
-        elif k not in ("sin_ordenes", "pagina") and R.get(k) != x:
+        elif k not in ("sin_ordenes", "pagina", "dice") and R.get(k) != x:
             mal.append(f"{k}: se esperaba {x} y la web decide {R.get(k)}")
     C = SITUACIONES.get(caso, {})
     if C.get("fondos"):

@@ -47,7 +47,10 @@ def revisa(pg, ruta, ancho, toca, orden=None):
                 if junto(z).strip().lower() not in x["recuadro"].lower()]
         if not 0 < x["titular"] < 800:
             mal.append(f"la orden del mes no se ve al abrir la página ({x['titular']:.0f} px)")
-        if len(x["tarjetas"]) != 3 or not all(x["tarjetas"]):
+        if "hoy no se pueden enseñar" in pg.inner_text("body"):              # si fallan, se dice y no sale ninguna a medias
+            if x["tarjetas"]:
+                mal.append("dice que las tarjetas no se pueden enseñar y sale alguna")
+        elif len(x["tarjetas"]) != 3 or not all(x["tarjetas"]):
             mal.append(f"no se ven las tres tarjetas: {x['tarjetas']}")
         toca = toca[1:]
     elif toca is not None:

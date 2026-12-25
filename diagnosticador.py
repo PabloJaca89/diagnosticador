@@ -4432,7 +4432,7 @@ def main():
         H.append(f"<style>{tablero.CSS}</style>")
     with parte("Qué toca ahora", H, TOCA_ROTA):
         H.append(tablero.orden(ORDEN, TOCA, "; ".join(OJO)) if ORDEN else TOCA_ROTA)
-    with parte("Las tres preguntas", H):
+    with parte("Las tres preguntas", H, '<p class="nota"><b>Las tres tarjetas (cómo de cara está la bolsa, peligro y compra):</b> hoy no se pueden enseñar (ver el detector de fallos).</p>'):
         H.append(tablero.tarjetas(D, MD, ESTADO))
     # Registro de órdenes: las de este viernes se añaden y ya no se tocan. Si el archivo está dañado, se dice y no se escribe encima
     REG = None
