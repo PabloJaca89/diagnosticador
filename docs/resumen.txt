@@ -1,20 +1,26 @@
-DIAGNOSTICADOR DE MERCADOS · actualizado 24-12-2026 12:39 (hora peninsular)
+DIAGNOSTICADOR DE MERCADOS · actualizado 25-12-2026 12:37 (hora peninsular)
 Web: https://pablojaca89.github.io/diagnosticador/
 AVISO PARA LA IA QUE LEA ESTO: si hoy es un día posterior a esa fecha, esto puede ser una copia antigua. Vuelve a leer la web con la fecha y la hora actuales al final de la dirección: https://pablojaca89.github.io/diagnosticador/?v=AAAAMMDDHHMM
-RESUMEN 24-12-2026
+RESUMEN 25-12-2026
 QUÉ TOCA AHORA (BOLSA MUY CARA · 0 PUNTOS DE COMPRA · SIN AVISO DE VENTA · DÓLAR CARO)
   · Venta por el aviso: NO. No hay aviso: el S&P 500 está un 1,3 % por debajo de su media de 40 semanas, pero no han saltado ni el paro ni la inflación. La regla de Sahm está en −0,03 y salta con 0,5; la inflación ha bajado 0,4 puntos en 6 meses y salta con 2,5 de subida. Se mira el 01-01-2027 (festivo: la orden saldrá el siguiente día hábil).
+  · Compra fuerte: NO. Hay 0 puntos y hacen falta 40; además, la bolsa está muy cara (ECY 0,96; tiene que ser de 1,5 o más). Se mira el 01-01-2027 (festivo: la orden saldrá el siguiente día hábil).
   · Paso de cada mes: NO. Nada nuevo. Lo de este mes salió con el cierre del 04-12-2026: está en el registro. El siguiente, el 01-01-2027 (festivo: la orden saldrá el siguiente día hábil).
   · Aportación de 1.000 €: NO. La próxima, el 05-03-2027.
-PUNTUACIÓN DE COMPRA: 0/100. Entre 0 y 19, históricamente: S&P 500 +7 % a 12 meses, años negativos 29 %, caídas de más del 10 % en 12 meses 38 % (con 0 puntos exactos: −1 %, 57 % y 59 %).
-  · Salidas de fondos (Fed): 0/29 puntos · no se cumple: +49 mil M$ en el trimestre de 09-2026 (salta con −26 o menos)
-  · Precio cerca de su media de 200 semanas: 0/14 puntos · no se cumple: no se ha dado en las últimas 13 semanas: el S&P 500 está un 24,6 % por encima (cuenta a menos de un 5 %)
-  · Estrés de crédito extremo: 0/14 puntos · no se cumple: en 13 semanas, el diferencial Baa sube (1,40 → 1,57 puntos); el VIX no está invertido (VIX/VIX3M 0,86; hace falta más de 1)
-  · Crédito girando a la baja desde un pico: 0/12 puntos · no se cumple: no se ha dado en las últimas 13 semanas
-  · Liquidez: 0/12 puntos · no se cumple: neutral: en 13 semanas, la liquidez de la Fed sube y las condiciones financieras se endurecen
-  · Capitulación a largo: 0/10 puntos · no se cumple: sentimiento 66 (salta por debajo de 20)
+PUNTUACIÓN DE COMPRA: 0/100. Entre 0 y 19 puntos, de 1998 a 2026: el S&P 500, sin vender, ganó de media un 7 % en los 12 meses siguientes; acabó esos 12 meses en pérdidas el 27 % de las veces y cayó más de un 10 % en ellos el 34 %.
+  · Sinergias que se dan: ninguna. Sin ninguna, la puntuación no pasa de 39.
+  · Hundimiento de la bolsa: 0/10 puntos · no se cumple: no se ha dado en las últimas 26 semanas. En el último cierre de la semana, 42 % de las empresas sobre su media de 50 sesiones y S&P 500 un 6,6 % bajo su máximo de 12 meses
+  · Recuperación tras el hundimiento: 0/15 puntos · no se cumple: no ha habido hundimiento del que recuperarse
+  · Tendencia (S&P 500 sobre su media de 40 semanas): 0/5 puntos · no se cumple: −1,3 % respecto a su media
+  · Capitulación a largo: 0/15 puntos · no se cumple: no se ha dado en las últimas 13 semanas: el sentimiento más bajo, 47, el 20-11-2026; ahora, 66 (cuenta por debajo de 20)
+  · Salidas de fondos (Fed): 0/10 puntos · no se cumple: +49 mil M$ en el trimestre de 09-2026 (salta con −26 o menos)
+  · Precio cerca de su media de 200 semanas: 0/5 puntos · no se cumple: no se ha dado en las últimas 13 semanas: el S&P 500 está un 24,6 % por encima (cuenta a menos de un 5 %)
+  · Estrés de crédito extremo: 0/5 puntos · no se cumple: en 13 semanas, el diferencial Baa sube (1,40 → 1,57 puntos); el VIX no está invertido (VIX/VIX3M 0,86; hace falta más de 1)
+  · Crédito girando a la baja desde un pico: 0/5 puntos · no se cumple: no se ha dado en las últimas 13 semanas
+  · Liquidez: 0/5 puntos · no se cumple: neutral: en 13 semanas, la liquidez de la Fed sube y las condiciones financieras se endurecen
   · VIX vuelve a contango: 0/5 puntos · no se cumple: no se ha dado en las últimas 13 semanas (VIX/VIX3M 0,86)
-  · Confirmación (S&P 500 sobre su media de 40 sem.): 0/4 puntos · no se cumple: −1,3 % respecto a su media
+  · Sinergia: hundimiento + recuperación + tendencia: 0/10 puntos · no se cumple: falta: hundimiento de la bolsa, recuperación tras el hundimiento con el 85 %, tendencia
+  · Sinergia: hundimiento + recuperación + capitulación: 0/10 puntos · no se cumple: falta: hundimiento de la bolsa, recuperación tras el hundimiento con el 85 %, capitulación a largo
 REGISTRO DE ÓRDENES (la web no sabe si se hicieron; «en pie»: las reglas la darían también con los datos de hoy)
   · 04-12-2026: Bolsa muy cara: 1/6 de la indexación a ANTIFRÁGIL (1.º de 6). S&P 500 desde entonces: +0,2 %. EN PIE: sigue la bolsa muy cara.
 CONTEXTO
@@ -22,21 +28,23 @@ CONTEXTO
   · Dólar (DXY): caro desde 09-2014: 104,39 a fin de 11-2026, un 5,6 % por encima de su media de 10 años (98,82)
   · Capitulación a corto: no se cumple: 0 de 8 indicios (salta con 6)
   · Mundo, solo consulta: ECY 2,10 % (CAPE mundial 27,4, percentil 87 desde 1980, 26 % por encima de su mediana; en esa misma ventana, el del S&P 500 está en el percentil 93; dato de 11-2026, Siblis Research)
-  · Amplitud del S&P 500 (solo consulta; cierre del 23-12-2026, EODData): 46,1 % de los valores sobre su media de 50 sesiones y 55,1 % sobre la de 200; S&P 500 desde su máximo de 12 meses, −5,7 %. El S&P 500 no ha caído un 10 % desde su máximo de 12 meses: la referencia de suelo de BTIG (17 % o menos) no se aplica.
+  · Amplitud del S&P 500 (cierre del 24-12-2026, EODData): 52,3 % de los valores sobre su media de 50 sesiones y 58,2 % sobre la de 200; S&P 500 desde su máximo de 12 meses, −5,0 %. El S&P 500 no ha caído un 10 % desde su máximo de 12 meses: la referencia de suelo de BTIG (17 % o menos) no se aplica.
 VENTA
   · Aviso de venta (paro o inflación, y tendencia rota): no se cumple: Sahm −0,03 (11-2026; salta con 0,5) · la inflación interanual ha bajado 0,4 puntos en 6 meses, hasta el 3,7 % (11-2026; salta si sube 2,5 y pasa del 3 %) · S&P 500 −1,3 % respecto a su media de 40 semanas · para que salte por el paro, este (media de 3 meses) tendría que subir al menos 0,50 puntos
-CAMBIOS DESDE EL 18-12-2026: ninguno de estado.
-INSTRUCCIONES (reglas a 24-12-2026)
+CAMBIOS DESDE EL 19-12-2026: ninguno de estado.
+INSTRUCCIONES (reglas a 25-12-2026)
 QUÉ ES CADA COSA
   · Indexación: los fondos del S&P 500 y del ACWI y el seguro PIAS. El PIAS se vende entero y siempre el último (punto 7).
   · ANTIFRÁGIL: 4 bloques del 25 %: Global Allocation R FI (fondo macro, contrarian), DBMFE (CTA: sigue tendencias), market neutral (Jupiter Merian GEAR EUR y AQR Style Premia UCITS EUR acc, 12,5 % cada uno) y oro físico en euros (ETC).
   · GESTIÓN ACTIVA: bloque aparte, fuera de la indexación y de ANTIFRÁGIL, con dos fondos que casi no se tocan (punto 8): Tercio Capital A (ES0174115040), 15 % del total al empezar, y Gamma Global FI A (ES0140794001), 5 %.
   · ECY: ventaja que ofrece la bolsa de EE. UU. sobre el bono a 10 años, según el CAPE de Shiller. Dice si la bolsa está barata, cara o muy cara (punto 2).
   · Aviso de venta: S&P 500 por debajo de su media de 40 semanas y, a la vez, un salto del paro o de la inflación de EE. UU., cualquiera de los dos. Paro: la regla de Sahm está en 0,5 o más. Inflación: la interanual pasa del 3 % y está 2,5 puntos o más por encima de la de 6 meses antes; por ejemplo, va del 3 % al 5,5 %.
-  · Señal de compra: 40 puntos o más en la puntuación, de 0 a 100, que suma las señales de suelo que se cumplen. Anula el aviso de venta.
+  · Señal de compra: 40 puntos o más en la puntuación de compra, de 0 a 100. Solo se llega si se da al menos una sinergia: hundimiento de la bolsa, recuperación (el 85 % o más de las empresas) y, además, tendencia o capitulación a largo. Anula el aviso de venta y, si la bolsa no está muy cara, empieza la compra fuerte (punto 4).
+  · Compra fuerte: pasar todo ANTIFRÁGIL a la indexación en 3 meses, nunca de una vez (punto 4).
   · Vuelta: devolver a la indexación, después de una venta por el aviso, el dinero que salió (punto 4).
 1 · CUÁNDO SE MIRA
   · Un solo día al mes: el primer viernes, con su cierre. Lo que pase entre medias no cuenta.
+  · Manda lo primero que se cumpla, en este orden: aviso de venta (punto 3), compra fuerte (punto 4), vuelta tras una venta (punto 4) y paso del ECY (punto 2).
   · Si ese día falta un dato que decide, se mira el primer viernes en que vuelva.
   · La web lo enseña el sábado: decide con esa actualización y da las órdenes el lunes. Hacerlo una o dos semanas después no empeoró el resultado de 1998 a 2026.
   · Cada orden sale durante una semana. Después queda en el REGISTRO DE ÓRDENES, que dice si sigue en pie con los datos de hoy.
@@ -46,20 +54,24 @@ QUÉ ES CADA COSA
   · Bolsa muy cara (por debajo de 1,5): la indexación pasa a ANTIFRÁGIL, 1/6 al mes. Con señal de compra, no.
   · Cuánto es 1/6: la sexta parte de lo que había el mes en que empezó el paso, todos los meses lo mismo; el sexto mes, todo lo que quede. Si el ECY sale de su tramo, el paso se pausa y lo ya pasado no se deshace.
   · De la indexación, 1/6 se calcula solo con los fondos. El PIAS sale entero con el último 1/6, aunque ya no queden fondos.
-  · Con aviso de venta, o vendido por un aviso y sin haber terminado la vuelta, el ECY no cuenta.
+  · Con aviso de venta, con una compra fuerte sin terminar, o vendido por un aviso y sin haber terminado la vuelta, el ECY no cuenta.
 3 · VENTA POR EL AVISO
   · El primer mes con aviso, vende la mitad de los fondos de indexación y pásala a ANTIFRÁGIL, con cualquier ECY.
   · El segundo mes con aviso, aunque no sea seguido, vende el resto y el PIAS.
   · Si la mitad no llega a 1.001 €, se vende toda la indexación de una vez, con el PIAS. Si toda no llega, o no tienes, nada: el ECY vuelve a contar al irse el aviso.
   · Mientras haya aviso no entra dinero en la indexación, salvo la aportación mensual fija del PIAS (punto 5). ANTIFRÁGIL y GESTIÓN ACTIVA (Tercio y Gamma Global) no se venden por el aviso.
-4 · VUELTA, SOLO DESPUÉS DE UNA VENTA
-  · Empieza el primer mes sin aviso en que el S&P 500 esté por encima de su media de 40 semanas o haya 40 puntos o más, lo que llegue antes.
-  · Son 3 meses: el primero, 1/3; el segundo, la mitad de lo que quede; el tercero, todo. Un mes en que no se cumpla ninguna de las dos cosas, se espera.
+4 · COMPRA FUERTE, Y VUELTA DESPUÉS DE UNA VENTA
+  · Compra fuerte: con 40 puntos o más y la bolsa sin estar muy cara (ECY de 1,5 o más), todo ANTIFRÁGIL pasa a la indexación en 3 meses: el primero, 1/3; el segundo, la mitad de lo que quede; el tercero, todo. Sustituye a la vuelta que hubiera pendiente y al paso del ECY que hubiera empezado.
+  · Para el segundo y el tercer mes basta con que haya 40 puntos o que el S&P 500 esté por encima de su media de 40 semanas. Si no se da ninguna de las dos cosas, ese mes se espera.
+  · La compra fuerte se corta si salta el aviso de venta (se vende como en el punto 3, desde el principio) o si la bolsa pasa a estar muy cara (manda el ECY). Terminada, no empieza otra hasta que la puntuación baje de 40 y vuelva a subir.
+  · Con 40 puntos o más y bolsa muy cara, ni se compra ni se vende.
+  · Vuelta, solo si vendiste por el aviso y no ha llegado antes una compra fuerte. Empieza el primer mes sin aviso en que el S&P 500 esté por encima de su media de 40 semanas.
+  · Son 3 meses: el primero, 1/3; el segundo, la mitad de lo que quede; el tercero, todo. Un mes en que el S&P 500 no esté por encima de esa media, se espera.
   · Con bolsa barata vuelve todo ANTIFRÁGIL. Con bolsa cara, solo lo que vendiste por el aviso. Con bolsa muy cara, nada: la vuelta se termina y manda el ECY.
   · Si salta otra vez el aviso, la vuelta se corta y se vende como en el punto 3, desde el principio. Al terminar, vuelve a mandar el ECY.
 5 · APORTACIONES
   · 1.000 € el primer viernes de marzo y 1.000 € el primer viernes de octubre.
-  · Con bolsa barata, a la indexación, salvo con aviso de venta o mientras esperas la vuelta. Si no, enteros al bloque de ANTIFRÁGIL que menos pese.
+  · Con bolsa barata, a la indexación, salvo con aviso de venta o mientras esperas la vuelta. Mientras haya señal de compra y la bolsa no esté muy cara, y los meses en que se haga una parte de la compra fuerte, también a la indexación, aunque la bolsa esté cara. Si no, enteros al bloque de ANTIFRÁGIL que menos pese.
   · Excepción: la aportación mensual del PIAS es fija y sigue entrando en la indexación en cualquier situación.
 6 · REPARTO DENTRO DE ANTIFRÁGIL
   · Lo que entra de golpe completa primero los bloques por debajo del 25 %, empezando por el que menos pese; lo que sobre, a partes iguales.
@@ -81,41 +93,43 @@ QUÉ ES CADA COSA
   · Si falta un dato que decide, no se mueve nada hasta tenerlo.
 QUÉ HABRÍA PASADO
   · Empezando en 1998: estas reglas 13,1 % anual, peor caída −30,5 %; S&P 500 sin vender 8,8 % anual, −64,2 %
-  · Empezando en 2003: estas reglas 13,9 % anual, peor caída −30,4 %; S&P 500 sin vender 10,6 % anual, −51,1 %
-  · Empezando en 2009: estas reglas 14,2 % anual, peor caída −30,0 %; S&P 500 sin vender 15,6 % anual, −30,8 %
-  · Empezando en 2012: estas reglas 13,6 % anual, peor caída −29,8 %; S&P 500 sin vender 15,3 % anual, −30,8 %
-  · Empezando en 2015: estas reglas 9,7 % anual, peor caída −29,3 %; S&P 500 sin vender 13,8 % anual, −30,8 %
+  · Empezando en 2003: estas reglas 13,6 % anual, peor caída −30,4 %; S&P 500 sin vender 10,6 % anual, −51,1 %
+  · Empezando en 2009: estas reglas 14,4 % anual, peor caída −30,2 %; S&P 500 sin vender 15,6 % anual, −30,8 %
+  · Empezando en 2012: estas reglas 13,5 % anual, peor caída −30,1 %; S&P 500 sin vender 15,3 % anual, −30,8 %
+  · Empezando en 2015: estas reglas 9,8 % anual, peor caída −29,9 %; S&P 500 sin vender 13,8 % anual, −30,8 %
   · En euros y hasta el 04-12-2026, con 10.000 € al empezar, todo en GESTIÓN ACTIVA y ANTIFRÁGIL, y las aportaciones de marzo y octubre. Sin PIAS ni su aportación mensual.
   · La ventaja sale de dos crisis, 2000–02 y 2008. Empezando después, comprar y mantener el S&P 500 rindió más, con una caída parecida.
-  · El fondo cuenta mucho: el dinero nuevo de indexación va al que dice la regla del dólar (punto 7), que solo ha cambiado dos veces desde 1998. Acertó con lo comprado en 2003 y falló de 2014 a 2024. Con todo siempre al S&P 500 habría sido un 12,7, 13,6, 14,6, 14,2 y 12,2 % anual.
+  · La compra fuerte habría movido dinero 7 veces desde 1998, empezando en 12-1998, 05-2003, 05-2009, 10-2010, 03-2019, 12-2022 y 01-2024; las demás veces no quedaba nada que pasar. Probada en todas las ocasiones, con todo en ANTIFRÁGIL al empezar y siguiendo después estas reglas: +16 % de media al cabo de 1 año (10 casos; uno en pérdidas, del −1 %), +50 % a los 3 (10 casos), +93 % a los 5 (8 casos) y +277 % a los 10 (6 casos), sin pérdidas.
+  · Hacerla en 3 meses cuesta algo: de una vez habría rendido un 13,6, 13,9, 14,5, 13,7 y 9,8 % anual, con la misma peor caída. Algo más de la mitad de la diferencia desde 1998 sale de la compra de 12-1998.
+  · El fondo cuenta mucho: el dinero nuevo de indexación va al que dice la regla del dólar (punto 7), que solo ha cambiado dos veces desde 1998. Acertó con lo comprado en 2003 y falló de 2014 a 2024. Con todo siempre al S&P 500 habría sido un 12,7, 13,4, 14,8, 14,3 y 12,3 % anual.
   · El aviso por la inflación (desde el 24-12-2026) solo habría saltado una vez desde 1998, en 05-2022: vender la mitad dejó ese año en un −6 % en vez de un −13 %.
   · En una caída rápida no protege: la peor es la de marzo de 2020, con lo de ANTIFRÁGIL ya en la indexación.
   · De 1960 a 1997, años que solo se usaron para elegir el aviso por la inflación, rindieron un 9,1 % anual frente al 11,6 % del S&P 500, con una peor caída del −30 % frente al −46 % (en dólares, con datos mensuales, letras en lugar de ANTIFRÁGIL y sin la puntuación, que no existe antes de 1998).
-  · Casi sin comprobar: volver con bolsa cara. Desde 1998 solo habría pasado un mes, 12-2022; todos los demás pasos de vuelta fueron con bolsa barata.
+  · Sin comprobar: la vuelta con bolsa cara. Desde 1998 no habría pasado nunca: el único paso de vuelta, el de 08-2010, fue con bolsa barata.
   · Hay partes aproximadas: Tercio, con un índice de pequeñas empresas baratas; Gamma Global, con letras; Global Allocation, con letras hasta 2018; GEAR, AQR y DBMFE, con índices equivalentes en los años sin datos reales; el ACWI, hasta 2008, mitad S&P 500 y mitad el resto de países desarrollados. No es una garantía.
 DUDAS DE HOY
   · La bolsa está muy cara desde 05-2026: ¿llego tarde para empezar el paso? No. Mientras siga así, toca 1/6 cada mes: si no has empezado, el primero es la sexta parte de lo que tengas ahora en los fondos de indexación. El PIAS se vende entero con el último 1/6.
   · ¿Y si 1/6 sale por menos de 1.001 €? Se deja para el mes siguiente y se suma. Ejemplo: con 4.800 €, 1/6 son 800; este mes nada y el que viene, 1.600.
 Tendencia por motor (último cierre semanal de 11-2026: 27-11-2026; media de 10 meses + momentum 12 meses): alcista SPY, RSP, VTV, QUAL, XLE, UUP · mixta ACWI, VGK, WXUS, EEM, QQQ, IWM, DBC · bajista VUG, MTUM, TLT, IEF, TIP, HYG, GLD, URA, FXE · en euros: alcista ACWI, SPY, RSP, VGK, WXUS, QQQ, IWM, VTV, VUG, QUAL, IEF, TIP, HYG, DBC, XLE, UUP · mixta EEM, MTUM, TLT · bajista GLD, URA
-Curva de futuros del VIX: CONTANGO (1.º/2.º 0,953; percentil 17 del último año; 4→7 4,4 %)
-Curvas de futuros de materias primas: Petróleo Brent, BACKWARDATION (−17,7 % a 12 meses); Petróleo WTI, BACKWARDATION (−14,6 % a 12 meses); Gas natural Europa (TTF), BACKWARDATION (−18,4 % a 12 meses); Gas natural EE. UU. (Henry Hub), CONTANGO (+32,7 % a 12 meses); Cobre, CONTANGO (+5,8 % a 12 meses)
+Curva de futuros del VIX: CONTANGO (1.º/2.º 0,947; percentil 15 del último año; 4→7 4,7 %)
+Curvas de futuros de materias primas: Petróleo Brent, BACKWARDATION (−18,2 % a 12 meses); Petróleo WTI, BACKWARDATION (−14,6 % a 12 meses); Gas natural EE. UU. (Henry Hub), CONTANGO (+32,5 % a 12 meses); Cobre, CONTANGO (+6,1 % a 12 meses)
 GAMMA DE LOS CREADORES DE MERCADO (mil M$ por cada 1 % que se mueve el S&P 500; usar solo estas cifras y su fecha)
-  · SqueezeMetrics, cierre del 23-12-2026: POSITIVA, +6,3; percentil 88 desde 2011; sesión anterior, +4,5, percentil 76
-  · I ♡ VOL, cierre del 23-12-2026: POSITIVA, +26,5; percentil 62 del último año; sesión anterior, −3,8, percentil 42
+  · SqueezeMetrics, cierre del 24-12-2026: POSITIVA, +5,1; percentil 80 desde 2011; sesión anterior, +6,3, percentil 88
+  · I ♡ VOL, cierre del 24-12-2026: POSITIVA, +30,4; percentil 66 del último año; sesión anterior, +26,5, percentil 62
   · Las dos coinciden en que es positiva: los creadores de mercado, al cubrirse, amortiguan los movimientos de la bolsa.
-  · I ♡ VOL: lleva 1 sesión positiva; lo que vence en 7 días suma +22,6 y en 30 días, +30,8; cambia de signo en 7.353 puntos del S&P 500 (el cierre, 7.378, quedó un 0,3 % por encima).
+  · I ♡ VOL: lleva 2 sesiones seguidas positiva; lo que vence en 7 días suma +23,0 y en 30 días, +29,1; cambia de signo en 7.380 puntos del S&P 500 (el cierre, 7.431, quedó un 0,7 % por encima).
   · Son cifras de ese cierre, no de hoy: de un día a otro pueden cambiar muchísimo. Cada fuente usa su método, así que no se comparan entre sí ni con las de los bancos (Morgan Stanley, Goldman Sachs, JPMorgan…), que no son públicas.
   · Solo consulta: en la comprobación histórica no sirvió como señal.
-DIX (SqueezeMetrics, 23-12-2026) 44,8 %
-Blackout de recompras (estimado empresa por empresa): Hoy (24-12-2026) está en blackout el 39 % del S&P 500 por capitalización; mayoría en blackout del 30-12-2026 al 05-02-2027. Estimado con 500 de 503 empresas.
-REGISTRO DE ACIERTOS EN VIVO (lo que decía la web cada día frente a lo que hizo después el S&P 500 con dividendos): 4 cierres registrados desde el 17-12-2026. Los primeros resultados, a partir del 17-01-2027.
+DIX (SqueezeMetrics, 24-12-2026) 45,2 %
+Blackout de recompras (estimado empresa por empresa): Hoy (25-12-2026) está en blackout el 42 % del S&P 500 por capitalización; mayoría en blackout del 30-12-2026 al 05-02-2027. Estimado con 500 de 503 empresas.
+REGISTRO DE ACIERTOS EN VIVO (lo que decía la web cada día frente a lo que hizo después el S&P 500 con dividendos): 5 cierres registrados desde el 17-12-2026. Los primeros resultados, a partir del 17-01-2027.
 ÚLTIMA COMPROBACIÓN HISTÓRICA DE LAS SEÑALES: hecha el viernes 18-12-2026 a las 21:17 (hora peninsular), con datos hasta el cierre del viernes 11-12-2026: todo en orden: ninguna señal que suma puntos ha dejado de funcionar. Detalle: https://pablojaca89.github.io/diagnosticador/comprobacion.html
-DETECTOR DE FALLOS: 1 de la copia guardada · 1 del respaldo de Yahoo Finance. Fechas de resultados (Nasdaq): Se usa la COPIA GUARDADA; Precios de 39 fondos (Yahoo Finance en lugar de Tiingo): Se usa el RESPALDO (Yahoo Finance).
-PROGRAMA COMPROBADO EL 24-12-2026.
-CUPO QUE QUEDA EN LAS FUENTES (estimación propia): Tiingo, 1 GB de datos al mes: queda AGOTADO (lo dice la propia fuente); FRED, 120 consultas por minuto: como mucho 67 en un minuto hoy (143 en el día): queda 44 %; BLS, 25 consultas al día: 0 hoy: queda 100 %.
+DETECTOR DE FALLOS: 4 sin descargar · 1 de la copia guardada · 1 del respaldo de Yahoo Finance. Ratio put/call (Cboe): NO SE HA PODIDO DESCARGAR hoy; Futuros: Gas natural Europa (TTF) en ICE (curva incompleta): NO SE HA PODIDO DESCARGAR hoy; Futuros: Gas natural Europa (TTF): NO SE HA PODIDO DESCARGAR hoy; Expectativas de la Fed (Kalshi): NO SE HA PODIDO DESCARGAR hoy; Fechas de resultados (Nasdaq): Se usa la COPIA GUARDADA; Precios de 39 fondos (Yahoo Finance en lugar de Tiingo): Se usa el RESPALDO (Yahoo Finance).
+PROGRAMA COMPROBADO EL 25-12-2026.
+CUPO QUE QUEDA EN LAS FUENTES (estimación propia): Tiingo, 1 GB de datos al mes: queda AGOTADO (lo dice la propia fuente); FRED, 120 consultas por minuto: como mucho 71 en un minuto hoy (134 en el día): queda 41 %; BLS, 25 consultas al día: 0 hoy: queda 100 %.
 
 PANORAMA POR BLOQUES (lecturas descriptivas; no cambian ninguna regla)
-Liquidez efectiva [POR ENCIMA DE SU MEDIANA DESDE 2003 Y ESTABLE · DINERO A UN DÍA TENSO (SOFR SOBRE IORB)]: liquidez neta 5.900 mil M$ (+31 mil M$ en 13 semanas: balance +3, TGA −27, repo inverso +0); reservas 2.996 mil M$; reservas / activos de los bancos 11,3 % (septiembre de 2019, tensión en los repos: 8,0 %; mínimo desde 2010: 8,0 %); SOFR − IORB 2 p.b. (media de 20 sesiones 3,6; 17 de 20 por encima de 0). El repo inverso está casi a cero: ya no amortigua, así que las subidas de la TGA o la reducción del balance salen directamente de las reservas de los bancos. (dato principal (H.4.1 Factors Affecting Reserve Balances) 16-12-2026, publicado 17-12-2026; ACTUALIZADO; próximo 28-12-2026; TGA diaria: dato principal (Daily Treasury Statement (saldo de la TGA)) 22-12-2026; AL DÍA)
+Liquidez efectiva [POR ENCIMA DE SU MEDIANA DESDE 2003 Y ESTABLE · DINERO A UN DÍA TENSO (SOFR SOBRE IORB)]: liquidez neta 5.900 mil M$ (+31 mil M$ en 13 semanas: balance +3, TGA −27, repo inverso +0); reservas 2.996 mil M$; reservas / activos de los bancos 11,3 % (septiembre de 2019, tensión en los repos: 8,0 %; mínimo desde 2010: 8,0 %); SOFR − IORB 4 p.b. (media de 20 sesiones 3,6; 17 de 20 por encima de 0). El repo inverso está casi a cero: ya no amortigua, así que las subidas de la TGA o la reducción del balance salen directamente de las reservas de los bancos. (dato principal (H.4.1 Factors Affecting Reserve Balances) 16-12-2026, publicado 17-12-2026; ACTUALIZADO; próximo 28-12-2026; TGA diaria: dato principal (Daily Treasury Statement (saldo de la TGA)) 23-12-2026; AL DÍA)
   (Regla de la etiqueta: POR ENCIMA DE SU MEDIANA DESDE 2003: por encima de la mediana con percentil 50 o más; ESTABLE: subiendo o bajando con más de 100 mil M$ en 13 semanas; si no, estable; DINERO A UN DÍA TENSO: media positiva y 10 de 20 sesiones o más por encima de 0)
 Crédito bancario H.8 [CRECIMIENTO ESTABLE]: Préstamos +7,9 % interanual (+7,2 % anualizado 13 sem.); real +4,1 %. Empresas +12,5 %; CRE +3,7 %; consumo +4,5 %; residencial +1,1 %. Depósitos +7,7 %. Préstamos/depósitos 71,7 %. M2 +6,2 %: el crédito crece más que el dinero (M2). (dato principal (H.8 Assets and Liabilities of Commercial Banks in the United States) 09-12-2026, publicado 18-12-2026; ACTUALIZADO, PROVISIONAL; próximo 28-12-2026)
   (Regla de la etiqueta: CRECIMIENTO ESTABLE: contracción si los dos son negativos; reciente si solo el de 13 semanas; frenando o acelerando si el de 13 semanas se aleja más de 1,5 p. del interanual; si no, estable)
@@ -127,24 +141,22 @@ Mapa de riesgo de crédito [DETERIORO LOCALIZADO]: Empeora en: Hipotecas. Tarjet
   (Regla de la etiqueta: DETERIORO LOCALIZADO: empeora: en un año, la morosidad sube más de 0,15 p.p. (tarjetas), 0,10 (hipotecas y empresas), 0,20 (inmobiliario comercial) o 0,25 (coches y estudios), o las entradas en morosidad grave suben más de 0,25 p.p.; se acumula si además el crédito crece más del 5 %; nivel alto: percentil 80 o más)
 Deuda privada y CLO [SIN ALERTAS EN DEUDA PRIVADA]: BDC (BIZD) frente a high yield (HYG) +3,0 % en 26 semanas y −7,6 % en 52; BIZD a −10,3 % de su máximo de 52 semanas; CLO BBB (JBBB) frente a CLO AAA (JAAA) −0,6 % en 26 semanas y −1,0 % en 52; JBBB a −0,5 % de su máximo de 52 semanas.
   (Regla de la etiqueta: SIN ALERTAS EN DEUDA PRIVADA: alerta: BIZD 5 % peor que HYG en 26 semanas o 15 % bajo su máximo de 52; JBBB 2 % peor que JAAA en 26 semanas; una, vigilar; dos, tensión)
-Expectativas de la Fed [SUBIDA DESCONTADA EN LA PRÓXIMA REUNIÓN (86 % de subida, de 25 p.b. o más)]: próxima reunión (27-01-2027): subida 25 p.b. 85 %; hasta 07-2027: +43 p.b. (+7 p.b. frente a hace una semana); reuniones con precio: 9. (sin contrato en Kalshi para la decisión oficial del 17-11-2027)
-  (Regla de la etiqueta: SUBIDA DESCONTADA EN LA PRÓXIMA REUNIÓN: descontada con 60 % o más; incierta si una de las dos llega al 30 %)
 Beneficios empresariales [REVISIONES AL ALZA]: BPA de T4 2026 revisado +1,1 % desde el 30 de septiembre (media de 5 años −2,3 %): de 93,52 a 94,56 $; desde el 30 de septiembre: BPA a 12 meses +5,4 %, precio −5,9 %, los beneficios esperados suben más que la cotización (el PER se comprime); margen neto estimado 14,9 % (media de 5 años 12,6 %); 52 % de las empresas que dan previsiones las dan positivas (media de 5 años 40 %); PER a 12 meses 16,9 (medias de 5 y 10 años 19,7 y 19,1); crecimiento del BPA esperado T4 2026: +29,1 %; año 2026 +34,3 %, 2027 +16,4 %. (FactSet Earnings Insight del 18-12-2026)
   (Regla de la etiqueta: REVISIONES AL ALZA: al alza si la revisión es positiva; mejor que la media si es negativa pero mejor que la de 5 años; si no, a la baja)
 Valoración por regiones [EUROPA Y EMERGENTES MÁS BARATOS]: EE. UU.: PER 23,1, PER esperado 17,7; Mundo desarrollado: PER 21,2, PER esperado 16,5 (6 % más barata que EE. UU.); Europa: PER 16,6, PER esperado 13,8 (22 % más barata que EE. UU.); Emergentes: PER 12,1, PER esperado 8,1 (54 % más barata que EE. UU.). (dato principal (Fichas mensuales de los índices MSCI) 11-2026; AL DÍA)
   (Regla de la etiqueta: EUROPA Y EMERGENTES MÁS BARATOS: más baratos si los dos están más de un 10 % por debajo de EE. UU.)
-Estrés y volatilidad [SIN ALERTAS DE ESTRÉS]: diferencial high yield 3,58 puntos (+90 p.b. en 13 semanas; mínimo de su historia disponible 2,59, máximo 4,61); estrés OFR −2,24 (por debajo de 0, su media histórica; percentil 33 de su historia); MOVE 85,0; volatilidad real EUR/USD 4,7 % (percentil 8); volatilidad real USD/JPY 5,2 % (percentil 12); 7 de 11 sectores sobre su media de 40 semanas. Aportaciones al índice OFR: crédito −0,77, valoración bursátil −0,37, activos refugio −0,30, financiación −0,17, volatilidad −0,62. Sectores por debajo de su media de 40 semanas: Tecnología, Industria, Materiales, Servicios públicos. (dato principal (OFR Financial Stress Index) 21-12-2026; AL DÍA)
+Estrés y volatilidad [SIN ALERTAS DE ESTRÉS]: diferencial high yield 3,55 puntos (+82 p.b. en 13 semanas; mínimo de su historia disponible 2,59, máximo 4,61); estrés OFR −2,15 (por debajo de 0, su media histórica; percentil 34 de su historia); MOVE 82,7; volatilidad real EUR/USD 4,8 % (percentil 8); volatilidad real USD/JPY 5,2 % (percentil 12); 7 de 11 sectores sobre su media de 40 semanas. Aportaciones al índice OFR: crédito −0,78, valoración bursátil −0,36, activos refugio −0,30, financiación −0,14, volatilidad −0,56. Sectores por debajo de su media de 40 semanas: Tecnología, Industria, Materiales, Servicios públicos. (dato principal (OFR Financial Stress Index) 22-12-2026; AL DÍA)
   (Regla de la etiqueta: SIN ALERTAS DE ESTRÉS: alertas: OFR por encima de 0, MOVE por encima de 98, volatilidad de divisas en su 10 % más alto, menos de la mitad de los sectores sobre su media de 40 semanas)
 Inflación subyacente EE. UU. [ESTABLE · POR ENCIMA DEL 2 %]: PCE subyacente 3,4 % interanual, 3,7 % anualizado a 3 meses; PCE servicios sin energía ni vivienda 3,8 % interanual, 4,5 % anualizado a 3 meses; IPC general 3,7 % interanual, 3,7 % anualizado a 3 meses; IPC servicios sin alquileres 3,5 % interanual, 4,0 % anualizado a 3 meses. (dato principal (Personal Income and Outlays) 11-2026, publicado 23-12-2026; ACTUALIZADO, PROVISIONAL)
   (Regla de la etiqueta: ESTABLE: reacelera o se modera si el de 3 meses se aleja más de 0,3 p. del interanual; si no, estable; POR ENCIMA DEL 2 %: por encima de 2,5 %; cerca entre 1,5 y 2,5 %; por debajo de 1,5 %)
 Mercado laboral adelantado [SIN SEÑALES DE DEBILIDAD]: horas semanales 34,4 (+0,1 h en un año); empleo temporal +1,8 % interanual; regla de Sahm −0,03. (dato principal (Employment Situation) 11-2026, publicado 04-12-2026; ACTUALIZADO, PROVISIONAL)
   (Regla de la etiqueta: SIN SEÑALES DE DEBILIDAD: señales: horas −0,3 h o más en un año; empleo temporal −3 % o más interanual; regla de Sahm 0,5 o más. Ninguna: sin señales; una: primeras grietas; dos o más: se debilita)
-Tesoro y prima por plazo [PRIMA NORMAL]: prima por plazo 0,88 % (percentil 57; −0,08 p.p. en 13 semanas); emisión neta del Tesoro 2.254 mil M$ en 12 meses (6,8 % del PIB), 683 mil M$ en los últimos 3 meses. (prima: dato principal (An Arbitrage-Free Three-Factor Term Structure Model and the Recent Behavior of Long-Term Yields and Distant-Horizon Forward Rates) 18-12-2026, publicado 22-12-2026; ACTUALIZADO; deuda: dato principal (Debt to the Penny) 22-12-2026; AL DÍA)
+Tesoro y prima por plazo [PRIMA NORMAL]: prima por plazo 0,88 % (percentil 57; −0,08 p.p. en 13 semanas); emisión neta del Tesoro 2.288 mil M$ en 12 meses (6,9 % del PIB), 677 mil M$ en los últimos 3 meses. (prima: dato principal (An Arbitrage-Free Three-Factor Term Structure Model and the Recent Behavior of Long-Term Yields and Distant-Horizon Forward Rates) 18-12-2026, publicado 22-12-2026; ACTUALIZADO; deuda: dato principal (Debt to the Penny) 23-12-2026; AL DÍA)
   (Regla de la etiqueta: PRIMA NORMAL: alta por encima del percentil 80; subiendo con más de +0,25 p. en 13 semanas)
 Subastas del Tesoro [DEMANDA FUERTE EN 10 AÑOS; NORMAL EN EL RESTO]: 2 años: cobertura 2,65 (media 2,61), extranjeros y fondos 52 %, creadores de mercado 10,4 % (media 12,5 %) → normal; 10 años: cobertura 2,64 (media 2,53), extranjeros y fondos 73 %, creadores de mercado 4,0 % (media 8,8 %) → fuerte; 30 años: cobertura 2,57 (media 2,44), extranjeros y fondos 71 %, creadores de mercado 8,1 % (media 9,9 %) → normal. (dato principal (Resultados de las subastas (TreasuryDirect)) 12-2026; AL DÍA)
   (Regla de la etiqueta: DEMANDA: débil: cobertura 0,10 o más por debajo de su media y creadores de mercado 3 p. o más por encima; fuerte: al revés; si no, normal)
-Contexto europeo [TENSIÓN EN LA PRIMA DE RIESGO DE FRANCIA · ACTIVIDAD BAJO SU MEDIA]: Alerta: prima de riesgo de Francia en su 10 % más alto desde 2010. Sentimiento económico 95,8 (por debajo de su media histórica de 100; −2,2 en 3 meses; percentil 36); prima de riesgo de Italia 107 p.b. (+11 en 3 meses; percentil 17 desde 01-2010); prima de riesgo de España 57 p.b. (+11 en 3 meses; percentil 8 desde 01-2010); prima de riesgo de Francia 144 p.b. (+33 en 3 meses; percentil 99 desde 01-2010); Bund 3,26 % frente a Treasury 5,04 %; EUR/USD 1,0678 (−9,4 % en un año); tipo real europeo ≈ 1,24 % frente a 2,86 % en EE. UU.; inflación subyacente 2,4 % (general 3,7 %); bancos que endurecen el crédito a empresas 8,6 %; demanda de crédito de empresas −6,4 %. (bonos: dato principal (Rentabilidades de referencia a 10 años) 24-12-2026; AL DÍA; IPCA: dato principal (IPCA (HICP), Eurostat) 11-2026, publicado 17-12-2026; AL DÍA)
+Contexto europeo [TENSIÓN EN LA PRIMA DE RIESGO DE FRANCIA · ACTIVIDAD BAJO SU MEDIA]: Alerta: prima de riesgo de Francia en su 10 % más alto desde 2010. Sentimiento económico 95,8 (por debajo de su media histórica de 100; −2,2 en 3 meses; percentil 36); prima de riesgo de Italia 107 p.b. (+15 en 3 meses; percentil 17 desde 01-2010); prima de riesgo de España 57 p.b. (+10 en 3 meses; percentil 8 desde 01-2010); prima de riesgo de Francia 145 p.b. (+34 en 3 meses; percentil 99 desde 01-2010); Bund 3,26 % frente a Treasury 5,03 %; EUR/USD 1,0695 (−9,3 % en un año); tipo real europeo ≈ 1,24 % frente a 2,86 % en EE. UU.; inflación subyacente 2,4 % (general 3,7 %); bancos que endurecen el crédito a empresas 8,6 %; demanda de crédito de empresas −6,4 %. (bonos: dato principal (Rentabilidades de referencia a 10 años) 24-12-2026; AL DÍA; IPCA: dato principal (IPCA (HICP), Eurostat) 11-2026, publicado 17-12-2026; AL DÍA)
   (Regla de la etiqueta: TENSIÓN EN LA PRIMA DE RIESGO DE FRANCIA: tensión si la prima de un país está en su 10 % más alto desde 2010 o sube 30 p.b. o más en 3 meses; ACTIVIDAD: 100 = media histórica)
-Treasury para un inversor en euros [SIN VENTAJA CLARA CON COBERTURA]: Treasury cubierto 3,32 % frente a Bund 3,26 % (+0,06 p.p.); sin cubrir 5,04 %. Cubrir el dólar cuesta ≈ 1,72 p.p. al año. Sin cubrir, el Treasury rinde +1,78 p.p. más que el Bund: si el dólar cae más que eso al año frente al euro, el inversor en euros pierde la ventaja. Frente a la deuda periférica: España 3,83 % (−0,51 p.p. el Treasury cubierto); Italia 4,33 % (−1,01 p.p. el Treasury cubierto). (SOFR: dato principal (Secured Overnight Financing Rate Data) 22-12-2026, publicado 23-12-2026; ACTUALIZADO; próximo 28-12-2026; €STR: dato principal (€STR) 23-12-2026; AL DÍA)
-  (Regla de la etiqueta: SIN VENTAJA CLARA CON COBERTURA: ventaja clara con más de 0,25 p.p. de diferencia)
-ESTADO DE LOS DATOS: 88 series; pendientes: ninguna; 24 provisionales y 2 revisadas.
+Treasury para un inversor en euros [TREASURY CUBIERTO MEJOR QUE EL BUND]: Treasury cubierto 3,53 % frente a Bund 3,26 % (+0,27 p.p.); sin cubrir 5,03 %. Cubrir el dólar cuesta ≈ 1,49 p.p. al año. Sin cubrir, el Treasury rinde +1,77 p.p. más que el Bund: si el dólar cae más que eso al año frente al euro, el inversor en euros pierde la ventaja. Frente a la deuda periférica: España 3,83 % (−0,30 p.p. el Treasury cubierto); Italia 4,33 % (−0,79 p.p. el Treasury cubierto). (SOFR: dato principal (Secured Overnight Financing Rate Data) 23-12-2026, publicado 24-12-2026; ACTUALIZADO; próximo 28-12-2026; €STR: dato principal (€STR) 23-12-2026; AL DÍA)
+  (Regla de la etiqueta: TREASURY CUBIERTO MEJOR QUE EL BUND: ventaja clara con más de 0,25 p.p. de diferencia)
+ESTADO DE LOS DATOS: 90 series; pendientes: ninguna; 24 provisionales y 2 revisadas.
