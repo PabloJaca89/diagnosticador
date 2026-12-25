@@ -41,18 +41,18 @@ def guardar(ordenes, ruta=RUTA):
     reglas._escribir(ruta, json.dumps({"ordenes": ordenes}, ensure_ascii=False, indent=1))
 
 
-def en_pie(x, ordenes, est, viernes, ecy, punt, compra, aviso, sobre):
+def en_pie(x, ordenes, est, viernes, ecy, punt, suelo, aviso, sobre):
     """(True, False o None si hoy falta un dato, por qué): si aquella orden no se hizo, ¿la darían también las reglas con los datos de hoy? Manda lo más reciente."""
     t, ve, sit = x["tipo"], est["venta"], reglas.situacion(ecy)
-    vende = None if compra is None or compra is False and aviso is None else bool(aviso and not compra)
+    vende, freno, senal = reglas.hay_venta(aviso, suelo, ecy), reglas.no_vender(suelo, ecy), reglas.senal_compra(suelo, ecy)
     if x["fecha"] == f"{pd.Timestamp(viernes):%Y-%m-%d}":
         return True, "es la de esta semana"
-    if vende is None or ecy is None and t not in ("venta1", "venta2"):
+    if vende is None or suelo is None or ecy is None and t not in ("venta1", "venta2"):
         return None, "hoy falta un dato"
     if t in ("venta1", "venta2"):
-        return (False, "aquella venta ya pasó") if ve["fase"] != "vendida" or x["fecha"] < ve["primera"] else (True, "sigue el aviso de venta") if vende else (False, "ya no hay aviso de venta")
+        return (False, "aquella venta ya pasó") if ve["fase"] != "vendida" or x["fecha"] < ve["primera"] else (True, "sigue el aviso de venta") if vende else (False, f"hay {punt} puntos: con {reglas.NO_VENDER} o más no se vende" if aviso else "ya no hay aviso de venta")
     if t == "aportacion":
-        return True, "es dinero nuevo; hoy iría " + ("a la indexación" if compra and sit != "bolsa muy cara" or est["mes"]["entra"] and sit == "bolsa barata" and not vende else "a ANTIFRÁGIL")
+        return True, "es dinero nuevo; hoy iría " + ("a la indexación" if senal or est["mes"]["entra"] and sit == "bolsa barata" and not vende else "a ANTIFRÁGIL")
     if vende:
         return False, "ahora hay aviso de venta"
     if t in ("fuerte", "vuelta") and x["fecha"] != est["mes"]["viernes"]:
@@ -60,7 +60,7 @@ def en_pie(x, ordenes, est, viernes, ecy, punt, compra, aviso, sobre):
     if t == "fuerte":
         if sit == "bolsa muy cara":
             return False, "ahora la bolsa está muy cara"
-        if compra:
+        if senal:
             return True, f"sigue la señal de compra, con {punt} puntos"
         if est["mes"]["fuerte"] == 1:
             return False, "ya no hay señal de compra"
@@ -78,8 +78,8 @@ def en_pie(x, ordenes, est, viernes, ecy, punt, compra, aviso, sobre):
         return False, "después empezó una compra fuerte: el ECY no cuenta" if est["mes"]["fuerte"] or ve["fase"] == "fuerte" else "después hubo una venta por el aviso: el ECY no cuenta"
     if sit != {"sube": "bolsa barata", "baja": "bolsa muy cara"}[t]:
         return False, f"el ECY ha cambiado de tramo: {sit}"
-    if t == "baja" and compra:
-        return False, "hay señal de compra: no se vende indexación"
+    if t == "baja" and freno:
+        return False, f"hay {punt} puntos: con {reglas.NO_VENDER} o más no se vende indexación"
     if x is not [y for y in ordenes if y["tipo"] == t][-1]:
         return False, "vale la más reciente"
     return True, f"sigue la {sit}"
@@ -102,7 +102,7 @@ def antes(hasta, ruta=SENALES):
     est, out = reglas.libreta_nueva()["estado"], []
     for x in filas:
         e, p, a = float(x["ecy"]), int(x["puntos"]), reglas.hay_aviso(x["bajo40"] == "1", float(x["sahm"]), float(x["infla6"]), float(x["infla"]))
-        est = reglas.avanzar(est, x["viernes"], a, p >= reglas.COMPRA, p, e, p, x["bajo40"] == "0")
+        est = reglas.avanzar(est, x["viernes"], a, p >= reglas.NO_VENDER if e < reglas.ECY_MUY_CARA else p >= reglas.COMPRA, p, e, p, x["bajo40"] == "0")
         for d, t, o, q in est["historial"]:
             if d != x["viernes"] or t == "aportacion":
                 continue
@@ -123,9 +123,9 @@ def _pct(x):
     return "—" if x is None else ("+" if round(x, 1) > 0 else "−" if round(x, 1) < 0 else "") + n(abs(x), 1) + " %"
 
 
-def filas(ordenes, est, viernes, ecy, punt, compra, aviso, sobre, sp):
+def filas(ordenes, est, viernes, ecy, punt, suelo, aviso, sobre, sp):
     """[(fecha, orden, ECY, puntos, S&P 500 desde entonces, True/False/None, por qué)], la más reciente primero."""
-    return [(x["fecha"], x["orden"], x["ecy"], x["punt"], desde(sp, x["fecha"]), *en_pie(x, ordenes, est, viernes, ecy, punt, compra, aviso, sobre)) for x in reversed(ordenes)]
+    return [(x["fecha"], x["orden"], x["ecy"], x["punt"], desde(sp, x["fecha"]), *en_pie(x, ordenes, est, viernes, ecy, punt, suelo, aviso, sobre)) for x in reversed(ordenes)]
 
 
 def texto(fs):
