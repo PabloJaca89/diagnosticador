@@ -1,10 +1,10 @@
 """Comprobación histórica de las señales de la web, repetida con los datos de hoy (botón «Repetir la comprobación»).
 
 Repite, con las mismas reglas que usa la web (las funciones salen de diagnosticador.py), la comprobación 22 de la puntuación
-(eficacia de cada señal y resultado por franjas) y la del aviso de venta (regla de Sahm en tiempo real o salto de la inflación + S&P 500 bajo su media de 40 semanas).
-No comprueba la estrategia completa de la cartera (ANTIFRÁGIL, paso progresivo): eso necesita muchos más datos.
+(eficacia de cada señal y resultado por franjas) y la del peligro (S&P 500 bajo su media de 40 semanas y las alarmas que hacen falta, según cómo de cara esté la bolsa).
+No comprueba la estrategia completa de la cartera (eso es la tabla «Qué habría pasado» de las INSTRUCCIONES).
 
-Consumo: los precios del S&P 500 salen del archivo privado (privado/precios_tiingo.csv: ninguna consulta a Tiingo ni a Yahoo), 12 series de FRED,
+Consumo: los precios del S&P 500 salen del archivo privado (privado/precios_tiingo.csv: ninguna consulta a Tiingo ni a Yahoo), 13 series de FRED,
 2 archivos de Cboe (VIX y VIX3M) y 1 de Shiller. Salida: docs/comprobacion.json, docs/comprobacion.html y docs/comprobacion.txt.
 """
 import importlib.util
@@ -115,7 +115,7 @@ def amplitud(w):
     return bool(r_.get("hundimiento")), int(r_.get("recuperacion") or 0)
 _am = [amplitud(w) for w in W]
 S["hundimiento"], S["recuperacion"] = [x[0] for x in _am], [x[1] for x in _am]
-# Aviso de venta: Sahm en tiempo real >= 0,5 (conocido ~38 días después del inicio del mes) o inflación interanual 2,5 puntos más alta que 6 meses antes y por encima del 3 % (~48 días), y S&P 500 bajo su media de 40 semanas
+# Peligro, con las funciones de la web y lo que se sabía cada viernes: Sahm en tiempo real, ~38 días después del inicio del mes; IPC, ~48 días; Shiller, un mes de retraso
 sahm = dg.fred("SAHMREALTIME").dropna()
 sahm.index = pd.to_datetime(sahm.index) + pd.Timedelta(days=38)
 sahm_w = sahm.resample("W-FRI").last().ffill().reindex(W, method="ffill")
@@ -124,7 +124,13 @@ infla = (ipc_m / ipc_m.shift(12) - 1) * 100
 infla = ((infla - infla.shift(reglas.INFLA_MESES) >= reglas.INFLA) & (infla > reglas.INFLA_MIN))[18:]
 infla.index = infla.index + pd.Timedelta(days=48)
 infla_w = infla.resample("W-FRI").last().ffill().reindex(W, method="ffill").astype(bool)
-S["aviso_venta"] = (((sahm_w >= reglas.SAHM) | infla_w) & (clo < clo.rolling(40).mean())).fillna(False)
+curva_d, m40 = dg.fred("T10Y3M"), clo.rolling(reglas.MEDIA).mean()
+sh_sale = sh.index + pd.offsets.MonthEnd(0) + pd.Timedelta(days=31)
+S["tramo"], S["peligro"] = "", False
+for w in W[W >= "1998-01-02"]:
+    d_ = {"ecy": float(ecy_w[w]), "cape": dg.cape_al_viernes(sh[sh_sale <= w], spy_clo, w)[0], "paro": bool(sahm_w[w] >= reglas.SAHM), "inflacion": bool(infla_w[w]),
+          "curva": dg.curva_minima(curva_d, sh["GS10"], w) < 0, "bajo": bool(clo[w] <= m40[w]), "suelo": None}
+    S.loc[w, "tramo"], S.loc[w, "peligro"] = reglas.nivel(d_), bool(reglas.peligro(d_))
 
 # Resultados futuros (S&P 500 con dividendos)
 r12 = adj.shift(-52) / adj - 1
@@ -185,29 +191,26 @@ if f50 and f0 and min(x["r12"] for x in f50) <= f0[0]["r12"]:
     avisos.append("La puntuación de 50 o más ya no rinde más a 12 meses que la de 0–14: la puntuación ha dejado de distinguir.")
 base_r12 = float(d12["r12"].mean())
 
-# ---------------------------------------------------------------- 3) aviso de venta: episodios
+# ---------------------------------------------------------------- 3) peligro: episodios
 epis = []
-av = S["aviso_venta"]
+av = S["peligro"].astype(bool)
 ini = av & ~av.shift(1, fill_value=False)
 for w in S.index[ini]:
     fin = av[w:][~av[w:]].index
     fin = fin[0] if len(fin) else None
-    no_cuenta = bool(S.loc[w, "puntos"] >= reglas.NO_VENDER)
     r12w = S.loc[w, "r12"]
-    epis.append({"inicio": f"{w:%d-%m-%Y}", "fin": f"{fin:%d-%m-%Y}" if fin is not None else "sigue",
+    epis.append({"inicio": f"{w:%d-%m-%Y}", "fin": f"{fin:%d-%m-%Y}" if fin is not None else "sigue", "tramo": S.loc[w, "tramo"],
                  "semanas": int(av[w:fin].sum()) if fin is not None else int(av[w:].sum()),
-                 "r12": None if pd.isna(r12w) else float(r12w), "dd12": None if pd.isna(S.loc[w, "dd12"]) else float(S.loc[w, "dd12"]),
-                 "no_cuenta": no_cuenta})
+                 "r12": None if pd.isna(r12w) else float(r12w), "dd12": None if pd.isna(S.loc[w, "dd12"]) else float(S.loc[w, "dd12"])})
 for e_ in epis:
-    e_["lectura"] = (f"no cuenta (había {reglas.NO_VENDER} puntos o más)" if e_["no_cuenta"] else
-                     "sin resultado aún" if e_["r12"] is None else
+    e_["lectura"] = ("sin resultado aún" if e_["r12"] is None else
                      "acierto (el S&P 500 cayó más de un 20 % o acabó el año en negativo)" if (e_["r12"] < 0 or (e_["dd12"] or 0) < -0.20) else
                      "falsa alarma (el S&P 500 subió en los 12 meses siguientes)")
 
 # ---------------------------------------------------------------- salida
 OUT = {"hecha": f"{AHORA:%Y-%m-%d %H:%M}", "hecha_txt": f"{dia(AHORA)} a las {AHORA:%H:%M} (hora peninsular)",
        "datos_hasta": f"{FIN:%Y-%m-%d}", "datos_hasta_txt": dia(FIN), "desde": "1998", "avisos": avisos,
-       "senales": senales, "franjas": franjas, "base_r12": base_r12, "aviso_venta": epis,
+       "senales": senales, "franjas": franjas, "base_r12": base_r12, "peligro": epis, "semanas_peligro": int(av[:pd.Timestamp("2026-12-04")].sum()),
        "base_ideal": float(S["ideal"].mean())}
 os.makedirs("docs", exist_ok=True)
 json.dump(OUT, open(os.path.join("docs", "comprobacion.json"), "w", encoding="utf-8"), ensure_ascii=False, indent=1, default=float)
@@ -215,9 +218,9 @@ json.dump(OUT, open(os.path.join("docs", "comprobacion.json"), "w", encoding="ut
 # Texto llano (para personas y para la IA)
 T = [f"COMPROBACIÓN HISTÓRICA DE LAS SEÑALES DE LA WEB — hecha el {OUT['hecha_txt']}, con datos del S&P 500 desde 1998 hasta el cierre del "
      f"{OUT['datos_hasta_txt']}.",
-     "Qué es: se repite, con las mismas reglas de la web y los datos de hoy, la comprobación de la puntuación y del aviso de venta. "
+     "Qué es: se repite, con las mismas reglas de la web y los datos de hoy, la comprobación de la puntuación y del peligro. "
      "«Resultado ideal» de una semana = el S&P 500 (con dividendos) está más alto 12 meses y 3 años después y en esos 12 meses nunca cae más de un 10 %. "
-     "No comprueba la estrategia completa de la cartera (ANTIFRÁGIL, paso progresivo).",
+     "No comprueba la estrategia completa de la cartera: eso es la tabla «Qué habría pasado» de las INSTRUCCIONES. La puntuación ya no decide nada: solo informa.",
      ("RESULTADO: " + " ".join(avisos)) if avisos else
      "RESULTADO: todo en orden. Todas las señales que suman puntos siguen mejorando el resultado ideal y la puntuación alta sigue rindiendo más que la baja.",
      "Cada señal (eficacia = cuántos puntos sube la probabilidad de resultado ideal cuando está activa, frente a una semana cualquiera del mismo periodo):"]
@@ -229,9 +232,9 @@ for x in franjas:
     T.append(f"  · {x['franja']}: {x['semanas']} semanas · {pc(x['r12'])} a 12 meses (referencia {pc(x['ref_r12'])}) · años negativos "
              f"{pc(x['neg'])[1:] if x['neg'] is not None else '—'} (ref. {pc(x['ref_neg'])[1:]}) · caídas de más del 10 % en 12 meses "
              f"{pc(x['caida10'])[1:] if x['caida10'] is not None else '—'} (ref. {pc(x['ref_caida10'])[1:]}).")
-T.append("Aviso de venta (S&P 500 bajo su media de 40 semanas y, a la vez, Sahm en tiempo real ≥ 0,5 o inflación interanual por encima del 3 % y 2,5 puntos más alta que 6 meses antes), cada vez que saltó:")
+T.append("Peligro (S&P 500 bajo su media de 40 semanas y las alarmas que hacen falta: una con la bolsa cara, muy cara o en burbuja; dos con la intermedia o barata), cada vez que se encendió, cualquier viernes. Solo se vende si sigue encendido el primer viernes de mes:")
 for e_ in epis:
-    T.append(f"  · {e_['inicio']} a {e_['fin']} ({sem(e_['semanas'])}): S&P 500 {pc(e_['r12'])} a 12 meses, peor caída {caida(e_['dd12'])} → {e_['lectura']}.")
+    T.append(f"  · {e_['inicio']} a {e_['fin']} ({sem(e_['semanas'])}; bolsa {'en burbuja' if e_['tramo'] == 'burbuja' else e_['tramo']}): S&P 500 {pc(e_['r12'])} a 12 meses, peor caída {caida(e_['dd12'])} → {e_['lectura']}.")
 T.append("Aviso: los puntos se fijaron en diciembre de 2026 mirando estos mismos años; repetir la comprobación sirve para ver si una señal deja de "
          "funcionar claramente, no para retocar umbrales (eso sería ajustar al pasado).")
 open(os.path.join("docs", "comprobacion.txt"), "w", encoding="utf-8").write("\n".join(T) + "\n")
@@ -252,9 +255,9 @@ H = ['<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="rob
      f'<div class="{"mal" if avisos else "ok"}">' + ("<b>Atención:</b><ul>" + "".join(f"<li>{dg.e(x)}</li>" for x in avisos) + "</ul>" if avisos else
      "<b>Todo en orden.</b> Todas las señales que suman puntos siguen mejorando el resultado ideal y la puntuación alta sigue rindiendo más que la baja.")
      + '</div>',
-     '<p class="nota">Se repite, con las mismas reglas que usa la web y los datos de hoy, la comprobación de la puntuación y del aviso de venta. '
+     '<p class="nota">Se repite, con las mismas reglas que usa la web y los datos de hoy, la comprobación de la puntuación y del peligro. '
      '«Resultado ideal» de una semana: el S&amp;P 500 (con dividendos) está más alto 12 meses y 3 años después, y en esos 12 meses nunca cae más de un 10 %. '
-     'No comprueba la estrategia completa de la cartera (ANTIFRÁGIL, paso progresivo).</p>',
+     'No comprueba la estrategia completa de la cartera: eso es la tabla «Qué habría pasado» de las INSTRUCCIONES. La puntuación ya no decide nada: solo informa.</p>',
      '<h2>Cada señal de la puntuación</h2><table><tr><th>Señal</th><th>Desde</th><th>Semanas activa</th><th>Resultado ideal activa</th>'
      '<th>Semana cualquiera</th><th>Eficacia (puntos)</th><th>Puntos en la web</th></tr>']
 for s_ in senales:
@@ -270,10 +273,10 @@ for x in franjas:
     H.append(f'<tr><td>{x["franja"]}</td><td>{x["semanas"]}</td><td>{pc(x["r12"])} ({pc(x["ref_r12"])})</td>'
              f'<td>{pc(x["neg"])[1:] if x["neg"] is not None else "—"} ({pc(x["ref_neg"])[1:]})</td>'
              f'<td>{pc(x["caida10"])[1:] if x["caida10"] is not None else "—"} ({pc(x["ref_caida10"])[1:]})</td></tr>')
-H.append('</table><h2>Aviso de venta: cada vez que saltó</h2><table><tr><th>Desde</th><th>Hasta</th><th>Semanas</th><th>S&amp;P 500 a 12 meses</th>'
+H.append('</table><h2>Peligro: cada vez que se encendió</h2><p class="nota">Cualquier viernes. Solo se vende si está encendido el primer viernes de mes.</p><table><tr><th>Desde</th><th>Hasta</th><th>La bolsa estaba</th><th>Semanas</th><th>S&amp;P 500 a 12 meses</th>'
          '<th>Peor caída en 12 meses</th><th>Lectura</th></tr>')
 for e_ in epis:
-    H.append(f'<tr><td>{e_["inicio"]}</td><td>{e_["fin"]}</td><td>{e_["semanas"]}</td><td>{pc(e_["r12"])}</td><td>{caida(e_["dd12"])}</td>'
+    H.append(f'<tr><td>{e_["inicio"]}</td><td>{e_["fin"]}</td><td>{e_["tramo"]}</td><td>{e_["semanas"]}</td><td>{pc(e_["r12"])}</td><td>{caida(e_["dd12"])}</td>'
              f'<td>{dg.e(e_["lectura"])}</td></tr>')
 H.append('</table><p class="nota">Los pesos y umbrales se fijaron en diciembre de 2026 mirando estos mismos años. Repetir la comprobación sirve para ver si '
          'una señal deja de funcionar claramente, no para retocar umbrales: eso sería ajustar la web al pasado.</p></main></body></html>')

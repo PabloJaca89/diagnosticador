@@ -257,7 +257,17 @@ REGLAS = [
 
 PASADO = [("1998", 13.0, -30.5, 8.8, -64.2), ("2003", 13.8, -30.3, 10.6, -51.1), ("2009", 15.0, -30.0, 15.6, -30.8),
           ("2012", 14.2, -29.7, 15.3, -30.8), ("2015", 11.6, -29.0, 13.8, -30.8)]
-PASADO_NOTAS = ["x"]
+PASADO_NOTAS = [
+    "Las cifras de la izquierda son siguiendo estas reglas; las de la derecha, sin vender nunca. En euros y hasta el 04-12-2026, con 10.000 € al empezar, todo en GESTIÓN ACTIVA y ANTIFRÁGIL, y las aportaciones de marzo y octubre. Sin PIAS.",
+    "**La ventaja sale de las grandes caídas.** De 2000 a 2002 el S&P 500 perdió un 41 % y estas reglas ganaron un 31 %; en 2008, −37 % y +6 %; en 2022, −14 % y +11 %.",
+    "**En las subidas largas se gana menos.** Quien empezó en 2009, 2012 o 2015 habría ganado más sin vender nunca. En 2023 y 2024, con la bolsa muy cara o en burbuja, el S&P 500 subió un 64 % y estas reglas ganaron un 33 %.",
+    "**En una caída rápida no protege.** La peor caída fue la de febrero y marzo de 2020: en cinco semanas no dio tiempo a nada. Solo estaba encendida la alarma de la curva de tipos y todo el dinero que se mueve estaba en la indexación.",
+    "**Pocos movimientos:** 25 desde 1998, sin contar las aportaciones.",
+    "**Con muchos más años,** de 1929 a 2026, solo el dinero que se mueve, en dólares y con datos aproximados: un 12,5 % al año siguiendo estas reglas, con una peor caída del −33 %; el S&P 500 sin vender nunca, un 9,6 % y un −83 %.",
+    "**El fondo cuenta.** La regla del dólar (punto 9) solo ha cambiado de fondo dos veces desde 1998. Acertó con lo comprado en 2003 y falló de 2014 a 2024. Con todo siempre al S&P 500 habría sido un 12,8, 13,7, 15,5, 14,9 y 13,2 % al año.",
+    "**Las reglas se eligieron mirando ese mismo pasado.** Lo normal es que en adelante rindan menos que en la tabla. No es una garantía.",
+    "**Hay partes aproximadas:** Tercio, con un índice de pequeñas empresas baratas; Gamma Global, con letras; Global Allocation, con letras hasta 2018; GEAR, AQR y "
+    "DBMFE, con índices equivalentes en los años sin datos reales; el ACWI, hasta 2008, mitad S&P 500 y mitad el resto de países desarrollados."]
 
 def instrucciones_html():
     s = []

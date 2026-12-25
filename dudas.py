@@ -28,61 +28,45 @@ def texto_cape(sh):
     return " (" + " · ".join(partes) + ")"
 
 
-def _racha_ecy(sh):
-    """(desde qué mes, cuántos meses, ¿desde el principio de la serie?) lleva el ECY en la misma situación que hoy."""
-    try:
-        s = sh["ECY"].dropna()
-        cat = [reglas.situacion(float(x)) for x in s]
-        k = 0
-        while k < len(cat) and cat[-1 - k] == cat[-1]:
-            k += 1
-        return s.index[-k], k, k == len(cat)
-    except Exception:  # noqa
-        return None
-
-
-def construir(hoy, ecy, ecy_t, fecha_ecy, sh, punt, suelo, aviso, sahm_v, sahm_t, d40_t, toca, est, faltan=(), infla=None, infla_t="sin dato"):
-    """Devuelve (html, preguntas). toca: lo que da reglas.que_toca; est: en qué punto está la estrategia."""
-    f, n, sit = reglas.f, reglas.n, reglas.situacion(ecy)
-    fase = est["venta"]["fase"]
-    compra, vende = reglas.senal_compra(suelo, ecy), reglas.hay_venta(aviso, suelo, ecy)
-    prox = reglas.proxima_revision(hoy)
-    racha = _racha_ecy(sh) if sh is not None and ecy is not None else None
+def construir(hoy, d, md, fecha_ecy, cape_t, toca, est):
+    """Devuelve (html, preguntas). d: lo que decide hoy (reglas.DATOS); md: sus cifras; toca: lo que da reglas.que_toca; est: en qué punto está la estrategia."""
+    f, n, u, z, p, m = reglas.f, reglas.n, reglas.u, reglas.nivel(d), reglas.peligro(d), est["mes"]
+    prox, si = reglas.con_festivo(reglas.proxima_revision(hoy)), reglas.encendidas(d)
+    no = f"No. Solo cuenta lo que haya el primer viernes de cada mes. El próximo, el {prox}."
     D = []
-    if fase == "normal" and sit in ("bolsa barata", "bolsa muy cara") and aviso is False:
-        que = "ANTIFRÁGIL" if sit == "bolsa barata" else "los fondos de indexación. El PIAS se vende entero con el último 1/6"
-        if racha and racha[1] > 1:
-            D.append((f"La {sit.replace('bolsa', 'bolsa está')} desde {racha[0]:%m-%Y}: ¿llego tarde para empezar el paso?",
-                      f"No. Mientras siga así, toca 1/6 cada mes: si no has empezado, el primero es la sexta parte de lo que tengas ahora en {que}."))
-        D.append((f"¿Y si 1/6 sale por menos de {n(reglas.MINIMO, 0)} €?",
-                  "Se deja para el mes siguiente y se suma. Ejemplo: con 4.800 €, 1/6 son 800; este mes nada y el que viene, 1.600."))
-    if ecy is not None:
-        for um in (reglas.ECY_MUY_CARA, reglas.ECY_BARATA):
-            if abs(ecy - um) <= 0.2:
-                D.append((f"El ECY ({n(ecy)}) está cerca de {reglas.u(um)}: ¿me adelanto?", f"No. Cuenta el dato del primer viernes de cada mes; el próximo, el {f(prox)}."))
-        if fecha_ecy is not None and (pd.Timestamp(fecha_ecy).year, pd.Timestamp(fecha_ecy).month) != (pd.Timestamp(hoy).year, pd.Timestamp(hoy).month):
-            D.append(("¿El ECY está al día?", f"Es el último publicado, de {pd.Timestamp(fecha_ecy):%m-%Y}. El de este mes aún no ha salido."))
-    if aviso is False and sahm_v is not None and 0.3 <= sahm_v < reglas.SAHM:
-        D.append((f"La regla de Sahm ({sahm_t}) se acerca a {reglas.u(reglas.SAHM)}: ¿vendo algo antes?", "No. Solo cuenta si un primer viernes de mes ha llegado y, a la vez, el S&P 500 está bajo su media de 40 semanas."))
-    if aviso is False and infla is not None and 1.5 <= infla < reglas.INFLA:
-        D.append((f"La inflación ha subido {infla_t} puntos en {reglas.INFLA_MESES} meses, cerca de {reglas.u(reglas.INFLA)}: ¿vendo algo antes?", f"No. Solo cuenta si además pasa del {reglas.INFLA_MIN} %, un primer viernes de mes ha llegado y, a la vez, el S&P 500 está bajo su media de 40 semanas."))
-    if suelo is True and sit == "bolsa muy cara":
-        D.append(("El suelo está completo, pero la bolsa está muy cara: ¿compro indexación?", f"No. Hay {punt} puntos y la compra fuerte pide {reglas.COMPRA}: con un ECY por debajo de {reglas.u(reglas.ECY_MUY_CARA)} no se llega. Con {reglas.NO_VENDER} o más solo se deja de vender."))
-    elif compra is True and est["mes"] and not est["mes"]["fuerte"] and fase != "fuerte" and not est["venta"].get("comprada"):
-        D.append(("Hoy hay señal de compra: ¿empiezo ya a pasar ANTIFRÁGIL a la indexación?", f"No. Solo cuenta la que haya el primer viernes de mes; el próximo, el {f(prox)}."))
-    if vende is True and est["mes"] and not est["mes"]["vende"]:
-        D.append(("Hoy hay aviso de venta: ¿vendo ya?", f"No. Solo cuenta el que haya el primer viernes de mes; el próximo, el {f(prox)}."))
-    if aviso is True and vende is False and sit == "bolsa barata" and not suelo:
-        D.append(("Hay aviso de venta: ¿por qué no se vende?", f"Porque la bolsa está muy barata (ECY {n(ecy)}, por encima de {reglas.u(reglas.ECY_NO_VENDER)}): son {punt} puntos, y con {reglas.NO_VENDER} o más no se vende."))
-    if fase in ("vendida", "vuelta"):
-        D.append(("No vendí nada por el aviso: ¿qué hago?", "Nada mientras haya aviso. Cuando se vaya, para ti manda el ECY como siempre; la vuelta es solo para quien vendió. La web no sabe lo que tienes y "
-                  "seguirá dando las órdenes de quien vendió: rellena el simulador y te dirá las tuyas."))
+    if m and reglas.hay_orden(m) and m["que"] != "peligro":
+        D.append(("No hice la orden de este mes, o la de otros meses: ¿llego tarde?", "Mira si la de este mes sigue en pie: lo dice «Qué toca ahora». Si sigue, hazla. Las de meses anteriores no se recuperan: cada orden es una parte de lo que te queda, así que "
+                  "las siguientes salen mayores y el final es el mismo."))
+    if m and m["que"] == "burbuja" and reglas.hay_orden(m):
+        D.append((f"¿Y si la parte de este mes no llega a {n(reglas.MINIMO, 0)} €?", "Este mes no se mueve nada. Ejemplo con 4.800 €: el primer mes, un sexto son 800 €, nada; el segundo, un quinto son 960 €, nada; el tercero, un cuarto son 1.200 €, y ya se mueven."))
+    if d["bajo"] and p is False:
+        k = reglas.hacen_falta(z) if z else None
+        D.append(("El S&P 500 está por debajo de su media de 40 semanas: ¿por qué no hay peligro?", "Porque con la bolsa muy barata no se vende nunca." if z == "muy barata" else
+                  f"Porque eso solo no basta: {'hace falta también una alarma encendida' if k == 1 else 'hacen falta también dos alarmas encendidas'} (paro, inflación o curva de tipos), y hoy {'no hay ninguna' if not si else 'solo está la de ' + si[0]}.".replace("la de el ", "la del ")))
+    if p and m and m["que"] != "peligro":
+        D.append(("Hoy hay peligro: ¿vendo ya?", no))
+    if reglas.compraria(est, d) is True and m and m["que"] != "compra":
+        D.append(("Hoy se cumple lo que hace falta para comprar: ¿empiezo ya?", no))
+    for nombre, v, cerca, umbrales in (("ECY", d["ecy"], .2, (reglas.ECY_MUY_CARA, reglas.ECY_BARATA, reglas.ECY_MUY_BARATA)), ("CAPE", d["cape"], 1, (reglas.CAPE_CARA, reglas.CAPE_MUY_CARA))):
+        for um in umbrales:
+            if v is not None and abs(v - um) <= cerca:
+                D.append((f"El {nombre} ({n(v, 2 if nombre == 'ECY' else 1)}) está cerca de {u(um)}: ¿me adelanto?", no))
+    if fecha_ecy is not None and (pd.Timestamp(fecha_ecy).year, pd.Timestamp(fecha_ecy).month) != (pd.Timestamp(hoy).year, pd.Timestamp(hoy).month):
+        D.append(("¿El ECY está al día?", f"Es el último publicado, de {pd.Timestamp(fecha_ecy):%m-%Y}. El de este mes aún no ha salido."))
+    for que, v, desde, hasta, dice in (("paro", md["sahm"], .3, reglas.SAHM, f"La regla de Sahm ({n(md['sahm'] or 0)}) se acerca a {u(reglas.SAHM)}"),
+                                       ("inflacion", md["infla"], 1.5, reglas.INFLA, f"La inflación ha subido {n(md['infla'] or 0, 1)} puntos en {reglas.INFLA_MESES} meses, cerca de {u(reglas.INFLA)}")):
+        if d[que] is False and v is not None and desde <= v < hasta:
+            D.append((f"{dice}: ¿vendo algo antes?", "No. La alarma todavía está apagada y, aunque se encienda, solo cuenta con el S&P 500 por debajo de su media de 40 semanas y un primer viernes de mes."))
+    faltan = [c for _, b, c in toca if b == reglas.FALTA]
     if faltan:
-        D = [("¿Puedo hacer hoy lo que dice «QUÉ TOCA AHORA»?", "Solo lo que no salga como «no se puede decidir». Faltan: " + "; ".join(faltan) + ".")]
+        D = [("¿Puedo hacer hoy lo que dice «QUÉ TOCA AHORA»?", "Solo lo que no salga como «no se puede decidir». " + faltan[0])]
 
+    num = lambda x, k=2: "sin dato" if x is None else n(x, k)
     ctx = [f"Hola, Claude. Tengo una duda sobre mi estrategia de cartera (proyecto Diagnosticador 2). Datos de la web a {f(hoy)}:",
-           f"- ECY {ecy_t}: {sit}" + (f" desde {racha[0]:%m-%Y}" if racha else "") + ".",
-           f"- Puntuación: {punt}/100 (desde {reglas.NO_VENDER} no se vende indexación; desde {reglas.COMPRA}, compra fuerte). Aviso de venta: {'sí' if aviso else 'no se puede comprobar' if aviso is None else 'no'} (Sahm {sahm_t}; inflación, {infla_t} puntos en {reglas.INFLA_MESES} meses; S&P 500 {d40_t} de su media de 40 semanas).",
+           f"- {reglas.FRASE_NIVEL[z]}: ECY {num(d['ecy'])}{cape_t}; CAPE al precio del viernes, {num(d['cape'], 1)}.",
+           f"- ¿Hay peligro? {'Sí' if p else 'No se sabe' if p is None else 'No'}. Alarmas encendidas: {reglas.y_(si) if si else 'ninguna'} (Sahm, {num(md['sahm'])}; inflación, {num(md['infla'], 1)} puntos en {reglas.INFLA_MESES} meses; curva de tipos, "
+           f"{num(md['curva'])} en su punto más bajo de 12 meses). S&P 500, {num(md['dist40'], 1)} % respecto a su media de {reglas.MEDIA} semanas.",
+           f"- ¿Hay suelo? {'Sí' if d['suelo'] else 'No se sabe' if d['suelo'] is None else 'No'}. El S&P 500 está un {num(md['rebote'], 1)} % por encima de su cierre semanal más bajo de 12 meses (hace falta un {reglas.REBOTE} %).",
            "- Qué toca, según la web:"] + [f"  · {a}: {b}. {c}" for a, b, c in toca]
     ctx += ["Las reglas completas están en el resumen de la web (botón «Copiar enlace para la IA»).", "",
             "Mi cartera: BETA (fondos de indexación ___ €, PIAS ___ €, Tercio ___ €, Gamma Global ___ €) · ANTIFRÁGIL ___ € · Movimientos hechos: ___", "Mi duda: ___"]

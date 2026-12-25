@@ -4,7 +4,7 @@ de actualizar.yml tal como están escritos, en una copia del repositorio que no 
   1. Un día normal: se publica, con la libreta de órdenes, usando el programa comprobado y sin subir nada privado.
   2. Con un cambio sin comprobar en main (aquí, roto a propósito): se usa el último comprobado y la web lo dice.
   3. Un día en que el programa se para entero: la web queda como estaba, con el aviso rojo arriba.
-  4. La comprobación histórica que se lanza a mano (comprobacion.yml): cuenta las mismas semanas con cada señal que senales.csv.
+  4. La comprobación histórica que se lanza a mano (comprobacion.yml): cuenta las mismas semanas con cada señal, y con peligro, que senales.csv.
 """
 import csv
 import datetime as dt
@@ -19,6 +19,8 @@ import tempfile
 import yaml
 
 import escenarios
+import prueba_ordenes
+import simulacion
 
 RAIZ = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 
@@ -78,6 +80,9 @@ def semanas(d):
         n = sum(int(y[k]) > 0 for y in filas if f"{x['desde']}-01-01" <= y["viernes"] <= hasta) if k else 0
         if k and hasta <= filas[-1]["viernes"] and n != x["semanas"]:
             mal.append(f"{x['nombre']}: la comprobación histórica cuenta {x['semanas']} semanas y la simulación {n}")
+    n = sum(simulacion.peligro(prueba_ordenes.del_dia(y)) for y in filas if y["viernes"] <= "2026-12-04")
+    if d["semanas_peligro"] != n:
+        mal.append(f"peligro: la comprobación histórica cuenta {d['semanas_peligro']} semanas y la simulación {n}")
     return mal
 
 

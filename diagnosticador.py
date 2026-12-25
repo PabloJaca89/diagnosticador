@@ -28,6 +28,7 @@ import recompras
 import registro
 import reglas
 import simulador
+import tablero
 import verificacion
 
 
@@ -44,13 +45,13 @@ FRANJAS = [(60, "Con 60 puntos o más", 17, 6, 4, 139), (50, "Entre 50 y 59 punt
 
 INFO = {
     "puntuacion": ("Puntuación (de 0 a 100)", """
-<p><b>Para qué sirve.</b> Con <b>50 puntos o más no se vende indexación</b>, y el aviso de venta no cuenta. Con <b>60 puntos o más hay señal de compra</b>: empieza la compra fuerte (todo ANTIFRÁGIL pasa a la indexación en 3 meses,
-1/3 el primero). Solo cuenta la que haya el primer viernes de cada mes.</p>
+<p><b>Ya no decide nada: solo informa</b> (desde el 25-12-2026). Las órdenes salen de otras tres preguntas: cómo de cara está la bolsa, si hay peligro y si toca comprar (INSTRUCCIONES, puntos 2, 3 y 6).</p>
+<p><b>Lo único que cuenta para las órdenes es el suelo completo</b> (hundimiento, recuperación y confirmación, los tres a la vez): es una de las dos maneras de dar por hecho el suelo.</p>
 <p><b>Puntos (desde el 25-12-2026).</b> Valoración: 0 con un ECY por debajo de 1,5; 10, de 1,5 a 2,5; 15, por encima de 2,5; y 50, por encima de 5. Hundimiento, 15. Recuperación (el 85 % de las empresas), 15.
 Confirmación (tendencia o capitulación a largo, basta una), 20.</p>
 <p><b>Suelo completo.</b> Hundimiento, recuperación y confirmación a la vez. Sin las tres cosas, la puntuación <b>no pasa de 49</b> (de 59 si el ECY supera el 5), aunque las señales sumen más: con pánico y sin recuperación,
-la bolsa siguió cayendo a menudo, como en 2008. Con el suelo completo y la bolsa muy cara salen 50: ni se compra ni se vende.</p>
-<p><b>Señales de consulta.</b> Salidas de fondos, media de 200 semanas, estrés de crédito, crédito girando, liquidez y VIX se siguen calculando y enseñando, pero ya no dan puntos: quitarlas no cambia ninguna orden de 1998 a 2026.</p>
+la bolsa siguió cayendo a menudo, como en 2008.</p>
+<p><b>Señales de consulta.</b> Salidas de fondos, media de 200 semanas, estrés de crédito, crédito girando, liquidez y VIX se siguen calculando y enseñando, pero no dan puntos.</p>
 <p><b>Qué hizo después el S&amp;P 500, sin vender</b> (semanas de 1998 a 2026, con dividendos, 12 meses después):</p>
 <table><tr><th>Puntos</th><th>Semanas</th><th>Ganancia media</th><th>En pérdidas</th><th>Cayó más de un 10 %</th></tr>""" + "".join(
         f"<tr><td>{n_.replace('Entre ', '').replace('Con ', '').replace(' puntos', '').replace(' y ', '–')}</td><td>{s_}</td><td>{'+' if g > 0 else '−'}{abs(g)} %</td><td>{p_} %</td><td>{c} %</td></tr>" for _, n_, g, p_, c, s_ in FRANJAS[::-1]) + """</table>
@@ -64,7 +65,7 @@ Las dos, posición completa; una, la mitad; ninguna, a liquidez. Se revisa una v
         [("Faber (2007): A Quantitative Approach to Tactical Asset Allocation", "https://papers.ssrn.com/abstract=962461"),
          ("Moskowitz, Ooi y Pedersen (2012): Time series momentum", "https://papers.ssrn.com/abstract=2089463")]),
     "ind_val": ("Valoración", """
-<p>El ECY de Shiller mide la ventaja que se espera de la bolsa de EE. UU. sobre el bono a 10 años. Decide cada mes dónde va el dinero (INSTRUCCIONES, punto 2). El dato mundial solo acompaña.</p>
+<p>El ECY de Shiller mide la ventaja que se espera de la bolsa de EE. UU. sobre el bono a 10 años. Con el CAPE, dice cómo de cara está (INSTRUCCIONES, punto 2). El dato mundial solo acompaña.</p>
 <p><b>Evidencia:</b> explica buena parte de la rentabilidad a 10 años, pero casi nada a 1 año.</p>
 <p>El PER esperado, la bolsa por regiones y la rentabilidad real del bono están en «Datos de apoyo».</p>""",
         [("Campbell y Shiller (1998): Valuation Ratios and the Long-Run Stock Market Outlook", "https://doi.org/10.3905/jpm.24.2.11"),
@@ -162,7 +163,7 @@ cifra en dinero no se puede comparar con la de SqueezeMetrics ni con las de los 
          ("SquawkFlow: datos abiertos (segunda fuente)", "https://squawkflow.com/data"),
          ("SqueezeMetrics: informe técnico de la GEX", "https://squeezemetrics.com/download/white_paper.pdf")]),
     "vivo": ("Registro de aciertos en vivo", """
-<p><b>Qué es.</b> Cada día la web apunta lo que decía (puntuación, aviso de venta, valoración y cada señal) y, cuando pasa el
+<p><b>Qué es.</b> Cada día la web apunta lo que decía (cómo de cara está la bolsa, si hay peligro, si hay suelo, la puntuación y cada señal) y, cuando pasa el
 tiempo, lo compara con lo que hizo de verdad el S&amp;P 500 (con dividendos) 1, 3, 6 y 12 meses después.</p>
 <p><b>Por qué importa.</b> Todas las demás comprobaciones usan los mismos años con los que se eligieron las reglas, y eso las hace parecer mejores
 de lo que son. Esta usa datos que no existían cuando se fijaron: es la prueba honesta.</p>
@@ -170,10 +171,10 @@ de lo que son. Esta usa datos que no existían cuando se fijaron: es la prueba h
 datos/registro_vivo.csv del repositorio.</p>""", []),
     "comprobacion": ("Comprobación histórica de las señales", """
 <p><b>Qué es.</b> Repite, con las mismas reglas de la web y los datos de ese día, la comprobación de la puntuación (cada señal y cada
-franja) y del aviso de venta (cada vez que saltó) desde 1998.</p>
+franja) y del peligro (cada vez que saltó) desde 1998.</p>
 <p><b>Cuándo.</b> Solo cuando se pulsa «Repetir la comprobación» (como mucho una vez al día). No comprueba la estrategia completa de la cartera
-(ANTIFRÁGIL, paso progresivo).</p>
-<p><b>Para qué sirve.</b> Para ver si una señal deja de funcionar claramente. No para retocar umbrales: los pesos se fijaron mirando estos mismos
+(eso es la tabla «Qué habría pasado» de las INSTRUCCIONES).</p>
+<p><b>Para qué sirve.</b> Para ver si una señal deja de funcionar claramente. No para retocar umbrales: los puntos y las reglas se fijaron mirando estos mismos
 años, y cambiarlos cada vez que algo sale un poco peor sería ajustar la web al pasado.</p>""", []),
     "dix": ("DIX (SqueezeMetrics)", """
 <p>Proporción de las operaciones en mercados opacos (dark pools) sobre acciones del S&amp;P 500 que son compras. Dato diario gratuito de
@@ -926,14 +927,17 @@ def consumo_fuentes():
 # datos/fallos_seguidos.json guarda desde qué día falla cada uno sin interrupción; un solo día bueno lo borra.
 FALLOS_DIAS = 30
 FALLOS_LARGOS = {"html": ""}
-_DECIDE_FRED = ("CPIAUCSL", "SAHMREALTIME")
+# Lo que decide (reglas.DATOS), con el nombre con el que sale en el panel y en el detector de fallos
+DECIDEN = {"ecy": "ECY", "cape": "CAPE al precio del viernes", "paro": "Alarma del paro", "inflacion": "Alarma de la inflación", "curva": "Alarma de la curva de tipos",
+           "bajo": "S&P 500 frente a su media de 40 semanas", "suelo": "Suelo"}
+_DECIDE_FRED = ("CPIAUCSL", "SAHMREALTIME", "T10Y3M")
 
 
 def _decide(n):
-    """¿Ese dato interviene en alguna regla? (puntuación, valoración, aviso de venta, regla del dólar). El resto es de consulta."""
+    """¿Ese dato interviene en alguna regla? (cómo de cara está la bolsa, alarmas, media de 40 semanas, suelo, regla del dólar). El resto es de consulta."""
     return (n in {FRED_SERIES[k] for k in _DECIDE_FRED} | {"Cboe VIX", "CAPE / ECY (Shiller)", "DXY (índice del dólar)",
                                                           "Precios de los fondos", "Precio de SPY", "Precio SPY"}
-            or n.startswith(("Órdenes de hoy", "Estado de la estrategia", "Señal «", "Fila «", "Aviso de venta", "Puntuación", "Lectura del ECY", "Sentimiento", "Amplitud del S&P 500 (EODData)", "Señales de amplitud", "Suelo completo",
+            or n.startswith(("Órdenes de hoy", "Estado de la estrategia", "Señal «", "Fila «", *DECIDEN.values(), "Alarma", "Puntuación, suma", "Lectura del ECY", "Sentimiento", "Amplitud del S&P 500 (EODData)", "Señales de amplitud", "Suelo completo",
                              "Distancia a la media", "S&P 500 frente")) and not any(n.startswith((f"Señal «{k}", f"Fila «{k}")) for k in reglas.CONSULTA) or any(f", {k})" in n or f":{k})" in n for k in _DECIDE_FRED))
 
 
@@ -1349,6 +1353,52 @@ def subida_inflacion(ipc):
     return (None, None) if v != v else (v, float(y.iloc[-1]))
 
 
+def cape_al_viernes(sh, spy, viernes):
+    """(CAPE con el precio del viernes, el mes de Shiller del que sale): el de su último mes terminado, por lo que ha cambiado el S&P 500 desde la media de ese mes.
+    (None, None) si falta algo o si ese mes tiene más de 3."""
+    if sh is None or spy is None:
+        return None, None
+    c, s = sh.dropna(subset=["CAPE", "ECY", "GS10", "CPI"])["CAPE"], spy.dropna()
+    c, s = c[c.index < viernes.replace(day=1)], s[s.index <= viernes]
+    if not len(c) or not len(s):
+        return None, None
+    m = c.index[-1]
+    del_mes = s[(s.index.year == m.year) & (s.index.month == m.month)]
+    if not len(del_mes) or 12 * (viernes.year - m.year) + viernes.month - m.month > 3:
+        return None, None
+    return float(c.iloc[-1] * s.iloc[-1] / del_mes.mean()), m
+
+
+def curva_minima(t10y3m, gs10, viernes):
+    """Lo más baja que ha estado la curva de tipos (bono a 10 años menos letra a 3 meses, media de cada mes terminado) en los últimos CURVA_SEMANAS viernes. None si falta algún mes.
+    FRED da la letra como rentabilidad equivalente a la de un bono: se pasa a su tipo al descuento, que es el de la serie larga con la que se comprobó la regla."""
+    if t10y3m is None or gs10 is None:
+        return None
+    d = t10y3m.dropna()
+    d = d[d.index <= viernes].resample("MS").mean()
+    bono = gs10.dropna().reindex(d.index).ffill()
+    y = (bono - d) / 100
+    c = bono - 100 * (360 / 91) * (1 - 1 / (1 + y * 91 / 365))
+    cerrado = lambda v: (v + pd.Timedelta(days=1)).to_period("M").to_timestamp() - pd.DateOffset(months=1)      # el último mes que ya había acabado ese viernes
+    c = c.reindex(pd.date_range(cerrado(viernes - pd.Timedelta(weeks=reglas.CURVA_SEMANAS - 1)), cerrado(viernes), freq="MS"))
+    return None if c.isna().any() else float(c.min())
+
+
+def subida_desde_minimo(semanal_):
+    """Cuánto ha subido el S&P 500 desde su cierre semanal más bajo de las últimas REBOTE_SEMANAS, en %. None si no hay tantas semanas."""
+    x = None if semanal_ is None else semanal_.dropna()
+    return None if x is None or len(x) < reglas.REBOTE_SEMANAS else float(100 * (x.iloc[-1] / x.iloc[-reglas.REBOTE_SEMANAS:].min() - 1))
+
+
+def curva_del_archivo(sid="T10Y3M"):
+    """La curva de tipos del archivo propio, si FRED no responde: vale si llega hasta el final del último mes terminado, que es lo que miran las reglas."""
+    v = archivo.leer(sid)
+    s = None if v is None else v.iloc[:, 0].dropna()
+    if s is None or not len(s) or s.index[-1] < (ULTIMO_VIERNES + pd.Timedelta(days=1)).replace(day=1) - pd.Timedelta(days=4):
+        raise RuntimeError("el archivo propio no llega al último mes terminado")
+    return s.rename(sid)
+
+
 _Z1_ZIP = {}
 
 
@@ -1389,6 +1439,7 @@ SEGUNDAS.update({
     "CPIAUCSL": (ipc_bls, "BLS (CUSR0000SA0, la misma serie que publica FRED)", None),
     "Amplitud del S&P 500 (EODData)": (lambda *a: amplitud_yahoo(*a), "cálculo propio con los cierres de Yahoo Finance de los 503 valores del S&P 500",
                                        "cálculo propio: puede diferir hasta 1,3 puntos del índice de Barchart (máxima diferencia medida el 17-12-2026)"),
+    "T10Y3M": (curva_del_archivo, "archivo propio de la web, con lo que publicó FRED hasta el último día guardado", None),
     "BOGZ1FA653064100Q": (z1_fed, "Fed (archivo de las cuentas financieras Z.1)", None),
     "BOGZ1FA563064100Q": (z1_fed, "Fed (archivo de las cuentas financieras Z.1)", None),
     "BOGZ1LM653064100Q": (z1_fed, "Fed (archivo de las cuentas financieras Z.1)", None),
@@ -1656,10 +1707,10 @@ def shiller():
 # 1) Copia pública y mensual del archivo de Shiller en GitHub (datasets/s-and-p-500): sirve si falla la web de Shiller.
 # 2) Cálculo propio: sirve si Shiller deja de publicar. Mantiene la media de beneficios reales de 10 años del último mes guardado y actualiza el
 #    precio del S&P 500, el IPC y el bono a 10 años. Comprobado con 1960-2026: el error máximo crece 0,04 puntos de ECY por mes. Se suman 3 meses
-#    porque Shiller tarda unos 3 meses en tener los beneficios. Con más de 12 meses, o si el ECY cae más cerca de un umbral (1,5, 2 o 2,5) que
+#    porque Shiller tarda unos 3 meses en tener los beneficios. Con más de 12 meses, o si el ECY cae más cerca de un umbral (1,5, 2,5 o 5) que
 #    ese error, no se da: la web dice «NO SE PUEDE DECIDIR HOY».
 URL_SHILLER_GITHUB = "https://raw.githubusercontent.com/datasets/s-and-p-500/main/data/data.csv"
-ECY_ERROR_MES, ECY_MAX_MESES, ECY_UMBRALES = 0.04, 12, (1.5, 2.0, 2.5)
+ECY_ERROR_MES, ECY_MAX_MESES, ECY_UMBRALES = 0.04, 12, (reglas.ECY_MUY_CARA, reglas.ECY_BARATA, reglas.ECY_MUY_BARATA)
 FR_HOY = {}      # series de FRED descargadas hoy (para el cálculo propio)
 
 
@@ -1725,6 +1776,7 @@ def ecy_calculado():
     cerca = [u for u in ECY_UMBRALES if abs(v - u) <= margen]
     if cerca:
         raise RuntimeError(f"cálculo propio {fmt(v, 2)}, demasiado cerca del umbral {fmt(cerca[0], 1)} para fiarse (error de hasta {fmt(margen, 2)})")
+    out.attrs["margen"] = margen                                          # el CAPE al precio del viernes tampoco se usa si cae más cerca de un umbral que ese error
     out.attrs.update(ecy_propio=True, ecy_como=f"CÁLCULO PROPIO de esta web, porque hoy no hay ningún dato reciente de Shiller: parte de su último dato guardado ({m0:%m-%Y}), mantiene su "
                      "media de beneficios de 10 años y actualiza el precio, la inflación y el bono, ", ecy_corto=f"cálculo propio con la base de Shiller de {m0:%m-%Y}",
                      fuente_alt=f"cálculo propio de esta web con la última base de Shiller ({m0:%m-%Y})", dif_alt=f"puede diferir hasta {fmt(margen, 2)} puntos del ECY de Shiller")
@@ -3777,37 +3829,7 @@ def main():
     if p_.fallo:
         extremo, txt_cred, det_cred, cif_cred = None, SIN_CALCULO, None, None
 
-    # --- 5. Valoración (tarjeta con aguja: decide cada mes dónde va el dinero)
-    f_ecy = f"{fecha_ecy:%m-%Y}" if fecha_ecy is not None else "sin fecha"
-    situ_v = reglas.situacion(ecy)
-    col_v = {"bolsa muy cara": "rojo", "bolsa cara": "ambar", "bolsa barata": "verde"}.get(situ_v, "gris")
     VERDE, AMBAR, ROJO = "#2e7d32", "#e0a100", "#c0392b"
-    card_v = tarjeta_rota("Valoración")
-    with parte("Tarjeta de valoración"):
-        _cape_v = lambda col, desde=None: (lambda s_: (float(s_.iloc[-1]), float((s_ <= s_.iloc[-1]).mean() * 100), s_.index[0].year) if len(s_) else None)(
-            sh[col].dropna()[lambda x_: x_.index <= fecha_ecy]) if sh is not None and col in sh and fecha_ecy is not None else None
-        c1_, c2_ = _cape_v("CAPE"), _cape_v("CAPE_TR")
-        _cp = lambda c_: f"{fmt(c_[0], 1)}<br><span class='nota'>percentil {fmt(c_[1], 0)} desde {c_[2]}</span>" if c_ else "sin dato"
-        filas_v = [("ECY", f"<b>{fmt(ecy, 2, ' %')}</b>" if ecy is not None else "sin dato", fmt(em["ecy"], 2, " %") if em is not None else "sin dato"),
-                   ("CAPE", _cp(c1_), (f"{fmt(cm['cape'], 1)}<br><span class='nota'>percentil {fmt(cm['percentil'], 0)} desde 1980</span>") if cm is not None else "sin dato"),
-                   ("CAPE total return", _cp(c2_), "—"),
-                   ("Dato de", fd(f_ecy) if ecy is not None else "—", fd(f"{cm['fecha']:%m-%Y}") if cm is not None else "—")]
-        det_v = [("Cómo se calcula el ECY", f"1/CAPE menos la rentabilidad real del bono de EE. UU. a 10 años. CAPE: precio del S&P 500 entre la media de sus beneficios reales de 10 años "
-                  f"({fmt(cape, 1)} → {fmt(100 / cape if cape else None, 2, ' %')}). Rentabilidad real: la del bono menos la inflación media de los 10 años anteriores. "
-                  + ((sh.attrs.get("ecy_como") or "Calculado por esta web con los datos de Shiller (su archivo no trae hoy la columna del ECY), ") if sh is not None and sh.attrs.get("ecy_propio")
-                     else "Cifra publicada por Shiller (shillerdata.com), ") + "mensual."),
-                 ("Mundo: solo consulta", "CAPE de Siblis Research (3.000 empresas de países desarrollados y emergentes, EE. UU. incluido; a fin de mes). ECY con el mismo tipo real que usa Shiller"
-                  + (f" ({fmt(em['real'], 2, ' %')} en {cm['fecha']:%m-%Y})" if em is not None else "") + ", para poder compararlos. Los tramos 1,5 y 2,5 solo se han comprobado con el S&P 500."
-                  + (f" Mediana del CAPE mundial desde 1980: {fmt(cm['mediana'], 1)}" + (f"; máximo {fmt(cm['alto'][0], 1)} ({_mes_en(cm['alto'][1])}); mínimo {fmt(cm['bajo'][0], 1)} ({_mes_en(cm['bajo'][1])})"
-                     if cm.get("alto") and cm.get("bajo") else "") + "." if cm is not None else "")
-                  + (f" En esa misma ventana, el CAPE del S&P 500 está en el percentil {fmt(em['pct_sp_1980'], 0)}." if em is not None and em.get("pct_sp_1980") is not None else ""))]
-        card_v = (f'<div class="ind" id="ind-5"><div class="t"><b>Valoración</b>{i("ind_val")}</div><div class="v"><span class="etq {col_v}">{e(situ_v.upper() if ecy is not None else "SIN DATO")}</span></div>'
-                  + (f'<div class="medidor">{svg_medidor(ecy, 0, 7, [(reglas.ECY_MUY_CARA, ROJO), (reglas.ECY_BARATA, AMBAR), (7, VERDE)], marcas=[reglas.ECY_MUY_CARA, reglas.ECY_BARATA], izq="muy cara", der="barata")}</div>'
-                     if ecy is not None else "")
-                  + '<table class="val"><tr><th></th><th>EE. UU. (decide)</th><th>Mundo (consulta)</th></tr>' + "".join(f"<tr><td>{a_}</td><td>{b_}</td><td>{c_}</td></tr>" for a_, b_, c_ in filas_v) + '</table>'
-                  '<div class="ev">La valoración explica buena parte de la rentabilidad a 10 años, pero no el momento (Campbell y Shiller, 1998): por eso decide dónde va el dinero, no cuándo entrar o salir de golpe.</div>'
-                  '<details><summary>Cómo se calcula</summary><table>' + "".join(f"<tr><td>{e(a_)}</td><td>{e(b_)}</td></tr>" for a_, b_ in det_v) + '</table></details></div>')
-
     # --- 6. Capitulación a corto (tarjeta con aguja: solo la parte especulativa)
     sc = False
     with parte("Tarjeta de capitulación a corto") as p_:
@@ -3921,7 +3943,8 @@ def main():
     VERIF = {}
     with parte("Segundo cálculo de las señales"):
         VERIF = verificacion.calcular(ULTIMO_VIERNES, BRUTO.get("SPY"), cb.get("VIX"), cb.get("VIX3M"), fr, sh["ECY"].dropna() if sh is not None and "ECY" in sh else None,
-                                      z1_hoy["BOGZ1FA563064100Q"], z1_hoy["BOGZ1FA653064100Q"], dxy, HOY_NY, am_d, am_pr)
+                                      z1_hoy["BOGZ1FA563064100Q"], z1_hoy["BOGZ1FA653064100Q"], dxy, HOY_NY, am_d, am_pr,
+                                      gs10=sh["GS10"].dropna() if sh is not None and "GS10" in sh else None, ipc_shiller=sh["CPI"].dropna() if sh is not None and "CPI" in sh else None)
 
     def doble(que, valor, segundo, dice=str):
         """El valor calculado, solo si el segundo cálculo da lo mismo. Si no, None (sin dato) y al detector de fallos."""
@@ -3977,7 +4000,7 @@ def main():
         for n_ in nombres:
             if not any(x["nombre"] == n_ for x in filas_):
                 filas_.append(fila_p(n_, None, SIN_CALCULO))
-    F_COMPRA, F_CONSULTA, F_CONTEXTO, F_VENTA = [], [], [], []
+    F_COMPRA, F_CONSULTA, F_CONTEXTO, F_DECIDE = [], [], [], []
     _rec = lambda x: "se ha dado en las últimas 13 semanas" if x else "no se ha dado en las últimas 13 semanas"
     with parte("Fila «Salidas de fondos (Fed)»"):
         if flujos:
@@ -4067,14 +4090,14 @@ def main():
             raise ValueError("la suma de los puntos no sale igual en los dos cálculos")
     if p_.fallo:
         SUMA = NADA
-    SUELO, FALTA_S = SUMA["suelo"], []
+    FALTA_S = []
     with parte("Fila «Valoración (ECY)»"):
         F_COMPRA.append(fila_p(reglas.VALORACION, None if ecy is None else "nivel",
-                               f"{situ_v}: ECY {fmt(ecy, 2, ' %')}{_cape_p}" if ecy is not None else "sin dato: falta el ECY de Shiller (ver el detector de fallos)",
+                               f"ECY {fmt(ecy, 2, ' %')}{_cape_p}" if ecy is not None else "sin dato: falta el ECY de Shiller (ver el detector de fallos)",
                                f'<p>Puntos: {reglas.VALOR[0]} con un ECY por debajo de {reglas.u(reglas.ECY_MUY_CARA)}; {reglas.VALOR[1]}, de {reglas.u(reglas.ECY_MUY_CARA)} a {reglas.u(reglas.ECY_BARATA)}; '
-                               f'{reglas.VALOR[2]}, por encima de {reglas.u(reglas.ECY_BARATA)}; {reglas.VALOR[3]}, por encima de {reglas.u(reglas.ECY_NO_VENDER)}: con eso solo ya no se vende.</p>'
+                               f'{reglas.VALOR[2]}, por encima de {reglas.u(reglas.ECY_BARATA)}; {reglas.VALOR[3]}, por encima de {reglas.u(reglas.ECY_NO_VENDER)}.</p>'
                                '<p>Comprobación (1998–2026): resultado ideal el 11 % de las semanas con un ECY por debajo de 1,5; el 53 %, de 1,5 a 2,5; el 66 %, de 2,5 a 5, y el 90 % por encima de 5. Una cualquiera, el 54 %.</p>'
-                               if ecy is not None else None, f"ECY {fmt(ecy, 2)}" if ecy is not None else None, col_v, puntos="?" if ecy is None else reglas.valoracion(ecy)))
+                               if ecy is not None else None, f"ECY {fmt(ecy, 2)}" if ecy is not None else None, "gris" if ecy is None else "rojo" if ecy < reglas.ECY_MUY_CARA else "ambar" if ecy <= reglas.ECY_BARATA else "verde", puntos="?" if ecy is None else reglas.valoracion(ecy)))
     with parte("Fila «Confirmación (tendencia o capitulación)»"):
         _t, _c, _p = RESULTADO["senales"].get(reglas.TENDENCIA), RESULTADO["senales"].get(reglas.CAPITULACION), SUMA["partes"][reglas.CONFIRMACION]
         F_COMPRA.append(fila_p(reglas.CONFIRMACION, None if _p is None else _p > 0,
@@ -4104,82 +4127,140 @@ def main():
         F_CONTEXTO.append(fila_p("Capitulación a corto", bool(sc) if cap_c else None, f"{cap_c['n']} de 8 indicios (salta con 6)" if cap_c else "sin dato",
                                  None, f"{cap_c['n']} indicios" if cap_c else None))
     completa(F_CONTEXTO, ("Dólar (DXY)", "Capitulación a corto"))
-    # Aviso de venta: S&P 500 bajo su media de 40 semanas y, a la vez, salto del paro (Sahm en tiempo real, desde el 10-12-2026) o de la inflación (desde el 24-12-2026)
-    infla_v, nivel_v = None, None
-    sahm_s, sahm_v, sahm_dudosa, aviso_v, av_nc = None, None, False, None, False
-    with parte("Aviso de venta") as p_:
+    # ===== LO QUE DECIDE LA ORDEN DEL MES (reglas.DATOS), con el cierre del último viernes. Cada cifra sale también, por otro camino, de verificacion.py: la que no coincide hoy no decide
+    SUELO = SUMA["suelo"]                                         # ¿suelo completo? (hundimiento, recuperación y confirmación)
+    D, MD = {**dict.fromkeys(reglas.DATOS), "ecy": ecy}, dict.fromkeys(("sahm", "infla", "nivel_i", "curva", "dist40", "rebote"))
+    COL_NIVEL = {"burbuja": "rojo", "muy cara": "rojo", "cara": "ambar", "intermedia": "gris", "barata": "verde", "muy barata": "verde"}
+    mes_cape = NIVEL = PELIGRO = sahm_s = None
+    sahm_dudosa, _f2 = False, lambda x: fmt(x, 2)
+    with parte(DECIDEN["cape"]):
+        _c, _m = cape_al_viernes(sh, BRUTO.get("SPY"), ULTIMO_VIERNES)
+        _v, _tramo = VERIF.get("cape"), lambda x: sum(x >= u_ for u_ in (reglas.CAPE_CARA, reglas.CAPE_MUY_CARA))
+        if _c is not None and _v is not None and abs(_c / _v - 1) <= 0.01 and _tramo(_c) == _tramo(_v):      # el segundo sale del ECY publicado, que viene redondeado
+            _v = _c
+        _marg = (sh.attrs.get("margen") or 0) if sh is not None else 0
+        if _c is not None and any(abs(100 / _c - 100 / u_) <= _marg for u_ in (reglas.CAPE_CARA, reglas.CAPE_MUY_CARA)) and _marg:
+            AVISOS.append((DECIDEN["cape"], f"cálculo propio {fmt(_c, 1)}, demasiado cerca de un umbral para fiarse", "SIN DATO"))
+            _c = None
+        D["cape"], mes_cape = doble(DECIDEN["cape"], _c, _v, lambda x: fmt(x, 1)), _m
+    with parte(DECIDEN["paro"]):
         sahm_s = fr.get("SAHMREALTIME")
-        sahm_v = float(sahm_s.iloc[-1]) if sahm_s is not None and len(sahm_s) else None
-        sahm_seg = SEGUNDA_IDS.get("SAHMREALTIME")        # hoy viene de la segunda fuente (BLS): su cifra puede diferir hasta SAHM_MARGEN
-        sahm_dudosa = bool(sahm_seg and sahm_v is not None and abs(sahm_v - reglas.SAHM) <= SAHM_MARGEN)
-        if sahm_dudosa:
-            sahm_v = None                                  # ni sí ni no: con esa diferencia posible, la segunda fuente no decide
-        infla_v, nivel_v = subida_inflacion(fr.get("CPIAUCSL"))
-        # True / False / None (no se puede comprobar: falta un dato y los otros no bastan)
-        aviso_v = reglas.hay_aviso(None if dist40 is None else not tend_ok, sahm_v, infla_v, nivel_v)
-        n_nc = len(NO_COINCIDE)
-        aviso_v = doble("Aviso de venta", aviso_v, VERIF.get("aviso"), lambda x: "que hay aviso" if x else "que no hay aviso")
-        av_nc = len(NO_COINCIDE) > n_nc
+        _s = doble(DECIDEN["paro"], float(sahm_s.iloc[-1]) if sahm_s is not None and len(sahm_s) else None, VERIF.get("sahm"), _f2)
+        # si hoy viene de la segunda fuente (BLS), su cifra puede diferir hasta SAHM_MARGEN: cerca del umbral no dice ni sí ni no
+        sahm_dudosa = bool(_s is not None and SEGUNDA_IDS.get("SAHMREALTIME") and abs(_s - reglas.SAHM) <= SAHM_MARGEN)
+        MD["sahm"], D["paro"] = _s, None if _s is None or sahm_dudosa else _s >= reglas.SAHM
+    with parte(DECIDEN["inflacion"]):
+        _a, _b = subida_inflacion(fr.get("CPIAUCSL"))
+        if doble(DECIDEN["inflacion"], _a, VERIF.get("infla"), _f2) is not None and doble(DECIDEN["inflacion"], _b, VERIF.get("nivel"), _f2) is not None:
+            MD["infla"], MD["nivel_i"], D["inflacion"] = _a, _b, reglas.alarma_inflacion(_a, _b)
+    with parte(DECIDEN["curva"]):
+        MD["curva"] = doble(DECIDEN["curva"], curva_minima(fr.get("T10Y3M"), sh["GS10"] if sh is not None and "GS10" in sh else None, ULTIMO_VIERNES), VERIF.get("curva"), _f2)
+        D["curva"] = None if MD["curva"] is None else MD["curva"] < 0
+    with parte(DECIDEN["bajo"]):
+        MD["dist40"] = doble(DECIDEN["bajo"], None if dist40 is None else float(dist40), VERIF.get("dist40"), _f2)
+        D["bajo"] = None if MD["dist40"] is None else not tend_ok
+    with parte(DECIDEN["suelo"]):
+        MD["rebote"] = doble("Suelo, subida desde el mínimo", subida_desde_minimo(spy_pr), VERIF.get("rebote"), _f2)
+        D["suelo"] = reglas.hay_suelo(None if MD["rebote"] is None else MD["rebote"] >= reglas.REBOTE, SUELO, ecy)
+    # Y el sí o el no de cada cosa, el tramo de la bolsa y el peligro, también en los dos
+    for k_ in ("paro", "inflacion", "curva", "bajo", "suelo"):
+        D[k_] = intento(f"Doble cálculo de {DECIDEN[k_]}", doble, DECIDEN[k_], D[k_], (VERIF.get("decide") or {}).get(k_), lambda x: "sí" if x else "no")
+    with parte("Cómo de cara está la bolsa y peligro") as p_:
+        NIVEL, PELIGRO = reglas.nivel(D), reglas.peligro(D)
+        if (NIVEL, PELIGRO) != verificacion.situacion(D):
+            NO_COINCIDE.append(("Cómo de cara está la bolsa y peligro", f"uno da {NIVEL}, {PELIGRO} y el otro, {verificacion.situacion(D)}"))
+            raise ValueError("los dos cálculos no dan lo mismo")
     if p_.fallo:
-        sahm_v, sahm_dudosa, infla_v, nivel_v, aviso_v = None, False, None, None, None
-    falta_av = "la regla de Sahm, el IPC o el precio del S&P 500"
-    _sahm_t = _infla_t = _nivel_t = _d40_t = "sin dato"
-    txt_sahm, txt_infla, txt_dist = "Sahm sin dato", "inflación sin dato", ""
-    with parte("Texto del aviso de venta"):
-        falta_av = ", ".join(x for x, f_ in (("la regla de Sahm" + (f": la de FRED no se pudo descargar y la calculada con el paro del BLS da {fmt(float(sahm_s.iloc[-1]), 2)}, a menos de "
-                                                                      f"{fmt(SAHM_MARGEN, 2)} de 0,5" if sahm_dudosa else ""), sahm_v is None),
-                                             ("el IPC de EE. UU.", infla_v is None), ("el precio del S&P 500", dist40 is None), ("que el segundo cálculo lo confirme", av_nc)) if f_)
-        _sahm_t = fmt(sahm_v, 2) if sahm_v is not None else "sin dato"
-        _infla_t, _nivel_t = (fmt(infla_v, 1), fmt(nivel_v, 1)) if infla_v is not None else ("sin dato", "sin dato")
-        _d40_t = f"{fmt(abs(dist40), 1)} % {'por encima' if dist40 >= 0 else 'por debajo'}" if dist40 is not None else "sin dato"
-        txt_sahm = f"Sahm {_sahm_t}" + (f" ({sahm_s.index[-1]:%m-%Y}; salta con 0,5)" if sahm_v is not None else "")
-        txt_infla = (f"la inflación interanual ha {'subido' if infla_v > 0 else 'bajado'} {fmt(abs(infla_v), 1)} puntos en {reglas.INFLA_MESES} meses, hasta el {_nivel_t} % "
-                     f"({fr['CPIAUCSL'].dropna().index[-1]:%m-%Y}; salta si sube {reglas.u(reglas.INFLA)} y pasa del {reglas.INFLA_MIN} %)") if infla_v is not None else "inflación sin dato"
-        # Distancia hasta el aviso (petición del autor, 22-12-2026): solo informativa, no cambia ninguna regla
-        dist_sahm = sahm_distancia(sahm_v)
-        txt_dist = f"para que salte por el paro, este (media de 3 meses) tendría que subir al menos {fmt(dist_sahm, 2)} puntos" if dist_sahm is not None else ""
-    with parte("Fila «Aviso de venta»"):
-        F_VENTA.append(fila_p("Aviso de venta (paro o inflación, y tendencia rota)", "nivel" if aviso_v else aviso_v,
-                              (f"NO SE PUEDE COMPROBAR: falta {falta_av} · " if aviso_v is None else "") + f"{txt_sahm} · {txt_infla} · S&P 500 {_con_signo(dist40) if dist40 is not None else 'sin dato'} "
-                              "respecto a su media de 40 semanas" + (f" · {txt_dist}" if txt_dist else ""),
-                              '<p>Salta cuando el <b>S&amp;P 500 cierra la semana bajo su media de 40 semanas</b> y, a la vez, da un salto <b>el paro o la inflación</b> de EE. UU.; basta uno de los dos.</p>'
-                              '<p><b>Paro:</b> la regla de Sahm en tiempo real llega a 0,5 (la media de 3 meses del paro sube medio punto sobre su mínimo de los 12 meses anteriores: suele marcar el inicio '
-                              f'de una recesión).</p><p><b>Inflación:</b> la interanual (IPC) está {reglas.u(reglas.INFLA)} puntos o más por encima de la de {reglas.INFLA_MESES} meses antes y pasa del {reglas.INFLA_MIN} %.</p>'
-                              '<p>Lo que tendría que subir el paro es un mínimo y solo informa: al ser una media de 3 meses, una subida tarda 3 meses en contar entera.</p>'
-                              '<p><b>Solo decide el que haya el primer viernes de cada mes.</b></p>'
-                              '<p>Comprobación (1998–2026): vender y volver como dicen las reglas (con la media de 40 semanas o con una compra fuerte) dio un 10,5 % anual frente al 9,05 % de no vender, con una caída máxima del −32 % frente al −55 % (S&amp;P 500 en dólares, con dividendos; fuera de la bolsa, letras). '
-                              'Acertó en 2001–02 y 2008; falsa alarma en 2010. Desde 2012, solo en 05-2022, por la inflación. <b>Dos aciertos grandes no son una prueba.</b></p>'
-                              '<p>El salto de la inflación se comprobó de 1927 a 2026: con la bolsa bajo su media, y sin aviso del paro desde 1960, saltó 8 veces y salir fue mejor en 6. Desde 1998, solo en 2022. Se eligió entre '
-                              'unas 65 variantes: lo normal es que en el futuro rinda menos.</p>'
-                              '<p class="nota">Fuentes: <a href="https://fred.stlouisfed.org/series/SAHMREALTIME" target="_blank" rel="noopener">FRED, SAHMREALTIME</a>; '
-                              '<a href="https://fred.stlouisfed.org/series/CPIAUCSL" target="_blank" rel="noopener">FRED, CPIAUCSL</a>; '
-                              '<a href="https://www.hamiltonproject.org/assets/files/Sahm_web_20190506.pdf" target="_blank" rel="noopener">Sahm (2019)</a>.</p>',
-                              f"Sahm {_sahm_t}; inflación {_infla_t}; S&P 500 {_con_signo(dist40) if dist40 is not None else 'sin dato'}", "rojo" if aviso_v else None))
-    completa(F_VENTA, ("Aviso de venta (paro o inflación, y tendencia rota)",))
-    filas_p, punt, punt_max, compra, falta_c = [], 0, 100, None, "toda la puntuación"
-    VENDE = None                                                 # ¿se vende por el aviso? True / False / None
-    dca_si = extra_si = vende_hoy = False
-    with parte("Puntuación") as p_:
-        filas_p = F_COMPRA + F_CONSULTA + F_CONTEXTO + F_VENTA
+        D, NIVEL, PELIGRO = dict.fromkeys(reglas.DATOS), None, None
+    with parte("Fila «Cómo de cara está la bolsa»"):
+        F_DECIDE.append(fila_p("Cómo de cara está la bolsa", "nivel" if NIVEL else None, f"{tablero.NOMBRES[NIVEL] if NIVEL else 'sin dato'}: ECY {fmt(ecy, 2) if ecy is not None else 'sin dato'} y CAPE {fmt(D['cape'], 1) if D['cape'] is not None else 'sin dato'}",
+                               '<p><b>El ECY</b> dice lo que ofrece la bolsa por encima del bono a 10 años; <b>el CAPE</b>, cuántas veces se paga el beneficio medio de 10 años. Los tramos, en el punto 2 de las INSTRUCCIONES.</p>'
+                               '<p>Comprobación (1929–2026, siguiendo las reglas, S&amp;P 500 en dólares): sin mirar el CAPE, la rentabilidad sale casi igual (12,6 % al año en vez de 12,5 %), pero en la caída de 2022 se habría perdido un 21 % en vez de un 2 %.</p>',
+                               f"ECY {fmt(ecy, 2)}, CAPE {fmt(D['cape'], 1)}" if ecy is not None and D["cape"] is not None else None, COL_NIVEL.get(NIVEL, "gris"), NIVEL or "gris"))
+    with parte("Fila «S&P 500 frente a su media de 40 semanas»"):
+        F_DECIDE.append(fila_p(DECIDEN["bajo"], "nivel" if D["bajo"] else D["bajo"], "sin dato: falta el precio del S&P 500" if MD["dist40"] is None else f"{'por debajo' if D['bajo'] else 'por encima'}: {_con_signo(MD['dist40'])}",
+                               '<p>Por debajo, y con las alarmas que hacen falta, hay peligro (punto 3). Sola no vende nada: en 2010, 2011, 2015 y 2018 el S&amp;P 500 bajó de su media y volvió a subir.</p>' if MD["dist40"] is not None else None,
+                               _con_signo(MD["dist40"]) if MD["dist40"] is not None else None, "rojo" if D["bajo"] else "si"))
+    _al = lambda x: "ENCENDIDA" if x else "apagada" if x is False else "SIN DATO"
+    _quita = lambda anual, peor: (f'<p>Comprobación (1929–2026, siguiendo las reglas, S&amp;P 500 en dólares): con las tres alarmas, 12,5 % al año y una caída máxima del −33 %; sin esta, {anual} y {peor}. '
+                                  'Es un solo cálculo, y las reglas se eligieron mirando esos mismos años.</p>')
+    with parte("Fila «Alarma del paro»"):
+        _d = sahm_distancia(MD["sahm"])                           # lo que falta para que se encienda (petición del autor, 22-12-2026): solo informa
+        F_DECIDE.append(fila_p(DECIDEN["paro"], "nivel" if D["paro"] else D["paro"], f"{_al(D['paro'])}: " + ("falta la regla de Sahm" if MD["sahm"] is None else
+                               f"la calculada con el paro del BLS da {fmt(MD['sahm'], 2)}, a menos de {fmt(SAHM_MARGEN, 2)} de {reglas.u(reglas.SAHM)}, y la de FRED no se pudo descargar" if sahm_dudosa else
+                               f"regla de Sahm, {fmt(MD['sahm'], 2)} ({sahm_s.index[-1]:%m-%Y}); se enciende con {reglas.u(reglas.SAHM)}" + (f". Para eso, el paro (media de 3 meses) tendría que subir al menos {fmt(_d, 2)} puntos" if _d is not None else "")),
+                               '<p>La regla de Sahm compara la media de 3 meses del paro con su mínimo de los 12 meses anteriores. Con medio punto más, suele haber empezado una recesión.</p>' + _quita("12,3 %", "la misma caída máxima, pero en 2007–09 se habría perdido un 17 % en vez de ganar un 3 %")
+                               + '<p class="nota">Fuentes: <a href="https://fred.stlouisfed.org/series/SAHMREALTIME" target="_blank" rel="noopener">FRED, SAHMREALTIME</a>; '
+                               '<a href="https://www.hamiltonproject.org/assets/files/Sahm_web_20190506.pdf" target="_blank" rel="noopener">Sahm (2019)</a>.</p>', f"Sahm {fmt(MD['sahm'], 2)}" if MD["sahm"] is not None else None, "rojo" if D["paro"] else None))
+    with parte("Fila «Alarma de la inflación»"):
+        F_DECIDE.append(fila_p(DECIDEN["inflacion"], "nivel" if D["inflacion"] else D["inflacion"], f"{_al(D['inflacion'])}: " + ("falta el IPC de EE. UU." if MD["infla"] is None else
+                               f"la interanual ha {'subido' if MD['infla'] > 0 else 'bajado'} {fmt(abs(MD['infla']), 1)} puntos en {reglas.INFLA_MESES} meses, hasta el {fmt(MD['nivel_i'], 1)} % ({fr['CPIAUCSL'].dropna().index[-1]:%m-%Y}); "
+                               f"se enciende si sube {reglas.u(reglas.INFLA)} y pasa del {reglas.INFLA_MIN} %"),
+                               '<p>Una subida tan rápida de los precios suele traer subidas de tipos, como en 1973 y en 2022.</p>' + _quita("11,9 %", "−45 % (la caída de 1973–74 se habría sufrido entera)")
+                               + '<p class="nota">Fuente: <a href="https://fred.stlouisfed.org/series/CPIAUCSL" target="_blank" rel="noopener">FRED, CPIAUCSL</a>.</p>', f"{_con_signo(MD['infla'], 1, '')} puntos" if MD["infla"] is not None else None, "rojo" if D["inflacion"] else None))
+    with parte("Fila «Alarma de la curva de tipos»"):
+        F_DECIDE.append(fila_p(DECIDEN["curva"], "nivel" if D["curva"] else D["curva"], f"{_al(D['curva'])}: " + ("falta la diferencia entre el bono a 10 años y la letra a 3 meses" if MD["curva"] is None else
+                               f"lo más bajo en 12 meses, {fmt(MD['curva'], 2)} puntos (media de un mes entero); se enciende por debajo de cero"),
+                               '<p>Es el interés del bono de EE. UU. a 10 años menos el de la letra a 3 meses. Lo normal es que el bono dé más. Cuando da menos, los inversores esperan que la economía se frene. Se recuerda durante 12 meses, porque la bolsa suele caer '
+                               'cuando la curva ya ha vuelto a la normalidad.</p>' + _quita("11,9 %", "−45 %")
+                               + '<p class="nota">Fuente: <a href="https://fred.stlouisfed.org/series/T10Y3M" target="_blank" rel="noopener">FRED, T10Y3M</a>, con la letra pasada a su tipo al descuento.</p>', f"{fmt(MD['curva'], 2)} puntos" if MD["curva"] is not None else None,
+                               "rojo" if D["curva"] else None))
+    with parte("Fila «Peligro»"):
+        _n = reglas.hacen_falta(NIVEL) if NIVEL else None
+        F_DECIDE.append(fila_p("Peligro", "nivel" if PELIGRO else PELIGRO, ("sin dato" if PELIGRO is None else "HAY PELIGRO" if PELIGRO else "no hay") + f": S&P 500 {'sin dato' if D['bajo'] is None else 'por debajo de su media' if D['bajo'] else 'por encima de su media'}, "
+                               f"{len(reglas.encendidas(D))} de 3 alarmas encendidas" + (" (con la bolsa muy barata no se vende)" if NIVEL == "muy barata" else f"; {'hace falta 1' if _n == 1 else 'hacen falta 2'} con la bolsa {'en burbuja' if NIVEL == 'burbuja' else NIVEL}" if _n else ""),
+                               '<p>Comprobación (1929–2026, siguiendo las reglas, S&amp;P 500 en dólares): sin vender por peligro, 11,9 % al año y una caída máxima del −45 %; vendiendo, 12,5 % y −33 %. Las ventas fueron cinco: 07-1937, 11-1967, 08 y 11-1973 y 05-2022.</p>'
+                               '<p>Con el CAPE en 30 o más basta una alarma. Así se ha encendido en tres épocas desde 1929. En 2000–02 y en 2022, la bolsa siguió cayendo (hasta un 41 % y un 20 % más). De marzo a mayo de 2025 fue una falsa alarma: bajó como mucho otro 10 % y un año después estaba un 19 % más arriba.</p>', None, "rojo" if PELIGRO else None))
+    with parte("Fila «Suelo»"):
+        F_DECIDE.append(fila_p(DECIDEN["suelo"], D["suelo"], ("sin dato" if D["suelo"] is None else "lo hay" if D["suelo"] else "no lo hay") + ": " + ("falta el precio del S&P 500" if MD["rebote"] is None else
+                               f"el S&P 500 ha subido un {fmt(MD['rebote'], 1)} % desde su cierre semanal más bajo de 12 meses; hace falta un {reglas.REBOTE} %") + f"; suelo completo del panel, {'sí' if SUELO else 'sin dato' if SUELO is None else 'no'}",
+                               '<p>Solo sirve para comprar, y solo si además la bolsa se ha abaratado (punto 6).</p><p>Comprobación (1929–2026, siguiendo las reglas, S&amp;P 500 en dólares): comprando en cuanto está barata, sin esperar al suelo, 11,7 % al año y una caída máxima del −53 %; '
+                               'esperándolo, 12,5 % y −33 %.</p>', f"{_con_signo(MD['rebote'])}" if MD["rebote"] is not None else None, None if D["suelo"] is None else "si" if D["suelo"] else "no"))
+    completa(F_DECIDE, ("Cómo de cara está la bolsa", DECIDEN["bajo"], DECIDEN["paro"], DECIDEN["inflacion"], DECIDEN["curva"], "Peligro", DECIDEN["suelo"]))
+    # ---- Valoración: la tarjeta con el detalle (lo que decide ya está arriba, en el tablero)
+    f_ecy = f"{fecha_ecy:%m-%Y}" if fecha_ecy is not None else "sin fecha"
+    card_v = tarjeta_rota("Valoración")
+    with parte("Tarjeta de valoración"):
+        _cape_v = lambda col, desde=None: (lambda s_: (float(s_.iloc[-1]), float((s_ <= s_.iloc[-1]).mean() * 100), s_.index[0].year) if len(s_) else None)(
+            sh[col].dropna()[lambda x_: x_.index <= fecha_ecy]) if sh is not None and col in sh and fecha_ecy is not None else None
+        c1_, c2_ = _cape_v("CAPE"), _cape_v("CAPE_TR")
+        _cp = lambda c_: f"{fmt(c_[0], 1)}<br><span class='nota'>percentil {fmt(c_[1], 0)} desde {c_[2]}</span>" if c_ else "sin dato"
+        filas_v = [("ECY", f"<b>{fmt(ecy, 2, ' %')}</b>" if ecy is not None else "sin dato", fmt(em["ecy"], 2, " %") if em is not None else "sin dato"),
+                   ("CAPE al precio del viernes", f"<b>{fmt(D['cape'], 1)}</b>" if D["cape"] is not None else "sin dato", "—"),
+                   ("CAPE del mes", _cp(c1_), (f"{fmt(cm['cape'], 1)}<br><span class='nota'>percentil {fmt(cm['percentil'], 0)} desde 1980</span>") if cm is not None else "sin dato"),
+                   ("CAPE total return", _cp(c2_), "—"),
+                   ("Dato de", fd(f_ecy) if ecy is not None else "—", fd(f"{cm['fecha']:%m-%Y}") if cm is not None else "—")]
+        det_v = [("Cómo se calcula el ECY", f"1/CAPE menos la rentabilidad real del bono de EE. UU. a 10 años. CAPE: precio del S&P 500 entre la media de sus beneficios reales de 10 años "
+                  f"({fmt(cape, 1)} → {fmt(100 / cape if cape else None, 2, ' %')}). Rentabilidad real: la del bono menos la inflación media de los 10 años anteriores. "
+                  + ((sh.attrs.get("ecy_como") or "Calculado por esta web con los datos de Shiller (su archivo no trae hoy la columna del ECY), ") if sh is not None and sh.attrs.get("ecy_propio")
+                     else "Cifra publicada por Shiller (shillerdata.com), ") + "mensual."),
+                 ("CAPE al precio del viernes", "Es el que decide. El CAPE de Shiller del último mes terminado" + (f" ({mes_cape:%m-%Y})" if mes_cape is not None else "") + ", por lo que ha cambiado el S&P 500 desde la media de ese mes hasta el viernes."),
+                 ("Mundo: solo consulta", "CAPE de Siblis Research (3.000 empresas de países desarrollados y emergentes, EE. UU. incluido; a fin de mes). ECY con el mismo tipo real que usa Shiller"
+                  + (f" ({fmt(em['real'], 2, ' %')} en {cm['fecha']:%m-%Y})" if em is not None else "") + ", para poder compararlos. Los tramos solo se han comprobado con el S&P 500."
+                  + (f" Mediana del CAPE mundial desde 1980: {fmt(cm['mediana'], 1)}" + (f"; máximo {fmt(cm['alto'][0], 1)} ({_mes_en(cm['alto'][1])}); mínimo {fmt(cm['bajo'][0], 1)} ({_mes_en(cm['bajo'][1])})"
+                     if cm.get("alto") and cm.get("bajo") else "") + "." if cm is not None else "")
+                  + (f" En esa misma ventana, el CAPE del S&P 500 está en el percentil {fmt(em['pct_sp_1980'], 0)}." if em is not None and em.get("pct_sp_1980") is not None else ""))]
+        card_v = (f'<div class="ind" id="ind-5"><div class="t"><b>Valoración</b>{i("ind_val")}</div><div class="v"><span class="etq {COL_NIVEL.get(NIVEL, "gris")}">{e("BOLSA " + tablero.NOMBRES[NIVEL].upper() if NIVEL else "SIN DATO")}</span></div>'
+                  + (f'<div class="medidor">{svg_medidor(ecy, 0, 7, [(reglas.ECY_MUY_CARA, ROJO), (reglas.ECY_BARATA, AMBAR), (7, VERDE)], marcas=[reglas.ECY_MUY_CARA, reglas.ECY_BARATA], izq="muy cara", der="barata")}</div>'
+                     if ecy is not None else "")
+                  + '<table class="val"><tr><th></th><th>EE. UU. (decide)</th><th>Mundo (consulta)</th></tr>' + "".join(f"<tr><td>{a_}</td><td>{b_}</td><td>{c_}</td></tr>" for a_, b_, c_ in filas_v) + '</table>'
+                  '<div class="ev">La valoración explica buena parte de la rentabilidad a 10 años, pero no el momento (Campbell y Shiller, 1998): por eso se sale poco a poco y no se compra hasta que hay suelo.</div>'
+                  '<details><summary>Cómo se calcula</summary><table>' + "".join(f"<tr><td>{e(a_)}</td><td>{e(b_)}</td></tr>" for a_, b_ in det_v) + '</table></details></div>')
+
+    filas_p, punt, punt_max, falta_c = [], 0, 100, "toda la puntuación"
+    with parte("Puntuación") as p_:                               # solo informa: no decide nada (25-12-2026)
+        filas_p = F_DECIDE + F_CONTEXTO + F_COMPRA + F_CONSULTA
         punt, punt_max = SUMA["puntos"], SUMA["maximo"]
-        # señal de compra: True / False / None (falta algo que podría llevarla al umbral)
-        compra = reglas.senal_compra(SUELO, ecy)
-        if compra != (True if punt >= reglas.COMPRA else False if punt_max < reglas.COMPRA else None) or reglas.no_vender(SUELO, ecy) != (True if punt >= reglas.NO_VENDER else False if punt_max < reglas.NO_VENDER else None):
-            raise ValueError("los puntos y lo que se decide con ellos no dicen lo mismo")
         _sen = RESULTADO["senales"]
         FALTA_S = [n_ for n_, y in (("la valoración (ECY)", ecy), ("el hundimiento", _sen.get(reglas.HUNDIMIENTO)), ("la recuperación", _sen.get(reglas.RECUPERACION))) if y is None]
         FALTA_S += [n_ for n_, k_ in (("la tendencia", reglas.TENDENCIA), ("la capitulación a largo", reglas.CAPITULACION)) if _sen.get(k_) is None and SUMA["partes"][reglas.CONFIRMACION] is None]
         falta_c = (", ".join(FALTA_S) or "la suma de los puntos") if punt_max > punt else ""
-        VENDE = reglas.hay_venta(aviso_v, SUELO, ecy)
-        dca_si = bool(ecy is not None and ecy > reglas.ECY_BARATA)
-        extra_si = bool(dca_si and compra is True)
-        vende_hoy = VENDE is True
     if p_.fallo:
-        punt, punt_max, compra, SUELO, VENDE, falta_c = 0, 100, None, None, None, "toda la puntuación"
-        dca_si = extra_si = vende_hoy = False
+        punt, punt_max, falta_c = 0, 100, "toda la puntuación"
     # Qué ha cambiado frente a la foto de hace al menos 6 días: primero lo que cambia de estado; después, solo las cifras
     PALABRA = {"Liquidez": {"verde": "favorable", "ambar": "neutral", "rojo": "desfavorable"}, "Valoración (ECY)": {"verde": "barata", "ambar": "cara", "rojo": "muy cara"},
-               "Aviso de venta (paro o inflación, y tendencia rota)": {"rojo": "activo", "no": "no hay"}}
+               **{DECIDEN[k_]: {"rojo": "encendida", "no": "apagada"} for k_ in ("paro", "inflacion", "curva")}, DECIDEN["bajo"]: {"rojo": "por debajo", "si": "por encima", "no": "por encima"},
+               "Peligro": {"rojo": "sí", "no": "no"}, DECIDEN["suelo"]: {"si": "sí", "no": "no"}}
     _pal = lambda n_, c_: PALABRA.get(n_, {}).get(c_) or {"compra": "se cumple", "si": "se cumple", "no": "no se cumple", "gris": "sin dato"}.get(c_, c_)
     foto = {}
     with parte("Foto del panel"):
@@ -4219,10 +4300,9 @@ def main():
         if spy_ is None or not len(spy_.dropna()):
             return None, "sin precio del S&P 500 hoy: no se apunta el día"
         cierre_ = spy_.dropna().index[-1]
-        fila_ = {"datos_hasta": f"{cierre_:%Y-%m-%d}", "leida": f"{AHORA_MADRID:%Y-%m-%d %H:%M}", "puntuacion": punt,
-                 "compra": "" if compra is None else int(bool(compra)), "aviso_venta": "" if aviso_v is None else int(bool(aviso_v)),
-                 "vende": int(vende_hoy), "ecy": "" if ecy is None else round(float(ecy), 3), "bolsa_barata": int(dca_si),
-                 "extra": int(extra_si)}
+        _01 = lambda x_: "" if x_ is None else int(bool(x_))
+        fila_ = {"datos_hasta": f"{cierre_:%Y-%m-%d}", "leida": f"{AHORA_MADRID:%Y-%m-%d %H:%M}", "puntuacion": punt, "ecy": "" if ecy is None else round(float(ecy), 3),
+                 "cape": "" if D["cape"] is None else round(D["cape"], 2), "tramo": NIVEL or "", "peligro": _01(PELIGRO), "suelo": _01(D["suelo"]), "curva": "" if MD["curva"] is None else round(MD["curva"], 3)}
         for x_ in filas_p:
             n_a = "".join(ch_ for ch_ in unicodedata.normalize("NFKD", x_["nombre"].lower()) if ord(ch_) < 128)
             fila_["e_" + re.sub(r"[^a-z0-9]+", "_", n_a).strip("_")[:30]] = x_["reg"]
@@ -4251,13 +4331,11 @@ def main():
                 else:
                     vals_.append(float(px_[px_.index >= obj_].iloc[0] / px_[f_] - 1))
             d_[etq_] = vals_
-        grupos_ = [("Todos los días registrados", d_["p"].notna()),
-                   (f"Puntuación {reglas.COMPRA} o más (señal de compra)", d_["p"] >= reglas.COMPRA),
-                   (f"Puntuación {reglas.NO_VENDER}–{reglas.COMPRA - 1} (no se vende)", (d_["p"] >= reglas.NO_VENDER) & (d_["p"] < reglas.COMPRA)),
-                   (f"Puntuación 0–{reglas.NO_VENDER - 1}", d_["p"] < reglas.NO_VENDER),
-                   ("Aviso de venta activo", d_["aviso_venta"] == "1"),
-                   ("Bolsa barata (ECY por encima de 2,5)", d_["bolsa_barata"] == "1"),
-                   ("Bolsa cara o muy cara (ECY 2,5 o menos)", d_["bolsa_barata"] == "0")]
+        _z = d_["tramo"] if "tramo" in d_ else pd.Series(index=d_.index, dtype=str)
+        _uno = lambda c_: d_[c_] == "1" if c_ in d_ else pd.Series(False, index=d_.index)
+        grupos_ = [("Todos los días registrados", d_["p"].notna()), ("Bolsa en burbuja o muy cara", _z.isin(["burbuja", "muy cara"])), ("Bolsa cara o intermedia", _z.isin(["cara", "intermedia"])),
+                   ("Bolsa barata o muy barata", _z.isin(["barata", "muy barata"])), ("Con peligro", _uno("peligro")), ("Con suelo", _uno("suelo")),
+                   (f"Puntuación de {reglas.NO_VENDER} o más", d_["p"] >= reglas.NO_VENDER), (f"Puntuación de menos de {reglas.NO_VENDER}", d_["p"] < reglas.NO_VENDER)]
         tabla_ = []
         for nom_, m_ in grupos_:
             g_ = d_[m_.fillna(False)]
@@ -4319,18 +4397,18 @@ def main():
                  '15 minutos y se puede hacer una vez al día).</span></p>' + VIVO_HTML)
     # ===== QUÉ TOCA AHORA: las reglas y sus textos están en reglas.py; aquí solo se le dan los datos de hoy
     # Sin la libreta de órdenes o sin las órdenes no se inventa nada: «NO SE PUEDE DECIDIR HOY»
-    ruta_est, LIBRETA, ESTADO, SOBRE = os.path.join(CARPETA_DATOS, "estrategia.json"), None, None, None
+    ruta_est, LIBRETA, ESTADO, ORDEN = os.path.join(CARPETA_DATOS, "estrategia.json"), None, None, None
     TOCA = [("Órdenes de hoy", reglas.FALTA, "No se han podido preparar por un error del programa (ver el detector de fallos). No muevas nada hasta que vuelvan.")]
     with parte("Órdenes de hoy"):
         LIBRETA, av_l = reglas.leer_libreta(ruta_est)
         if av_l:
             AVISOS.append(("Libreta de órdenes", av_l, "SE USA LA COPIA"))
-        SOBRE = RESULTADO["senales"].get(reglas.TENDENCIA)            # ya comprobada con el segundo cálculo
-        LIBRETA = reglas.apuntar(LIBRETA, ULTIMO_VIERNES, aviso_v, SUELO, punt, ecy, punt_max, SOBRE)
+        LIBRETA = reglas.apuntar(LIBRETA, ULTIMO_VIERNES, D)
         ESTADO = LIBRETA["estado"]
-        TOCA = reglas.que_toca(HOY, ULTIMO_VIERNES, ecy, punt, punt_max, SUELO, falta_c, aviso_v, falta_av, _sahm_t, _d40_t, dxy_r["estado"] if dxy_r else None, ESTADO, sc, SOBRE, _infla_t, _nivel_t)
-    RESULTADO.update(ecy=ecy, punt=punt, punt_max=punt_max, suelo=SUELO, compra=compra, vende=VENDE, aviso=aviso_v, falta_c=falta_c, falta_av=falta_av, sahm=_sahm_t, infla=_infla_t, nivel=_nivel_t, dist=_d40_t, dolar=dxy_r["estado"] if dxy_r else None,
-                     corto=sc, toca=TOCA, estado=ESTADO, sobre=SOBRE, verif=VERIF, viernes=ULTIMO_VIERNES, hoy=HOY)
+        ORDEN = reglas.orden_del_mes(HOY, ULTIMO_VIERNES, D, ESTADO)
+        TOCA = reglas.que_toca(HOY, ULTIMO_VIERNES, D, ESTADO, dxy_r["estado"] if dxy_r else None, sc)
+    RESULTADO.update(datos=D, medidas=MD, tramo=NIVEL, peligro=PELIGRO, ecy=ecy, punt=punt, punt_max=punt_max, suelo=SUELO, falta_c=falta_c, dolar=dxy_r["estado"] if dxy_r else None,
+                     corto=sc, toca=TOCA, orden=ORDEN, estado=ESTADO, verif=VERIF, viernes=ULTIMO_VIERNES, hoy=HOY)
     if ESTADO is not None:
         intento("Libreta de órdenes, guardada", reglas.guardar_libreta, ruta_est, LIBRETA)
     # Si un dato de la decisión no viene hoy de su fuente habitual, se dice junto a las órdenes (el resto, en el detector de fallos)
@@ -4339,42 +4417,33 @@ def main():
         OJO = [f"{n_}: hoy no se pudo descargar; copia guardada del {f_:%d-%m-%Y}, comprobado que sigue siendo el dato vigente" for n_, f_ in COPIAS.items() if _decide(n_)]
         OJO += [f"{n_}: hoy no se pudo descargar; {f_}" + (f". {d_[0].upper()}{d_[1:]}" if d_ else "") for n_, (f_, d_) in SEGUNDAS_USADAS.items() if _decide(n_)]
     col_pt = "rojo" if punt < 15 else "gris" if punt < 35 else "amarillo" if punt < reglas.NO_VENDER else "verde" if punt < reglas.COMPRA else "verdeint"
-    CHIPS, SIN_T = [("SIN DATO", "gris")], "sin dato"
+    SIN_T = "sin dato"
     with parte("Suelo completo"):
         _sen, _p = RESULTADO["senales"], SUMA["partes"]
         _no = [x for x, y in (("hundimiento", _p[reglas.HUNDIMIENTO]), (f"recuperación (el {reglas.ESCALONES[-1][0]} % de las empresas)", _p[reglas.RECUPERACION]), ("confirmación", _p[reglas.CONFIRMACION])) if y == 0]
         _tope = reglas.COMPRA - 1 if ecy is not None and ecy > reglas.ECY_NO_VENDER else reglas.NO_VENDER - 1
         SIN_T = ("sí: hundimiento, recuperación y confirmación a la vez." if SUELO else "hoy no se puede saber." if SUELO is None else
                  f"no. Falta: {', '.join(_no)}. Sin él, la puntuación no pasa de {_tope}" + (f" (las señales suman {SUMA['suma']})." if SUMA["suma"] > punt else "."))
-    with parte("Etiquetas de «Qué toca ahora»"):
-        CHIPS = [(situ_v.upper() if ecy is not None else "VALORACIÓN SIN DATO", col_v),
-                 (f"{punt} PUNTOS" + (f" (PODRÍAN SER {punt_max})" if falta_c else ""), {"amarillo": "ambar", "verdeint": "verde"}.get(col_pt, col_pt)),
-                 (("SIN AVISO DE VENTA", "verde") if aviso_v is False else ("AVISO DE VENTA: SIN DATO", "gris") if aviso_v is None else
-                  ("AVISO DE VENTA QUE NO CUENTA", "ambar") if VENDE is False else ("AVISO DE VENTA SIN CONFIRMAR", "ambar") if VENDE is None else ("AVISO DE VENTA", "rojo")),
-                 (f"DÓLAR {dxy_r['estado'].upper()}" if dxy_r else "DÓLAR SIN DATO", "azul" if dxy_r else "gris")]
-        CHIPS[2:2] = [("SUELO COMPLETO", "verde")] if SUELO else []
-    CLS_T = {reglas.SI: "si", reglas.NO: "no", reglas.MIRA: "mira", reglas.FALTA: "falta"}
+    # El tablero (tablero.py): arriba, UNA orden; debajo, las tres preguntas que la deciden
+    with parte("Estilo del tablero", H, ""):
+        H.append(f"<style>{tablero.CSS}</style>")
     with parte("Qué toca ahora", H, TOCA_ROTA):
-        H.append('<div class="hoy toca"><h2 class="primero">Qué toca ahora</h2><p>' + " ".join(f'<span class="etq {c_}">{e(t_)}</span>' for t_, c_ in CHIPS) + '</p>'
-                 '<table class="p-tabla toca-t">' + "".join(f'<tr class="t-{CLS_T.get(b_, "mira")}"><td>{e(a_)}</td><td><b>{e(b_)}</b></td><td>{con_fechas(c_)}</td></tr>' for a_, b_, c_ in TOCA) + '</table>'
-                 + (f'<p class="nota"><b>OJO.</b> {e("; ".join(OJO))}.</p>' if OJO else '')
-                 + '<p class="nota">Solo se decide una vez al mes, con el cierre del primer viernes, que sale aquí el sábado. Ese día, mira también si Tercio llega al '
-                 f'{reglas.TOPE_TERCIO} % del total (punto 8). Lo de semanas anteriores, en el REGISTRO DE ÓRDENES; las reglas, en INSTRUCCIONES.</p></div>')
+        H.append(tablero.orden(ORDEN, TOCA, "; ".join(OJO)))
+    with parte("Las tres preguntas", H):
+        H.append(tablero.tarjetas(D, MD, ESTADO))
     # Registro de órdenes: las de este viernes se añaden y ya no se tocan. Si el archivo está dañado, se dice y no se escribe encima
     REG = None
     with parte("Registro de órdenes", H, '<p class="nota"><b>Registro de órdenes:</b> hoy no se puede enseñar (ver el detector de fallos).</p>'):
-        ordenes_ = registro.anotar(registro.leer(), ESTADO["historial"], ULTIMO_VIERNES, ecy, punt)
+        ordenes_ = registro.anotar(registro.leer(), ESTADO["historial"], ULTIMO_VIERNES, ecy, D["cape"], punt)
         sp_reg = W["SPY"].dropna() if W.get("SPY") is not None else None
         sp_reg = sp_reg[sp_reg.index <= ULTIMO_VIERNES] if sp_reg is not None else None
-        REG = registro.filas(ordenes_, ESTADO, ULTIMO_VIERNES, ecy, punt, SUELO, aviso_v, SOBRE, sp_reg)
+        REG = registro.filas(ordenes_, ESTADO, ULTIMO_VIERNES, D, sp_reg)
         H.append(registro.html_registro(REG, registro.antes(min([x["fecha"] for x in ordenes_] or [f"{HOY:%Y-%m-%d}"])), sp_reg))
         registro.guardar(ordenes_)
     with parte("Simulador", H):         # lo que el autor escribe en él no sale de su navegador
-        H.append(simulador.html(simulador.datos(HOY, ULTIMO_VIERNES, ecy, punt, punt_max, SUELO, aviso_v, dxy_r["estado"] if dxy_r else None, ESTADO, TOCA, SOBRE)))
+        H.append(simulador.html(simulador.datos(HOY, ULTIMO_VIERNES, D, dxy_r["estado"] if dxy_r else None, ESTADO, TOCA)))
     try:
-        dudas_html, dudas_pregs = dudas.construir(HOY, ecy, (fmt(ecy, 2) + _cape_p) if ecy is not None else "sin dato", fecha_ecy, sh, punt, SUELO, aviso_v, sahm_v, _sahm_t, _d40_t,
-                                                  TOCA, ESTADO, faltan=[x for x, f_ in (("el ECY de Shiller", ecy is None), (f"para el aviso de venta, {falta_av}", aviso_v is None),
-                                                                                        (f"para la puntuación, {falta_c}", SUELO is None)) if f_], infla=infla_v, infla_t=_infla_t)
+        dudas_html, dudas_pregs = dudas.construir(HOY, D, MD, fecha_ecy, _cape_p, TOCA, ESTADO)
         dudas_html = "<style>" + dudas.CSS + "</style>" + dudas_html
     except Exception as ex:  # noqa
         dudas_html, dudas_pregs = "", []
@@ -4383,14 +4452,15 @@ def main():
         H[0] = H[0].replace("<!--INSTRUCCIONES-->", reglas.instrucciones_html() + dudas_html)
     _tabla_p = lambda filas_, puntos: ('<table class="p-tabla"><tr><th>Señal</th>' + ('<th>Puntos</th>' if puntos else '') + '<th>Hoy</th></tr>' + "".join(x["html"] for x in filas_) + '</table>')
     with parte("Panel de señales", H):
-        H.append(f'<div class="panel-s"><div class="p-punt"><div class="p-punt-n {col_pt}">{punt}<span>/100</span></div>'
-                 f'<div><b>Puntuación</b>{i("puntuacion")}<br><span class="nota">{e(TRAMO_PUNT(punt))}</span>'
-                 + (f'<br><b>Incompleta:</b> sin dato de {e(falta_c)} (podría llegar a {punt_max}).' if falta_c else '') + f'<br><b>Suelo completo:</b> {e(SIN_T)}</div></div>'
-                 + _tabla_p(F_COMPRA, True) + '<h3 class="p-bloque">Las otras señales que deciden</h3>' + _tabla_p(F_VENTA + [x for x in F_CONTEXTO if x["nombre"] == "Dólar (DXY)"], False)
-                 + '<h3 class="p-bloque">Solo consulta: no dan puntos</h3>' + _tabla_p(F_CONSULTA, False)
+        H.append('<div class="panel-s"><h3 class="p-bloque">Lo que decide, con su detalle</h3>' + _tabla_p(F_DECIDE + [x for x in F_CONTEXTO if x["nombre"] == "Dólar (DXY)"], False)
                  + (f'<p class="nota p-cambios"><b>Cambios desde el {fd(format(pd.Timestamp(ref_foto), "%d-%m-%Y"))}:</b> ' + (e(" · ".join(cambios)) if cambios else "ninguno de estado")
                     + (f'. En cifras: {e(" · ".join(cambios_cifra))}' if cambios_cifra else '') + '.</p>' if ref_foto else '')
-                 + '<p class="nota">✔ se cumple · ✘ no se cumple · ? sin dato. Pulsa una fila con ⓘ para ver qué mide y qué se comprobó.</p></div>')
+                 + '<p class="nota">✔ se cumple · ✘ no se cumple · ● es así hoy · ? sin dato. Pulsa una fila con ⓘ para ver qué mide y qué se comprobó.</p></div>')
+    with parte("Puntuación, panel", H):
+        H.append(f'<details class="instr punt" id="puntuacion"><summary>PUNTUACIÓN: {punt} de 100 (solo información: no decide nada)</summary><div class="panel-s"><div class="p-punt"><div class="p-punt-n {col_pt}">{punt}<span>/100</span></div>'
+                 f'<div><b>Puntuación</b>{i("puntuacion")}<br><span class="nota">{e(TRAMO_PUNT(punt))}</span>'
+                 + (f'<br><b>Incompleta:</b> sin dato de {e(falta_c)} (podría llegar a {punt_max}).' if falta_c else '') + f'<br><b>Suelo completo:</b> {e(SIN_T)}</div></div>'
+                 + _tabla_p(F_COMPRA, True) + '<h3 class="p-bloque">Señales de consulta: no dan puntos</h3>' + _tabla_p(F_CONSULTA, False) + '</div></details>')
     H.append('<div class="inds">' + card_v + card_c + card_a + '</div>')
     H.extend(D_TEND)
     H.append(COMP_HTML)
@@ -4676,13 +4746,16 @@ def main():
     # ===== DETECTOR DE FALLOS (petición del autor, 11-12-2026): parte inferior de la pestaña principal
 
     # ===== Resumen en texto (para lectura automática)
-    _que = lambda x_: {"✔": "SE CUMPLE", "✘": "no se cumple", "?": "SIN DATO"}.get(x_["txt"][0], "") + (": " if x_["txt"][0] != "●" else "") + x_["txt"][2:]
+    _que = lambda x_: x_["txt"][2:] if x_ in F_DECIDE else {"✔": "SE CUMPLE", "✘": "no se cumple", "?": "SIN DATO"}.get(x_["txt"][0], "") + (": " if x_["txt"][0] != "●" else "") + x_["txt"][2:]
     R = [f"RESUMEN {HOY:%d-%m-%Y}"]
     with parte("Resumen en texto, órdenes", R, f"QUÉ TOCA AHORA: NO SE PUEDE DECIDIR HOY. {SIN_CALCULO}"):
-        R.append("QUÉ TOCA AHORA (" + " · ".join(t_ for t_, _ in CHIPS) + ")")
+        R.append(f"QUÉ TOCA AHORA ({(ORDEN or {}).get('titular', 'no se puede decidir hoy').upper()})")
         R += [f"  · {a_}: {b_}. {c_}" for a_, b_, c_ in TOCA] + [f"  · OJO: {x_}." for x_ in OJO]
+    with parte("Resumen en texto, lo que decide", R, f"  · {SIN_CALCULO}"):
+        R.append(f"LO QUE DECIDE, con el cierre del {ULTIMO_VIERNES:%d-%m-%Y}")
+        R += [f"  · {x_['nombre']}: {_que(x_)}" for x_ in F_DECIDE]
     with parte("Resumen en texto, puntuación", R, f"  · {SIN_CALCULO}"):
-        R.append(f"PUNTUACIÓN: {punt}/100" + (f" (INCOMPLETA: sin dato de {falta_c}; podría llegar a {punt_max})" if falta_c else "") + f". {TRAMO_PUNT(punt)}")
+        R.append(f"PUNTUACIÓN (solo información: no decide nada): {punt}/100" + (f" (INCOMPLETA: sin dato de {falta_c}; podría llegar a {punt_max})" if falta_c else "") + f". {TRAMO_PUNT(punt)}")
         R.append(f"  · Suelo completo: {SIN_T}")
         R += [f"  · {x_['nombre']}: " + (f"{x_['pts']} puntos · " if x_['pts'] else "") + _que(x_) for x_ in F_COMPRA]
         R.append("  · Solo consulta, sin puntos: " + " | ".join(f"{x_['nombre']}: {_que(x_)}" for x_ in F_CONSULTA))
@@ -4696,9 +4769,6 @@ def main():
             R.append(f"  · Amplitud del S&P 500 (cierre del {amp_r['fecha']:%d-%m-%Y}, {amp_r['fuente']}): {fmt(amp_r['m50'], 1, ' %')} de los valores "
                      f"sobre su media de 50 sesiones y {fmt(amp_r['m200'], 1, ' %')} sobre la de 200; S&P 500 desde su máximo de 12 meses, "
                      f"{_con_signo(amp_r['caida'], 1) if amp_r['caida'] is not None else 'sin dato'}. {amp_r['lect']}")
-    R.append("VENTA")
-    with parte("Resumen en texto, venta", R, f"  · {SIN_CALCULO}"):
-        R += [f"  · {x_['nombre']}: {'ACTIVO: ' if aviso_v else ''}{_que(x_)}" for x_ in F_VENTA]
     with parte("Resumen en texto, cambios", R, f"  · {SIN_CALCULO}"):
         if ref_foto:
             R.append(f"CAMBIOS DESDE EL {pd.Timestamp(ref_foto):%d-%m-%Y}: " + (" · ".join(cambios) if cambios else "ninguno de estado") + (". En cifras: " + " · ".join(cambios_cifra) if cambios_cifra else "") + ".")
@@ -4776,7 +4846,7 @@ def main():
     if probl:
         aviso_t = "COMPROBACIÓN AUTOMÁTICA: hay textos con huecos o datos sin rellenar; no los des por buenos: " + " · ".join(probl)
         print(aviso_t)
-        pagina = pagina.replace('<div class="hoy toca">', f'<div class="hoy toca" style="border:2px solid #c0392b"><b>{e(aviso_t)}</b><br>', 1)
+        pagina = re.sub(r'<div class="(hoy toca[^"]*)">', lambda m_: f'<div class="{m_.group(1)}" style="border:2px solid #c0392b"><b>{e(aviso_t)}</b><br>', pagina, count=1)
         with open(os.path.join(CARPETA_WEB, "resumen.txt"), "w", encoding="utf-8") as f_t:
             f_t.write(aviso_t + "\n" + "\n".join(TXT) + "\n")
     with open(os.path.join(CARPETA_WEB, "index.html"), "w", encoding="utf-8") as f:
