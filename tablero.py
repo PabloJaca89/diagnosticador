@@ -12,8 +12,8 @@ _f = reglas.n
 
 
 def _t(x):
-    """Texto seguro para la página, con las fechas en su letra."""
-    return re.sub(r"\b(\d\d-\d\d-\d{4}|\d\d-\d{4})\b", r'<span class="fd">\1</span>', html.escape(str(x), quote=False))
+    """Texto seguro para la página, con las fechas en su letra y sin separar un número de su «%» o su «€»."""
+    return re.sub(r"\b(\d\d-\d\d-\d{4}|\d\d-\d{4})\b", r'<span class="fd">\1</span>', re.sub(r"(?<=\d) (?=[%€])", "\u00a0", html.escape(str(x), quote=False)))
 
 
 def explica_nivel(d):
@@ -44,11 +44,11 @@ def _linea(estado, que, valor, malo):
 
 
 def _sn(x):
-    return ("?", "nd") if x is None else ("SÍ", "si") if x else ("NO", "no")
+    return "?" if x is None else "SÍ" if x else "NO"
 
 
-def tarjetas(d, md, est, prox):
-    """Las tres tarjetas. md: las medidas de hoy ({nombre: número o None}); prox: la revisión que saldría con los datos de hoy (reglas.prevista), o None."""
+def tarjetas(d, md, est):
+    """Las tres tarjetas. md: las medidas de hoy ({nombre: número o None})."""
     z = reglas.nivel(d)
     k = reglas.hacen_falta(z) if z else None
     por = lambda x, dec=1: f"un {_f(abs(x), dec)} % por {'encima' if x >= 0 else 'debajo'}"
@@ -58,7 +58,7 @@ def tarjetas(d, md, est, prox):
          f'<li><b>CAPE</b><span>{_f(d["cape"], 1) if d["cape"] is not None else "sin dato"}</span><small>Años de beneficios que se pagan por la bolsa, al precio del viernes. Cuanto más alto, más cara.</small></li></ul></div>']
     # 2. Peligro
     p = reglas.peligro(d)
-    t, c = _sn(p)
+    t = _sn(p)
     si = len(reglas.encendidas(d))
     regla = ("Con la bolsa muy barata no se vende nunca." if z == "muy barata" else "" if k is None else
              f"Hay peligro si el S&P 500 está bajo su media y, a la vez, {'se enciende una alarma' if k == 1 else 'se encienden dos alarmas'}: con la bolsa {'en burbuja' if z == 'burbuja' else z}, {'basta una' if k == 1 else 'hacen falta dos'}.")
@@ -71,8 +71,8 @@ def tarjetas(d, md, est, prox):
              + _linea(d["curva"], "Alarma de la curva de tipos", curva, True)
              + f'</ul><p class="tb-pie">Alarmas encendidas: <b>{si} de 3</b>{" (falta algún dato)" if any(d[x] is None for x in reglas.ALARMAS) else ""}.</p></div>')
     # 3. Compra
-    compra = None if prox is None else prox["que"] == "compra"
-    t, c = _sn(compra)
+    compra = reglas.compraria(est, d)
+    t = "YA ESTÁ" if compra == "hecha" else _sn(compra)
     abar = True if z in ("barata", "muy barata") else False if z in ("burbuja", "muy cara") else est["abaratada"] if z else None
     reb = md.get("rebote")
     ancho = 0 if reb is None else max(0, min(100, 100 * reb / (2 * reglas.REBOTE)))
@@ -87,21 +87,22 @@ def tarjetas(d, md, est, prox):
 
 def _pasos(paso):
     van, de = paso
-    return f'<div class="tb-pasos" role="img" aria-label="mes {van} de {de}">' + "".join(f'<i class="{"ya" if k < van else "va" if k == van else ""}"></i>' for k in range(1, de + 1)) + f'<span>mes {van} de {de}</span></div>'
+    return f'<div class="tb-pasos" role="img" aria-label="mes {van} de {de}">' + "".join(f'<i class="{"ya" if k < van else "va" if k == van else ""}"></i>' for k in range(1, de + 1)) + '</div>'
 
 
 def orden(o, toca, ojo=""):
     """La tarjeta grande. o: reglas.orden_del_mes; toca: reglas.que_toca (las demás filas van debajo)."""
-    CHIP = {"vende": "ESTA SEMANA", "compra": "ESTA SEMANA", "nada": "NADA QUE HACER", "falta": "ESPERA"}
+    CHIP = {"vende": "ESTA SEMANA", "compra": "ESTA SEMANA", "falta": "ESPERA", "nada": f"HASTA EL {o['luego']['fecha'][:10]}" if o["luego"] else "HOY"}
     h = [f'<div class="hoy toca tb-o {o["clase"]}"><h2 class="primero">Qué toca ahora</h2><p class="tb-chip">{CHIP[o["clase"]]}</p><p class="tb-t">{_t(o["titular"])}</p>']
     if o["porque"]:
         h.append(f'<p class="tb-p">{_t(o["porque"])}</p>')
     if o["clase"] in ("vende", "compra"):
-        h.append(_pasos(o["paso"]) + f'<p class="tb-d">{_t(o["detalle"])} <a href="#sim" class="tb-sim">Calcúlalo en euros con el simulador</a></p>')
+        van, de = o["paso"]
+        h.append(f'<p class="tb-m">Mes {van} de {de}</p>{_pasos(o["paso"])}<p class="tb-d">{_t(o["detalle"])} <a href="#sim" class="tb-sim">Calcúlalo en euros con el simulador</a></p>')
     cajas = []
     if o["hecha"]:
         x = o["hecha"]
-        cajas.append(f'<div><h4>La orden de este mes ({_t(x["fecha"])})</h4><p>{_t(reglas.may(x["orden"]))}.</p><p class="tb-q">' + ("<b>¿No la hiciste? Sigue en pie:</b> " if x["sigue"] else "<b>¿No la hiciste? Ya no la hagas:</b> " if x["sigue"] is False else "<b>Hoy no se puede saber si sigue en pie:</b> ")
+        cajas.append(f'<div><h4>La orden de este mes salió el {_t(x["fecha"])}</h4><p>{_t(reglas.may(x["orden"]))}.</p>{_pasos(o["paso"])}<p class="tb-q">' + ("<b>¿No la hiciste? Sigue en pie:</b> " if x["sigue"] else "<b>¿No la hiciste? Ya no la hagas:</b> " if x["sigue"] is False else "<b>Hoy no se puede saber si sigue en pie:</b> ")
                      + f'{_t(x["por"])}.</p></div>')
     if o["luego"]:
         x = o["luego"]
@@ -119,7 +120,8 @@ CSS = """.tb-o{border-left-width:8px;padding:14px 18px 8px}.tb-o.vende{border-le
 .tb-o h2.primero{margin:0;font-size:.95em;color:var(--s);font-weight:600}.toca .tb-chip{display:inline-block;margin:8px 0 0;padding:3px 12px;border-radius:999px;font-size:.78em;font-weight:700;letter-spacing:.04em;color:#fff;background:#56677a}
 .vende .tb-chip{background:#c0392b}.compra .tb-chip{background:#1f7a45}.falta .tb-chip{background:#8a5f00}
 .toca .tb-t{font-size:1.65em;line-height:1.22;font-weight:700;margin:6px 0 6px;max-width:30em;text-wrap:balance}.toca .tb-p{font-size:1.08em;margin:0 0 8px;max-width:46em}.toca .tb-d{max-width:46em}
-.tb-pasos{display:flex;align-items:center;gap:6px;margin:4px 0 10px}.tb-pasos i{width:34px;height:8px;border-radius:4px;background:var(--b)}.tb-pasos i.ya{background:#8fa3b8}.tb-pasos i.va{background:var(--acento)}.tb-pasos span{margin-left:4px;font-size:.88em;color:var(--s)}
+.tb-pasos{display:flex;align-items:center;gap:6px;margin:4px 0 10px}.tb-pasos i{width:34px;height:8px;border-radius:4px;background:var(--b)}.tb-dos .tb-pasos{margin:4px 0 6px}.tb-pasos i.ya{background:#8fa3b8}.tb-pasos i.va{background:var(--acento)}
+.tb-sim{color:var(--acento)}.toca .tb-m{margin:8px 0 2px;font-size:.88em;color:var(--s)}
 .vende .tb-pasos i.va{background:#c0392b}.compra .tb-pasos i.va{background:#1f7a45}
 .tb-dos{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:10px;margin:8px 0 10px}.tb-dos>div{background:var(--th);border-radius:10px;padding:10px 14px}.tb-dos h4{margin:0 0 4px;font-size:.92em}.toca .tb-dos p{margin:0 0 4px}
 .tb-o .toca-t{margin-top:2px}
@@ -136,5 +138,5 @@ CSS = """.tb-o{border-left-width:8px;padding:14px 18px 8px}.tb-o.vende{border-le
 @media(max-width:900px){.tb-tres{grid-template-columns:1fr}}@media(max-width:600px){.toca .tb-t{font-size:1.35em}.tb-o{padding:12px 13px 6px}.tb-pasos i{width:auto;flex:1}}"""
 
 
-def html_tablero(o, toca, d, md, est, prox, ojo=""):
-    return f"<style>{CSS}</style>" + orden(o, toca, ojo) + tarjetas(d, md, est, prox)
+def html_tablero(o, toca, d, md, est, ojo=""):
+    return f"<style>{CSS}</style>" + orden(o, toca, ojo) + tarjetas(d, md, est)

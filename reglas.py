@@ -469,12 +469,17 @@ def avanzar(est, viernes, d):
     est.update(c)
     m = est["mes"] = {"mes": mes, "viernes": f_, "datos": {k: d[k] for k in DATOS}, "nivel": nivel(d), "peligro": peligro(d), **r, "aportacion": None, "antes": antes}
     if hay_orden(m):
-        est["historial"].append([hoy, _TIPO[m["que"]] + (str(m["van"]) if m["que"] == "peligro" else ""), f"{TITULO[m['que']]}: {orden(m['que'], m['van'])}", f_])
+        est["historial"].append([hoy, tipo(m), f"{TITULO[m['que']]}: {orden(m['que'], m['van'])}", f_])
     if est["debe"]:
         m["aportacion"], est["debe"] = "indexación" if r["entra"] else "ANTIFRÁGIL", est["debe"] - 1
         est["historial"].append([hoy, "aportacion", f"Aportación de {_A} €: " + ("a la indexación" if r["entra"] else "al bloque de ANTIFRÁGIL que menos pese"), f_])
     est["historial"] = est["historial"][-300:]
     return est
+
+
+def tipo(m):
+    """Cómo se apunta esa orden en el registro."""
+    return _TIPO[m["que"]] + (str(m["van"]) if m["que"] == "peligro" else "")
 
 
 def hay_orden(m):
@@ -593,6 +598,16 @@ def prevista(est, d, cuando):
     return fut if fut and fut["mes"] == f"{pd.Timestamp(cuando):%Y-%m}" else None
 
 
+def entraria(est, d):
+    """Con los datos de hoy, ¿la aportación iría a la indexación? True, False o None (no se sabe)."""
+    return _unico(r["entra"] for _, (r, _) in _posibles(est["mes"]["antes"] if est["mes"] else {k: est[k] for k in CUENTAS}, d))
+
+
+def compraria(est, d):
+    """¿Tocaría comprar con los datos de hoy? True, False, None (no se sabe) o «hecha» (toca, pero ya está todo ordenado)."""
+    return _unico(("hecha" if r["van"] > TRAMOS else True) if r["que"] == "compra" else False for _, (r, _) in _posibles({k: est[k] for k in CUENTAS}, d))
+
+
 def may(t):
     return t[0].upper() + t[1:]
 
@@ -613,6 +628,8 @@ def orden_del_mes(hoy, viernes, d, est):
     if hecho:                                       # la revisión de este mes ya está hecha: la orden sale durante su semana; después está en el registro
         luego(prox)
         r["porque"] = porque(m)
+        if not reciente or not hay_orden(m):
+            r["porque"] += " Se decide una vez al mes, el primer viernes."
         if hay_orden(m) and reciente:
             t = orden(m["que"], m["van"])
             titular, _, resto = re.sub(r" \([^()]*de \d\)$", "", t).partition("; ")

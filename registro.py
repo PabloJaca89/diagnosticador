@@ -14,7 +14,8 @@ import reglas
 
 RUTA = "datos/ordenes.json"
 SENALES = os.path.join(os.path.dirname(os.path.abspath(__file__)), "pruebas", "senales.csv")
-CAMPOS = ("dia", "tipo", "orden", "fecha", "ecy", "punt")          # dia: el viernes en que se dio; fecha: el viernes al que corresponde
+CAMPOS = ("dia", "tipo", "orden", "fecha", "ecy", "punt")          # dia: el viernes en que se dio; fecha: el viernes al que corresponde. Desde el 25-12-2026, también «cape»
+ANTIGUAS = {"baja": "burbuja"}                                     # las de antes del plan del 25-12-2026: el sexto con la bolsa muy cara es el de la burbuja
 f, n = reglas.f, reglas.n
 
 
@@ -23,16 +24,17 @@ def leer(ruta=RUTA):
         return []
     with open(ruta, encoding="utf-8") as g:
         o = json.load(g)["ordenes"]
-    if any(set(x) != set(CAMPOS) for x in o) or [x["dia"] for x in o] != sorted(x["dia"] for x in o):
+    if any(set(x) - {"cape"} != set(CAMPOS) for x in o) or [x["dia"] for x in o] != sorted(x["dia"] for x in o):
         raise ValueError("el registro de órdenes está dañado")
     return o
 
 
-def anotar(ordenes, historial, viernes, ecy, punt):
+def anotar(ordenes, historial, viernes, ecy, cape, punt):
     """Añade las de este viernes. historial: el de la libreta. Con el registro vacío (la primera vez), todas las que haya en ella."""
     v = f"{pd.Timestamp(viernes):%Y-%m-%d}"
     ya = {(x["dia"], x["tipo"]) for x in ordenes}
-    return ordenes + [{"dia": d, "tipo": t, "orden": o, "fecha": q, "ecy": None if ecy is None else round(float(ecy), 2), "punt": int(punt)}
+    r = lambda x, k: None if x is None else round(float(x), k)
+    return ordenes + [{"dia": d, "tipo": t, "orden": o, "fecha": q, "ecy": r(ecy, 2), "cape": r(cape, 1), "punt": int(punt)}
                       for d, t, o, q in historial if (d == v or not ordenes) and (d, t) not in ya]
 
 
@@ -41,48 +43,17 @@ def guardar(ordenes, ruta=RUTA):
     reglas._escribir(ruta, json.dumps({"ordenes": ordenes}, ensure_ascii=False, indent=1))
 
 
-def en_pie(x, ordenes, est, viernes, ecy, punt, suelo, aviso, sobre):
-    """(True, False o None si hoy falta un dato, por qué): si aquella orden no se hizo, ¿la darían también las reglas con los datos de hoy? Manda lo más reciente."""
-    t, ve, sit = x["tipo"], est["venta"], reglas.situacion(ecy)
-    vende, freno, senal = reglas.hay_venta(aviso, suelo, ecy), reglas.no_vender(suelo, ecy), reglas.senal_compra(suelo, ecy)
+def en_pie(x, est, viernes, d):
+    """(True, False o None si hoy falta un dato, por qué): si aquella orden no se hizo, ¿la darían también las reglas con los datos de hoy? d: lo que decide hoy (reglas.DATOS). Manda la última revisión."""
+    m = est["mes"]
     if x["fecha"] == f"{pd.Timestamp(viernes):%Y-%m-%d}":
         return True, "es la de esta semana"
-    if vende is None or suelo is None or ecy is None and t not in ("venta1", "venta2"):
-        return None, "hoy falta un dato"
-    if t in ("venta1", "venta2"):
-        return (False, "aquella venta ya pasó") if ve["fase"] != "vendida" or x["fecha"] < ve["primera"] else (True, "sigue el aviso de venta") if vende else (False, f"hay {punt} puntos: con {reglas.NO_VENDER} o más no se vende" if aviso else "ya no hay aviso de venta")
-    if t == "aportacion":
-        return True, "es dinero nuevo; hoy iría " + ("a la indexación" if senal or est["mes"]["entra"] and sit == "bolsa barata" and not vende else "a ANTIFRÁGIL")
-    if vende:
-        return False, "ahora hay aviso de venta"
-    if t in ("fuerte", "vuelta") and x["fecha"] != est["mes"]["viernes"]:
+    if x["tipo"] == "aportacion":
+        entra = reglas.entraria(est, d)
+        return True, "es dinero nuevo; " + ("hoy no se puede saber adónde iría" if entra is None else f"hoy iría a {'la indexación' if entra else 'ANTIFRÁGIL'}")
+    if x["fecha"] != m["viernes"] or not reglas.hay_orden(m) or ANTIGUAS.get(x["tipo"], x["tipo"]) != reglas.tipo(m):
         return False, "vale lo de la última revisión"
-    if t == "fuerte":
-        if sit == "bolsa muy cara":
-            return False, "ahora la bolsa está muy cara"
-        if senal:
-            return True, f"sigue la señal de compra, con {punt} puntos"
-        if est["mes"]["fuerte"] == 1:
-            return False, "ya no hay señal de compra"
-        if sobre is None:
-            return None, "hoy falta un dato"
-        return (True, "la compra sigue") if sobre else (False, "los datos han cambiado desde entonces")
-    if t == "vuelta":
-        if sobre is None:
-            return None, "hoy falta un dato"
-        if sit != est["mes"]["situacion"] or not sobre:
-            return False, "los datos han cambiado desde entonces"
-        return True, "la vuelta sigue"
-    # el paso de cada mes
-    if not est["mes"]["cuenta"]:
-        return False, "después empezó una compra fuerte: el ECY no cuenta" if est["mes"]["fuerte"] or ve["fase"] == "fuerte" else "después hubo una venta por el aviso: el ECY no cuenta"
-    if sit != {"sube": "bolsa barata", "baja": "bolsa muy cara"}[t]:
-        return False, f"el ECY ha cambiado de tramo: {sit}"
-    if t == "baja" and freno:
-        return False, f"hay {punt} puntos: con {reglas.NO_VENDER} o más no se vende indexación"
-    if x is not [y for y in ordenes if y["tipo"] == t][-1]:
-        return False, "vale la más reciente"
-    return True, f"sigue la {sit}"
+    return reglas.sigue(est, d)
 
 
 def desde(sp, fecha, hasta=None):
@@ -95,37 +66,47 @@ def desde(sp, fecha, hasta=None):
     return (float(sp[b]) / float(sp[a]) - 1) * 100
 
 
+def del_dia(x):
+    """Lo que decide (reglas.DATOS) con una fila de senales.csv. Los puntos dicen si el suelo estaba completo: sin él no se llega a 60 o, con la bolsa muy cara, a 50."""
+    e = float(x["ecy"])
+    completo = int(x["puntos"]) >= (reglas.NO_VENDER if e < reglas.ECY_MUY_CARA else reglas.COMPRA)
+    return {"ecy": e, "cape": float(x["cape"]), "paro": float(x["sahm"]) >= reglas.SAHM, "inflacion": reglas.alarma_inflacion(float(x["infla6"]), float(x["infla"])), "curva": float(x["curva_min"]) < 0,
+            "bajo": x["bajo40"] == "1", "suelo": reglas.hay_suelo(x["rebote"] == "1", completo, e)}
+
+
 def antes(hasta, ruta=SENALES):
-    """Las que habrían salido con las reglas de hoy, hasta el viernes «hasta» (sin incluirlo). Los pasos seguidos de una misma serie, juntos. Sin las aportaciones."""
+    """Las que habrían salido con las reglas de hoy, hasta el viernes «hasta» (sin incluirlo). Los meses de una misma serie, juntos. Sin las aportaciones."""
     with open(ruta, encoding="utf-8") as g:
         filas = [x for x in csv.DictReader(g) if x["viernes"] < hasta]
     est, out = reglas.libreta_nueva()["estado"], []
     for x in filas:
-        e, p, a = float(x["ecy"]), int(x["puntos"]), reglas.hay_aviso(x["bajo40"] == "1", float(x["sahm"]), float(x["infla6"]), float(x["infla"]))
-        est = reglas.avanzar(est, x["viernes"], a, p >= reglas.NO_VENDER if e < reglas.ECY_MUY_CARA else p >= reglas.COMPRA, p, e, p, x["bajo40"] == "0")
+        d_ = del_dia(x)
+        est = reglas.avanzar(est, x["viernes"], d_)
         for d, t, o, q in est["historial"]:
             if d != x["viernes"] or t == "aportacion":
                 continue
             u = next((y for y in reversed(out) if y["tipo"] == t), None)
-            if u and t in ("sube", "baja", "vuelta", "fuerte") and "(1.º" not in o:
+            if u and t in SERIES and "(mes 1 " not in o:
                 u["fin"], u["van"] = d, u["van"] + 1
             else:
-                out.append({"tipo": t, "orden": o, "fecha": d, "fin": d, "van": 1, "ecy": e, "punt": p})
-    serie = {"sube": ("Bolsa barata: de ANTIFRÁGIL a la indexación, 1/6 al mes", reglas.PARTES), "baja": ("Bolsa muy cara: de la indexación a ANTIFRÁGIL, 1/6 al mes", reglas.PARTES),
-             "vuelta": ("Vuelta a la indexación tras la venta, en 3 meses", reglas.VUELTA), "fuerte": ("Compra fuerte: de ANTIFRÁGIL a la indexación, en 3 meses", reglas.TRAMOS)}
+                out.append({"tipo": t, "orden": o, "fecha": d, "fin": d, "van": 1, "ecy": d_["ecy"], "cape": d_["cape"]})
     for x in out:
-        if x["tipo"] in serie:
-            x["orden"] = "{} ({} de {})".format(serie[x["tipo"]][0], x["van"], serie[x["tipo"]][1])
+        if x["tipo"] in SERIES:
+            x["orden"] = "{} ({} de {} meses)".format(SERIES[x["tipo"]][0], x["van"], SERIES[x["tipo"]][1])
     return out
+
+
+SERIES = {"burbuja": ("Burbuja: de la indexación a ANTIFRÁGIL", reglas.SEXTOS), "muycara": ("Bolsa muy cara: de la indexación a ANTIFRÁGIL, hasta dejar un tercio", reglas.BAJADAS),
+          "compra": ("Compra: de ANTIFRÁGIL a la indexación", reglas.TRAMOS)}
 
 
 def _pct(x):
     return "—" if x is None else ("+" if round(x, 1) > 0 else "−" if round(x, 1) < 0 else "") + n(abs(x), 1) + " %"
 
 
-def filas(ordenes, est, viernes, ecy, punt, suelo, aviso, sobre, sp):
-    """[(fecha, orden, ECY, puntos, S&P 500 desde entonces, True/False/None, por qué)], la más reciente primero."""
-    return [(x["fecha"], x["orden"], x["ecy"], x["punt"], desde(sp, x["fecha"]), *en_pie(x, ordenes, est, viernes, ecy, punt, suelo, aviso, sobre)) for x in reversed(ordenes)]
+def filas(ordenes, est, viernes, d, sp):
+    """[(fecha, orden, ECY, CAPE, S&P 500 desde entonces, True/False/None, por qué)], la más reciente primero."""
+    return [(x["fecha"], x["orden"], x["ecy"], x.get("cape"), desde(sp, x["fecha"]), *en_pie(x, est, viernes, d)) for x in reversed(ordenes)]
 
 
 def texto(fs):
@@ -141,18 +122,19 @@ details.reg .si{color:#1f7a45}details.reg .no{color:#7a4a45}details.reg details{
 
 
 def html_registro(fs, viejas, sp):
-    e = html.escape
+    e, q_ = html.escape, lambda x, k: "—" if x is None else n(x, k)
     ult = f" (última: {f(fs[0][0])})" if fs else ""
-    t = "".join(f'<tr><td>{f(a)}</td><td>{e(o)}</td><td class="c ancho">{n(q) if q is not None else "—"}</td><td class="c ancho">{p}</td><td class="c">{_pct(s)}</td>'
+    t = "".join(f'<tr><td>{f(a)}</td><td>{e(o)}</td><td class="c ancho">{q_(q, 2)}</td><td class="c ancho">{q_(p, 1)}</td><td class="c">{_pct(s)}</td>'
                 f'<td><b class="{"si" if v else "no"}">{"SÍ" if v else "NO" if v is False else "NO SE SABE"}</b>: {e(m)}</td></tr>' for a, o, q, p, s, v, m in fs)
-    v_ = "".join(f'<tr><td>{f(x["fecha"])}{" a<br>" + f(x["fin"]) if x["fin"] != x["fecha"] else ""}</td><td>{e(x["orden"])}</td><td class="c ancho">{n(x["ecy"])}</td><td class="c ancho">{x["punt"]}</td>'
+    v_ = "".join(f'<tr><td>{f(x["fecha"])}{" a<br>" + f(x["fin"]) if x["fin"] != x["fecha"] else ""}</td><td>{e(x["orden"])}</td><td class="c ancho">{n(x["ecy"])}</td><td class="c ancho">{n(x["cape"], 1)}</td>'
                  f'<td class="c">{_pct(desde(sp, x["fecha"], pd.Timestamp(x["fecha"]) + pd.Timedelta(weeks=52)))}</td></tr>' for x in reversed(viejas))
     return (f'<style>{CSS}</style><details class="instr reg" id="registro"><summary>REGISTRO DE ÓRDENES{ult}</summary>'
             '<p class="nota">Cada orden que ha dado esta web, desde 12-2026. La web no sabe si la hiciste. <b>¿Sigue en pie?</b> SÍ: si no la hiciste, las reglas la darían también hoy. NO: ha cambiado la situación. '
             'Cuánto mover, en el simulador. S&amp;P 500: variación desde ese viernes hasta el último cerrado, en dólares y con dividendos.</p>'
-            + (f'<div class="reg-caja"><table class="reg-hoy"><tr><th>Fecha</th><th>Orden</th><th class="c ancho">ECY</th><th class="c ancho">Puntos</th><th class="c">S&amp;P 500 desde entonces</th>'
+            + (f'<div class="reg-caja"><table class="reg-hoy"><tr><th>Fecha</th><th>Orden</th><th class="c ancho">ECY</th><th class="c ancho">CAPE</th><th class="c">S&amp;P 500 desde entonces</th>'
                f'<th>¿Sigue en pie?</th></tr>{t}</table></div>' if fs else '<p>Todavía ninguna.</p>')
             + ((f'<details><summary>Las que habrían salido antes, de 1998 a {f(max(x["fin"] for x in viejas))[3:]}</summary><p class="nota"><b>No las dio nadie:</b> se han reconstruido con las reglas de hoy y los datos que se '
-                'conocían cada viernes. Las reglas se eligieron mirando estos mismos años, así que no prueban que vayan a acertar. No salen las aportaciones de marzo y octubre. Los pasos de una misma serie van en una fila, '
-                'con el ECY y los puntos del primero. S&amp;P 500 un año después: desde la primera fecha, en dólares y con dividendos.</p><div class="reg-caja"><table class="reg-antes"><tr><th>Fecha</th><th>Orden</th>'
-                f'<th class="c ancho">ECY</th><th class="c ancho">Puntos</th><th class="c">S&amp;P 500 un año después</th></tr>{v_}</table></div></details>') if viejas else "") + '</details>')
+                'conocían cada viernes. Las reglas se eligieron mirando estos mismos años, así que no prueban que vayan a acertar. No salen las aportaciones de marzo y octubre. Una orden sale aunque ya no quede nada que mover: '
+                'la web no sabe lo que tienes. Los meses de una misma serie van en una fila, con el ECY y el CAPE del primero. S&amp;P 500 un año después: desde la primera fecha, en dólares y con dividendos.</p>'
+                '<div class="reg-caja"><table class="reg-antes"><tr><th>Fecha</th><th>Orden</th>'
+                f'<th class="c ancho">ECY</th><th class="c ancho">CAPE</th><th class="c">S&amp;P 500 un año después</th></tr>{v_}</table></div></details>') if viejas else "") + '</details>')
