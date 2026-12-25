@@ -21,6 +21,7 @@ import re
 import sys
 import tempfile
 import types
+from concurrent.futures import ProcessPoolExecutor
 
 AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [AQUI, os.path.dirname(AQUI)]
@@ -567,24 +568,26 @@ AVERIAS = [
 ]
 
 
-def averias():
-    """Cada avería tiene que hacer fallar las pruebas. Devuelve (cuántas, las que no se detectan)."""
+def averia(k):
+    """¿Se detecta la avería k? None si la detectan las pruebas; si no, por qué no vale."""
+    que, a, b = AVERIAS[k]
     with open(os.path.join(os.path.dirname(AQUI), "reglas.py"), encoding="utf-8") as f:
         src = f.read()
-    libres = []
-    for que, a, b in AVERIAS:
-        if src.count(a) != 1:
-            libres.append(f"{que} (el texto de la avería ya no está en reglas.py: hay que ponerla al día)")
-            continue
-        m = types.ModuleType("reglas_averiadas")
-        exec(compile(src.replace(a, b), "reglas.py", "exec"), m.__dict__)
-        try:
-            mal = todo(m, 14, corto=True)[1] or libreta(m)
-        except Exception as ex:  # noqa
-            mal = [str(ex)]
-        if not mal:
-            libres.append(que)
-    return len(AVERIAS), libres
+    if src.count(a) != 1:
+        return f"{que} (el texto de la avería ya no está en reglas.py: hay que ponerla al día)"
+    m = types.ModuleType("reglas_averiadas")
+    exec(compile(src.replace(a, b), "reglas.py", "exec"), m.__dict__)
+    try:
+        mal = todo(m, 14, corto=True)[1] or libreta(m)
+    except Exception as ex:  # noqa
+        mal = [str(ex)]
+    return None if mal else que
+
+
+def averias():
+    """Cada avería tiene que hacer fallar las pruebas. Devuelve (cuántas, las que no se detectan). Varias a la vez, cada una en su proceso."""
+    with ProcessPoolExecutor(os.cpu_count()) as ex:
+        return len(AVERIAS), [x for x in ex.map(averia, range(len(AVERIAS))) if x]
 
 
 if __name__ == "__main__":
