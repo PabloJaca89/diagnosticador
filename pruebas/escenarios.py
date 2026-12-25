@@ -20,21 +20,39 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 RAIZ = os.path.dirname(AQUI)
 # Los cambios se hacen en los datos de partida, así que pasan por los dos cálculos. «espera»: lo que la web tiene que decidir; «orden»: la que tiene que dar
 # «dia»: el viernes con el que se decide (sin él, el de la última actualización). El 04-12-2026 fue primer viernes de mes: ese sábado salen las órdenes
-C40 = {"flujos": -250, "liquidez": 1, "amplitud": 15, "spy": 0.8}      # 27 + 11 + 8 puntos: siempre 40 o más
-A50 = "20 % o menos de empresas sobre su media de 50 sesiones"
+HUN, REC, TEN, CAP = "Hundimiento de la bolsa", "Recuperación tras el hundimiento", "Tendencia (S&P 500 sobre su media de 40 semanas)", "Capitulación a largo"
+SIN = {"tendencia": "Sinergia: hundimiento + recuperación + tendencia", "capitulación": "Sinergia: hundimiento + recuperación + capitulación"}
+# Un suelo con la forma de los de verdad: (semanas antes del viernes con el que se decide, ese día y los siguientes: % de empresas sobre su media de 50 sesiones, precio del S&P 500 entre el real)
+suelo = lambda m, ahora=1.0, hace=10, rec=5: {"suelo": ((hace + 1, 35, .9), (hace, 12, .79), (hace - 2, 45, .85), (rec + 1, 65, (.85 + ahora) / 2), (rec, m, ahora), (rec - 1, 60, ahora))}
+C40 = suelo(88)                                             # hundimiento 10 + recuperación 15 + tendencia 5 + sinergia 10 = 40 como poco
 PV = {"dia": "2026-12-04"}
 AVISO = {"sahm": 0.6, "spy": 0.8, "flujos": 100, "liquidez": 0}
 VENDIDA = {"venta": {"fase": "vendida", "partes": 1, "primera": "2026-11-06"}}
 VOLVIENDO = {"venta": {"fase": "vuelta", "partes": 2, "hechas": 1, "primera": "2026-08-07"}}
+COMPRANDO = {"venta": {"fase": "fuerte", "hechas": 1}}
 SITUACIONES = {
     "hoy": {},
     "aviso": {**PV, **AVISO, "espera": {"aviso": True}, "orden": ("Venta por el aviso", "Vende la mitad")},
     "aviso_segundo": {**PV, **AVISO, **VENDIDA, "espera": {"aviso": True}, "orden": ("Venta por el aviso", "Vende el resto")},
     "aviso_a_mitad": {"dia": "2026-12-18", **AVISO, "mes": "2026-12-04", "espera": {"aviso": True}, "sin_orden": True},
-    "aviso_anulado": {**PV, "sahm": 0.6, "spy": 0.8, **C40, "espera": {"aviso": True, "compra": True}},
+    "aviso_anulado": {**PV, "sahm": 0.6, **suelo(88, .8), "panico": True, "espera": {"aviso": True, "compra": True, "sobre": False, "sinergias": {SIN["tendencia"]: False, SIN["capitulación"]: True}}, "sin_orden": True},      # bolsa muy cara: ni se vende ni se compra
     "aviso_barata": {**PV, **AVISO, "ecy": 2.8, "espera": {"aviso": True, "ecy": 2.8}, "orden": ("Venta por el aviso", "Vende la mitad")},
     "barata": {**PV, "ecy": 2.8, "sahm": 0.1, "espera": {"aviso": False, "ecy": 2.8}, "orden": ("Paso de cada mes", "Bolsa barata: 1/6")},
-    "barata_compra": {**PV, "ecy": 2.8, "sahm": 0.1, **C40, "espera": {"compra": True, "ecy": 2.8}, "orden": ("Paso de cada mes", "Bolsa barata: 1/6")},
+    "compra_barata": {**PV, "ecy": 2.8, "sahm": 0.1, **C40, "espera": {"compra": True, "ecy": 2.8, "senales": {HUN: True, REC: 15, TEN: True}, "sinergias": {SIN["tendencia"]: True}}, "orden": ("Compra fuerte", "Pasa 1/3 de ANTIFRÁGIL, a la indexación (1.º de 3)")},
+    "compra_cara": {**PV, "ecy": 1.6, "sahm": 0.1, **C40, "espera": {"compra": True, "ecy": 1.6}, "orden": ("Compra fuerte", "Pasa 1/3 de ANTIFRÁGIL, a la indexación (1.º de 3)")},
+    "compra_muy_cara": {**PV, "ecy": 1.4, "sahm": 0.1, **C40, "espera": {"compra": True, "ecy": 1.4}, "sin_orden": True},
+    "compra_a_mitad": {"dia": "2026-12-18", "ecy": 1.8, "sahm": 0.1, **C40, "mes": "2026-12-04", "espera": {"compra": True}, "sin_orden": True},
+    "compra_con_aviso": {**PV, **VENDIDA, "ecy": 1.8, "sahm": 0.6, **suelo(88, .8), "panico": True, "espera": {"compra": True, "aviso": True, "senales": {CAP: True}, "sinergias": {SIN["capitulación"]: True}}, "orden": ("Compra fuerte", "Pasa 1/3 de ANTIFRÁGIL, a la indexación (1.º de 3)")},
+    "compra_segunda": {**PV, **COMPRANDO, "ecy": 1.8, "sahm": 0.1, "spy": 1.1, "espera": {"compra": False, "sobre": True}, "orden": ("Compra fuerte", "Pasa la mitad de lo que quede en ANTIFRÁGIL, a la indexación (2.º de 3): la compra está empezada")},
+    "compra_espera": {**PV, **COMPRANDO, "ecy": 1.8, "sahm": 0.1, "spy": 0.8, "flujos": 100, "liquidez": 0, "espera": {"sobre": False, "aviso": False, "compra": False}, "sin_orden": True},
+    "compra_cortada": {**PV, **COMPRANDO, **AVISO, "ecy": 1.8, "espera": {"aviso": True}, "orden": ("Venta por el aviso", "Vende la mitad")},
+    "recuperacion_84": {**PV, "ecy": 1.8, "sahm": 0.1, **suelo(84.9), "espera": {"compra": False, "senales": {HUN: True, REC: 10}, "sinergias": {SIN["tendencia"]: False, SIN["capitulación"]: False}}, "sin_orden": True},
+    "recuperacion_75": {**PV, "ecy": 1.8, "sahm": 0.1, **suelo(75), "espera": {"compra": False, "senales": {HUN: True, REC: 5}}, "sin_orden": True},
+    "recuperacion_74": {**PV, "ecy": 1.8, "sahm": 0.1, **suelo(74.9), "espera": {"compra": False, "senales": {HUN: True, REC: 0}}, "sin_orden": True},
+    "recuperacion_caducada": {**PV, "ecy": 1.8, "sahm": 0.1, **suelo(88, 1.0, 14, 9), "espera": {"compra": False, "senales": {HUN: True, REC: 0}}, "sin_orden": True},
+    "recuperacion_anulada": {**PV, "ecy": 1.8, "sahm": 0.1, "suelo": ((13, 35, .9), (12, 12, .79), (10, 45, .85), (7, 88, .95), (6, 60, .95), (3, 35, .9), (2, 15, .79), (1, 40, .9)), "espera": {"compra": False, "senales": {HUN: True, REC: 0}}, "sin_orden": True},
+    "recuperacion_dudosa": {**PV, "ecy": 1.8, "sahm": 0.1, **suelo(84), "amplitud_propia": 40, "espera": {"compra": None, "senales": {HUN: True, REC: None}}, "sin_orden": True},      # el cálculo propio, demasiado cerca del 85 %
+    "tope_39": {**PV, "ecy": 1.8, "sahm": 0.1, **suelo(70), "panico": True, "flujos": -250, "liquidez": 1, "credito": True, "espera": {"compra": False, "punt": 39, "senales": {HUN: True, REC: 0, CAP: True}}, "sin_orden": True},
     "muy_cara": {**PV, "sahm": 0.1, "flujos": 100, "liquidez": 0, "espera": {"aviso": False}, "orden": ("Paso de cada mes", "Bolsa muy cara: 1/6")},
     "cara": {**PV, "ecy": 1.8, "sahm": 0.1, "espera": {"ecy": 1.8}, "sin_orden": True},
     "sin_ecy": {**PV, "sin": "shiller,ecy_github,ecy_propio", "sahm": 0.1, "espera": {"ecy": None}, "sin_orden": True},
@@ -44,19 +62,20 @@ SITUACIONES = {
     "inflacion_casi": {**PV, **AVISO, "sahm": 0.1, "infla": 2.4, "espera": {"aviso": False}, "orden": ("Paso de cada mes", "Bolsa muy cara: 1/6")},
     "inflacion_rebote": {**PV, **AVISO, "sahm": 0.1, "infla": 2.8, "infla_desde": 0.0, "espera": {"aviso": False}, "orden": ("Paso de cada mes", "Bolsa muy cara: 1/6")},
     "sin_ipc": {**PV, **AVISO, "sin": "ipc ee. uu.", "sahm": 0.1, "espera": {"aviso": None}, "sin_orden": True},
-    "sin_ipc_con_paro": {**PV, **AVISO, "sin": "ipc ee. uu.", "espera": {"aviso": True, "compra": None}, "sin_orden": True},     # sin IPC tampoco hay salidas de fondos (27 puntos): podría haber señal de compra
+    "sin_ipc_con_paro": {**PV, **AVISO, "sin": "ipc ee. uu.", "espera": {"aviso": True, "compra": False}, "orden": ("Venta por el aviso", "Vende la mitad")},     # sin IPC tampoco hay salidas de fondos, pero sin sinergia no se llega a 40
     "sin_precio": {**PV, "sin": "precio spy", "sahm": 0.6, "espera": {"aviso": None}, "sin_orden": True},
     "sin_dolar": {**PV, "sin": "dxy (índice", "ecy": 2.8, "sahm": 0.1, "espera": {"dolar": None}, "orden": ("Paso de cada mes", "Bolsa barata: 1/6")},
     "sin_flujos": {"sin": "fed z.1", "liquidez": 1, "spy": 0.8, "sahm": 0.6, "espera": {"aviso": True}},
-    "suelo": {**PV, "spy": 0.8, "amplitud": 15, "espera": {"senales": {A50: True}}},
-    "suelo_sin_caida": {**PV, "spy": 1.1, "amplitud": 15, "espera": {"senales": {A50: False}}},
-    "caida_sin_suelo": {**PV, "spy": 0.8, "amplitud": 20.5, "espera": {"senales": {A50: False}}},
-    "sin_amplitud": {**PV, "spy": 0.8, "amplitud": "falta", "espera": {"senales": {A50: None}}},
-    "sin_amplitud_sin_caida": {**PV, "spy": 1.1, "amplitud": "falta", "espera": {"senales": {A50: False}}},      # sin caída no hace falta el dato
-    "amplitud_dudosa": {**PV, "spy": 0.8, "amplitud": 19.0, "amplitud_propia": True, "espera": {"senales": {A50: None}}},      # el cálculo propio, demasiado cerca del 20 %
-    "amplitud_imposible": {**PV, "spy": 0.8, "amplitud": 0.0, "espera": {"senales": {A50: None}, "avisa": "amplitud"}},
+    "hundimiento": {**PV, "spy": 0.8, "amplitud": 15, "espera": {"senales": {HUN: True, REC: 0}}},
+    "hundimiento_sin_caida": {**PV, "spy": 1.1, "amplitud": 15, "espera": {"senales": {HUN: False, REC: 0}}},
+    "caida_sin_hundimiento": {**PV, "spy": 0.8, "amplitud": 20.5, "espera": {"senales": {HUN: False, REC: 0}}},
+    "sin_amplitud": {**PV, "spy": 0.8, "amplitud": "falta", "espera": {"senales": {HUN: None}}},
+    "sin_amplitud_sin_caida": {**PV, "spy": 1.1, "amplitud": "falta", "espera": {"senales": {HUN: False, REC: 0}}},      # sin caída no hace falta el dato
+    "amplitud_dudosa": {**PV, "spy": 0.8, "amplitud": 19.0, "amplitud_propia": 10, "espera": {"senales": {HUN: None}}},      # el cálculo propio, demasiado cerca del 20 %
+    "amplitud_imposible": {**PV, "spy": 0.8, "amplitud": 0.0, "espera": {"senales": {HUN: None}, "avisa": "amplitud"}},
     "vuelta_media": {**PV, **VENDIDA, "ecy": 1.8, "sahm": 0.1, "spy": 1.1, "espera": {"sobre": True}, "orden": ("Vuelta a la indexación", "Solo si vendiste por el aviso. Pasa 1/3 de lo que vendiste")},
-    "vuelta_puntos": {**PV, **VOLVIENDO, "ecy": 2.8, "sahm": 0.6, "spy": 0.8, **C40, "espera": {"compra": True, "aviso": True, "sobre": False}, "orden": ("Vuelta a la indexación", "Solo si vendiste por el aviso. Pasa la mitad de lo que quede en ANTIFRÁGIL")},
+    "vuelta_compra": {**PV, **VOLVIENDO, "ecy": 2.8, "sahm": 0.1, **C40, "espera": {"compra": True, "aviso": False, "sobre": True}, "orden": ("Compra fuerte", "Pasa 1/3 de ANTIFRÁGIL, a la indexación (1.º de 3)")},
+    "vuelta_segunda": {**PV, **VOLVIENDO, "ecy": 2.8, "sahm": 0.1, "spy": 1.1, "espera": {"compra": False, "sobre": True}, "orden": ("Vuelta a la indexación", "Solo si vendiste por el aviso. Pasa la mitad de lo que quede en ANTIFRÁGIL")},
     "vuelta_espera": {**PV, **VOLVIENDO, "ecy": 2.8, "sahm": 0.1, "spy": 0.8, "flujos": 100, "liquidez": 0, "espera": {"sobre": False, "aviso": False}, "sin_orden": True},
     "vuelta_muy_cara": {**PV, **VENDIDA, "sahm": 0.1, "spy": 1.1, "flujos": 100, "liquidez": 0, "espera": {"sobre": True}, "orden": ("Paso de cada mes", "Bolsa muy cara: 1/6")},
     "libreta_danada": {"libreta": "mala", "espera": {"sin_ordenes": True}},
@@ -73,8 +92,7 @@ SITUACIONES = {
 FECHAS = ["2003-01-03", "2003-04-04", "2006-06-02", "2008-05-09", "2008-06-06", "2008-06-20", "2008-10-10", "2009-05-01", "2009-06-26", "2010-06-04", "2011-08-05", "2013-06-07", "2016-02-12",
           "2018-12-21", "2020-03-13", "2020-05-15", "2020-06-05", "2022-04-01", "2022-05-06", "2022-06-17", "2022-10-14", "2025-04-04", "2026-11-27"]
 SENAL = {"salidas": "Salidas de fondos (Fed)", "estres_extremo": "Estrés de crédito extremo", "media200": "Precio cerca de su media de 200 semanas", "credito_giro": "Crédito girando a la baja desde un pico",
-         "liquidez": "Liquidez", "cap_largo": "Capitulación a largo", "vix_contango": "VIX vuelve a contango", "confirmacion": "Confirmación (S&P 500 sobre su media de 40 sem.)",
-         "amplitud": "20 % o menos de empresas sobre su media de 50 sesiones"}
+         "liquidez": "Liquidez", "cap_largo": "Capitulación a largo", "vix_contango": "VIX vuelve a contango", "confirmacion": TEN, "hundimiento": HUN, "recuperacion": REC}
 
 
 FONDOS = {"GEAR": ("0P00013398.F", "IE00BLP5S460", "Jupiter Merian Glb Eq Abs Rt L € H Acc", "2011-11-24", 1.0, .00018), "AQR": ("0P0001BD9S.F", "LU1662506093", "AQR Style Premia UCITS RAE EUR", "2017-10-19", 100.0, .0002),
@@ -164,6 +182,7 @@ def prepara(caso):
     import diagnosticador as g
     import reglas
     import verificacion
+    V_ = g.ULTIMO_VIERNES
 
     def corta(nombre, a, x):
         """Lo que se sabía ese día: cada dato, desde que se publica."""
@@ -209,17 +228,51 @@ def prepara(caso):
             f, base = x.index[-1], float(x.iloc[-300:].median())
             for k, m in ((70, 1.3), (63, 1.6), (56, 1.9), (49, 2.0), (42, 1.95), (35, 1.8), (28, 1.6), (21, 1.5), (14, 1.4), (7, 1.35)):
                 x[x.index > f - pd.Timedelta(days=k)] = base * m
+        if "Shiller" in nombre and C.get("panico"):                 # y la bolsa barata esos meses
+            x = x.copy()
+            x.loc[x["ECY"].dropna().index[-5:-1], "ECY"] = [2.6, 4.0, 4.2, 2.6]
         if "Shiller" in nombre and "ecy" in C:
             x = x.copy()
             x.loc[x["ECY"].dropna().index[-1], "ECY"] = C["ecy"]
+        if sid == "VIX" and C.get("panico"):                         # seis semanas de miedo, hace dos meses
+            x = x.copy()
+            x[(x.index > V_ - pd.Timedelta(weeks=9)) & (x.index <= V_ - pd.Timedelta(weeks=3))] = 45.0
         if sid == "VIX" and "vix" in C:
             x = x.copy()
             x.iloc[-8:] = C["vix"]
-        if nombre.startswith("Precio SPY") and "spy" in C:
-            x = x.copy()
+        if nombre.startswith("Precio SPY") and ("spy" in C or "suelo" in C):
+            x = precio_cambiado(x)
+        return x
+
+    def tramos():
+        """[(desde, hasta, % de empresas, por cuánto se multiplica el precio)] del suelo del caso."""
+        s = C["suelo"]
+        return [(V_ - pd.Timedelta(weeks=a), V_ - pd.Timedelta(weeks=s[k + 1][0]) if k + 1 < len(s) else None, m, p) for k, (a, m, p) in enumerate(s)]
+
+    def precio_cambiado(x):
+        x = x.copy()
+        if "spy" in C:
             x[x.index > x.index[-1] - pd.Timedelta(days=9)] *= C["spy"]
+        for a, b, _, p in tramos() if "suelo" in C else ():
+            x[(x.index > a) & (x.index <= b if b is not None else True)] *= p
         return x
     _amplitud = g.actualizar_amplitud
+
+    def inventada(a):
+        """La amplitud con lo que pide el caso. Con fechas: los mismos días en los que cambia el precio."""
+        dias = a.index > V_ - pd.Timedelta(days=9)
+        if C.get("amplitud") == "falta":
+            return a[~dias]
+        a = a.copy()
+        if "amplitud" in C:
+            a.loc[dias, "m50"] = C["amplitud"]
+        for d1, d2, m, _ in tramos() if "suelo" in C else ():
+            a.loc[(a.index > d1) & (a.index <= d2 if d2 is not None else True), "m50"] = float(m)
+        return a
+    if "amplitud" in C or "suelo" in C:                             # también en el histórico del que la web lee lo anterior a 12-2026
+        base = inventada(pd.read_csv(g.AMPLITUD_BASE, parse_dates=["fecha"]).set_index("fecha"))
+        g.AMPLITUD_BASE = os.path.join(tempfile.mkdtemp(), "amplitud.csv")
+        base.to_csv(g.AMPLITUD_BASE)
 
     def amplitud(ult):
         """La amplitud como si la web la guardara desde 1996 y hasta ese día, y cambiada si el caso lo pide."""
@@ -229,13 +282,9 @@ def prepara(caso):
             h["fuente"] = "EODData"
             a = h if a is None else pd.concat([h[~h.index.isin(a.index)], a]).sort_index()
             a = a[a.index <= D]
-        if C.get("amplitud") == "falta":
-            a = a.iloc[:-10]
-        elif "amplitud" in C:
-            a = a.copy()
-            a.iloc[-10:, a.columns.get_loc("m50")] = C["amplitud"]
-            if C.get("amplitud_propia"):
-                a.iloc[-10:, a.columns.get_loc("fuente")] = "cálculo propio (Yahoo Finance)"
+        a = inventada(a)
+        if C.get("amplitud_propia"):
+            a.iloc[-C["amplitud_propia"]:, a.columns.get_loc("fuente")] = "cálculo propio (Yahoo Finance)"
         return a
     g.actualizar_amplitud = amplitud
     if C.get("fondos"):
@@ -251,9 +300,8 @@ def prepara(caso):
         def __setitem__(self, t, s):
             s = s[s.index <= D] if D is not None else s
             ya = t in self and len(self[t]) and self[t].index[-1] in s.index and s[self[t].index[-1]] == self[t].iloc[-1]          # ya cambiado
-            if t == "SPY" and "spy" in C and len(s) and not ya:      # con estos se mide la media de 40 semanas
-                s = s.copy()
-                s[s.index > s.index[-1] - pd.Timedelta(days=9)] *= C["spy"]
+            if t == "SPY" and ("spy" in C or "suelo" in C) and len(s) and not ya:      # con estos se mide la media de 40 semanas
+                s = precio_cambiado(s)
             super().__setitem__(t, s)
     g.BRUTO = Precios()
     if "precio" in C.get("sin", ""):                                # tampoco la copia de los precios
@@ -312,7 +360,7 @@ def revisa(g, caso, espera, fecha):
     else:                                                             # las mismas órdenes que salen de aplicar las reglas al segundo cálculo
         V = R["verif"]
         if caso not in ("no_coincide", "sin_segundo"):
-            for k, a, b in (("ECY", R["ecy"], V.get("ecy")), ("aviso", R["aviso"], V.get("aviso")), ("puntos", R["punt"], V.get("puntos")), ("puntos máximos", R["punt_max"], V.get("puntos_max")),
+            for k, a, b in (("ECY", R["ecy"], V.get("ecy")), ("aviso", R["aviso"], V.get("aviso")), ("puntos", R["punt"], V.get("puntos")), ("puntos máximos", R["punt_max"], V.get("puntos_max")), ("sinergias", list(R["sinergias"].values()), list(V["sinergias"].values())),
                             ("dólar", R["dolar"], V.get("dolar"))):
                 if a != b and not (isinstance(a, float) and b is not None and abs(a - b) < 1e-6):
                     mal.append(f"{k}: la web da {a} y el segundo cálculo {b}")
@@ -325,6 +373,8 @@ def revisa(g, caso, espera, fecha):
         if k == "avisa":
             if x not in txt.split("DETECTOR DE FALLOS", 1)[-1]:
                 mal.append(f"el detector de fallos no avisa de «{x}»")
+        elif k == "sinergias":
+            mal += [f"{n}: se esperaba {y} y la web decide {R['sinergias'].get(n)}" for n, y in x.items() if R["sinergias"].get(n) != y]
         elif k == "senales":
             mal += [f"{n}: se esperaba {y} y la web decide {R['senales'].get(n)}" for n, y in x.items() if R["senales"].get(n) != y]
         elif k != "sin_ordenes" and R.get(k) != x:
@@ -341,8 +391,8 @@ def revisa(g, caso, espera, fecha):
         with open(os.path.join(AQUI, "senales.csv"), encoding="utf-8") as f:
             s = next(x for x in csv.DictReader(f) if x["viernes"] == fecha)
         av = (float(s["sahm"]) >= 0.5 or float(s["infla6"]) >= 2.5 and float(s["infla"]) > 3) and s["bajo40"] == "1"
-        for k, a, b in [("aviso", R["aviso"], av), ("puntos", R["punt"], int(s["puntos"])), ("ECY", round(R["ecy"] or -99, 4), float(s["ecy"])), ("sobre su media", R["sobre"], s["bajo40"] == "0")] + [(n, R["senales"].get(n), s[k] == "1") for k, n in SENAL.items()]:
-            if a is None and b is False:                             # esa serie aún no existía
+        for k, a, b in [("aviso", R["aviso"], av), ("puntos", R["punt"], int(s["puntos"])), ("ECY", round(R["ecy"] or -99, 4), float(s["ecy"])), ("sobre su media", R["sobre"], s["bajo40"] == "0")] + [(n, R["senales"].get(n), int(s[k]) if n == REC else s[k] == "1") for k, n in SENAL.items()]:
+            if a is None and not b:                             # esa serie aún no existía
                 continue
             if a != b:
                 mal.append(f"{k}: la web decide {a} y la simulación {b}")

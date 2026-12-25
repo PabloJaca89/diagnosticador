@@ -41,10 +41,11 @@ def _racha_ecy(sh):
         return None
 
 
-def construir(hoy, ecy, ecy_t, fecha_ecy, sh, punt, compra, aviso, sahm_v, sahm_t, d40_t, toca, est, faltan=(), infla=None, infla_t="sin dato"):
+def construir(hoy, ecy, ecy_t, fecha_ecy, sh, punt, suelo, aviso, sahm_v, sahm_t, d40_t, toca, est, faltan=(), infla=None, infla_t="sin dato"):
     """Devuelve (html, preguntas). toca: lo que da reglas.que_toca; est: en qué punto está la estrategia."""
     f, n, sit = reglas.f, reglas.n, reglas.situacion(ecy)
     fase = est["venta"]["fase"]
+    compra, vende = reglas.senal_compra(suelo, ecy), reglas.hay_venta(aviso, suelo, ecy)
     prox = reglas.proxima_revision(hoy)
     racha = _racha_ecy(sh) if sh is not None and ecy is not None else None
     D = []
@@ -65,20 +66,23 @@ def construir(hoy, ecy, ecy_t, fecha_ecy, sh, punt, compra, aviso, sahm_v, sahm_
         D.append((f"La regla de Sahm ({sahm_t}) se acerca a {reglas.u(reglas.SAHM)}: ¿vendo algo antes?", "No. Solo cuenta si un primer viernes de mes ha llegado y, a la vez, el S&P 500 está bajo su media de 40 semanas."))
     if aviso is False and infla is not None and 1.5 <= infla < reglas.INFLA:
         D.append((f"La inflación ha subido {infla_t} puntos en {reglas.INFLA_MESES} meses, cerca de {reglas.u(reglas.INFLA)}: ¿vendo algo antes?", f"No. Solo cuenta si además pasa del {reglas.INFLA_MIN} %, un primer viernes de mes ha llegado y, a la vez, el S&P 500 está bajo su media de 40 semanas."))
-    if compra is True and fase == "normal" and sit in ("bolsa cara", "bolsa muy cara"):
-        D.append((f"Hay señal de compra, pero {sit.replace('bolsa', 'la bolsa está')}: ¿compro indexación?",
-                  "No. Sin una venta previa, la señal de compra solo sirve para anular el aviso de venta. Con la bolsa así manda el ECY."))
-    if aviso is True and compra is False and est["mes"] and not est["mes"]["vende"]:
+    if suelo is True and sit == "bolsa muy cara":
+        D.append(("El suelo está completo, pero la bolsa está muy cara: ¿compro indexación?", f"No. Hay {punt} puntos y la compra fuerte pide {reglas.COMPRA}: con un ECY por debajo de {reglas.u(reglas.ECY_MUY_CARA)} no se llega. Con {reglas.NO_VENDER} o más solo se deja de vender."))
+    elif compra is True and est["mes"] and not est["mes"]["fuerte"] and fase != "fuerte" and not est["venta"].get("comprada"):
+        D.append(("Hoy hay señal de compra: ¿empiezo ya a pasar ANTIFRÁGIL a la indexación?", f"No. Solo cuenta la que haya el primer viernes de mes; el próximo, el {f(prox)}."))
+    if vende is True and est["mes"] and not est["mes"]["vende"]:
         D.append(("Hoy hay aviso de venta: ¿vendo ya?", f"No. Solo cuenta el que haya el primer viernes de mes; el próximo, el {f(prox)}."))
-    if fase != "normal":
+    if aviso is True and vende is False and sit == "bolsa barata" and not suelo:
+        D.append(("Hay aviso de venta: ¿por qué no se vende?", f"Porque la bolsa está muy barata (ECY {n(ecy)}, por encima de {reglas.u(reglas.ECY_NO_VENDER)}): son {punt} puntos, y con {reglas.NO_VENDER} o más no se vende."))
+    if fase in ("vendida", "vuelta"):
         D.append(("No vendí nada por el aviso: ¿qué hago?", "Nada mientras haya aviso. Cuando se vaya, para ti manda el ECY como siempre; la vuelta es solo para quien vendió. La web no sabe lo que tienes y "
                   "seguirá dando las órdenes de quien vendió: rellena el simulador y te dirá las tuyas."))
     if faltan:
         D = [("¿Puedo hacer hoy lo que dice «QUÉ TOCA AHORA»?", "Solo lo que no salga como «no se puede decidir». Faltan: " + "; ".join(faltan) + ".")]
 
-    ctx = [f"Hola, Claude. Tengo una duda sobre mi estrategia de cartera (proyecto NOTION, diagnosticador). Datos de la web a {f(hoy)}:",
+    ctx = [f"Hola, Claude. Tengo una duda sobre mi estrategia de cartera (proyecto Diagnosticador 2). Datos de la web a {f(hoy)}:",
            f"- ECY {ecy_t}: {sit}" + (f" desde {racha[0]:%m-%Y}" if racha else "") + ".",
-           f"- Puntuación de compra: {punt}/100. Aviso de venta: {'sí' if aviso else 'no se puede comprobar' if aviso is None else 'no'} (Sahm {sahm_t}; inflación, {infla_t} puntos en {reglas.INFLA_MESES} meses; S&P 500 {d40_t} de su media de 40 semanas).",
+           f"- Puntuación: {punt}/100 (desde {reglas.NO_VENDER} no se vende indexación; desde {reglas.COMPRA}, compra fuerte). Aviso de venta: {'sí' if aviso else 'no se puede comprobar' if aviso is None else 'no'} (Sahm {sahm_t}; inflación, {infla_t} puntos en {reglas.INFLA_MESES} meses; S&P 500 {d40_t} de su media de 40 semanas).",
            "- Qué toca, según la web:"] + [f"  · {a}: {b}. {c}" for a, b, c in toca]
     ctx += ["Las reglas completas están en el resumen de la web (botón «Copiar enlace para la IA»).", "",
             "Mi cartera: fondos de indexación ___ € · PIAS ___ € · GESTIÓN ACTIVA (Tercio ___ €, Gamma Global ___ €) · ANTIFRÁGIL ___ € · Movimientos hechos: ___", "Mi duda: ___"]

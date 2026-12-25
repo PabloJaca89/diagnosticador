@@ -75,7 +75,7 @@ def semanas(d):
     mal = [] if len([x for x in d["senales"] if x["nombre"] in cuenta]) == len(cuenta) else ["faltan señales en la comprobación histórica"]
     for x in d["senales"]:
         k = cuenta.get(x["nombre"])
-        n = sum(int(y[k]) for y in filas if f"{x['desde']}-01-01" <= y["viernes"] <= hasta) if k else 0
+        n = sum(int(y[k]) > 0 for y in filas if f"{x['desde']}-01-01" <= y["viernes"] <= hasta) if k else 0
         if k and hasta <= filas[-1]["viernes"] and n != x["semanas"]:
             mal.append(f"{x['nombre']}: la comprobación histórica cuenta {x['semanas']} semanas y la simulación {n}")
     return mal
