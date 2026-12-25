@@ -15,7 +15,7 @@ import re
 import pandas as pd
 from dateutil.easter import easter
 
-FECHA_REGLAS = "24-12-2026"
+FECHA_REGLAS = "25-12-2026"
 
 # ---------------------------------------------------------------- umbrales
 ECY_BARATA, ECY_MUY_CARA = 2.5, 1.5
@@ -25,7 +25,7 @@ AMPLITUD, AMPLITUD_CAIDA = 20, 10         # hundimiento: % de empresas del S&P 5
 ESCALONES = ((75, 5), (80, 10), (85, 15))       # recuperación: % de empresas sobre su media de 50 sesiones, y sus puntos
 HUND_SEMANAS, RECUP_SESIONES, RECUP_SEMANAS, CAP_SEMANAS = 26, 130, 8, 13        # cuánto cuenta un hundimiento; plazo para recuperarse; cuánto cuenta la recuperación; cuánto, la capitulación
 INFLA, INFLA_MESES, INFLA_MIN = 2.5, 6, 3        # puntos que sube la inflación interanual de EE. UU., en cuántos meses, y el % que tiene que pasar
-PARTES, VUELTA = 6, 3                    # meses del paso por el ECY; meses de la vuelta tras un aviso
+PARTES, VUELTA, TRAMOS = 6, 3, 3         # meses del paso por el ECY; de la vuelta tras un aviso; de la compra fuerte
 MINIMO = 1001
 APORTACION, MESES = 1000, (3, 10)
 FIJO, FIJO_GAMMA, TOPE_TERCIO = 15, 5, 20               # % del total: Tercio, Gamma Global y tope de Tercio
@@ -102,8 +102,8 @@ REGLAS = [
         "**Aviso de venta:** S&P 500 por debajo de su media de 40 semanas y, a la vez, un salto del paro o de la inflación de EE. UU., cualquiera de los dos. **Paro:** la regla de Sahm está en "
         f"{u(SAHM)} o más. **Inflación:** la interanual pasa del {INFLA_MIN} % y está {u(INFLA)} puntos o más por encima de la de {INFLA_MESES} meses antes; por ejemplo, va del 3 % al 5,5 %.",
         f"**Señal de compra:** {COMPRA} puntos o más en la puntuación de compra, de 0 a 100. Solo se llega si se da al menos una sinergia: hundimiento de la bolsa, recuperación (el {ESCALONES[-1][0]} % o más de las "
-        "empresas) y, además, tendencia o capitulación a largo. Anula el aviso de venta y, si la bolsa no está muy cara, manda hacer la compra fuerte (punto 4).",
-        "**Compra fuerte:** pasar todo ANTIFRÁGIL a la indexación de una vez (punto 4).",
+        "empresas) y, además, tendencia o capitulación a largo. Anula el aviso de venta y, si la bolsa no está muy cara, empieza la compra fuerte (punto 4).",
+        f"**Compra fuerte:** pasar todo ANTIFRÁGIL a la indexación en {TRAMOS} meses, nunca de una vez (punto 4).",
         "**Vuelta:** devolver a la indexación, después de una venta por el aviso, el dinero que salió (punto 4)."]),
     ("1 · Cuándo se mira", [
         "**Un solo día al mes: el primer viernes, con su cierre.** Lo que pase entre medias no cuenta.",
@@ -118,15 +118,18 @@ REGLAS = [
         f"**Cuánto es 1/{PARTES}:** la sexta parte de lo que había el mes en que empezó el paso, todos los meses lo mismo; el sexto mes, todo lo que quede. Si el "
         "ECY sale de su tramo, el paso se pausa y lo ya pasado no se deshace.",
         f"**De la indexación,** 1/{PARTES} se calcula solo con los fondos. El PIAS sale entero con el último 1/{PARTES}, aunque ya no queden fondos.",
-        "Con aviso de venta, con compra fuerte, o vendido por un aviso y sin haber terminado la vuelta, el ECY no cuenta."]),
+        "Con aviso de venta, con una compra fuerte sin terminar, o vendido por un aviso y sin haber terminado la vuelta, el ECY no cuenta."]),
     ("3 · Venta por el aviso", [
         "**El primer mes con aviso,** vende la mitad de los fondos de indexación y pásala a ANTIFRÁGIL, con cualquier ECY.",
         "**El segundo mes con aviso,** aunque no sea seguido, vende el resto y el PIAS.",
         f"Si la mitad no llega a {_MIN}, se vende toda la indexación de una vez, con el PIAS. Si toda no llega, o no tienes, nada: el ECY vuelve a contar al irse el aviso.",
         "Mientras haya aviso no entra dinero en la indexación, salvo la aportación mensual fija del PIAS (punto 5). ANTIFRÁGIL y GESTIÓN ACTIVA (Tercio y Gamma Global) no se venden por el aviso."]),
     ("4 · Compra fuerte, y vuelta después de una venta", [
-        f"**Compra fuerte:** con {COMPRA} puntos o más y la bolsa sin estar muy cara (ECY de {_MC} o más), **todo ANTIFRÁGIL pasa a la indexación, de una vez.** Si al mes siguiente se sigue cumpliendo, pasa lo que "
-        "haya entonces en ANTIFRÁGIL. Termina la vuelta que hubiera pendiente y el paso del ECY que hubiera empezado.",
+        f"**Compra fuerte:** con {COMPRA} puntos o más y la bolsa sin estar muy cara (ECY de {_MC} o más), **todo ANTIFRÁGIL pasa a la indexación en {TRAMOS} meses:** el primero, 1/3; el segundo, la mitad de lo que "
+        "quede; el tercero, todo. Sustituye a la vuelta que hubiera pendiente y al paso del ECY que hubiera empezado.",
+        f"**Para el segundo y el tercer mes** basta con que haya {COMPRA} puntos o que el S&P 500 esté por encima de su media de 40 semanas. Si no se da ninguna de las dos cosas, ese mes se espera.",
+        "**La compra fuerte se corta** si salta el aviso de venta (se vende como en el punto 3, desde el principio) o si la bolsa pasa a estar muy cara (manda el ECY). Terminada, no empieza otra hasta que la "
+        f"puntuación baje de {COMPRA} y vuelva a subir.",
         f"**Con {COMPRA} puntos o más y bolsa muy cara,** ni se compra ni se vende.",
         "**Vuelta,** solo si vendiste por el aviso y no ha llegado antes una compra fuerte. Empieza el primer mes sin aviso en que el S&P 500 esté **por encima de su media de 40 semanas.**",
         f"Son **{VUELTA} meses:** el primero, 1/3; el segundo, la mitad de lo que quede; el tercero, todo. Un mes en que el S&P 500 no esté por encima de esa media, se espera.",
@@ -134,7 +137,7 @@ REGLAS = [
         "Si salta otra vez el aviso, la vuelta se corta y se vende como en el punto 3, desde el principio. Al terminar, vuelve a mandar el ECY."]),
     ("5 · Aportaciones", [
         f"**{_A} €** el primer viernes de {_MES[MESES[0]]} y **{_A} €** el primer viernes de {_MES[MESES[1]]}.",
-        "Con bolsa barata, a la indexación, salvo con aviso de venta o mientras esperas la vuelta. El mes de una compra fuerte, también a la indexación, aunque la bolsa esté cara. Si no, enteros al bloque de ANTIFRÁGIL "
+        "Con bolsa barata, a la indexación, salvo con aviso de venta o mientras esperas la vuelta. Mientras haya señal de compra y la bolsa no esté muy cara, y los meses en que se haga una parte de la compra fuerte, también a la indexación, aunque la bolsa esté cara. Si no, enteros al bloque de ANTIFRÁGIL "
         "que menos pese.",
         "**Excepción:** la aportación mensual del PIAS es fija y sigue entrando en la indexación en cualquier situación."]),
     ("6 · Reparto dentro de ANTIFRÁGIL", [
@@ -160,19 +163,20 @@ REGLAS = [
         "Si falta un dato que decide, no se mueve nada hasta tenerlo."]),
 ]
 
-# Resultado de estas mismas reglas en el pasado (pruebas/simulacion.py, 24-12-2026, datos hasta el 04-12-2026; en euros, semana a semana, 10.000 € al empezar
+# Resultado de estas mismas reglas en el pasado (pruebas/simulacion.py, 25-12-2026, datos hasta el 04-12-2026; en euros, semana a semana, 10.000 € al empezar
 # y 1.000 € en marzo y en octubre; 0,1 % de coste por movimiento; el dinero nuevo de indexación, al fondo que dice la regla del dólar). (inicio, reglas: % anual, peor caída; S&P 500 sin vender: % anual, peor caída)
 # Siguiendo al pie de la letra las órdenes de la web sale lo mismo. Si cambia una regla, pruebas/prueba_ordenes.py obliga a repetir esta tabla.
-PASADO = [("1998", 13.6, -30.5, 8.8, -64.2), ("2003", 13.9, -30.5, 10.6, -51.1), ("2009", 14.5, -30.2, 15.6, -30.8),
-          ("2012", 13.7, -30.1, 15.3, -30.8), ("2015", 9.8, -29.9, 13.8, -30.8)]
+PASADO = [("1998", 13.1, -30.5, 8.8, -64.2), ("2003", 13.6, -30.4, 10.6, -51.1), ("2009", 14.4, -30.2, 15.6, -30.8),
+          ("2012", 13.5, -30.1, 15.3, -30.8), ("2015", 9.8, -29.9, 13.8, -30.8)]
 PASADO_NOTAS = [
     "En euros y hasta el 04-12-2026, con 10.000 € al empezar, todo en GESTIÓN ACTIVA y ANTIFRÁGIL, y las aportaciones de marzo y octubre. Sin PIAS ni su aportación mensual.",
     "**La ventaja sale de dos crisis**, 2000–02 y 2008. Empezando después, comprar y mantener el S&P 500 rindió más, con una caída parecida.",
-    "**La compra fuerte** habría movido dinero 7 veces desde 1998: 12-1998, 05-2003, 05-2009, 10-2010, 03-2019, 12-2022 y 01-2024; las demás veces no quedaba nada que pasar. Probada en todas las ocasiones, comprando todo ese día y "
-    "siguiendo después estas reglas, no perdía en ninguna: +20 % de media al cabo de 1 año y +58 % a los 3 (10 casos), +107 % a los 5 (8 casos) y +304 % a los 10 (6 casos).",
+    "**La compra fuerte** habría movido dinero 7 veces desde 1998, empezando en 12-1998, 05-2003, 05-2009, 10-2010, 03-2019, 12-2022 y 01-2024; las demás veces no quedaba nada que pasar. Probada en todas las ocasiones, con todo en ANTIFRÁGIL al empezar y "
+    "siguiendo después estas reglas: +16 % de media al cabo de 1 año (10 casos; uno en pérdidas, del −1 %), +50 % a los 3 (10 casos), +93 % a los 5 (8 casos) y +277 % a los 10 (6 casos), sin pérdidas.",
+    "**Hacerla en 3 meses cuesta algo:** de una vez habría rendido un 13,6, 13,9, 14,5, 13,7 y 9,8 % anual, con la misma peor caída. Algo más de la mitad de la diferencia desde 1998 sale de la compra de 12-1998.",
     "**El fondo cuenta mucho:** el dinero nuevo de indexación va al que dice la regla del dólar (punto 7), que solo ha cambiado dos veces desde 1998. Acertó con lo comprado en 2003 "
-    "y falló de 2014 a 2024. Con todo siempre al S&P 500 habría sido un 13,3, 13,5, 15,0, 14,4 y 12,4 % anual.",
-    "**El aviso por la inflación** (desde el 24-12-2026) solo habría saltado una vez desde 1998, en 05-2022: vender la mitad dejó ese año en un −9 % en vez de un −13 %.",
+    "y falló de 2014 a 2024. Con todo siempre al S&P 500 habría sido un 12,7, 13,4, 14,8, 14,3 y 12,3 % anual.",
+    "**El aviso por la inflación** (desde el 24-12-2026) solo habría saltado una vez desde 1998, en 05-2022: vender la mitad dejó ese año en un −6 % en vez de un −13 %.",
     "**En una caída rápida no protege:** la peor es la de marzo de 2020, con lo de ANTIFRÁGIL ya en la indexación.",
     "**De 1960 a 1997**, años que solo se usaron para elegir el aviso por la inflación, rindieron un 9,1 % anual frente al 11,6 % del S&P 500, con una peor caída del −30 % frente al −46 % (en dólares, "
     "con datos mensuales, letras en lugar de ANTIFRÁGIL y sin la puntuación, que no existe antes de 1998).",
@@ -237,12 +241,12 @@ def proxima_revision(hoy):
 INICIO = {"semana": None, "venta": {"fase": "normal"}, "paso": None, "debe": 0, "mes": None, "historial": []}
 # Solo lo que se ha ordenado: la web no sabe, ni apunta, qué tiene el autor (eso se escribe en el simulador y no sale de su navegador).
 # venta: fase «normal», «vendida» (partes: 1 o 2; se espera la vuelta) o «vuelta» (hechas: meses de la vuelta ya ordenados); primera: el viernes de la primera parte
-# Una compra fuerte lo deja todo a cero: ni venta pendiente de volver ni paso empezado
+# o «fuerte» (compra fuerte empezada; hechas: meses ya ordenados). comprada: ya se hizo entera con esta misma señal. Al empezar no queda ni venta pendiente de volver ni paso empezado
 # paso: el de cada mes por el ECY {"dir": "sube" o "baja", "van": de 6} · mes: la última revisión, con lo que ordenó
 # debe: aportaciones que no se pudieron ordenar en su fecha por falta de datos (una por mes hasta ponerse al día)
 # historial: cada orden dada, [viernes en que se da, tipo, orden, fecha que le corresponde]. De ahí sale el REGISTRO DE ÓRDENES (registro.py)
 _copia = lambda x: json.loads(json.dumps(x))
-VERSION = 4                                         # al cambiar lo que se apunta, uno más: la libreta guardada se rehace con sus mismos datos de mercado
+VERSION = 5                                         # al cambiar lo que se apunta, uno más: la libreta guardada se rehace con sus mismos datos de mercado
 
 
 def libreta_nueva():
@@ -333,20 +337,30 @@ def _vuelta(k, sit):
 
 
 SITUACIONES = ("bolsa barata", "bolsa cara", "bolsa muy cara")
+_VENDIDO = ("vendida", "vuelta")                     # hay una venta por el aviso sin haber vuelto del todo
 
 
 def _decide(est, aviso, compra, sobre, sit):
     """La revisión de un mes con todos los datos: qué se ordena y cómo queda la estrategia. Aquí está toda la regla (puntos 2 a 5)."""
     ve, paso = _copia(est["venta"]), _copia(est["paso"])
-    r = {"vende": bool(aviso and not compra), "fuerte": bool(compra and sit != "bolsa muy cara"), "venta": None, "vuelta": None, "paso": None, "van": None}
+    r = {"vende": bool(aviso and not compra), "fuerte": None, "venta": None, "vuelta": None, "paso": None, "van": None}
+    senal = bool(compra and sit != "bolsa muy cara")
+    if ve.get("comprada") and not compra:                            # la señal se ha apagado: la próxima vez es otra compra
+        ve = {"fase": "normal"}
     if r["vende"]:                                                   # 3. Venta
         paso = None
         if ve["fase"] != "vendida":                                  # la primera vez, o cortando una vuelta
             r["venta"], ve = "mitad", {"fase": "vendida", "partes": 1}
         elif ve["partes"] == 1:
             r["venta"], ve["partes"] = "resto", 2
-    elif r["fuerte"]:                                                # 4. Compra fuerte: todo ANTIFRÁGIL a la indexación, y se empieza de cero
-        ve, paso = {"fase": "normal"}, None
+    elif ve["fase"] == "fuerte" and sit == "bolsa muy cara":         # 4. Compra fuerte: con la bolsa muy cara se corta
+        ve = {"fase": "normal"}
+    elif ve["fase"] == "fuerte" or senal and not ve.get("comprada"):
+        ve, paso = {"fase": "fuerte", "hechas": ve["hechas"] if ve["fase"] == "fuerte" else 0}, None
+        if compra or sobre:
+            k = r["fuerte"] = ve["hechas"] = ve["hechas"] + 1
+            if k == TRAMOS:                                          # con bolsa barata está todo en la indexación: no quedan pasos que dar
+                ve, paso = {"fase": "normal", **({"comprada": True} if compra else {})}, {"dir": "sube", "van": PARTES} if sit == "bolsa barata" else None
     elif ve["fase"] != "normal":                                     # 4. Vuelta
         if sit == "bolsa muy cara":
             ve = {"fase": "normal"}
@@ -356,7 +370,7 @@ def _decide(est, aviso, compra, sobre, sit):
             if k == VUELTA:                                          # con bolsa barata está todo en la indexación: no quedan pasos que dar
                 ve, paso = {"fase": "normal"}, {"dir": "sube", "van": PARTES} if sit == "bolsa barata" else None
     r["cuenta"] = not r["vende"] and not r["fuerte"] and ve["fase"] == "normal" and not r["vuelta"]
-    r["entra"] = r["fuerte"] or sit == "bolsa barata" and (r["cuenta"] or bool(r["vuelta"]))
+    r["entra"] = bool(r["fuerte"]) or senal or sit == "bolsa barata" and (r["cuenta"] or bool(r["vuelta"]))
     if r["cuenta"] and paso and paso["van"] == PARTES and sit != {"sube": "bolsa barata", "baja": "bolsa muy cara"}[paso["dir"]]:
         paso = None                                                  # la serie terminó y el ECY ha salido de su tramo: la próxima vez empieza otra
     d = "sube" if sit == "bolsa barata" else "baja" if sit == "bolsa muy cara" and not compra else None
@@ -402,7 +416,7 @@ def avanzar(est, viernes, aviso, compra, punt, ecy, punt_max=None, sobre=None):
     d = hoy if m else f"{primer_viernes(v.year, v.month):%Y-%m-%d}"         # la primera vez que se usa la libreta, el mes ya puede estar empezado
     sin_mirar = pd.period_range(pd.Period(m["mes"], "M") + 1, pd.Period(mes, "M")) if m else [v]        # si un mes entero faltó un dato, su aportación se da ahora
     previa, est["paso"] = est["venta"], paso
-    est["venta"] = {**ve, "primera": d if r["venta"] == "mitad" else previa.get("primera")} if ve["fase"] != "normal" else ve
+    est["venta"] = {**ve, "primera": d if r["venta"] == "mitad" else previa.get("primera")} if ve["fase"] in _VENDIDO else ve
     est["debe"] += sum(x.month in MESES for x in sin_mirar)
     m = est["mes"] = {"mes": mes, "viernes": d, "ecy": ecy, "situacion": None if ecy is None else situacion(ecy), "compra": compra, "aviso": aviso, "sobre": sobre, "punt": int(punt), **r,
                       "previa": previa, "aportacion": None}
@@ -410,7 +424,7 @@ def avanzar(est, viernes, aviso, compra, punt, ecy, punt_max=None, sobre=None):
     if r["venta"]:
         apunta("venta1" if r["venta"] == "mitad" else "venta2", f"Aviso de venta: vende {'la mitad' if r['venta'] == 'mitad' else 'el resto'} de la indexación y pasa el dinero a ANTIFRÁGIL")
     if r["fuerte"]:
-        apunta("fuerte", f"Compra fuerte ({COMPRA} puntos o más): todo ANTIFRÁGIL a la indexación, de una vez")
+        apunta("fuerte", f"Compra fuerte: {_vuelta(r['fuerte'], 'bolsa barata')}")
     if r["vuelta"]:
         apunta("vuelta", f"Vuelta: {_vuelta(r['vuelta'], m['situacion'])}")
     if r["paso"]:
@@ -478,17 +492,22 @@ def _filas(m, est):
     else:
         o[_VENTA] = (False, "Sigue el aviso, y las dos partes de la venta ya se ordenaron: están en el registro." if m["vende"] else "")
     if m["fuerte"]:
-        o[_FUERTE] = (True, f"Pasa todo ANTIFRÁGIL a la indexación, de una vez: hay {COMPRA} puntos o más y la bolsa no está muy cara. Si no llega a {_MIN}, nada.")
-    elif m["compra"]:
-        o[_FUERTE] = (False, f"Hay {COMPRA} puntos o más, pero con la bolsa muy cara no se compra: solo se deja de vender indexación.")
+        o[_FUERTE] = (True, f"Pasa {_vuelta(m['fuerte'], 'bolsa barata')}: " + (f"hay {COMPRA} puntos o más y la bolsa no está muy cara" if m["compra"] else "la compra está empezada y el S&P 500 está por encima de su media de 40 semanas")
+                      + f". Si no llega a {_MIN}, nada" + ("." if m["fuerte"] == TRAMOS else ": se suma al mes siguiente."))
+    elif est["venta"]["fase"] == "fuerte":
+        o[_FUERTE] = (False, f"Van {est['venta']['hechas']} de {TRAMOS} meses. Este mes se espera: no hay {COMPRA} puntos ni está el S&P 500 por encima de su media de 40 semanas.")
+    elif m["previa"]["fase"] == "fuerte":
+        o[_FUERTE] = (False, "El aviso de venta corta la que estaba empezada." if m["vende"] else "Con la bolsa muy cara se corta la que estaba empezada: manda el ECY.")
+    elif est["venta"].get("comprada"):
+        o[_FUERTE] = (False, f"La última se hizo entera. Otra no empieza hasta que la puntuación baje de {COMPRA} y vuelva a subir.")
     if m["vuelta"]:
         o[_VUELTA] = (True, f"Solo si vendiste por el aviso. Pasa {_vuelta(m['vuelta'], sit)}: el S&P 500 está por encima de su media de 40 semanas.")
-    elif est["venta"]["fase"] != "normal":
+    elif est["venta"]["fase"] in _VENDIDO:
         o[_VUELTA] = (False, "Empieza cuando, sin aviso de venta, el S&P 500 supere su media de 40 semanas." if not est["venta"].get("hechas") else
                       f"Van {est['venta']['hechas']} de {VUELTA} meses. Este mes se espera: el S&P 500 no está por encima de su media de 40 semanas.")
-    elif m["previa"]["fase"] != "normal" and m["fuerte"]:
-        o[_VUELTA] = (False, "La compra fuerte la termina: pasa todo de una vez.")
-    elif m["previa"]["fase"] != "normal":
+    elif m["previa"]["fase"] in _VENDIDO and m["fuerte"]:
+        o[_VUELTA] = (False, f"La compra fuerte la sustituye: pasa todo ANTIFRÁGIL en {TRAMOS} meses.")
+    elif m["previa"]["fase"] in _VENDIDO:
         o[_VUELTA] = (False, "Con la bolsa muy cara no se vuelve: manda el ECY.")
     resto = f" y los {PARTES} pasos ya están dados. Si algo se quedó sin pasar por no llegar a {_MIN}, pásalo cuando llegue."
     if m["paso"]:
@@ -497,6 +516,8 @@ def _filas(m, est):
         o[_PASO] = (False, "Con aviso de venta, el ECY no cuenta.")
     elif m["fuerte"]:
         o[_PASO] = (False, "Con la compra fuerte, el ECY no cuenta este mes.")
+    elif est["venta"]["fase"] == "fuerte":
+        o[_PASO] = (False, "El ECY no cuenta hasta terminar la compra fuerte.")
     elif not m["cuenta"]:
         o[_PASO] = (False, "El ECY no cuenta hasta terminar la vuelta." + _NADA)
     elif sit == "bolsa barata":
@@ -509,7 +530,7 @@ def _filas(m, est):
         p = est["paso"]
         o[_PASO] = (False, "Bolsa cara: todo se queda como está." + (f" El paso empezado queda en pausa ({p['van']} de {PARTES})." if p else ""))
     if m["aportacion"]:
-        espera = sit == "bolsa barata" and not m["entra"] and not m["vende"]
+        espera = sit == "bolsa barata" and not m["entra"] and not m["vende"] and est["venta"]["fase"] in _VENDIDO
         o[_APOR] = (True, "A la indexación." if m["aportacion"] == "indexación" else "Al bloque de ANTIFRÁGIL que menos pese" + (" (a la indexación si no vendiste nada por el aviso)." if espera else "."))
     return o
 
@@ -564,13 +585,13 @@ def que_toca(hoy, viernes, ecy, punt, punt_max, compra, falta_c, aviso, falta_av
                 fo.append((t, NO, f"Nada nuevo. Lo de este mes salió con el cierre del {f(d)}: está en el registro." + (f" El siguiente, el {fes(prox_r)}." if t != _APOR else f" {prox_a(despues=True)}")))
             elif t == _VENTA:
                 fo.append((t, NO, (x if m["vende"] and v == m["viernes"] else av_t) + f" Se mira el {fes(prox_r)}."))
-            elif t == _FUERTE:
+            elif t == _FUERTE and t not in filas:
                 fo.append((t, NO, f"{fu_t} Se mira el {fes(prox_r)}."))
             elif t in filas:
                 fo.append((t, NO, x + f" El siguiente, el {fes(prox_r)}."))
         if reciente:
             fo.append(("Tope de Tercio", MIRA, f"Si pesa el {TOPE_TERCIO} % o más del total, véndelo hasta el {FIJO} %, {'a la indexación' if m['entra'] else 'a ANTIFRÁGIL'}."
-                                               + (" (A la indexación si no vendiste nada por el aviso.)" if m["situacion"] == "bolsa barata" and not m["entra"] and not m["vende"] else "")))
+                                               + (" (A la indexación si no vendiste nada por el aviso.)" if m["situacion"] == "bolsa barata" and not m["entra"] and not m["vende"] and est["venta"]["fase"] in _VENDIDO else "")))
     elif hoy > pv:                                  # el primer viernes ya cerró, pero falta un dato que decide
         res = _posibles(est, aviso, compra, sobre, ecy)
         que = " y ".join((falta_av, podria, "saber si el S&P 500 está por encima de su media de 40 semanas", "el ECY de Shiller")[i] for i in _faltan(res))
@@ -593,11 +614,11 @@ def que_toca(hoy, viernes, ecy, punt, punt_max, compra, falta_c, aviso, falta_av
             es, x = filas.get(t, (False, ""))
             if t == _APOR and hoy.month not in MESES and not es:
                 fo.append((t, NO, prox_a()))
-            elif t == _VUELTA and t not in filas and est["venta"]["fase"] == "normal":
+            elif t == _VUELTA and t not in filas and est["venta"]["fase"] not in _VENDIDO:
                 continue
             elif not listo:
                 fo.append((t, NO, f"Se mira el {fes(pv)}. Hoy falta un dato para saber qué saldría."))
-            elif t in (_VENTA, _FUERTE) and not es:
+            elif t == _VENTA and not es or t == _FUERTE and t not in filas:
                 fo.append((t, NO, f"{av_t if t == _VENTA else fu_t} Se mira el {fes(pv)}."))
             else:
                 fo.append((t, NO, f"Se mira el {fes(pv)}. Con los datos de hoy: {baja(x)}."))
