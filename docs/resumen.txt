@@ -28,9 +28,10 @@ VENTA
 CAMBIOS DESDE EL 19-12-2026: ninguno de estado.
 INSTRUCCIONES (reglas a 25-12-2026)
 QUÉ ES CADA COSA
+  · BETA: la indexación y la GESTIÓN ACTIVA, juntas. Cuando una orden dice «indexación», no toca la GESTIÓN ACTIVA.
   · Indexación: los fondos del S&P 500 y del ACWI y el seguro PIAS. El PIAS se vende entero y siempre el último (punto 7).
   · ANTIFRÁGIL: 4 bloques del 25 %: Global Allocation R FI (fondo macro, contrarian), DBMFE (CTA: sigue tendencias), market neutral (Jupiter Merian GEAR EUR y AQR Style Premia UCITS EUR acc, 12,5 % cada uno) y oro físico en euros (ETC).
-  · GESTIÓN ACTIVA: bloque aparte, fuera de la indexación y de ANTIFRÁGIL, con dos fondos que casi no se tocan (punto 8): Tercio Capital A (ES0174115040), 15 % del total al empezar, y Gamma Global FI A (ES0140794001), 5 %.
+  · GESTIÓN ACTIVA: la otra parte de BETA, con dos fondos que casi no se tocan (punto 8): Tercio Capital A (ES0174115040), 15 % del total al empezar, y Gamma Global FI A (ES0140794001), 5 %.
   · ECY: ventaja que ofrece la bolsa de EE. UU. sobre el bono a 10 años, según el CAPE de Shiller. Dice si la bolsa está barata, cara o muy cara (punto 2).
   · Aviso de venta: S&P 500 por debajo de su media de 40 semanas y, a la vez, un salto del paro o de la inflación de EE. UU., cualquiera de los dos. Paro: la regla de Sahm está en 0,5 o más. Inflación: la interanual pasa del 3 % y está 2,5 puntos o más por encima de la de 6 meses antes; por ejemplo, va del 3 % al 5,5 %.
   · Puntuación, de 0 a 100. Valoración: 0 puntos con un ECY por debajo de 1,5; 10, de 1,5 a 2,5; 15, por encima de 2,5; y 50, por encima de 5. Hundimiento de la bolsa, 15. Recuperación (el 85 % o más de las empresas), 15. Confirmación (tendencia o capitulación a largo, basta una), 20.
