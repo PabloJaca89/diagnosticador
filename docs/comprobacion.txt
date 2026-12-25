@@ -1,29 +1,35 @@
-COMPROBACIÓN HISTÓRICA DE LAS SEÑALES DE LA WEB — hecha el viernes 18-12-2026 a las 21:17 (hora peninsular), con datos del S&P 500 desde 1998 hasta el cierre del viernes 11-12-2026.
-Qué es: se repite, con las mismas reglas de la web y los datos de hoy, la comprobación de la puntuación de compra y del aviso de venta. «Resultado ideal» de una semana = el S&P 500 (con dividendos) está más alto 12 meses y 3 años después y en esos 12 meses nunca cae más de un 10 %. No comprueba la estrategia completa de la cartera (ANTIFRÁGIL, paso progresivo).
+COMPROBACIÓN HISTÓRICA DE LAS SEÑALES DE LA WEB — hecha el viernes 25-12-2026 a las 22:35 (hora peninsular), con datos del S&P 500 desde 1998 hasta el cierre del viernes 18-12-2026.
+Qué es: se repite, con las mismas reglas de la web y los datos de hoy, la comprobación de la puntuación y del peligro. «Resultado ideal» de una semana = el S&P 500 (con dividendos) está más alto 12 meses y 3 años después y en esos 12 meses nunca cae más de un 10 %. No comprueba la estrategia completa de la cartera: eso es la tabla «Qué habría pasado» de las INSTRUCCIONES. La puntuación ya no decide nada: solo informa.
 RESULTADO: todo en orden. Todas las señales que suman puntos siguen mejorando el resultado ideal y la puntuación alta sigue rindiendo más que la baja.
 Cada señal (eficacia = cuántos puntos sube la probabilidad de resultado ideal cuando está activa, frente a una semana cualquiera del mismo periodo):
-  · Salidas de fondos (Fed) (desde 1998; 91 semanas activa): resultado ideal 80 % frente a 54 %; eficacia 25,8 puntos. Peso en la web 29; con los datos de hoy saldría 29.
-  · Estrés de crédito extremo (desde 2009; 40 semanas activa): resultado ideal 82 % frente a 70 %; eficacia 12,4 puntos. Peso en la web 14; con los datos de hoy saldría 14.
-  · Precio cerca de su media de 200 semanas (desde 1998; 499 semanas activa): resultado ideal 67 % frente a 54 %; eficacia 12,1 puntos. Peso en la web 14; con los datos de hoy saldría 14.
-  · Crédito girando a la baja desde un pico (desde 1998; 233 semanas activa): resultado ideal 65 % frente a 54 %; eficacia 10,8 puntos. Peso en la web 12; con los datos de hoy saldría 12.
-  · Liquidez (desde 2003; 375 semanas activa): resultado ideal 73 % frente a 63 %; eficacia 10,4 puntos. Peso en la web 12; con los datos de hoy saldría 12.
-  · Capitulación a largo (desde 1998; 178 semanas activa): resultado ideal 63 % frente a 54 %; eficacia 9,0 puntos. Peso en la web 10; con los datos de hoy saldría 10.
-  · VIX vuelve a contango (desde 2009; 430 semanas activa): resultado ideal 74 % frente a 70 %; eficacia 4,3 puntos. Peso en la web 5; con los datos de hoy saldría 5.
-  · Confirmación (S&P 500 sobre su media de 40 sem.) (desde 1998; 950 semanas activa): resultado ideal 58 % frente a 54 %; eficacia 3,7 puntos. Peso en la web 4; con los datos de hoy saldría 4.
-Puntuación de compra por franjas (S&P 500 a 12 meses; cualquier semana: +10 %):
-  · 0–19: 919 semanas · +8 % a 12 meses (referencia +7 %) · años negativos 26 % (ref. 29 %) · caídas de más del 10 % en 12 meses 37 % (ref. 38 %).
-  · 20–29: 254 semanas · +11 % a 12 meses (referencia +11 %) · años negativos 17 % (ref. 18 %) · caídas de más del 10 % en 12 meses 30 % (ref. 30 %).
-  · 30–39: 150 semanas · +14 % a 12 meses (referencia +13 %) · años negativos 11 % (ref. 11 %) · caídas de más del 10 % en 12 meses 35 % (ref. 37 %).
-  · 40–59: 92 semanas · +22 % a 12 meses (referencia +22 %) · años negativos 10 % (ref. 10 %) · caídas de más del 10 % en 12 meses 7 % (ref. 7 %).
-  · 60 o más: 44 semanas · +22 % a 12 meses (referencia +22 %) · años negativos 0 % (ref. 0 %) · caídas de más del 10 % en 12 meses 0 % (ref. 0 %).
-Aviso de venta (Sahm en tiempo real ≥ 0,5 y S&P 500 bajo su media de 40 semanas), cada vez que saltó:
-  · 13-07-2001 a 04-01-2002 (25 semanas): S&P 500 −24 % a 12 meses, peor caída −24 % → acierto (el S&P 500 cayó más de un 20 % o acabó el año en negativo).
-  · 11-01-2002 a 08-03-2002 (8 semanas): S&P 500 −18 % a 12 meses, peor caída −29 % → acierto (el S&P 500 cayó más de un 20 % o acabó el año en negativo).
-  · 05-04-2002 a 13-12-2002 (36 semanas): S&P 500 −20 % a 12 meses, peor caída −28 % → acierto (el S&P 500 cayó más de un 20 % o acabó el año en negativo).
-  · 09-05-2008 a 16-05-2008 (1 semana): S&P 500 −31 % a 12 meses, peor caída −49 % → acierto (el S&P 500 cayó más de un 20 % o acabó el año en negativo).
-  · 23-05-2008 a 29-05-2009 (53 semanas): S&P 500 −34 % a 12 meses, peor caída −49 % → acierto (el S&P 500 cayó más de un 20 % o acabó el año en negativo).
-  · 21-05-2010 a 18-06-2010 (4 semanas): S&P 500 +25 % a 12 meses, peor caída −6 % → falsa alarma (el S&P 500 subió en los 12 meses siguientes).
-  · 25-06-2010 a 09-07-2010 (2 semanas): S&P 500 +20 % a 12 meses, peor caída −5 % → falsa alarma (el S&P 500 subió en los 12 meses siguientes).
-  · 15-05-2020 a 29-05-2020 (2 semanas): S&P 500 +48 % a 12 meses, peor caída ninguna → falsa alarma (el S&P 500 subió en los 12 meses siguientes).
-  · 26-06-2020 a 03-07-2020 (1 semana): S&P 500 +44 % a 12 meses, peor caída ninguna → anulado (coincidía con señal de compra).
-Aviso: los pesos se fijaron en diciembre de 2026 mirando estos mismos años; repetir la comprobación sirve para ver si una señal deja de funcionar claramente, no para retocar umbrales (eso sería ajustar al pasado).
+  · Salidas de fondos (Fed) (desde 1998; 91 semanas activa): resultado ideal 80 % frente a 54 %; eficacia 25,7 puntos. Puntos en la web: 0.
+  · Estrés de crédito extremo (desde 2009; 40 semanas activa): resultado ideal 82 % frente a 70 %; eficacia 12,4 puntos. Puntos en la web: 0.
+  · Precio cerca de su media de 200 semanas (desde 1998; 500 semanas activa): resultado ideal 67 % frente a 54 %; eficacia 12,1 puntos. Puntos en la web: 0.
+  · Crédito girando a la baja desde un pico (desde 1998; 233 semanas activa): resultado ideal 65 % frente a 54 %; eficacia 10,7 puntos. Puntos en la web: 0.
+  · Liquidez (desde 2003; 376 semanas activa): resultado ideal 73 % frente a 63 %; eficacia 10,5 puntos. Puntos en la web: 0.
+  · Capitulación a largo (desde 1998; 288 semanas activa): resultado ideal 64 % frente a 54 %; eficacia 9,7 puntos. Puntos en la web: 0.
+  · VIX vuelve a contango (desde 2009; 430 semanas activa): resultado ideal 74 % frente a 70 %; eficacia 4,3 puntos. Puntos en la web: 0.
+  · Tendencia (S&P 500 sobre su media de 40 semanas) (desde 1998; 951 semanas activa): resultado ideal 58 % frente a 54 %; eficacia 3,8 puntos. Puntos en la web: 0.
+  · Hundimiento de la bolsa (desde 1998; 584 semanas activa): resultado ideal 59 % frente a 54 %; eficacia 4,7 puntos. Puntos en la web: 15.
+  · Recuperación tras el hundimiento (desde 1998; 197 semanas activa): resultado ideal 76 % frente a 54 %; eficacia 21,6 puntos. Puntos en la web: 15.
+  · Confirmación (tendencia o capitulación) (desde 1998; 1131 semanas activa): resultado ideal 57 % frente a 54 %; eficacia 2,4 puntos. Puntos en la web: 20.
+  · ECY por encima de 5 (desde 1998; 122 semanas activa): resultado ideal 90 % frente a 54 %; eficacia 35,7 puntos. Puntos en la web: 50.
+  · Suelo completo (hundimiento, recuperación y confirmación) (desde 1998; 148 semanas activa): resultado ideal 85 % frente a 54 %; eficacia 30,6 puntos. Puntos en la web: 50.
+Puntuación por franjas (S&P 500 a 12 meses; cualquier semana: +10 %):
+  · 0–14: 82 semanas · −3 % a 12 meses (referencia −3 %) · años negativos 59 % (ref. 59 %) · caídas de más del 10 % en 12 meses 63 % (ref. 63 %).
+  · 15–34: 449 semanas · +7 % a 12 meses (referencia +7 %) · años negativos 24 % (ref. 24 %) · caídas de más del 10 % en 12 meses 33 % (ref. 33 %).
+  · 35–49: 692 semanas · +10 % a 12 meses (referencia +10 %) · años negativos 21 % (ref. 21 %) · caídas de más del 10 % en 12 meses 36 % (ref. 36 %).
+  · 50–59: 98 semanas · +26 % a 12 meses (referencia +26 %) · años negativos 0 % (ref. 0 %) · caídas de más del 10 % en 12 meses 18 % (ref. 18 %).
+  · 60 o más: 139 semanas · +17 % a 12 meses (referencia +17 %) · años negativos 6 % (ref. 6 %) · caídas de más del 10 % en 12 meses 4 % (ref. 4 %).
+Peligro (S&P 500 bajo su media de 40 semanas y las alarmas que hacen falta: una con la bolsa cara, muy cara o en burbuja; dos con la intermedia o barata), cada vez que se encendió, cualquier viernes. Solo se vende si sigue encendido el primer viernes de mes:
+  · 29-09-2000 a 04-01-2002 (66 semanas; bolsa en burbuja): S&P 500 −26 % a 12 meses, peor caída −31 % → acierto (el S&P 500 cayó más de un 20 % o acabó el año en negativo).
+  · 11-01-2002 a 08-03-2002 (8 semanas; bolsa en burbuja): S&P 500 −18 % a 12 meses, peor caída −29 % → acierto (el S&P 500 cayó más de un 20 % o acabó el año en negativo).
+  · 05-04-2002 a 06-09-2002 (22 semanas; bolsa muy cara): S&P 500 −20 % a 12 meses, peor caída −28 % → acierto (el S&P 500 cayó más de un 20 % o acabó el año en negativo).
+  · 03-08-2007 a 24-08-2007 (3 semanas; bolsa en burbuja): S&P 500 −11 % a 12 meses, peor caída −12 % → acierto (el S&P 500 cayó más de un 20 % o acabó el año en negativo).
+  · 07-09-2007 a 14-09-2007 (1 semana; bolsa en burbuja): S&P 500 −13 % a 12 meses, peor caída −14 % → acierto (el S&P 500 cayó más de un 20 % o acabó el año en negativo).
+  · 09-05-2008 a 16-05-2008 (1 semana; bolsa barata): S&P 500 −31 % a 12 meses, peor caída −49 % → acierto (el S&P 500 cayó más de un 20 % o acabó el año en negativo).
+  · 15-05-2020 a 29-05-2020 (2 semanas; bolsa barata): S&P 500 +48 % a 12 meses, peor caída ninguna → falsa alarma (el S&P 500 subió en los 12 meses siguientes).
+  · 26-06-2020 a 03-07-2020 (1 semana; bolsa barata): S&P 500 +44 % a 12 meses, peor caída ninguna → falsa alarma (el S&P 500 subió en los 12 meses siguientes).
+  · 08-04-2022 a 20-05-2022 (6 semanas; bolsa muy cara): S&P 500 −7 % a 12 meses, peor caída −20 % → acierto (el S&P 500 cayó más de un 20 % o acabó el año en negativo).
+  · 14-03-2025 a 16-05-2025 (9 semanas; bolsa en burbuja): S&P 500 +19 % a 12 meses, peor caída −10 % → falsa alarma (el S&P 500 subió en los 12 meses siguientes).
+Aviso: los puntos se fijaron en diciembre de 2026 mirando estos mismos años; repetir la comprobación sirve para ver si una señal deja de funcionar claramente, no para retocar umbrales (eso sería ajustar al pasado).

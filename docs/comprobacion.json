@@ -1,243 +1,300 @@
 {
- "hecha": "2026-12-18 21:17",
- "hecha_txt": "viernes 18-12-2026 a las 21:17 (hora peninsular)",
- "datos_hasta": "2026-12-11",
- "datos_hasta_txt": "viernes 11-12-2026",
+ "hecha": "2026-12-25 22:35",
+ "hecha_txt": "viernes 25-12-2026 a las 22:35 (hora peninsular)",
+ "datos_hasta": "2026-12-18",
+ "datos_hasta_txt": "viernes 18-12-2026",
  "desde": "1998",
  "avisos": [],
  "senales": [
   {
    "clave": "salidas",
    "nombre": "Salidas de fondos (Fed)",
-   "peso": 29,
+   "peso": 0,
    "desde": "1998",
    "semanas": 91,
    "ideal_activa": 0.8021978021978022,
-   "ideal_base": 0.5446494464944649,
-   "eficacia": 25.754835570333732,
-   "r12_activa": 0.22131691783145846,
-   "peso_hoy": 29
+   "ideal_base": 0.5449852507374632,
+   "eficacia": 25.721255146033904,
+   "r12_activa": 0.22131691568671627
   },
   {
    "clave": "estres_extremo",
    "nombre": "Estrés de crédito extremo",
-   "peso": 14,
+   "peso": 0,
    "desde": "2009",
    "semanas": 40,
    "ideal_activa": 0.825,
-   "ideal_base": 0.7008086253369272,
-   "eficacia": 12.419137466307273,
-   "r12_activa": 0.25192481512453735,
-   "peso_hoy": 14
+   "ideal_base": 0.7012113055181696,
+   "eficacia": 12.378869448183039,
+   "r12_activa": 0.25192475782633317
   },
   {
    "clave": "media200",
    "nombre": "Precio cerca de su media de 200 semanas",
-   "peso": 14,
+   "peso": 0,
    "desde": "1998",
-   "semanas": 499,
-   "ideal_activa": 0.6653306613226453,
-   "ideal_base": 0.5446494464944649,
-   "eficacia": 12.06812148281804,
-   "r12_activa": 0.10581231478812039,
-   "peso_hoy": 14
+   "semanas": 500,
+   "ideal_activa": 0.666,
+   "ideal_base": 0.5449852507374632,
+   "eficacia": 12.101474926253687,
+   "r12_activa": 0.10612881567025641
   },
   {
    "clave": "credito_giro",
    "nombre": "Crédito girando a la baja desde un pico",
-   "peso": 12,
+   "peso": 0,
    "desde": "1998",
    "semanas": 233,
    "ideal_activa": 0.6523605150214592,
-   "ideal_base": 0.5446494464944649,
-   "eficacia": 10.77110685269943,
-   "r12_activa": 0.13780205942113358,
-   "peso_hoy": 12
+   "ideal_base": 0.5449852507374632,
+   "eficacia": 10.737526428399601,
+   "r12_activa": 0.13780203419663586
   },
   {
    "clave": "liquidez",
    "nombre": "Liquidez",
-   "peso": 12,
+   "peso": 0,
    "desde": "2003",
-   "semanas": 375,
-   "ideal_activa": 0.7333333333333333,
-   "ideal_base": 0.629182156133829,
-   "eficacia": 10.415117719950429,
-   "r12_activa": 0.14440306863159114,
-   "peso_hoy": 12
+   "semanas": 376,
+   "ideal_activa": 0.7340425531914894,
+   "ideal_base": 0.6295264623955432,
+   "eficacia": 10.451609079594615,
+   "r12_activa": 0.14472132982873473
   },
   {
    "clave": "cap_largo",
    "nombre": "Capitulación a largo",
-   "peso": 10,
+   "peso": 0,
    "desde": "1998",
-   "semanas": 178,
-   "ideal_activa": 0.6348314606741573,
-   "ideal_base": 0.5446494464944649,
-   "eficacia": 9.018201417969241,
-   "r12_activa": 0.16531931410313686,
-   "peso_hoy": 10
+   "semanas": 288,
+   "ideal_activa": 0.6423611111111112,
+   "ideal_base": 0.5449852507374632,
+   "eficacia": 9.737586037364798,
+   "r12_activa": 0.12742468281116842
   },
   {
    "clave": "vix_contango",
    "nombre": "VIX vuelve a contango",
-   "peso": 5,
+   "peso": 0,
    "desde": "2009",
    "semanas": 430,
    "ideal_activa": 0.7441860465116279,
-   "ideal_base": 0.7008086253369272,
-   "eficacia": 4.337742117470067,
-   "r12_activa": 0.14864164527924675,
-   "peso_hoy": 5
+   "ideal_base": 0.7012113055181696,
+   "eficacia": 4.297474099345832,
+   "r12_activa": 0.14864164261556792
   },
   {
    "clave": "confirmacion",
-   "nombre": "Confirmación (S&P 500 sobre su media de 40 sem.)",
-   "peso": 4,
+   "nombre": "Tendencia (S&P 500 sobre su media de 40 semanas)",
+   "peso": 0,
    "desde": "1998",
-   "semanas": 950,
-   "ideal_activa": 0.5821052631578948,
-   "ideal_base": 0.5446494464944649,
-   "eficacia": 3.7455816663429897,
-   "r12_activa": 0.10700400627198248,
-   "peso_hoy": 4
+   "semanas": 951,
+   "ideal_activa": 0.5825446898002103,
+   "ideal_base": 0.5449852507374632,
+   "eficacia": 3.755943906274717,
+   "r12_activa": 0.10716917246353215
+  },
+  {
+   "clave": "hundimiento",
+   "nombre": "Hundimiento de la bolsa",
+   "peso": 15,
+   "desde": "1998",
+   "semanas": 584,
+   "ideal_activa": 0.5924657534246576,
+   "ideal_base": 0.5449852507374632,
+   "eficacia": 4.748050268719439,
+   "r12_activa": 0.12108276448272266
+  },
+  {
+   "clave": "recuperacion",
+   "nombre": "Recuperación tras el hundimiento",
+   "peso": 15,
+   "desde": "1998",
+   "semanas": 197,
+   "ideal_activa": 0.7614213197969543,
+   "ideal_base": 0.5449852507374632,
+   "eficacia": 21.64360690594911,
+   "r12_activa": 0.151705767879022
+  },
+  {
+   "clave": "confirma",
+   "nombre": "Confirmación (tendencia o capitulación)",
+   "peso": 20,
+   "desde": "1998",
+   "semanas": 1131,
+   "ideal_activa": 0.5694076038903625,
+   "ideal_base": 0.5449852507374632,
+   "eficacia": 2.442235315289931,
+   "r12_activa": 0.10696434877498101
+  },
+  {
+   "clave": "muy_barata",
+   "nombre": "ECY por encima de 5",
+   "peso": 50,
+   "desde": "1998",
+   "semanas": 122,
+   "ideal_activa": 0.9016393442622951,
+   "ideal_base": 0.5449852507374632,
+   "eficacia": 35.66540935248319,
+   "r12_activa": 0.23478034281994942
+  },
+  {
+   "clave": "suelo",
+   "nombre": "Suelo completo (hundimiento, recuperación y confirmación)",
+   "peso": 50,
+   "desde": "1998",
+   "semanas": 148,
+   "ideal_activa": 0.8513513513513513,
+   "ideal_base": 0.5449852507374632,
+   "eficacia": 30.636610061388815,
+   "r12_activa": 0.1755333248063431
   }
  ],
  "franjas": [
   {
-   "franja": "0–19",
-   "semanas": 919,
-   "r12": 0.07713286238834213,
-   "neg": 0.26332970620239393,
-   "caida10": 0.36996735582154516,
+   "franja": "0–14",
+   "semanas": 82,
+   "r12": -0.03156831282682423,
+   "neg": 0.5853658536585366,
+   "caida10": 0.6341463414634146,
+   "ref_r12": -0.03,
+   "ref_neg": 0.59,
+   "ref_caida10": 0.63
+  },
+  {
+   "franja": "15–34",
+   "semanas": 449,
+   "r12": 0.0738305235547844,
+   "neg": 0.24053452115812918,
+   "caida10": 0.32962138084632514,
    "ref_r12": 0.07,
-   "ref_neg": 0.29,
-   "ref_caida10": 0.38
+   "ref_neg": 0.24,
+   "ref_caida10": 0.33
   },
   {
-   "franja": "20–29",
-   "semanas": 254,
-   "r12": 0.11127134857436595,
-   "neg": 0.1732283464566929,
-   "caida10": 0.3031496062992126,
-   "ref_r12": 0.11,
-   "ref_neg": 0.18,
-   "ref_caida10": 0.3
+   "franja": "35–49",
+   "semanas": 692,
+   "r12": 0.10053999066404067,
+   "neg": 0.21242774566473988,
+   "caida10": 0.36416184971098264,
+   "ref_r12": 0.1,
+   "ref_neg": 0.21,
+   "ref_caida10": 0.36
   },
   {
-   "franja": "30–39",
-   "semanas": 150,
-   "r12": 0.1363406161100767,
-   "neg": 0.10666666666666667,
-   "caida10": 0.35333333333333333,
-   "ref_r12": 0.13,
-   "ref_neg": 0.11,
-   "ref_caida10": 0.37
-  },
-  {
-   "franja": "40–59",
-   "semanas": 92,
-   "r12": 0.22176141904790025,
-   "neg": 0.09782608695652174,
-   "caida10": 0.06521739130434782,
-   "ref_r12": 0.22,
-   "ref_neg": 0.1,
-   "ref_caida10": 0.07
+   "franja": "50–59",
+   "semanas": 98,
+   "r12": 0.2577283637430059,
+   "neg": 0.0,
+   "caida10": 0.1836734693877551,
+   "ref_r12": 0.26,
+   "ref_neg": 0.0,
+   "ref_caida10": 0.18
   },
   {
    "franja": "60 o más",
-   "semanas": 44,
-   "r12": 0.21638701822417206,
-   "neg": 0.0,
-   "caida10": 0.0,
-   "ref_r12": 0.22,
-   "ref_neg": 0.0,
-   "ref_caida10": 0.0
+   "semanas": 139,
+   "r12": 0.17417624830455156,
+   "neg": 0.05755395683453238,
+   "caida10": 0.04316546762589928,
+   "ref_r12": 0.17,
+   "ref_neg": 0.06,
+   "ref_caida10": 0.04
   }
  ],
- "base_r12": 0.1024826558214923,
- "aviso_venta": [
+ "base_r12": 0.1024677089897,
+ "peligro": [
   {
-   "inicio": "13-07-2001",
+   "inicio": "29-09-2000",
    "fin": "04-01-2002",
-   "semanas": 25,
-   "r12": -0.2383333677025551,
-   "dd12": -0.2383333677025551,
-   "anulado_por_compra": false,
+   "tramo": "burbuja",
+   "semanas": 66,
+   "r12": -0.26368095135538394,
+   "dd12": -0.3141606477955723,
    "lectura": "acierto (el S&P 500 cayó más de un 20 % o acabó el año en negativo)"
   },
   {
    "inicio": "11-01-2002",
    "fin": "08-03-2002",
+   "tramo": "burbuja",
    "semanas": 8,
-   "r12": -0.1775556834775177,
-   "dd12": -0.28934995230143856,
-   "anulado_por_compra": false,
+   "r12": -0.17755568753541262,
+   "dd12": -0.2893499081829787,
    "lectura": "acierto (el S&P 500 cayó más de un 20 % o acabó el año en negativo)"
   },
   {
    "inicio": "05-04-2002",
-   "fin": "13-12-2002",
-   "semanas": 36,
-   "r12": -0.20387912778449835,
-   "dd12": -0.2772110585454032,
-   "anulado_por_compra": false,
+   "fin": "06-09-2002",
+   "tramo": "muy cara",
+   "semanas": 22,
+   "r12": -0.2038787225710771,
+   "dd12": -0.27721090796990566,
+   "lectura": "acierto (el S&P 500 cayó más de un 20 % o acabó el año en negativo)"
+  },
+  {
+   "inicio": "03-08-2007",
+   "fin": "24-08-2007",
+   "tramo": "burbuja",
+   "semanas": 3,
+   "r12": -0.1050723882515362,
+   "dd12": -0.12152909077735874,
+   "lectura": "acierto (el S&P 500 cayó más de un 20 % o acabó el año en negativo)"
+  },
+  {
+   "inicio": "07-09-2007",
+   "fin": "14-09-2007",
+   "tramo": "burbuja",
+   "semanas": 1,
+   "r12": -0.13112995354963264,
+   "dd12": -0.13518092584160757,
    "lectura": "acierto (el S&P 500 cayó más de un 20 % o acabó el año en negativo)"
   },
   {
    "inicio": "09-05-2008",
    "fin": "16-05-2008",
+   "tramo": "barata",
    "semanas": 1,
-   "r12": -0.31293822027569784,
-   "dd12": -0.49442549498456,
-   "anulado_por_compra": false,
+   "r12": -0.3129388895638441,
+   "dd12": -0.4944255457012109,
    "lectura": "acierto (el S&P 500 cayó más de un 20 % o acabó el año en negativo)"
-  },
-  {
-   "inicio": "23-05-2008",
-   "fin": "29-05-2009",
-   "semanas": 53,
-   "r12": -0.3361769947553337,
-   "dd12": -0.48979683283262887,
-   "anulado_por_compra": false,
-   "lectura": "acierto (el S&P 500 cayó más de un 20 % o acabó el año en negativo)"
-  },
-  {
-   "inicio": "21-05-2010",
-   "fin": "18-06-2010",
-   "semanas": 4,
-   "r12": 0.24883368222656865,
-   "dd12": -0.05887665376620643,
-   "anulado_por_compra": false,
-   "lectura": "falsa alarma (el S&P 500 subió en los 12 meses siguientes)"
-  },
-  {
-   "inicio": "25-06-2010",
-   "fin": "09-07-2010",
-   "semanas": 2,
-   "r12": 0.19912121522815185,
-   "dd12": -0.0525627928407576,
-   "anulado_por_compra": false,
-   "lectura": "falsa alarma (el S&P 500 subió en los 12 meses siguientes)"
   },
   {
    "inicio": "15-05-2020",
    "fin": "29-05-2020",
+   "tramo": "barata",
    "semanas": 2,
-   "r12": 0.47862578766653563,
-   "dd12": 0.031996845704277854,
-   "anulado_por_compra": false,
+   "r12": 0.4786258608589058,
+   "dd12": 0.03199690901487506,
    "lectura": "falsa alarma (el S&P 500 subió en los 12 meses siguientes)"
   },
   {
    "inicio": "26-06-2020",
    "fin": "03-07-2020",
+   "tramo": "barata",
    "semanas": 1,
-   "r12": 0.44313792950771247,
-   "dd12": 0.040593419084263616,
-   "anulado_por_compra": true,
-   "lectura": "anulado (coincidía con señal de compra)"
+   "r12": 0.4431378774484176,
+   "dd12": 0.04059322737421289,
+   "lectura": "falsa alarma (el S&P 500 subió en los 12 meses siguientes)"
+  },
+  {
+   "inicio": "08-04-2022",
+   "fin": "20-05-2022",
+   "tramo": "muy cara",
+   "semanas": 6,
+   "r12": -0.07014690088893016,
+   "dd12": -0.1951991103554529,
+   "lectura": "acierto (el S&P 500 cayó más de un 20 % o acabó el año en negativo)"
+  },
+  {
+   "inicio": "14-03-2025",
+   "fin": "16-05-2025",
+   "tramo": "burbuja",
+   "semanas": 9,
+   "r12": 0.19053415528593387,
+   "dd12": -0.09952022067377031,
+   "lectura": "falsa alarma (el S&P 500 subió en los 12 meses siguientes)"
   }
  ],
- "base_ideal": 0.5446494464944649
+ "semanas_peligro": 119,
+ "base_ideal": 0.5449852507374632
 }
