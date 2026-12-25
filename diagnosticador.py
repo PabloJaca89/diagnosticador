@@ -770,6 +770,10 @@ def intento(nombre, fn, *a, defecto=None, **k):
     return r
 
 
+def _f2(x):
+    return fmt(x, 2)
+
+
 def tarjeta_rota(nombre):
     return f'<div class="ind"><div class="t"><b>{e(nombre)}</b></div><div class="v"><span class="etq gris">SIN DATO</span></div><div class="nota">{SIN_CALCULO}.</div></div>'
 
@@ -4132,7 +4136,7 @@ def main():
     D, MD = {**dict.fromkeys(reglas.DATOS), "ecy": ecy}, dict.fromkeys(("sahm", "infla", "nivel_i", "curva", "dist40", "rebote"))
     COL_NIVEL = {"burbuja": "rojo", "muy cara": "rojo", "cara": "ambar", "intermedia": "gris", "barata": "verde", "muy barata": "verde"}
     mes_cape = NIVEL = PELIGRO = sahm_s = None
-    sahm_dudosa, _f2 = False, lambda x: fmt(x, 2)
+    sahm_dudosa = False
     with parte(DECIDEN["cape"]):
         _c, _m = cape_al_viernes(sh, BRUTO.get("SPY"), ULTIMO_VIERNES)
         _v, _tramo = VERIF.get("cape"), lambda x: sum(x >= u_ for u_ in (reglas.CAPE_CARA, reglas.CAPE_MUY_CARA))

@@ -71,9 +71,9 @@ def tarjetas(d, md, est):
              + _linea(d["curva"], "Alarma de la curva de tipos", curva, True)
              + f'</ul><p class="tb-pie">Alarmas encendidas: <b>{si} de 3</b>{" (falta algún dato)" if any(d[x] is None for x in reglas.ALARMAS) else ""}.</p></div>')
     # 3. Compra
-    compra = reglas.compraria(est, d)
+    compra = reglas.compraria(est, d) if est else None                # sin la libreta de órdenes no se sabe
     t = "YA ESTÁ" if compra == "hecha" else _sn(compra)
-    abar = True if z in ("barata", "muy barata") else False if z in ("burbuja", "muy cara") else est["abaratada"] if z else None
+    abar = True if z in ("barata", "muy barata") else False if z in ("burbuja", "muy cara") else est["abaratada"] if z and est else None
     reb = md.get("rebote")
     ancho = 0 if reb is None else max(0, min(100, 100 * reb / (2 * reglas.REBOTE)))
     barra = "" if reb is None else f'<div class="tb-bar" aria-hidden="true"><i style="width:{ancho:.0f}%"></i><u></u></div><div class="tb-bar-t" aria-hidden="true"><span>0 %</span><span>{reglas.REBOTE} %</span><span>{2 * reglas.REBOTE} %</span></div>'

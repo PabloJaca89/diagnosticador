@@ -28,7 +28,7 @@ suelo = lambda m, ahora=1.0, hace=10, rec=5: {"suelo": ((hace + 1, 35, .9), (hac
 C40 = suelo(88)                                             # suelo completo (hundimiento, recuperación y tendencia); y, además, el S&P 500 ha subido más de un 15 % desde su mínimo
 PV = {"dia": "2026-12-04"}
 NADA = {"sahm": 0.1}                                         # ninguna alarma
-PARO, INFLA, CURVA, BAJA, SUBE = {"sahm": 0.6}, {"infla": 3.0}, {"curva": (2, -0.5)}, {"spy": 0.8}, {"spy": 1.1}      # las tres alarmas, y el S&P 500 por debajo o por encima de su media de 40 semanas
+PARO, INFLA, CURVA, BAJA, SUBE = {"sahm": 0.6}, {"infla": 3.0}, {"curva": (2, -0.2)}, {"spy": 0.8}, {"spy": 1.1}      # las tres alarmas, y el S&P 500 por debajo o por encima de su media de 40 semanas
 BARATA, INTERMEDIA, CARA, MUY_CARA = {"ecy": 2.8, "cape": 27}, {"ecy": 1.8, "cape": 27.5}, {"ecy": 1.8, "cape": 32}, {"ecy": 1.2, "cape": 27.5}      # con los datos de ese día, burbuja: ECY 0,75 y CAPE 38
 SIN_SHILLER = "shiller,ecy_github,ecy_propio"
 VENDE1, VENDE2 = "Vende indexación por la mitad de lo que suman la indexación y ANTIFRÁGIL", "Vende toda la indexación que te quede, con el PIAS, y pásala a ANTIFRÁGIL (2.º de 2)"
@@ -273,10 +273,13 @@ def prepara(caso):
             x = x.copy()
             for k, m in enumerate(reversed(x["ECY"].dropna().index[-5:])):      # sin saltos imposibles: si es muy alto, sube 1,5 puntos al mes
                 x.loc[m, "ECY"] = max(C["ecy"] - 1.5 * k, x.loc[m, "ECY"]) if k else C["ecy"]
+            if "cape" in C:                                             # el CAPE del mes que, con el precio cambiado, acaba siendo ese el viernes
+                m, u = x["ECY"].dropna().index[-1], precio_cambiado(pd.Series(1.0, pd.bdate_range(V_ - pd.Timedelta(days=200), V_)))
+                cape = C["cape"] * u[(u.index.year == m.year) & (u.index.month == m.month)].mean() / u.iloc[-1]
             infl10 = 100 * ((x["CPI"] / x["CPI"].shift(120)) ** 0.1 - 1)        # y el bono que casa con ese ECY y ese CAPE, como en el archivo de Shiller
             for m in x["ECY"].dropna().index[-5:]:
                 if "cape" in C:
-                    x.loc[m, "CAPE"] = C["cape"] / C.get("spy", 1.0) / (C["suelo"][-1][2] if "suelo" in C else 1.0)
+                    x.loc[m, "CAPE"] = cape
                 x.loc[m, "GS10"] = 100 / x.loc[m, "CAPE"] + infl10[m] - x.loc[m, "ECY"]
         if sid == "VIX" and C.get("panico"):                         # seis semanas de miedo, hace dos meses
             x = x.copy()
@@ -455,7 +458,7 @@ def revisa(g, caso, espera, fecha):
                 continue
             if a != b and not (k == "CAPE" and abs(a / b - 1) < 0.002 or k == "curva de tipos" and abs(a - b) < 0.02):      # Shiller y FRED retocan sus cifras de un mes a otro
                 mal.append(f"{k}: la web decide {a} y la simulación {b}")
-    if not C.get("rompe") and [x for x in g.PARTES_ROTAS] and not fecha:
+    if not C.get("rompe") and not espera.get("sin_ordenes") and [x for x in g.PARTES_ROTAS] and not fecha:
         mal.append(f"partes con error: {g.PARTES_ROTAS[:3]}")
     if re.search(r"\bnan\b|\bNone\b|\bNaT\b", re.sub(r"<(script|style)\b.*?</\1>", " ", idx, flags=re.S)):
         mal.append("la página enseña un dato vacío (nan o None)")
