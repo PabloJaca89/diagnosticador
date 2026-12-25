@@ -10,13 +10,13 @@ import reglas
 
 
 def texto_cape(sh):
-    """« (CAPE 38,3, percentil 98 desde 1881 · CAPE total return 41,0, percentil 97 desde 1881)» del mismo mes que el ECY.
+    """« (CAPE del mes 38,3, percentil 98 desde 1881 · CAPE total return 41,0, percentil 97 desde 1881)» del mismo mes que el ECY.
     Percentil = % de los meses de toda la historia de Shiller con un valor igual o inferior al de ese mes."""
     if sh is None or "ECY" not in sh or not sh["ECY"].notna().any():
         return ""
     mes = sh["ECY"].dropna().index[-1]
     partes = []
-    for col, nombre in (("CAPE", "CAPE"), ("CAPE_TR", "CAPE total return")):
+    for col, nombre in (("CAPE", "CAPE del mes"), ("CAPE_TR", "CAPE total return")):
         s = sh[col].dropna() if col in sh else pd.Series(dtype=float)
         s = s[s.index <= mes]
         if s.empty:

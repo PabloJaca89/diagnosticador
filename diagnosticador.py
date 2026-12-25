@@ -3498,7 +3498,7 @@ def main():
                 fecha_ecy = ss.index[-1]
     if p_.fallo:
         ecy = cape = fecha_ecy = None
-    # «(CAPE …, percentil … · CAPE total return …, percentil …)» junto a cada ECY (13-12-2026)
+    # «(CAPE del mes …, percentil … · CAPE total return …, percentil …)» junto a cada ECY (13-12-2026)
     _cape_p = intento("Percentil del CAPE", dudas.texto_cape, sh, defecto="")
     em = intento("ECY mundial", ecy_mundial, cm, sh)                # solo informativo, acompaña al del S&P 500 (21-12-2026)
     _mundo = intento("Texto del CAPE mundial", texto_mundial, cm, em, defecto="ECY mundial: sin dato hoy (ver el detector de fallos)")
