@@ -85,7 +85,7 @@ def construir(hoy, ecy, ecy_t, fecha_ecy, sh, punt, suelo, aviso, sahm_v, sahm_t
            f"- Puntuación: {punt}/100 (desde {reglas.NO_VENDER} no se vende indexación; desde {reglas.COMPRA}, compra fuerte). Aviso de venta: {'sí' if aviso else 'no se puede comprobar' if aviso is None else 'no'} (Sahm {sahm_t}; inflación, {infla_t} puntos en {reglas.INFLA_MESES} meses; S&P 500 {d40_t} de su media de 40 semanas).",
            "- Qué toca, según la web:"] + [f"  · {a}: {b}. {c}" for a, b, c in toca]
     ctx += ["Las reglas completas están en el resumen de la web (botón «Copiar enlace para la IA»).", "",
-            "Mi cartera: fondos de indexación ___ € · PIAS ___ € · GESTIÓN ACTIVA (Tercio ___ €, Gamma Global ___ €) · ANTIFRÁGIL ___ € · Movimientos hechos: ___", "Mi duda: ___"]
+            "Mi cartera: BETA (fondos de indexación ___ €, PIAS ___ €, Tercio ___ €, Gamma Global ___ €) · ANTIFRÁGIL ___ € · Movimientos hechos: ___", "Mi duda: ___"]
     _e = lambda t: html.escape(str(t), quote=False)
     h = ('<details class="instr dudas"><summary>DUDAS DE HOY</summary>'
          + ("<ol>" + "".join(f"<li><b>{_e(p)}</b><br>{_e(r)}</li>" for p, r in D) + "</ol>" if D else "<p>Ninguna con la situación de hoy.</p>")

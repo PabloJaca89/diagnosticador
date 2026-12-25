@@ -123,9 +123,10 @@ _B, _MC = u(ECY_BARATA), u(ECY_MUY_CARA)
 _A, _MIN = n(APORTACION, 0), f"{n(MINIMO, 0)} €"
 REGLAS = [
     ("Qué es cada cosa", [
+        "**BETA:** la indexación y la GESTIÓN ACTIVA, juntas. Cuando una orden dice «indexación», no toca la GESTIÓN ACTIVA.",
         "**Indexación:** los fondos del S&P 500 y del ACWI y el seguro PIAS. El PIAS se vende entero y siempre el último (punto 7).",
         f"**ANTIFRÁGIL:** {COMPOSICION}.",
-        f"**GESTIÓN ACTIVA:** bloque aparte, fuera de la indexación y de ANTIFRÁGIL, con dos fondos que casi no se tocan (punto 8): {TERCIO}, {FIJO} % del total al empezar, y {GAMMA}, {FIJO_GAMMA} %.",
+        f"**GESTIÓN ACTIVA:** la otra parte de BETA, con dos fondos que casi no se tocan (punto 8): {TERCIO}, {FIJO} % del total al empezar, y {GAMMA}, {FIJO_GAMMA} %.",
         "**ECY:** ventaja que ofrece la bolsa de EE. UU. sobre el bono a 10 años, según el CAPE de Shiller. Dice si la bolsa está barata, cara o muy cara (punto 2).",
         "**Aviso de venta:** S&P 500 por debajo de su media de 40 semanas y, a la vez, un salto del paro o de la inflación de EE. UU., cualquiera de los dos. **Paro:** la regla de Sahm está en "
         f"{u(SAHM)} o más. **Inflación:** la interanual pasa del {INFLA_MIN} % y está {u(INFLA)} puntos o más por encima de la de {INFLA_MESES} meses antes; por ejemplo, va del 3 % al 5,5 %.",

@@ -214,7 +214,7 @@ PANTALLA = r"""
  function el(t,c,x){var z=document.createElement(t);if(c)z.className=c;if(x!==undefined)z.textContent=x;return z;}
  function campo(){var i=el('input');i.type='text';i.inputMode='decimal';i.autocomplete='off';i.placeholder='0';i.setAttribute('data-lpignore','true');return i;}
  function dale(i){var v=SIM.lee(i.value);if(!isNaN(v)&&i.value.trim()!=='')i.value=SIM.cent(v).replace(' €','');}
- var ET={index:'Indexación: fondos S&P 500 y ACWI',pias:'Indexación: seguro PIAS',tercio:'GESTIÓN ACTIVA: Tercio Capital',gamma:'GESTIÓN ACTIVA: Gamma Global',ga:'ANTIFRÁGIL: Global Allocation',tendencia:'ANTIFRÁGIL: DBMFE',neutral:'ANTIFRÁGIL: GEAR y AQR, juntos',oro:'ANTIFRÁGIL: oro'};
+ var ET={index:'BETA, indexación: fondos S&P 500 y ACWI',pias:'BETA, indexación: seguro PIAS',tercio:'BETA, GESTIÓN ACTIVA: Tercio Capital',gamma:'BETA, GESTIÓN ACTIVA: Gamma Global',ga:'ANTIFRÁGIL: Global Allocation',tendencia:'ANTIFRÁGIL: DBMFE',neutral:'ANTIFRÁGIL: GEAR y AQR, juntos',oro:'ANTIFRÁGIL: oro'};
  SIM.TODO.forEach(function(k){var l=el('label'),i=campo();l.appendChild(el('b','',ET[k]+', €'));l.appendChild(i);i.id='sim-'+k;E[k]=i;$('sim-x').appendChild(l);
   i.addEventListener('input',cambia);i.addEventListener('blur',function(){dale(i);});});
  function euros(){var x={},mal=false,s=0;SIM.TODO.forEach(function(k){var v=SIM.lee(E[k].value),m=isNaN(v);E[k].parentNode.className=m?'sim-mal':'';if(m)mal=true;else{x[k]=v;s+=v;}});return {x:x,mal:mal,total:s};}
@@ -222,7 +222,7 @@ PANTALLA = r"""
  function cuentas(){var e=euros(),R=null;                          // las preguntas salen según lo que se va contestando
   if(!e.mal&&e.total>0){for(var v=0;v<12;v++){R=SIM.calcula(M,{x:e.x,r:respuestas()});var ids=R.preguntas.map(function(q){return q.id;}),igual=ids.join()===Object.keys(Q).filter(function(k){return Q[k].on;}).join();pon(R.preguntas);if(igual)break;}}
   else pon([]);
-  $('sim-t').textContent=e.total>0?'Total: '+SIM.eur(e.total)+' · Indexación: '+SIM.eur((e.x.index||0)+(e.x.pias||0))+' · GESTIÓN ACTIVA: '+SIM.eur((e.x.tercio||0)+(e.x.gamma||0))+' · ANTIFRÁGIL: '+SIM.eur(SIM.B.reduce(function(a,b){return a+(e.x[b]||0);},0)):'';
+  $('sim-t').textContent=e.total>0?'Total: '+SIM.eur(e.total)+' · BETA: '+SIM.eur((e.x.index||0)+(e.x.pias||0)+(e.x.tercio||0)+(e.x.gamma||0))+' (indexación, '+SIM.eur((e.x.index||0)+(e.x.pias||0))+'; GESTIÓN ACTIVA, '+SIM.eur((e.x.tercio||0)+(e.x.gamma||0))+') · ANTIFRÁGIL: '+SIM.eur(SIM.B.reduce(function(a,b){return a+(e.x[b]||0);},0)):'';
   return {e:e,R:R};}
  function pon(ps){var ids=ps.map(function(q){return q.id;});
   Object.keys(Q).forEach(function(k){if(ids.indexOf(k)<0){Q[k].n.remove();delete Q[k];}});
