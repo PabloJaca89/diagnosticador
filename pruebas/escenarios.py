@@ -52,7 +52,8 @@ SITUACIONES = {
     "recuperacion_caducada": {**PV, "ecy": 1.8, "sahm": 0.1, **suelo(88, 1.0, 14, 9), "espera": {"compra": False, "senales": {HUN: True, REC: 0}}, "sin_orden": True},
     "recuperacion_anulada": {**PV, "ecy": 1.8, "sahm": 0.1, "suelo": ((13, 35, .9), (12, 12, .79), (10, 45, .85), (7, 88, .95), (6, 60, .95), (3, 35, .9), (2, 15, .79), (1, 40, .9)), "espera": {"compra": False, "senales": {HUN: True, REC: 0}}, "sin_orden": True},
     "recuperacion_dudosa": {**PV, "ecy": 1.8, "sahm": 0.1, **suelo(84), "amplitud_propia": 40, "espera": {"compra": None, "senales": {HUN: True, REC: None}}, "sin_orden": True},      # el cálculo propio, demasiado cerca del 85 %
-    "tope_49": {**PV, "ecy": 2.8, "sahm": 0.1, **suelo(70), "panico": True, "flujos": -250, "liquidez": 1, "credito": True, "espera": {"compra": False, "punt": 49, "suelo": False, "senales": {HUN: True, REC: 0, CAP: True}}, "sin_orden": True},
+    "tope_49": {**PV, "ecy": 2.8, "sahm": 0.1, **suelo(70), "panico": True, "flujos": -250, "liquidez": 1, "credito": True, "espera": {"compra": False, "punt": 49, "suelo": False, "senales": {HUN: True, REC: 0, CAP: True}}, "orden": ("Paso de cada mes", "Bolsa barata: 1/6")},      # sin la recuperación no hay compra fuerte: solo el paso de la bolsa barata
+    "tope_49_aviso": {**PV, "ecy": 2.8, "sahm": 0.6, **suelo(70, .8), "panico": True, "espera": {"aviso": True, "vende": True, "punt": 49, "suelo": False, "senales": {HUN: True, REC: 0, CAP: True}}, "orden": ("Venta por el aviso", "Vende la mitad")},      # 49 no llega a 50: se vende
     "muy_cara": {**PV, "sahm": 0.1, "flujos": 100, "liquidez": 0, "espera": {"aviso": False}, "orden": ("Paso de cada mes", "Bolsa muy cara: 1/6")},
     "cara": {**PV, "ecy": 1.8, "sahm": 0.1, "espera": {"ecy": 1.8}, "sin_orden": True},
     "sin_ecy": {**PV, "sin": "shiller,ecy_github,ecy_propio", "sahm": 0.1, "espera": {"ecy": None}, "sin_orden": True},
@@ -290,6 +291,8 @@ def prepara(caso):
     g.actualizar_amplitud = amplitud
     if C.get("fondos"):
         fuentes_simuladas(C["fondos"], g.HOY - pd.Timedelta(days=1))
+        _leer, propios = g.leer_hist, {g.FONDOS_B100[f]["archivo"] for f in FONDOS}      # sin su histórico de verdad: no puede cuadrar con valores inventados
+        g.leer_hist = lambda nombre, clave=None: pd.DataFrame() if nombre in propios else _leer(nombre, clave)
     _seguro = g.seguro
 
     def seguro(nombre, fn, *a, **k):

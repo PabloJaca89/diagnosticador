@@ -100,6 +100,14 @@ def fijo():
                 ("2027-03-05", "Aviso de venta: vende la mitad de la indexación y pasa el dinero a ANTIFRÁGIL", False, "ya no hay aviso de venta"),
                 ("2027-02-05", "Bolsa muy cara: 1/6 de la indexación a ANTIFRÁGIL (1.º de 6)", False, "después hubo una venta por el aviso: el ECY no cuenta")]:
         mal.append(f"caso del punto 2: {dice}")
+    est2, reg2 = reglas.libreta_nueva()["estado"], []
+    for v, e, p in [("2027-02-05", 2.0, 60), ("2027-03-05", 2.0, 10), ("2027-03-12", 1.0, 0)]:      # a mitad de la compra, la bolsa pasa a muy cara
+        est2 = reglas.avanzar(est2, v, False, P.suelo(e, p), p, e, p, True)
+        reg2 = registro.anotar(reg2, est2["historial"], v, e, p)
+    ult = [x for x in reg2 if x["tipo"] == "fuerte"][-1]
+    for e, bien in [(1.0, (False, "ahora la bolsa está muy cara")), (2.0, (True, "la compra sigue"))]:
+        if ult["fecha"] != "2027-03-05" or registro.en_pie(ult, reg2, est2, "2027-03-12", e, 0, False, False, True) != bien:
+            mal.append(f"compra fuerte a medias con ECY {e}: {ult}, {registro.en_pie(ult, reg2, est2, '2027-03-12', e, 0, False, False, True)}")
     otra = [[d, t, o.upper(), q] for d, t, o, q in est["historial"]] + [["2027-03-05", "vuelta", "UNA QUE NUNCA SE DIO", "2027-03-05"]]       # como si hubieran cambiado las reglas
     if registro.anotar(reg, otra, "2027-03-12", 1.0, 0) != reg:
         mal.append("al cambiar las reglas cambia lo que ya se había ordenado")
