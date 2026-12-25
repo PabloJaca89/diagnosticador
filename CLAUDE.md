@@ -1,6 +1,6 @@
 # Antes de tocar nada
 
-El autor decide con esta web qué hace con su dinero, y no programa: no puede detectar un error del código. Leer también el [README](README.md) y, en los archivos de su proyecto [«Diagnosticador 2»](https://claude.ai/code/project/chan_01NfCFJecM64KVSMY4xrEq64), `claude/diagnosticador-traspaso.md` y `claude/diagnosticador-registro-cambios.md` (si falta alguno, pedírselo al autor).
+El autor decide con esta web qué hace con su dinero, y no programa: no puede detectar un error del código. Leer también el [README](README.md) y, en su proyecto [«Diagnosticador 2»](https://claude.ai/code/project/chan_01NfCFJecM64KVSMY4xrEq64), el resumen del 25-12-2026 (primer mensaje del autor) y el archivo `claude/diagnosticador-registro-cambios.md`.
 
 ## Procedimiento obligatorio
 1. **Partir siempre de main recién bajado.** Nunca de una copia vieja. Sin push forzado.
