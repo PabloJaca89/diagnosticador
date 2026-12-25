@@ -1,5 +1,5 @@
 {
- "version": 3,
+ "version": 5,
  "entradas": [
   [
    "2026-12-18",
@@ -41,6 +41,7 @@
    "sobre": null,
    "punt": 0,
    "vende": false,
+   "fuerte": null,
    "venta": null,
    "vuelta": null,
    "paso": "baja",

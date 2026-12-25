@@ -74,7 +74,7 @@ if SOY is not None:
     if ok:
         t = open("docs/resumen.txt", encoding="utf-8").read()
         r["hueco"] = (re.findall(r"^COMPROBACIÓN AUTOMÁTICA:.*", t, re.M) or [""])[0][:300]
-        r["punt"] = (re.findall(r"^PUNTUACIÓN DE COMPRA: [^.]*", t, re.M) or [""])[0]
+        r["punt"] = (re.findall(r"^PUNTUACIÓN: [^.]*", t, re.M) or [""])[0]
         r["toca"] = [x[:140] for x in re.search(r"QUÉ TOCA AHORA.*?(?=\nPUNTU)", t, re.S).group(0).split("\n")] if "QUÉ TOCA AHORA" in t and "\nPUNTU" in t else None
         r["dicho"] = bool(re.search(r"sin calcular|sin confirmar|no se pudo|no se pudieron|error provocado|NO SE PUDO", t)) or t != BASE_TXT and bool(g.AVISOS)
     json.dump(r, open(f"/tmp/fallos/{SOY}.json", "w"), ensure_ascii=False)
@@ -83,7 +83,7 @@ if SOY is not None:
 recoge(True)
 L = src.split("\n"); R = []
 def leer(t):
-    return {"punt": (re.findall(r"^PUNTUACIÓN DE COMPRA: [^.]*", t, re.M) or [""])[0], "toca": [x[:140] for x in re.search(r"QUÉ TOCA AHORA.*?(?=\nPUNTU|\n  · sin dato)", t, re.S).group(0).split("\n")]}
+    return {"punt": (re.findall(r"^PUNTUACIÓN: [^.]*", t, re.M) or [""])[0], "toca": [x[:140] for x in re.search(r"QUÉ TOCA AHORA.*?(?=\nPUNTU|\n  · sin dato)", t, re.S).group(0).split("\n")]}
 # De una orden se compara el texto entero; de un «NO», solo que siga siendo «NO»
 estado = lambda x: re.sub(r"\d+ puntos", "N puntos", x) if not re.search(r": NO\.(?: |$)", x) else re.split(r"\.(?: |$)", x, maxsplit=1)[0]
 b = leer(open("docs/resumen.txt", encoding="utf-8").read())

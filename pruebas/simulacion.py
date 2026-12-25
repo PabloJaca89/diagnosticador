@@ -124,9 +124,8 @@ def simular(viernes, ecy, puntos, aviso0, rend, capital=10000.0, indexacion=0.0,
             flujos.append((v, mensual))
         h = []                                              # lo que se hace hoy: (qué, importe)
         if primer_viernes(v):                               # 1. Un solo día al mes
-            e, compra = ecy[t], puntos[t] >= 40
-            aviso = bool(aviso0[t]) and not compra
-            senal = compra and e >= 1.5                     # 4. señal de compra y bolsa que no está muy cara
+            e, compra = ecy[t], puntos[t] >= 60              # 4. señal de compra: 60 puntos
+            aviso = bool(aviso0[t]) and puntos[t] < 50      # con 50 puntos o más, es como si no hubiera aviso
             comprada = comprada and compra                  # al apagarse la señal, la próxima vez es otra compra
             volviendo = tramo = False
             if tramos and not aviso and e < 1.5:            # con bolsa muy cara la compra empezada se termina y manda el ECY
@@ -146,8 +145,8 @@ def simular(viernes, ecy, puntos, aviso0, rend, capital=10000.0, indexacion=0.0,
                     veces, fuera, paso = veces + 1, fuera + m, None
                 elif veces == 1:
                     veces = 2                               # no quedaba nada que vender
-            elif tramos or senal and not comprada:
-                # ---- 4. Compra fuerte, en 3 meses. No queda venta por volver ni paso empezado. Para seguir, 40 puntos o S&P 500 sobre su media; si no, se espera
+            elif tramos or compra and not comprada:
+                # ---- 4. Compra fuerte, en 3 meses. No queda venta por volver ni paso empezado. Para seguir, 60 puntos o S&P 500 sobre su media; si no, se espera
                 veces, fuera, meses_vuelta, paso = 0, 0.0, 0, None
                 if compra or sobre[t]:
                     tramo = True
@@ -176,7 +175,7 @@ def simular(viernes, ecy, puntos, aviso0, rend, capital=10000.0, indexacion=0.0,
                         veces, fuera, meses_vuelta = 0, 0.0, 0
                         paso = {"dir": "sube", "base": 0.0, "van": 6, "pend": 0.0} if e > 2.5 else None       # todo está ya en la indexación
             cuenta = not aviso and not tramos and not tramo and not veces and not volviendo      # el ECY cuenta
-            entra = tramo or senal or e > 2.5 and (cuenta or volviendo)
+            entra = tramo or compra or e > 2.5 and (cuenta or volviendo)
             # ---- 5. Aportación
             if v.month in (3, 10):
                 if entra:
@@ -188,7 +187,7 @@ def simular(viernes, ecy, puntos, aviso0, rend, capital=10000.0, indexacion=0.0,
             # ---- 2. Paso de cada mes. Uno completo se cierra cuando el ECY sale de su tramo; uno a medias se pausa
             if cuenta and paso and paso["van"] == 6 and not (e > 2.5 if paso["dir"] == "sube" else e < 1.5):
                 paso = None
-            d = "sube" if e > 2.5 else "baja" if e < 1.5 and not compra else None    # 9. con señal de compra no se vende indexación
+            d = "sube" if e > 2.5 else "baja" if e < 1.5 and puntos[t] < 50 else None    # 9. con 50 puntos no se vende indexación
             if cuenta and d:
                 hay = c.anti() if d == "sube" else c.x["index"]
                 if paso is None or paso["dir"] != d:
