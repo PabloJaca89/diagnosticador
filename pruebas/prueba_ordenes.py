@@ -17,6 +17,7 @@ import hashlib
 import json
 import os
 import random
+import re
 import sys
 import tempfile
 import types
@@ -379,6 +380,15 @@ def pasado(g):
     return mal
 
 
+def textos():
+    """La compra fuerte nunca se hace de una vez: ningún texto de la web puede decirlo."""
+    mal, aqui = [], os.path.dirname(AQUI)
+    for x in ("reglas.py", "diagnosticador.py", "dudas.py", "registro.py", "simulador.py", "bloques.py", "comprobacion.py"):
+        with open(os.path.join(aqui, x), encoding="utf-8") as f:
+            mal += [f"{x} dice «{z}»" for z in re.findall(r"(?:todo ANTIFRÁGIL[^.<\n]{0,40}|compra fuerte[^.<\n]{0,60})(?<!nunca )de una vez", f.read(), re.I)]
+    return mal
+
+
 def todo(g, historias=60, corto=False):
     """Todas las comprobaciones: (cuentas, fallos). corto: para en el primer fallo."""
     cta, mal = collections.Counter(), casos(g) + pasado(g)            # lo rápido, primero
@@ -411,7 +421,7 @@ def todo(g, historias=60, corto=False):
         if corto and mal:
             return cta, mal
     mal += [f"libreta: {x}" for x in libreta(g)]
-    return cta, mal + dos_fondos()
+    return cta, mal + dos_fondos() + textos()
 
 
 # Errores metidos a propósito: (qué, texto del programa, texto cambiado). Todos tienen que ser detectados.
