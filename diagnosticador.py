@@ -414,10 +414,10 @@ FONDOS_B100 = {
             "ficha": "https://ironia.tech/alternativos/aqr-capital-management-llc/aqr-style-premia-ucit-rae-eurhdg/LU1662506093", "web": "IronIA", "corto": "aqr"},
     "GAMMA": {"nombre": "Gamma Global A", "isin": "ES0140794001", "yahoo": "0P0001MABK.F", "titulo": ("GAMMA GLOBAL A",), "desde": "2021-01-01",
               "archivo": "fondo_gamma.csv", "color": "#5d3a2e", "ficha": QUEFONDOS + "ES0140794001", "web": "quefondos", "corto": "gamma_global"},
-    "GLOBAL": {"nombre": "Global Allocation R FI", "isin": "ES0116848005", "yahoo": "0P0000RREN.F", "titulo": ("GLOBAL ALLOCATION R",), "desde": "2010-01-01",
+    "GLOBAL": {"nombre": "Global Allocation R FI", "isin": "ES0116848005", "yahoo": "0P0000RREN.F", "titulo": ("GLOBAL ALLOCATION R",), "desde": "2010-01-01", "salto": 0.25,      # en marzo de 2020 varió un −16 % y un +20 % en un día
                "archivo": "fondo_global.csv", "color": "#64748b", "ficha": QUEFONDOS + "ES0116848005", "web": "quefondos", "corto": "global_allocation"},
 }
-FONDO_MIN_DIAS, FONDO_SALTO = 600, 0.15           # días de historia que hacen falta la primera vez y mayor variación creíble de un día a otro
+FONDO_MIN_DIAS, FONDO_SALTO = 600, 0.15           # días de historia que hacen falta la primera vez y mayor variación creíble de un día a otro (salvo el «salto» propio de un fondo)
 B100_LARGO_PASO = 4                               # «desde que hay datos»: un punto cada 4 semanas
 B100_PERIODOS, CORREL_MIN = (24, 52, 156, 260), 20   # periodos que se pueden elegir (semanas) y semanas en común que hacen falta para dar una correlación
 REF_EUR = "€STR"                                  # referencia de liquidez de la vista en base 100 en euros
@@ -2528,7 +2528,7 @@ def descargar_fondo(clave):
         if (HOY - nuevo.index[-1]).days > 10:
             raise RuntimeError(f"su último dato es del {nuevo.index[-1]:%d-%m-%Y}: desfasado")
         salto = nuevo.pct_change().abs()
-        if float(salto.max()) > FONDO_SALTO:
+        if float(salto.max()) > F.get("salto", FONDO_SALTO):
             raise RuntimeError(f"variación imposible el {salto.idxmax():%d-%m-%Y} ({float(salto.max()) * 100:.0f} % en un día)")
         com = viejo.index.intersection(nuevo.index)
         if len(com) >= 3 and float((nuevo[com] / viejo[com] - 1).abs().max()) > 0.01:

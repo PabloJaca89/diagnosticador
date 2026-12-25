@@ -83,7 +83,7 @@ SITUACIONES = {
     "no_coincide": {"cambia_segundo": True, "espera": {"aviso": None, "avisa": "Aviso de venta"}},
     "sin_segundo": {"rompe": ["verificacion.calcular"], "espera": {"aviso": None, "ecy": None, "dolar": None, "avisa": "Segundo cálculo"}},
     "dato_imposible": {"vix": 450.0, "espera": {"avisa": "VIX: valor imposible"}},
-    "fondos": {"fondos": "bien", "espera": {}},                      # la vista en base 100 con cuatro fondos simulados, de 2010, 2011, 2017 y 2021
+    "fondos": {"fondos": "bien", "espera": {}},                      # la vista en base 100 con cuatro fondos simulados, de 2011, 2017, 2018 y 2021
     "fondos_mal": {"fondos": "mal", "espera": {"avisa": "Gamma Global A"}},
     "errores": {"rompe": ["reglas.que_toca", "svg_medidor", "bloques.b_credito", "resumen_amplitud", "bloques.estado_html"], "espera": {"sin_ordenes": True}},
     "errores_2": {"rompe": ["detector_fallos", "reglas.leer_libreta", "estacionalidad", "dxy_regla", "puerta_comun"], "espera": {"sin_ordenes": True}},
@@ -96,7 +96,7 @@ SENAL = {"salidas": "Salidas de fondos (Fed)", "estres_extremo": "Estrés de cr�
 
 
 FONDOS = {"GEAR": ("0P00013398.F", "IE00BLP5S460", "Jupiter Merian Glb Eq Abs Rt L € H Acc", "2011-11-24", 1.0, .00018), "AQR": ("0P0001BD9S.F", "LU1662506093", "AQR Style Premia UCITS RAE EUR", "2017-10-19", 100.0, .0002),
-          "GAMMA": ("0P0001MABK.F", "ES0140794001", "Gamma Global A FI", "2021-04-23", 10.0, .00024), "GLOBAL": ("0P0000RREN.F", "ES0116848005", "Global Allocation R FI", "2010-12-01", 10.0, .00026)}
+          "GAMMA": ("0P0001MABK.F", "ES0140794001", "Gamma Global A FI", "2021-04-23", 10.0, .00024), "GLOBAL": ("0P0000RREN.F", "ES0116848005", "Global Allocation R FI", "2018-01-03", 10.0, .00026)}
 
 
 def valores(k, hasta):
@@ -104,7 +104,8 @@ def valores(k, hasta):
     import math
     import pandas as pd
     _, _, _, ini, v0, m = FONDOS[k]
-    return [(d, v0 * math.exp(m * n + .03 * math.sin(n / 37 + len(k)) - .03 * math.sin(len(k)))) for n, d in enumerate(pd.bdate_range(ini, hasta))]
+    sube = lambda d: 1.2 if k == "GLOBAL" and d >= pd.Timestamp("2020-03-18") else 1        # Global Allocation subió de verdad un 20 % ese día: no es un error
+    return [(d, sube(d) * v0 * math.exp(m * n + .03 * math.sin(n / 37 + len(k)) - .03 * math.sin(len(k)))) for n, d in enumerate(pd.bdate_range(ini, hasta))]
 
 
 def fuentes_simuladas(modo, hasta):
