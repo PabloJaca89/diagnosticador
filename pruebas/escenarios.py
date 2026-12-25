@@ -333,7 +333,7 @@ def prepara(caso):
         verificacion.calcular = otro
     ruta = "datos/estrategia.json"
     os.makedirs("datos", exist_ok=True)
-    for x in (ruta, ruta.replace(".json", "_copia.json")):
+    for x in (ruta, ruta.replace(".json", "_copia.json"), "datos/ordenes.json"):      # libreta inventada, registro vacío: el de verdad no puede casar con ella
         if os.path.exists(x):
             os.remove(x)
     v = g.ULTIMO_VIERNES
