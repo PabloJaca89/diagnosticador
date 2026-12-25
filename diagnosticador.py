@@ -46,8 +46,8 @@ SINERGIA_TXT = ("<p>Comprobación (1998–2026): con esta sinergia, resultado id
 
 INFO = {
     "puntuacion": ("Puntuación de compra (de 0 a 100)", """
-<p><b>Para qué sirve.</b> Con 40 puntos o más hay <b>señal de compra</b>: si la bolsa no está muy cara (ECY de 1,5 o más), todo ANTIFRÁGIL pasa a la indexación de una vez, y anula el aviso de venta.
-Con bolsa muy cara, ni se compra ni se vende. Solo cuenta la que haya el primer viernes de cada mes. Por debajo de 40 puntos no cambia nada.</p>
+<p><b>Para qué sirve.</b> Con 40 puntos o más hay <b>señal de compra</b>: si la bolsa no está muy cara (ECY de 1,5 o más), empieza la compra fuerte (todo ANTIFRÁGIL pasa a la indexación en 3 meses, 1/3 el primero), y anula el aviso de venta.
+Con bolsa muy cara, ni se compra ni se vende. Solo cuenta la que haya el primer viernes de cada mes. Por debajo de 40 puntos no empieza ninguna compra.</p>
 <p><b>Puntos de cada señal (desde el 24-12-2026).</b> Hundimiento, 10. Recuperación, 5, 10 o 15. Tendencia, 5. Capitulación a largo, 15. Salidas de fondos, 10. Precio cerca de su media de 200 semanas, estrés de crédito,
 crédito girando, liquidez y VIX, 5 cada una.</p>
 <p><b>Sinergias.</b> Hundimiento + recuperación (con el 85 % de las empresas) + tendencia, 10 puntos más. Hundimiento + recuperación (85 %) + capitulación a largo, otros 10. <b>Sin ninguna de las dos, la puntuación no pasa de 39</b>,
