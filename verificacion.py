@@ -1,7 +1,7 @@
-"""SEGUNDO CÁLCULO de todo lo que decide (22-12-2026).
+"""SEGUNDO CÁLCULO de todo lo que decide (22-12-2026; con el plan nuevo, 25-12-2026).
 
-Vuelve a calcular, por otro camino y sin usar ninguna función del programa principal, las diez señales, el suelo completo, la puntuación, el aviso de
-venta, el ECY y la regla del dólar. Está escrito a partir de las definiciones de la web, con listas y sumas, para que un error de un cálculo no esté también en el otro.
+Vuelve a calcular, por otro camino y sin usar ninguna función del programa principal, el ECY, el CAPE, las tres alarmas (paro, inflación y curva de tipos), la media de 40 semanas, el suelo,
+cómo de cara está la bolsa, el peligro y la regla del dólar; y también las diez señales del panel y la puntuación. Está escrito a partir de las definiciones de la web, con listas y sumas, para que un error de un cálculo no esté también en el otro.
 Si los dos no coinciden, el programa principal no da por buena esa señal: «NO SE PUEDE DECIDIR HOY». Lo comprueban pruebas/.
 """
 import datetime as dt
@@ -13,7 +13,7 @@ MEMORIA = 13            # semanas que se mantiene una señal «reciente»
 DESDE = dt.date(1993, 1, 1)            # desde cuándo cuentan los percentiles de la capitulación a largo: con ellos se comprobaron los puntos
 # Un dato fuera de lo que ha pasado alguna vez no decide: es más fácil que sea un error de la fuente. (mínimo, máximo, mayor salto entre dos datos seguidos,
 # ¿el salto en %?). Con todos los datos de 1993 a 2026 no salta ni una vez (sonda/op_senales.py).
-CREIBLE = {"S&P 500": (20, 1e5, 25, True), "VIX": (5, 120, 400, True), "VIX a 3 meses": (5, 120, 400, True), "ECY": (-3, 15, 2, False), "regla de Sahm": (-2, 15, 6, False), "IPC": (15, 5000, 2.5, True),
+CREIBLE = {"S&P 500": (20, 1e5, 25, True), "VIX": (5, 120, 400, True), "VIX a 3 meses": (5, 120, 400, True), "ECY": (-3, 15, 2, False), "bono a 10 años (Shiller)": (0.2, 17, 2, False), "IPC (Shiller)": (15, 5000, 2.5, True), "curva de tipos (T10Y3M)": (-5, 7, 1.5, False), "regla de Sahm": (-2, 15, 6, False), "IPC": (15, 5000, 2.5, True),
            "crédito (BAA10Y)": (0.5, 10, 1.5, False), "balance de la Fed": (4e5, 3e7, 40, True), "condiciones financieras (NFCI)": (-2, 8, 2.5, False), "dólar (DXY)": (60, 180, 12, True),
            "amplitud (empresas sobre su media de 50 sesiones)": (0.1, 100, 45, False)}
 
@@ -196,13 +196,68 @@ def subida_inflacion(ipc):
     return (None, None) if None in q else (100 * (q[0] / q[1] - q[2] / q[3]), 100 * (q[0] / q[1] - 1))
 
 
-def calcular(viernes, spy=None, vix=None, vix3m=None, fred=None, ecy=None, etf=None, fondos=None, dxy=None, hoy_ny=None, amplitud=None, aproximados=()):
+def cape_del_viernes(ecy, gs10, ipc, spy, viernes):
+    """El CAPE del último mes terminado, despejado del ECY publicado (ECY = 100/CAPE - bono + inflación media de 10 años), llevado al precio del viernes."""
+    e, g, p = ({(d.year, d.month): x for d, x in s} for s in (ecy, gs10, ipc))
+    m = max((k for k in e if k < (viernes.year, viernes.month) and k in g and k in p and (k[0] - 10, k[1]) in p), default=None)
+    del_mes = [x for d, x in spy if (d.year, d.month) == m]
+    if m is None or not del_mes or (viernes.year - m[0]) * 12 + viernes.month - m[1] > 3:
+        return None
+    real = g[m] - 100 * ((p[m] / p[(m[0] - 10, m[1])]) ** 0.1 - 1)
+    ult = [x for d, x in spy if d <= viernes][-1]
+    return 100 / (e[m] + real) * ult / _media(del_mes) if e[m] + real > 0 else None
+
+
+def curva_mas_baja(t10y3m, gs10, viernes):
+    """Lo más baja que se ha visto la curva de tipos (bono a 10 años menos letra a 3 meses) en los 52 últimos viernes, mirando cada uno la media del último mes terminado.
+    La letra de FRED viene como rentabilidad: se pasa a su tipo al descuento, que es como se comprobó la regla desde 1929."""
+    por_mes, g = {}, {(d.year, d.month): x for d, x in gs10}
+    for d, x in t10y3m:
+        por_mes.setdefault((d.year, d.month), []).append(x)
+    vistos = set()
+    for k in range(52):
+        d = viernes - dt.timedelta(days=7 * k) + dt.timedelta(days=1)            # el mes que acaba ese mismo viernes ya cuenta
+        vistos.add((d.year - (d.month == 1), 12 if d.month == 1 else d.month - 1))
+    baja = None
+    for m in vistos:
+        bono = g.get(m, g[max(k for k in g if k < m)] if any(k < m for k in g) else None)
+        if bono is None or m not in por_mes:
+            return None
+        letra = (bono - _media(por_mes[m])) / 100
+        c = bono - 100 * (letra / (1 + letra * 91 / 365)) * 360 / 365
+        baja = c if baja is None or c < baja else baja
+    return baja
+
+
+def situacion(d):
+    """(cómo de cara está la bolsa, ¿hay peligro?) con lo que se sabe hoy; None, lo que no se puede saber. d: ecy, cape, paro, inflacion, curva y bajo."""
+    def tramo(e, c, cu):
+        if c >= 35 or e < 1.5:
+            return "burbuja" if e < 1.5 and (cu or c >= 30) else "muy cara"
+        if c >= 30:
+            return "cara"
+        return "intermedia" if e <= 2.5 else "barata" if e <= 5 else "muy barata"
+    sn = lambda x: [x] if x is not None else [False, True]
+    niveles, hay = set(), set()
+    for e in ([0, 2, 4, 9] if d["ecy"] is None else [d["ecy"]]):
+        for c in ([10, 32, 50] if d["cape"] is None else [d["cape"]]):
+            for cu in sn(d["curva"]):
+                z = tramo(e, c, cu)
+                niveles.add(z)
+                for b in sn(d["bajo"]):
+                    for p in sn(d["paro"]):
+                        for i in sn(d["inflacion"]):
+                            hay.add(b and [p, i, cu].count(True) >= {"muy barata": 9, "barata": 2, "intermedia": 2}.get(z, 1))
+    return niveles.pop() if len(niveles) == 1 else None, hay.pop() if len(hay) == 1 else None
+
+
+def calcular(viernes, spy=None, vix=None, vix3m=None, fred=None, ecy=None, etf=None, fondos=None, dxy=None, hoy_ny=None, amplitud=None, aproximados=(), gs10=None, ipc_shiller=None):
     """Todo con los datos hasta el viernes indicado (el último cerrado). Lo que no se puede calcular sale como None (nunca como «no»).
-    spy: S&P 500 (SPY) sin ajustar; ecy: serie de Shiller en %; etf y fondos: flujos Z.1 de la Fed; fred: series por su código; amplitud: % de empresas del S&P 500 sobre su media de 50 sesiones,
+    spy: S&P 500 (SPY) sin ajustar; ecy, gs10 e ipc_shiller: series mensuales de Shiller (ECY en %, bono a 10 años e IPC); etf y fondos: flujos Z.1 de la Fed; fred: series por su código; amplitud: % de empresas del S&P 500 sobre su media de 50 sesiones,
     y aproximados, los días en que esa cifra es un cálculo propio."""
     viernes = viernes.date() if hasattr(viernes, "date") else viernes
     fred = fred or {}
-    r = {"senales": {}, "ecy": None, "sahm": None, "infla": None, "nivel": None, "dist40": None, "dist200": None, "sentimiento": None, "minimo": None, "aviso": None, "dolar": None, "dudosos": []}
+    r = {"senales": {}, "ecy": None, "sahm": None, "infla": None, "nivel": None, "dist40": None, "dist200": None, "sentimiento": None, "minimo": None, "cape": None, "curva": None, "rebote": None, "dolar": None, "dudosos": []}
     s = r["senales"]
 
     def creible(que, filas):
@@ -234,13 +289,13 @@ def calcular(viernes, spy=None, vix=None, vix3m=None, fred=None, ecy=None, etf=N
             d200.append(px[k] / (suma / 200) - 1)
         r["dist200"] = 100 * d200[-1]
     s[CERCA] = None if not d200 else min(d200[-MEMORIA:]) <= 0.05
-    # --- aviso de venta sin contar los puntos: la bolsa bajo su media y, a la vez, un salto del paro o de la inflación
-    causas = [None if r["sahm"] is None else r["sahm"] >= 0.5, None if r["infla"] is None else r["infla"] >= 2.5 and r["nivel"] > 3]
-    rota = None if r["dist40"] is None else r["dist40"] <= 0
-    if rota is False or causas == [False, False]:
-        r["aviso"] = False
-    elif rota and True in causas:
-        r["aviso"] = True
+    # --- el CAPE con el precio del viernes, la curva de tipos y lo que ha subido el S&P 500 desde su cierre semanal más bajo de 52 semanas
+    bono = creible("bono a 10 años (Shiller)", _lista(gs10))
+    if px and con_dia:
+        r["cape"] = cape_del_viernes(con_dia, bono, creible("IPC (Shiller)", _lista(ipc_shiller)), _lista(spy), viernes)
+    r["curva"] = curva_mas_baja(creible("curva de tipos (T10Y3M)", [(d, x) for d, x in _lista(fred.get("T10Y3M")) if d <= viernes]), bono, viernes)
+    if len(px) >= 52:
+        r["rebote"] = 100 * (px[-1] / min(px[-52:]) - 1)
     # --- VIX y crédito
     v, v3 = creible("VIX", por_semanas(vix, viernes)), dict(creible("VIX a 3 meses", por_semanas(vix3m, viernes)))
     ratio = [x / v3[d] for d, x in v if d in v3]
@@ -287,4 +342,10 @@ def calcular(viernes, spy=None, vix=None, vix3m=None, fred=None, ecy=None, etf=N
     if dxy is not None and hoy_ny is not None and creible("dólar (DXY)", _lista(dxy)):
         r["dolar"] = dolar(dxy, hoy_ny)
     r["puntos"], r["puntos_max"], r["suelo"] = puntuar(s, r["ecy"], r["techo"])
+    # --- lo que decide, en sí o no
+    sube = None if r["rebote"] is None else r["rebote"] >= 15
+    completo = False if r["suelo"] is False or r["ecy"] is not None and r["ecy"] < 1.5 else None if r["suelo"] is None or r["ecy"] is None else True
+    r["decide"] = {"ecy": r["ecy"], "cape": r["cape"], "paro": None if r["sahm"] is None else r["sahm"] >= 0.5, "inflacion": None if r["infla"] is None else r["infla"] >= 2.5 and r["nivel"] > 3,
+                   "curva": None if r["curva"] is None else r["curva"] < 0, "bajo": None if r["dist40"] is None else r["dist40"] <= 0,
+                   "suelo": True if True in (sube, completo) else None if None in (sube, completo) else False}
     return r
