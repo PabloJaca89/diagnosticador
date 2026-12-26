@@ -37,7 +37,7 @@ def explica_nivel(d):
 
 
 def fase(d):
-    """La casilla del indicador, o None si falta un dato. Cerca del máximo («normal» en reglas.FASES) hay dos, según la media de 40 semanas; en las reglas es lo mismo."""
+    """La casilla del indicador, o None si falta un dato. Sin corrección ni tendencia bajista («normal» en reglas.FASES) hay dos, según la media de 40 semanas; en las reglas es lo mismo."""
     if d["fase"] in reglas.EN_SUELO:
         return "suelo"
     return d["fase"] if d["fase"] != "normal" else None if d["bajo"] is None else "duda" if d["bajo"] else "alcista"
@@ -56,17 +56,18 @@ def explica_fase(d, md):
     dia, baja, sube = lambda v: reglas.f(reglas.cierre(v)), _f(abs(x["caida"]), 1), None if x["subida"] is None else _f(x["subida"], 1)
     con_alarma = "" if reglas.alguna(d[k] for k in reglas.ALARMAS) else " con alguna alarma encendida"
     bajista = f"tendencia bajista si llega al {reglas.CAIDA_ALARMA} %" if not con_alarma else f"tendencia bajista si llega al {reglas.CAIDA} %, o al {reglas.CAIDA_ALARMA} %{con_alarma}"
-    arriba = f"El S&P 500 está un {baja} % por debajo de su cierre semanal más alto, el del {dia(x['maximo'])}"
+    mas_alto = "más alto" + ("" if x["record"] else " desde el último suelo")          # las reglas lo cuentan desde ahí; si antes hubo otro mayor, se dice
+    arriba = f"El S&P 500 está un {baja} % por debajo de su cierre semanal {mas_alto}, el del {dia(x['maximo'])}"
     if d["fase"] == "normal":
         media = "" if d["bajo"] is None else f" y por {'debajo' if d['bajo'] else 'encima'} de su media de {reglas.MEDIA} semanas"
-        return (arriba if x["caida"] < -.05 else "El S&P 500 está en su cierre semanal más alto") + f"{media}. Será una corrección si cae un {reglas.CORRECCION} %, y {bajista}." + (
+        return (arriba if x["caida"] < -.05 else f"El S&P 500 está en su cierre semanal {mas_alto}") + f"{media}. Será una corrección si cae un {reglas.CORRECCION} %, y {bajista}." + (
             f" Hay desgaste: {reglas._alarmas_en(desgaste(d))}. Desde 1950, el S&P 500 ha caído un 20 % antes de un año en el 25 % de las semanas así; con esas dos alarmas apagadas, en el 8 %. Solo informa: no compra ni vende." if desgaste(d) else "")
     abajo = f"su cierre semanal más bajo, el del {dia(x['minimo'])}"
     hasta = f"y {'este es el cierre más bajo hasta ahora' if x['subida'] < .05 else f'ha subido un {sube} % desde {abajo}'}"
     if d["fase"] == "correccion":
         return f"Desde el {dia(x['desde'])}. {arriba}, {hasta}. Estará superada cuando recupere la mitad de lo caído. Será {bajista}."
     if d["fase"] == "superada":
-        return (f"Desde el {dia(x['desde'])}. El S&P 500 ha recuperado la mitad de lo caído, o más: ha subido un {sube} % desde {abajo}. Aún está un {baja} % por debajo de su cierre más alto, el del {dia(x['maximo'])}. "
+        return (f"Desde el {dia(x['desde'])}. El S&P 500 ha recuperado la mitad de lo caído, o más: ha subido un {sube} % desde {abajo}. Aún está un {baja} % por debajo de su cierre {mas_alto}, el del {dia(x['maximo'])}. "
                 "Se acaba cuando recupere ese máximo. Si baja de ese mínimo, vuelve a ser una corrección.")
     if d["fase"] == "bajista":
         return (f"Desde el {dia(x['desde'])}. {arriba}, {hasta}. Habrá suelo cuando suba un {reglas.REBOTE} % desde el más bajo, o antes si lo confirma el panel."

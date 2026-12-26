@@ -1456,20 +1456,22 @@ def panel_por_semana(m50, propias, spy_d, semanas):
 
 
 def fase_del_sp(semanal_, alarmas, panel=None):
-    """La fase de hoy (reglas.FASES) y sus cifras: {fase, desde, maximo, caida, minimo, subida, tope, confirma, duda}, con las fechas de los cierres semanales. La fase es None si no se puede saber; todo, None si falta el precio.
-    maximo: el cierre más alto que cuenta (con tendencia bajista o suelo, el de antes de la caída); caida: cuánto está por debajo, en %; minimo: el más bajo de la caída, si la hay; subida: cuánto ha subido desde él, en %.
+    """La fase de hoy (reglas.FASES) y sus cifras: {fase, desde, maximo, record, caida, minimo, subida, tope, confirma, duda}, con las fechas de los cierres semanales. La fase es None si no se puede saber; todo, None si falta el precio.
+    maximo: el cierre más alto que cuenta (con tendencia bajista o suelo, el de antes de la caída); record: ¿es también el más alto de siempre?, porque las reglas lo cuentan desde el último suelo; caida: cuánto está por debajo, en %; minimo: el más bajo de la caída, si la hay; subida: cuánto ha subido desde él, en %.
     Con suelo, tope: lo más que ha subido desde el mínimo, en %; confirma: cuándo lo confirmó el panel (reglas.confirma_panel); False, todavía no; None, no se sabe. duda, con tendencia bajista o
     suelo: ¿hay alguna semana en que el panel podría haberlo confirmado y no es seguro?"""
     x = None if semanal_ is None else semanal_.dropna()
     if x is None or len(x) < FASE_SEMANAS:
         return None
     ult = reglas.fases(x, alarmas, panel)[-1]
-    r = {"fase": reglas._unico(e_[0] for e_ in ult), **dict.fromkeys(("desde", "maximo", "caida", "minimo", "subida", "tope", "confirma", "duda"))}
+    r = {"fase": reglas._unico(e_[0] for e_ in ult), **dict.fromkeys(("desde", "maximo", "record", "caida", "minimo", "subida", "tope", "confirma", "duda"))}
     if r["fase"]:                                                   # si se siguen varios caminos, solo lo que sale igual en todos
         k, alto, bajo = zip(*((e_[1], e_[4] if e_[0] in ("bajista", *reglas.EN_SUELO) else e_[2], e_[3]) for e_ in ult))
         dia = lambda y: None if reglas._unico(y) is None else x.index[y[0]]
         cambia = lambda y: reglas._unico(None if q is None else float(100 * (x.iloc[-1] / x.iloc[q] - 1)) for q in y)
         r.update(desde=dia(k), maximo=dia(alto), caida=cambia(alto), minimo=dia(bajo), subida=cambia(bajo))
+        if r["maximo"] is not None:
+            r["record"] = float(x.iloc[alto[0]]) >= float(x.iloc[:alto[0] + 1].max())
         if r["fase"] in ("bajista", *reglas.EN_SUELO) and r["minimo"] is not None:
             r["duda"] = any(m == bajo[0] for _, m in getattr(panel, "dudas", ()))
         if r["fase"] in reglas.EN_SUELO and r["minimo"] is not None:
@@ -4381,7 +4383,7 @@ def main():
                                '<p>Con el CAPE en 30 o más basta una alarma. Así se ha encendido en tres épocas desde 1929. En 2000–02 y en 2022, la bolsa siguió cayendo (hasta un 41 % y un 20 % más). De marzo a mayo de 2025 fue una falsa alarma: bajó como mucho otro 10 % y un año después estaba un 19 % más arriba.</p>'
                                '<p>Con la bolsa barata y con suelo no se vende, aunque haya alarmas encendidas (punto 3). Desde 1929 solo se ha dado tres viernes, en mayo y junio de 2020: un año después, el S&amp;P 500 estaba entre un 41 y un 46 % más arriba.</p>', None, "rojo" if PELIGRO else None))
     with parte("Fila «Corrección, tendencia bajista y suelo»"):
-        F_DECIDE.append(fila_p(DECIDEN["fase"], "nivel" if D["fase"] else None, f"{tablero.FASES.get(tablero.fase(D), 'Cerca del máximo')}{', con desgaste' if tablero.desgaste(D) else ''}: {tablero.explica_fase(D, MD)}" if D["fase"] else "sin dato: falta el precio del S&P 500, o una alarma de la que depende",
+        F_DECIDE.append(fila_p(DECIDEN["fase"], "nivel" if D["fase"] else None, f"{tablero.FASES.get(tablero.fase(D), 'Ni corrección ni tendencia bajista')}{', con desgaste' if tablero.desgaste(D) else ''}: {tablero.explica_fase(D, MD)}" if D["fase"] else "sin dato: falta el precio del S&P 500, o una alarma de la que depende",
                                '<p><b>Tendencia alcista.</b> Desde 1950, el 6 % de esas semanas acabó en tendencia bajista en los 6 meses siguientes. Con la tendencia alcista en duda, el 21 %: más del triple, pero cuatro de cada cinco veces no pasa nada. Solo informa.</p>'
                                '<p><b>Con desgaste.</b> La tendencia sigue siendo alcista, pero está encendida la alarma de la inflación o la de la curva de tipos. Desde 1950, el S&amp;P 500 cayó un 20 % desde su máximo antes de un año en el 25 % de esas semanas, y en el 8 % con las dos apagadas. '
                                'De 12 veces, acertó en 6 (1969, 1980, 1987, 2006, 2019 y 2020) y falló en 6. No es una orden: un año después, el S&amp;P 500 estaba de media un 9 % más arriba. La alarma del paro no sirve para esto. Tampoco el RSI, el MACD, sus divergencias ni un estancamiento: con ellos cae las mismas veces que sin ellos.</p>'
@@ -4449,7 +4451,7 @@ def main():
     # Qué ha cambiado frente a la foto de hace al menos 6 días: primero lo que cambia de estado; después, solo las cifras
     PALABRA = {"Liquidez": {"verde": "favorable", "ambar": "neutral", "rojo": "desfavorable"}, "Valoración (ECY)": {"verde": "barata", "ambar": "cara", "rojo": "muy cara"},
                **{DECIDEN[k_]: {"rojo": "encendida", "no": "apagada"} for k_ in ("paro", "inflacion", "curva")}, DECIDEN["bajo"]: {"rojo": "por debajo", "si": "por encima", "no": "por encima"},
-               "Peligro": {"rojo": "sí", "no": "no"}, DECIDEN["fase"]: {**tablero.EN_PEQUENO, "normal": "cerca del máximo"}, DECIDEN["fed"]: {"si": "la da", "no": "no la da"}}
+               "Peligro": {"rojo": "sí", "no": "no"}, DECIDEN["fase"]: {**tablero.EN_PEQUENO, "normal": "ni corrección ni tendencia bajista"}, DECIDEN["fed"]: {"si": "la da", "no": "no la da"}}
     _pal = lambda n_, c_: PALABRA.get(n_, {}).get(c_) or {"compra": "se cumple", "si": "se cumple", "no": "no se cumple", "gris": "sin dato"}.get(c_, c_)
     foto = {}
     with parte("Foto del panel"):

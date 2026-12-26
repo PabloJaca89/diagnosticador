@@ -649,7 +649,7 @@ TITULO = {"peligro": "Peligro", "burbuja": "Burbuja", "muy cara": "Bolsa muy car
 NOMBRE_DATO = {"ecy": "el ECY de Shiller", "cape": "el CAPE de Shiller", "paro": "el paro (regla de Sahm)", "inflacion": "la inflación", "curva": "la curva de tipos",
                "bajo": f"la distancia del S&P 500 a su media de {MEDIA} semanas", "fase": "saber si hay corrección, tendencia bajista o suelo", "fed": "el balance de la Fed"}
 NOMBRE_ALARMA = {"paro": "el paro", "inflacion": "la inflación", "curva": "la curva de tipos"}
-FRASE_FASE = {"confirmado": "Hay suelo, y lo dan las dos señales", "normal": "El S&P 500 está cerca de su máximo", "correccion": "El S&P 500 está en una corrección", "superada": "El S&P 500 ha superado una corrección", "bajista": "Hay tendencia bajista y todavía no hay suelo", "suelo": "Hay suelo", None: "No se sabe si hay corrección, tendencia bajista o suelo"}
+FRASE_FASE = {"confirmado": "Hay suelo, y lo dan las dos señales", "normal": "El S&P 500 no está en corrección ni en tendencia bajista", "correccion": "El S&P 500 está en una corrección", "superada": "El S&P 500 ha superado una corrección", "bajista": "Hay tendencia bajista y todavía no hay suelo", "suelo": "Hay suelo", None: "No se sabe si hay corrección, tendencia bajista o suelo"}
 FRASE_NIVEL = {"burbuja": "La bolsa está en burbuja", **{z: f"La bolsa está {z}" for z in NIVELES[1:3]}, "intermedia": "La bolsa no está ni cara ni barata", **{z: f"La bolsa está {z}" for z in NIVELES[4:]}, None: "No se sabe cómo de cara está la bolsa"}
 _PARTE = {1: "todo", 2: "la mitad", 3: "un tercio", 4: "un cuarto", 5: "un quinto", 6: "un sexto"}
 

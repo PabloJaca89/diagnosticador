@@ -21,6 +21,7 @@ import pandas as pd  # noqa
 import diagnosticador as g  # noqa
 import reglas  # noqa
 import simulacion as Z  # noqa
+import tablero  # noqa
 import verificacion as V  # noqa
 
 SEMANA = dt.timedelta(weeks=1)
@@ -180,7 +181,7 @@ def bordes():
     s = pd.Series([50.0] * 210 + [100.0, 98, 80, 79, 88, 91] + [92.0] * 24, sem)
     nada, duda_ = [(False,) * 3] * 240, [(None, False, False)]
     r, corta = g.fase_del_sp(s, nada), g.fase_del_sp(s[-207:], nada[-207:])
-    sale = {"fase": S_, "desde": sem[215], "maximo": sem[210], "minimo": sem[213], "caida": r["caida"], "subida": r["subida"], "tope": r["subida"], "confirma": False, "duda": False}
+    sale = {"fase": S_, "desde": sem[215], "maximo": sem[210], "minimo": sem[213], "caida": r["caida"], "subida": r["subida"], "tope": r["subida"], "confirma": False, "duda": False, "record": True}
     if corta is not None or g.fase_del_sp(None, []) is not None or r != sale or abs(r["caida"] + 8) > 1e-9 or abs(r["subida"] - 100 * (92 / 79 - 1)) > 1e-9:
         mal.append(f"lo que dice la web de un suelo: {r}, {corta}")
 
@@ -207,6 +208,15 @@ def bordes():
     r = g.fase_del_sp(s[:213], nada[:213])
     if r["fase"] != C_ or r["maximo"] != sem[210] or r["minimo"] != sem[212] or abs(r["caida"] + 16) > 1e-9 or r["subida"] != 0:
         mal.append(f"lo que dice la web de una corrección: {r}")
+    # El cierre más alto se cuenta desde el último suelo: si antes hubo otro más alto (como en 2006 el de 2000), la web lo tiene que decir. No puede llamarlo «su cierre más alto» a secas
+    s = pd.Series([90.0] * 160 + [100.0, 60, 70] + [75.0] * 75 + [80.0, 80], sem)
+    for que, fin, fase, debe in (("alcista, bajo el máximo de antes", (80, 80), N_, True), ("alcista, un poco por debajo", (80, 78), N_, True), ("corrección", (80, 71), C_, True), ("superada", (71, 76), U_, True), ("bajista", (80, 63), B_, True),
+                                 ("alcista, con el máximo de siempre", (80, 101), N_, False), ("corrección desde el máximo de siempre", (101, 90), C_, False), ("bajista desde el máximo de siempre", (101, 80), B_, False)):
+        s.iloc[-3:] = [80.0, *map(float, fin)]
+        r = g.fase_del_sp(s, nada)
+        txt = tablero.explica_fase({"fase": r["fase"], "bajo": False, "paro": False, "inflacion": False, "curva": False, "ecy": 2.0, "cape": 20.0, "fed": False}, {"fase": r})
+        if r["fase"] != fase or "más alto" not in txt or ("más alto desde el último suelo" in txt) != debe or r["record"] is debe:
+            mal.append(f"el cierre más alto, {que}: {r['fase']}, «{txt}»")
     return mal
 
 
@@ -417,6 +427,7 @@ AVERIAS = [
     ("la inflación, desde el día 1", g, "+ pd.DateOffset(months=1) + pd.Timedelta(days=9))", "+ pd.DateOffset(months=1))"),
     ("cerca del límite, el paro de la segunda fuente se da por bueno", g, "si.fillna(2.0)", "si.fillna(0.0)"),
     ("la curva que falta cuenta como que no", g, "curva[k] = np.nan if len(z) < 12", "curva[k] = 0.0 if len(z) < 12"),
+    ("el cierre más alto desde el último suelo se da por el de siempre", g, "float(x.iloc[alto[0]]) >= float(x.iloc[:alto[0] + 1].max())", "True"),
     ("basta con 100 semanas de historia", g, "len(x) < FASE_SEMANAS", "len(x) < 100"),
     ("el balance de la Fed, aunque sea viejo", g, "(ULTIMO_VIERNES - b.index[-1]).days > 7", "False"),
     ("segundo cálculo: el suelo, con el 14 %", V, "ya = p[k] >= 1.15 * p[m] - 1e-9", "ya = p[k] >= 1.14 * p[m] - 1e-9"),
