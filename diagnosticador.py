@@ -87,7 +87,7 @@ Las dos, posición completa; una, la mitad; ninguna, a liquidez. Se revisa una v
 <li><b>Cerca de 0:</b> van cada uno por su lado.</li>
 <li><b>Cerca de −1:</b> cuando uno sube, el otro suele bajar.</li></ul>
 <p>No dice cuál gana más ni cuánto se mueve cada uno, y cambia con el tiempo: no asegura que en la próxima caída se comporten igual. Con pocas semanas puede salir una correlación por casualidad; la web dice hasta qué cifra.</p>
-<p class="nota">Correlación de Pearson de las variaciones semanales, con dividendos, de cierre de viernes a cierre de viernes; la semana en curso no cuenta. Hacen falta 20 semanas en común. No sale la liquidez, que casi no varía, ni FXE en euros. Los fondos (TERCIO, GEAR, AQR, GAMMA y GLOBAL) publican su valor a su propia hora y los demás son cierres de EE. UU.: su correlación con ellos puede salir algo más baja de lo que es.</p>""", []),
+<p class="nota">Correlación de Pearson de las variaciones semanales, con dividendos, de cierre de viernes a cierre de viernes; la semana en curso no cuenta. Hacen falta 20 semanas en común. No sale la liquidez, que casi no varía, ni FXE en euros. Los fondos (TERCIO, GEAR, AQR, GAMMA y GLOBAL) publican su valor a su propia hora, DBMFE y ORO cierran en Europa y los demás son cierres de EE. UU.: su correlación con ellos puede salir algo más baja de lo que es.</p>""", []),
     "variables": ("Variables", """
 <p><b>Percentil histórico:</b> qué parte de toda su historia, desde el año indicado, queda por debajo del valor actual (100 = máximo; 50 = lo normal).</p>
 <p><b>Cambio reciente:</b> en 13 semanas.</p>""", []),
@@ -417,8 +417,16 @@ FONDOS_B100 = {
               "archivo": "fondo_gamma.csv", "color": "#5d3a2e", "ficha": QUEFONDOS + "ES0140794001", "web": "quefondos", "corto": "gamma_global"},
     "GLOBAL": {"nombre": "Global Allocation R FI", "isin": "ES0116848005", "yahoo": "0P0000RREN.F", "titulo": ("GLOBAL ALLOCATION R",), "desde": "2010-01-01", "salto": 0.25,      # en marzo de 2020 varió un −16 % y un +20 % en un día
                "archivo": "fondo_global.csv", "color": "#64748b", "ficha": QUEFONDOS + "ES0116848005", "web": "quefondos", "corto": "global_allocation"},
+    # Cotizados en bolsa (26-12-2026): sin ficha ni histórico propio (sus precios no se guardan en datos/, que es público): 1 consulta al día cada uno. Se
+    # comprueban con un motor que mide lo mismo («contraste»): lo ganado en 52 semanas, en dólares, no puede diferir más de FONDO_CONTRASTE puntos.
+    "DBMFE": {"nombre": "iMGP DBi Managed Futures R EUR", "clase": "ETF", "isin": "LU2951555403", "yahoo": "DBMFE.PA", "titulo": ("DBI MANAGED FUTURES",), "desde": "2025-03-01",
+              "min": 300, "contraste": "DBMF", "color": "#16a34a", "ficha": "https://finance.yahoo.com/quote/DBMFE.PA", "corto": "dbmfe"},
+    # El mismo producto cotiza en euros (EGLN en Londres, PPFB en Xetra), pero Yahoo mezcla dólares y euros en EGLN hasta 2016 y PPFB empieza en 2021: se usa su cotización en dólares
+    "ORO": {"nombre": "iShares Physical Gold", "clase": "ETC", "isin": "IE00B4ND3602", "yahoo": "IGLN.L", "titulo": ("ISHARES PHYSICAL GOLD",), "desde": "2011-01-01", "divisa": "USD",
+            "contraste": "GLD", "color": "#e0a100", "ficha": "https://finance.yahoo.com/quote/IGLN.L", "corto": "oro"},
 }
 FONDO_MIN_DIAS, FONDO_SALTO = 600, 0.15           # días de historia que hacen falta la primera vez y mayor variación creíble de un día a otro (salvo el «salto» propio de un fondo)
+FONDO_CONTRASTE = 8                               # puntos
 B100_LARGO_PASO = 4                               # «desde que hay datos»: un punto cada 4 semanas
 B100_PERIODOS, CORREL_MIN = (24, 52, 156, 260), 20   # periodos que se pueden elegir (semanas) y semanas en común que hacen falta para dar una correlación
 REF_EUR = "€STR"                                  # referencia de liquidez de la vista en base 100 en euros
@@ -2542,7 +2550,7 @@ def _fondo_yahoo(F, todo):
     res = r.json()["chart"]["result"][0]
     meta = res.get("meta") or {}
     nombre = " ".join(str(meta.get(k) or "") for k in ("longName", "shortName")).upper()
-    if meta.get("currency") != "EUR" or not all(x in nombre for x in F["titulo"]):
+    if meta.get("currency") != F.get("divisa", "EUR") or not all(x in nombre for x in F["titulo"]):
         raise RuntimeError(f"no es el fondo esperado ({nombre[:60]}, {meta.get('currency')})")
     idx = pd.to_datetime(res["timestamp"], unit="s", utc=True).tz_convert("Europe/Madrid").tz_localize(None).normalize()
     s = pd.Series(res["indicators"]["quote"][0]["close"], index=idx, dtype=float).dropna()
@@ -2562,8 +2570,39 @@ def leer_ficha(pagina, isin):
     return pd.Timestamp(dt.datetime.strptime(m.group(2), "%d/%m/%Y")), float(m.group(1).replace(".", "").replace(",", "."))
 
 
+def revisar_fondo(F, s, minimo):
+    """Para (error) si la serie es corta, vieja o tiene una variación imposible."""
+    if len(s) < minimo:
+        raise RuntimeError(f"pocos datos ({len(s)} días)")
+    if (HOY - s.index[-1]).days > 10:
+        raise RuntimeError(f"su último dato es del {s.index[-1]:%d-%m-%Y}: desfasado")
+    salto = s.pct_change().abs()
+    if float(salto.max()) > F.get("salto", FONDO_SALTO):
+        raise RuntimeError(f"variación imposible el {salto.idxmax():%d-%m-%Y} ({float(salto.max()) * 100:.0f} % en un día)")
+
+
+def contrasta(clave, s, motor):
+    """Un cotizado frente al motor que mide lo mismo, los dos en dólares y por semanas: error si en 52 semanas no han ganado casi lo mismo."""
+    F = FONDOS_B100[clave]
+    q = pd.concat([s, motor], axis=1, sort=True).dropna() if s is not None and motor is not None else []
+    if len(q) < 53:
+        FONDO_INFO[clave]["comprobado"] = f"sin comprobar hoy con {F['contraste']}"
+        return
+    a, b = (float(q.iloc[-1, j] / q.iloc[-53, j] - 1) * 100 for j in (0, 1))
+    if abs(a - b) > FONDO_CONTRASTE:
+        raise RuntimeError(f"no cuadra con {F['contraste']}: en 52 semanas, {_con_signo(a)} frente a {_con_signo(b)}")
+    FONDO_INFO[clave]["comprobado"] = f"cuadra con {F['contraste']}: en 52 semanas, {_con_signo(a)} frente a {_con_signo(b)}"
+
+
 def descargar_fondo(clave):
     F, info = FONDOS_B100[clave], FONDO_INFO[clave]
+    if "contraste" in F:                              # cotizado: la serie entera cada día, sin guardarla
+        if PRUEBA_SIN and f"{F['corto']}_yahoo" in PRUEBA_SIN:
+            raise RuntimeError("PRUEBA: fuente anulada a propósito")
+        s = _fondo_yahoo(F, True)
+        revisar_fondo(F, s, F.get("min", FONDO_MIN_DIAS))
+        info.update(fuente=f"Yahoo Finance ({F['yahoo']})", fallo="", comprobado=f"sin comprobar hoy con {F['contraste']}")
+        return s
     h = leer_hist(F["archivo"])
     viejo = h["vl"].dropna() if "vl" in h else pd.Series(dtype=float)
     f_viejo = h["fuente"].reindex(viejo.index) if "fuente" in h else pd.Series("", index=viejo.index)
@@ -2580,13 +2619,7 @@ def descargar_fondo(clave):
         if PRUEBA_SIN and f"{F['corto']}_yahoo" in PRUEBA_SIN:
             raise RuntimeError("PRUEBA: fuente anulada a propósito")
         nuevo = _fondo_yahoo(F, not completo)
-        if len(nuevo) < (5 if completo else FONDO_MIN_DIAS):
-            raise RuntimeError(f"pocos datos ({len(nuevo)} días)")
-        if (HOY - nuevo.index[-1]).days > 10:
-            raise RuntimeError(f"su último dato es del {nuevo.index[-1]:%d-%m-%Y}: desfasado")
-        salto = nuevo.pct_change().abs()
-        if float(salto.max()) > F.get("salto", FONDO_SALTO):
-            raise RuntimeError(f"variación imposible el {salto.idxmax():%d-%m-%Y} ({float(salto.max()) * 100:.0f} % en un día)")
+        revisar_fondo(F, nuevo, 5 if completo else FONDO_MIN_DIAS)
         com = viejo.index.intersection(nuevo.index)
         if len(com) >= 3 and float((nuevo[com] / viejo[com] - 1).abs().max()) > 0.01:
             raise RuntimeError("no cuadra con el histórico guardado (más del 1 % de diferencia)")
@@ -2614,7 +2647,22 @@ def descargar_fondo(clave):
 
 
 def nombre_fondo(clave):
-    return f"{FONDOS_B100[clave]['nombre']} (valor liquidativo)"
+    F = FONDOS_B100[clave]
+    return f"{F['nombre']} ({F['clase'] + ', precio' if 'clase' in F else 'valor liquidativo'})"
+
+
+def dato_fondo(F, mon):
+    """Qué es la serie de un fondo en esa moneda: «valor liquidativo en euros pasado a dólares»."""
+    suya, otra = ("dólares", "euros") if F.get("divisa") == "USD" else ("euros", "dólares")
+    return f"{'precio' if 'clase' in F else 'valor liquidativo'} en {suya}" + ("" if (mon == "eur") == (suya == "euros") else f" pasado a {otra}")
+
+
+def fondo_en(clave, s, fx, mon):
+    """La serie de un fondo en dólares o en euros, con el cambio del BCE de ese día (o el último publicado)."""
+    en_usd = FONDOS_B100[clave].get("divisa") == "USD"
+    if en_usd == (mon == "usd"):
+        return s
+    return en_dolares(s, 1 / fx if en_usd else fx)
 
 
 def en_dolares(vl, fx):
@@ -3288,7 +3336,7 @@ def main():
         with parte(f"Estado de {k}"):
             if s_ is not None:
                 bloques.meta_simple(k, FONDO_INFO[k].get("fuente", "Yahoo Finance"), s_.index[-1], "W",
-                                    publicacion=f"{FONDOS_B100[k]['nombre']} ({FONDOS_B100[k]['isin']}), valor liquidativo", url=FONDOS_B100[k]["ficha"],
+                                    publicacion=f"{FONDOS_B100[k]['nombre']} ({FONDOS_B100[k]['isin']}), {'precio' if 'clase' in FONDOS_B100[k] else 'valor liquidativo'}", url=FONDOS_B100[k]["ficha"],
                                     valor_estado="SEGUNDA FUENTE" if FONDO_INFO[k].get("fallo") else "", origen=[nombre_fondo(k)])
     with parte("Estado de CAPE mundial"):
         if cm is not None:
@@ -3534,7 +3582,14 @@ def main():
             for k, s_ in fondos.items():
                 with parte(f"{k} en la base 100"):
                     if s_ is not None and fx_d is not None and len(s_) and len(fx_d):
-                        w_ = semanas_fondo(en_dolares(s_, fx_d), idx, con_prov)
+                        en_usd = fondo_en(k, s_, fx_d, "usd")
+                        if "contraste" in FONDOS_B100[k]:
+                            try:
+                                contrasta(k, semanal(en_usd), W.get(FONDOS_B100[k]["contraste"]))
+                            except RuntimeError as ex:      # no es de fiar: hoy no sale
+                                ERRORES.append((nombre_fondo(k), str(ex)[:120]))
+                                continue
+                        w_ = semanas_fondo(en_usd, idx, con_prov)
                         if w_ is not None:
                             crudo[k], ser[k] = w_, base100(w_)
             # Misma vista en euros (botón «En euros», 21-12-2026): cada precio en dólares dividido por el cambio euro-dólar del BCE de ese
@@ -3560,7 +3615,7 @@ def main():
                         ser_e[t] = [None if pd.isna(a) else float(a) for a in s.values]
                     for k, s_ in fondos.items():
                         if k in ser:
-                            w_ = semanas_fondo(s_, idx, con_prov)
+                            w_ = semanas_fondo(fondo_en(k, s_, fx_d, "eur"), idx, con_prov)
                             if w_ is not None:
                                 crudo_e[k], ser_e[k] = w_, base100(w_)
                     if caja_eur is not None and len(caja_eur):
@@ -3575,9 +3630,9 @@ def main():
             b100 = {"f": fechas_b, "s": ser, "ref": REFERENCIA, "prov": con_prov, "se": ser_e, "refe": REF_EUR,
                     "c": {**{m["t"]: COLOR_GRUPO.get(GRUPO.get(m["t"], ""), "#555") for m in motores}, **{k: F["color"] for k, F in FONDOS_B100.items()}},
                     "n": {**{m["t"]: m["nombre"] for m in motores}, REFERENCIA: "Letras del Tesoro",
-                          **{k: f"{F['nombre']} (fondo; valor liquidativo en euros pasado a dólares)" for k, F in FONDOS_B100.items()},
+                          **{k: f"{F['nombre']} ({F.get('clase', 'fondo')}; {dato_fondo(F, 'usd')})" for k, F in FONDOS_B100.items()},
                           REF_EUR: "Liquidez en euros (€STR; antes de 10-2019, EONIA)"},
-                    "ne": {k: f"{F['nombre']} (fondo; valor liquidativo en euros)" for k, F in FONDOS_B100.items()}}
+                    "ne": {k: f"{F['nombre']} ({F.get('clase', 'fondo')}; {dato_fondo(F, 'eur')})" for k, F in FONDOS_B100.items()}}
             # Correlación entre los que se marquen: solo semanas cerradas; sin la liquidez, y en euros sin FXE (es el euro medido en euros: no varía)
             with parte("Correlaciones de la base 100"):
                 cerradas = lambda q, fuera: {t: x[x.index <= ULTIMO_VIERNES] for t, x in q.items() if t not in fuera}
@@ -3598,9 +3653,9 @@ def main():
                     l_eur = {t: s_ / fx_l for t, s_ in l_usd.items() if t in ser_e}
                     for k in FONDOS_B100:
                         if k in ser:
-                            l_usd[k] = semanas_fondo(en_dolares(fondos[k], fx_d), todo_i, con_prov)
+                            l_usd[k] = semanas_fondo(fondo_en(k, fondos[k], fx_d, "usd"), todo_i, con_prov)
                         if k in ser_e:
-                            l_eur[k] = semanas_fondo(fondos[k], todo_i, con_prov)
+                            l_eur[k] = semanas_fondo(fondo_en(k, fondos[k], fx_d, "eur"), todo_i, con_prov)
                     if ser_e:
                         l_eur[REF_EUR] = caja_eur.reindex(caja_eur.index.union(pd.DatetimeIndex(fechas_l))).ffill().reindex(pd.DatetimeIndex(fechas_l)).set_axis(todo_i)
                     quita = lambda q: {t: s_ for t, s_ in q.items() if s_ is not None and s_.notna().any()}
@@ -3931,11 +3986,11 @@ def main():
             empiezan = "Sus datos empiezan: " + "; ".join(f"{k}, {fondos[k].index[0]:%d-%m-%Y}" for k in hay_f) + "." if hay_f else ""
             H.append('<p class="nota" id="b100-nota-usd">Cuánto vale hoy lo que valía 100 al inicio del periodo (dividendos incluidos, en dólares). '
                      'Línea negra discontinua: letras del Tesoro (BIL). Escala logarítmica. Marca o desmarca motores o grupos enteros. '
-                     + (f'<b>{e(" · ".join(hay_f))}</b>: fondos de inversión, no motores, pasados a dólares para compararlos. ' if hay_f else "")
+                     + (f'<b>{e(" · ".join(hay_f))}</b>: productos concretos, no motores, pasados a dólares para compararlos. ' if hay_f else "")
                      + f'{e(empiezan)}</p>'
                      '<p class="nota" id="b100-nota-eur" hidden>En euros: lo que ha ganado o perdido un inversor en euros que no cubre la divisa (dividendos '
                      'incluidos). Cada precio en dólares se pasa a euros con el cambio de referencia del BCE de ese día (o el último publicado); los '
-                     'fondos, con su valor liquidativo en euros. Línea negra discontinua: liquidez en euros (€STR; antes de 10-2019, EONIA), en vez de las letras '
+                     'fondos de inversión, con su valor liquidativo en euros. Línea negra discontinua: liquidez en euros (€STR; antes de 10-2019, EONIA), en vez de las letras '
                      'del Tesoro. FXE (euro) queda casi plano: es el euro medido en euros. Escala logarítmica. ' + f'{e(empiezan)}</p>')
             grupos_presentes = [g for g in COLOR_GRUPO if any(GRUPO.get(m["t"]) == g for m in motores)]
             H.append('<div class="leyenda">' + "".join(
@@ -3944,9 +3999,8 @@ def main():
             H.append('<div class="filtros">' + "".join(
                 f'<label data-tip="{e(m["t"] + " · " + DESC.get(m["t"], ""))}"><input type="checkbox" class="fm" value="{m["t"]}" '
                 f'data-g="{e(GRUPO.get(m["t"], ""))}"{" checked" if m["t"] == MOTOR_INICIAL else ""}> {e(m["t"])}</label>' for m in motores)
-                     + "".join(f'<label class="fondo" data-tip="{e(F["nombre"])} ({F["isin"]}) · fondo de inversión, no es un motor: valor liquidativo diario en euros '
-                               f'(fuente: {e(FONDO_INFO[k].get("fuente", "Yahoo Finance"))}; {e(FONDO_INFO[k].get("comprobado", "segunda fuente"))}) pasado a dólares con el cambio '
-                               f'del BCE para compararlo con los motores. Datos desde el {fondos[k].index[0]:%d-%m-%Y}."><input type="checkbox" class="fm" value="{k}" checked> '
+                     + "".join(f'<label class="fondo" data-tip="{e(F["nombre"])} ({F["isin"]}) · {F.get("clase", "fondo de inversión")}, no es un motor: {dato_fondo(F, "usd")} '
+                               f'(fuente: {e(FONDO_INFO[k].get("fuente", "Yahoo Finance"))}; {e(FONDO_INFO[k].get("comprobado", "segunda fuente"))}). El cambio de moneda, con el del BCE. Datos desde el {fondos[k].index[0]:%d-%m-%Y}."><input type="checkbox" class="fm" value="{k}" checked> '
                                f'<span class="chip" style="background:{F["color"]}"></span><b>{k}</b></label>' for k, F in FONDOS_B100.items() if k in hay_f)
                      + '</div>')
             for k in FONDOS_B100:

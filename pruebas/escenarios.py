@@ -115,7 +115,7 @@ SITUACIONES = {
     "no_coincide": {"cambia_segundo": True, "espera": {"datos": {"paro": None}, "avisa": "Alarma del paro"}},
     "sin_segundo": {"rompe": ["verificacion.calcular"], "espera": {"peligro": None, "tramo": None, "ecy": None, "dolar": None, "avisa": "Segundo cálculo"}},
     "dato_imposible": {"vix": 450.0, "espera": {"avisa": "VIX: valor imposible"}},
-    "fondos": {"fondos": "bien", "espera": {}},                      # la vista en base 100 con cuatro fondos simulados, de 2011, 2017, 2018 y 2021
+    "fondos": {"fondos": "bien", "espera": {}},                      # la vista en base 100 con cuatro fondos y dos cotizados simulados, de 2011 a 2025
     "fondos_mal": {"fondos": "mal", "espera": {"avisa": "Gamma Global A"}},
     "errores": {"rompe": ["reglas.que_toca", "svg_medidor", "bloques.b_credito", "resumen_amplitud", "bloques.estado_html"], "espera": {"sin_ordenes": True}},
     "errores_tarjetas": {**PV, **NADA, "rompe": ["tablero.tarjetas"], "espera": {"dice": "hoy no se pueden enseñar (ver el detector de fallos)"}, "orden": SEXTO},      # la orden sigue saliendo
@@ -130,7 +130,9 @@ SENAL = {"salidas": "Salidas de fondos (Fed)", "estres_extremo": "Estrés de cr�
 
 
 FONDOS = {"GEAR": ("0P00013398.F", "IE00BLP5S460", "Jupiter Merian Glb Eq Abs Rt L € H Acc", "2011-11-24", 1.0, .00018), "AQR": ("0P0001BD9S.F", "LU1662506093", "AQR Style Premia UCITS RAE EUR", "2017-10-19", 100.0, .0002),
-          "GAMMA": ("0P0001MABK.F", "ES0140794001", "Gamma Global A FI", "2021-04-23", 10.0, .00024), "GLOBAL": ("0P0000RREN.F", "ES0116848005", "Global Allocation R FI", "2018-01-03", 10.0, .00026)}
+          "GAMMA": ("0P0001MABK.F", "ES0140794001", "Gamma Global A FI", "2021-04-23", 10.0, .00024), "GLOBAL": ("0P0000RREN.F", "ES0116848005", "Global Allocation R FI", "2018-01-03", 10.0, .00026),
+          "DBMFE": ("DBMFE.PA", "LU2951555403", "iMGP DBi Managed Futures R EUR ETF", "2025-04-28", 95.0, .0008), "ORO": ("IGLN.L", "IE00B4ND3602", "iShares Physical Gold ETC", "2011-04-08", 29.0, .0002)}
+EN_DOLARES = ("ORO",)                                                   # los demás, en euros
 
 
 def valores(k, hasta):
@@ -143,7 +145,7 @@ def valores(k, hasta):
 
 
 def fuentes_simuladas(modo, hasta):
-    """Yahoo y las fichas de los cuatro fondos. «mal»: un fondo que no es el que se pide, otro que no cuadra con su ficha, otro con una variación imposible y otro en otra moneda."""
+    """Yahoo y las fichas de los fondos. «mal»: un fondo que no es el que se pide, otro que no cuadra con su ficha, otro con una variación imposible y dos en otra moneda."""
     import requests
     _get = requests.get
 
@@ -159,7 +161,7 @@ def fuentes_simuladas(modo, hasta):
                     nombre = "Jupiter Merian World Equity L EUR Acc"
                 if modo == "mal" and f == "GAMMA":
                     px[-400:] = [x * 1.5 for x in px[-400:]]
-                c = json.dumps({"chart": {"result": [{"meta": {"currency": "USD" if modo == "mal" and f == "GLOBAL" else "EUR", "longName": nombre}, "timestamp": [int(d.timestamp()) + 43200 for d, _ in v], "indicators": {"quote": [{"close": px}]}}]}})
+                c = json.dumps({"chart": {"result": [{"meta": {"currency": "USD" if (f in EN_DOLARES) != (modo == "mal" and f in ("GLOBAL", "ORO")) else "EUR", "longName": nombre}, "timestamp": [int(d.timestamp()) + 43200 for d, _ in v], "indicators": {"quote": [{"close": px}]}}]}})
             else:
                 d, x = v[-2]
                 x *= 1.02 if modo == "mal" and f == "AQR" else 1
@@ -187,8 +189,9 @@ def revisa_toda_correlacion(D, hasta):
     mal, q = [], ((D.get("k") or {}).get("eur") or {}).get("todo")
     if not q or "todo" not in D["k"]["usd"]:
         return ["no están las correlaciones de toda la historia"]
-    for i, a in enumerate(FONDOS):
-        for b in list(FONDOS)[i + 1:]:
+    en_euros = [f for f in FONDOS if f not in EN_DOLARES]
+    for i, a in enumerate(en_euros):
+        for b in en_euros[i + 1:]:
             x, y = viernes_de(a, hasta), viernes_de(b, hasta)
             f = sorted(set(x) & set(y))
             u = [x[f[n]] / x[f[n - 1]] - 1 for n in range(1, len(f))]
@@ -235,6 +238,8 @@ def revisa_fondos(modo, idx, hasta):
             if k not in E or k not in U:
                 mal.append(f"{vista}: no sale {k}")
                 continue
+            if k in EN_DOLARES:                                        # se compara en la moneda en que cotiza
+                F, E = (D["f"], U) if vista == "5 años" else (D["l"]["usd"]["f"], U)
             q = [(f, x) for f, x in zip(F, E[k]) if x is not None]
             if vista == "toda" and abs((datetime.date.fromisoformat(q[0][0]) - datetime.date.fromisoformat(FONDOS[k][3])).days) > 7:
                 mal.append(f"{k} empieza el {q[0][0]} y tiene datos desde el {FONDOS[k][3]}")
@@ -385,8 +390,14 @@ def prepara(caso):
     g.actualizar_amplitud = amplitud
     if C.get("fondos"):
         fuentes_simuladas(C["fondos"], g.HOY - pd.Timedelta(days=1))
-        _leer, propios = g.leer_hist, {g.FONDOS_B100[f]["archivo"] for f in FONDOS}      # sin su histórico de verdad: no puede cuadrar con valores inventados
+        _leer, propios = g.leer_hist, {g.FONDOS_B100[f].get("archivo") for f in FONDOS}      # sin su histórico de verdad: no puede cuadrar con valores inventados
         g.leer_hist = lambda nombre, clave=None: pd.DataFrame() if nombre in propios else _leer(nombre, clave)
+        _contrasta = g.contrasta                                    # un precio inventado no puede cuadrar con el motor de verdad: se le da uno que gana 5 puntos más («bien») o 15 menos («mal»)
+
+        def contrasta(clave, s, motor):
+            n = pd.Series(range(len(s)), index=s.index) / 52
+            return _contrasta(clave, s, s * (1.05 if C["fondos"] == "bien" else .85) ** n)
+        g.contrasta = contrasta
     _seguro = g.seguro
 
     def seguro(nombre, fn, *a, **k):
