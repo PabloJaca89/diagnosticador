@@ -61,7 +61,7 @@ De 1970 a 1997, con datos aproximados, el S&amp;P 500 ganó de media un 18,5 % e
 <p>Dos señales con cierres de mes: precio por encima de la media de sus 10 últimos cierres (Faber) y rentabilidad de 12 meses mayor que la de la liquidez (Moskowitz, Ooi y Pedersen).
 Las dos, posición completa; una, la mitad; ninguna, a liquidez. Se revisa una vez al mes.</p>
 <p><b>Comprobación (mismos motores, 2004–2026):</b> 6,6 % anual con una caída máxima del −12 %, frente al 8,4 % y −32 % de no usarla. 2008: −3 % frente a −31 %; 2009–2019: +65 % frente a
-+168 %. Protege en las caídas y cuesta rentabilidad en las subidas largas. En euros no se ha comprobado.</p>""",
++168 %. Protege en las caídas y cuesta rentabilidad en las subidas largas. En euros no se ha comprobado. Global Allocation (GLOBAL) no entró en esa comprobación: sale solo como consulta.</p>""",
         [("Faber (2007): A Quantitative Approach to Tactical Asset Allocation", "https://papers.ssrn.com/abstract=962461"),
          ("Moskowitz, Ooi y Pedersen (2012): Time series momentum", "https://papers.ssrn.com/abstract=2089463")]),
     "ind_val": ("Valoración", """
@@ -79,7 +79,7 @@ Las dos, posición completa; una, la mitad; ninguna, a liquidez. Se revisa una v
 <ul><li><b>Línea negra discontinua:</b> las letras del Tesoro (BIL), la referencia de liquidez. Lo que queda por debajo lo ha hecho peor que tener el dinero en liquidez.</li>
 <li><b>Escala logarítmica:</b> la misma distancia vertical equivale al mismo porcentaje de subida o bajada, esté la línea arriba o abajo.</li>
 <li>Debajo, la rentabilidad de cada uno en el periodo, de mayor a menor.</li>
-<li><b>«Desde que hay datos»:</b> toda la historia desde el primer dato del fondo más antiguo, con un punto cada 4 semanas. El que empieza más tarde parte de 100 en su primer dato, y la lista dice desde qué día: no son periodos iguales, así que entre ellos no se pueden comparar directamente. El color compara a cada uno con la liquidez en sus mismas fechas.</li>
+<li><b>«Desde que hay datos»:</b> toda la historia desde el primer dato del fondo más antiguo, con un punto cada 4 semanas. El que empieza más tarde parte de 100 en su primer dato, y la lista dice desde qué día: no son periodos iguales, así que entre ellos no se pueden comparar directamente. El color compara a cada uno con la liquidez en sus mismas fechas. La correlación de cada pareja cuenta todas las semanas en que hay datos de los dos.</li>
 </ul>
 <p><b>Moneda.</b> En dólares, o en euros sin cubrir la divisa: cada precio se pasa con el cambio del BCE de ese día y la referencia pasa a ser la liquidez en euros (€STR; antes de 10-2019, EONIA).</p>
 <p><b>Correlación (de −1 a +1).</b> Compara lo que sube o baja cada uno cada semana, en el periodo y la moneda elegidos.</p>
@@ -397,6 +397,7 @@ COLOR_GRUPO = {"Renta variable": "#2f6fdb", "Factores": "#8e44ad", "Renta fija":
                "Alternativos": "#16a085"}
 B100_SEMANAS = 260          # historia máxima de la vista en base 100 (5 años)
 EXCLUIR_TOP = {"Alternativos"}      # coberturas y estrategias: fuera de la tendencia por motor
+TEND_FONDOS = {"GLOBAL": "Macro y contrarian"}      # fondos de FONDOS_B100 que sí salen en la tendencia por motor, solo de consulta (26-12-2026)
 MOTOR_INICIAL = "SPY"             # único motor marcado de inicio en la vista en base 100
 # Fondos de inversión en la vista en base 100, marcados de inicio (21, 24 y 25-12-2026): solo para verlos junto a los motores; no son motores ni entran
 # en ninguna regla. «yahoo»: valor liquidativo diario en euros. «titulo»: palabras que tiene que llevar el nombre que da Yahoo. «ficha»: página que da el
@@ -422,6 +423,7 @@ B100_LARGO_PASO = 4                               # «desde que hay datos»: un 
 B100_PERIODOS, CORREL_MIN = (24, 52, 156, 260), 20   # periodos que se pueden elegir (semanas) y semanas en común que hacen falta para dar una correlación
 REF_EUR = "€STR"                                  # referencia de liquidez de la vista en base 100 en euros
 DESC = {
+    "GLOBAL": "Global Allocation R FI (ES0116848005): fondo de inversión macro y contrarian. Su valor liquidativo en euros se pasa a dólares con el cambio del BCE.",
     "ACWI": "iShares MSCI ACWI: bolsa mundial, países desarrollados y emergentes.",
     "SPY": "SPDR S&P 500: las 500 mayores empresas de EE. UU., ponderadas por tamaño.",
     "RSP": "Invesco S&P 500 Equal Weight: las mismas 500 empresas, todas con el mismo peso.",
@@ -2510,14 +2512,14 @@ def texto_mundial(cm, em):
 FONDO_INFO = {k: {} for k in FONDOS_B100}
 
 
-def correlaciones(precios):
+def correlaciones(precios, periodos=None):
     """{periodo: {"n": {motor: semanas con dato}, "m": {motor: {otro: correlación}}}} entre las variaciones de cada semana cerrada (sin redondear antes)."""
     d = pd.DataFrame(precios).pct_change(fill_method=None)
     out = {}
-    for n in B100_PERIODOS:
+    for k, n in (periodos or {str(n): n for n in B100_PERIODOS}).items():
         x = d.iloc[-n:]
         c = x.corr(min_periods=CORREL_MIN)
-        out[str(n)] = {"n": {t: int(x[t].notna().sum()) for t in x}, "m": {a: {b: round(float(c.loc[a, b]), 2) + 0.0 for b in list(x)[j + 1:] if pd.notna(c.loc[a, b])} for j, a in enumerate(x)}}      # cada pareja, una vez
+        out[k] = {"n": {t: int(x[t].notna().sum()) for t in x}, "m": {a: {b: round(float(c.loc[a, b]), 2) + 0.0 for b in list(x)[j + 1:] if pd.notna(c.loc[a, b])} for j, a in enumerate(x)}}      # cada pareja, una vez
     return out
 
 
@@ -3605,6 +3607,11 @@ def main():
                     p_l, s_l = larga_b100(todo_i, quita(l_usd))
                     p_e, s_e = larga_b100(todo_i, quita(l_eur)) if ser_e else ([], {})
                     b100["l"] = {"usd": {"f": [f"{fechas_l[q]:%Y-%m-%d}" for q in p_l], "s": s_l}, "eur": {"f": [f"{fechas_l[q]:%Y-%m-%d}" for q in p_e], "s": s_e}}
+                    # Correlación de toda la historia (26-12-2026): con todas las semanas, no solo las que se dibujan; cada pareja, desde que hay datos de los dos
+                    with parte("Correlaciones de toda la historia"):
+                        for mon, q, sin in (("usd", l_usd, (REFERENCIA,)), ("eur", l_eur, (REF_EUR, "FXE"))):
+                            if (b100.get("k") or {}).get(mon):
+                                b100["k"][mon].update(correlaciones(cerradas(quita(q), sin), {"todo": len(todo_i)}))
     if p_.fallo:
         b100 = None
 
@@ -3744,9 +3751,15 @@ def main():
     with parte("Cambio euro-dólar semanal"):
         fx_w = semanal(eur_d2["usd"]) if isinstance(eur_d2, dict) and "usd" in eur_d2 else None
     tend = []
-    for t, nombre in MOTORES:
+    for t, nombre in [*MOTORES, *TEND_FONDOS.items()]:
         with parte(f"Tendencia de {t}"):
-            if W.get(t) is None or GRUPO.get(t) in EXCLUIR_TOP:
+            if t in TEND_FONDOS:                          # valor liquidativo en euros; en dólares, con el cambio del BCE de cada día
+                vl = fondos.get(t)
+                s_usd, s_eur = (semanal(en_dolares(vl, eur_d2["usd"])) if "usd" in eur_d2 else None, semanal(vl)) if vl is not None and len(vl) else (None, None)
+            else:
+                s_usd = W.get(t)
+                s_eur = (s_usd / fx_w.reindex(s_usd.index).ffill()).dropna() if s_usd is not None and fx_w is not None and t != "FXE" else None
+            if s_usd is None or GRUPO.get(t) in EXCLUIR_TOP:
                 continue
             def filtro(s):
                 m_ = s.resample("ME").last()
@@ -3771,8 +3784,8 @@ def main():
                 if r_ is None or m_ok is None:            # sin una de las dos señales no hay lectura (nunca se cuenta como «no»)
                     return None
                 return {2: "ALCISTA", 1: "MIXTA", 0: "BAJISTA"}[int(r_[0]) + int(m_ok)]
-            r_usd = filtro(W[t])
-            r_eur = filtro((W[t] / fx_w.reindex(W[t].index).ffill()).dropna()) if fx_w is not None and t != "FXE" else None
+            r_usd = filtro(s_usd)
+            r_eur = filtro(s_eur) if s_eur is not None else None
             m_usd = mom_ok(r_usd, ref_w)
             if estado(r_usd, m_usd) is None:
                 continue
@@ -5066,17 +5079,16 @@ window.addEventListener('scroll',function(){var t0=document.getElementById('tip'
  function visibles(){var v=[],s=S();document.querySelectorAll('.fm').forEach(function(c){if(c.checked&&s[c.value])v.push(c.value);});return v;}
  function cTxt(v){return v==null?'—':(v>0?'+':v<0?'−':'')+num(Math.abs(v),2);}
  // Correlaciones entre los marcados: ya vienen calculadas del programa (con los precios sin redondear); aquí solo se pintan
- function correl(N){if(!cor)return;var K=D&&D.k,q=K&&K[MON]&&K[MON][N],h='<h3>Correlación entre los marcados</h3>';
-  if(per.value==='todo'){cor.innerHTML=h+'<p class="nota">Elige un periodo de hasta 5 años para verla.</p>';return;}
+ function correl(N){if(!cor)return;var todo=per.value==='todo',K=D&&D.k,q=K&&K[MON]&&K[MON][todo?'todo':N],h='<h3>Correlación entre los marcados</h3>';
   if(!q){cor.innerHTML=h+'<p class="nota">Sin dato hoy.</p>';return;}
   var t=visibles().filter(function(x){return q.m[x];}),fuera=visibles().filter(function(x){return !q.m[x];});
   if(t.length<2){cor.innerHTML=h+'<p class="nota">Marca al menos dos para ver su correlación.</p>';return;}
   var nn=Math.max.apply(null,Object.keys(q.n).map(function(x){return q.n[x];})),az=Math.round(196/Math.sqrt(nn))/100,corto=t.filter(function(x){return q.n[x]<0.95*nn;}),y=K.hasta.split('-');
   h+='<p class="nota">+1: se mueven a la vez · 0: sin relación · −1: al revés. Variaciones semanales de las últimas '+nn+' semanas cerradas, hasta el '+y[2]+'-'+y[1]+'-'+y[0]+(MON==='eur'?', en euros':', en dólares')+'. Entre −'+num(az,2)+' y +'+num(az,2)+' puede ser casualidad.'+
-   (corto.length?' Con menos semanas: '+corto.map(function(x){return esc(x)+' ('+q.n[x]+')';}).join(', ')+'.':'')+(fuera.length?' Sin correlación en euros: '+fuera.map(esc).join(', ')+', porque es el euro medido en euros.':'')+'</p>';
+   (todo?' Cada pareja, desde que hay datos de los dos: con menos semanas, la casualidad llega más lejos.':'')+(corto.length?' Con menos semanas: '+corto.map(function(x){return esc(x)+' ('+q.n[x]+')';}).join(', ')+'.':'')+(fuera.length?' Sin correlación en euros: '+fuera.map(esc).join(', ')+', porque es el euro medido en euros.':'')+'</p>';
   h+='<div class="cor-caja"><table><tr><th></th>'+t.map(function(a){return '<th>'+esc(a)+'</th>';}).join('')+'</tr>'+t.map(function(a){return '<tr><th>'+esc(a)+'</th>'+t.map(function(b){
    if(a===b)return '<td>·</td>';var v=q.m[a][b];if(v===undefined)v=q.m[b][a];if(v===undefined)v=null;
-   return '<td data-a="'+esc(a)+'" data-b="'+esc(b)+'"'+(v==null?'':' style="background:rgba('+(v>=0?'47,111,219':'224,123,40')+','+(Math.abs(v)*0.55).toFixed(2)+')"')+' data-tip="'+esc(a+' y '+b+': '+cTxt(v)+(v==null?' (menos de '+K.min+' semanas en común)':''))+'">'+cTxt(v)+'</td>';}).join('')+'</tr>';}).join('')+'</table></div>';
+   return '<td data-a="'+esc(a)+'" data-b="'+esc(b)+'"'+(v==null?'':' style="background:rgba('+(v>=0?'47,111,219':'224,123,40')+','+(Math.abs(v)*0.55).toFixed(2)+')"')+' data-tip="'+esc(a+' y '+b+': '+cTxt(v)+(v==null?' (menos de '+K.min+' semanas en común)':todo?' ('+Math.min(q.n[a],q.n[b])+' semanas en común)':''))+'">'+cTxt(v)+'</td>';}).join('')+'</tr>';}).join('')+'</table></div>';
   cor.innerHTML=h;}
  function dibujar(){if(caja.hidden)return;correl(String(parseInt(per.value,10)||24));
   if(!D||!D.f||D.f.length<2){graf.innerHTML='<p class="nota">Sin datos suficientes.</p>';rank.innerHTML='';return;}

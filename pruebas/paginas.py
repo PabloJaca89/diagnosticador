@@ -166,6 +166,17 @@ def correlaciones(pg, ruta):
                 if (r is None) != (v is None) or r is not None and (abs(r - v) > (0.012 if fino else 0.05) or abs(v) > 1):
                     mal.append(f"correlación {mon} {per} semanas, {a} y {b}: la web dice {x} y sale {r}")
                 vistas += 1
+        if D.get("l") and D["l"][mon]["f"]:                            # toda la historia: la gráfica no lleva todas las semanas; aquí, que se pinta lo calculado (la cuenta, en escenarios.py)
+            q = (D["k"].get(mon) or {}).get("todo")
+            pg.select_option("#b100-per", "todo")
+            pg.wait_for_timeout(40)
+            celdas = pg.eval_on_selector_all(".b100-cor td[data-a]", "l => l.map(x => [x.dataset.a, x.dataset.b, x.textContent])")
+            if not q or len(celdas) != len(q["m"]) * (len(q["m"]) - 1):
+                mal.append(f"correlaciones {mon}, toda la historia: {len(celdas)} casillas")
+            for a, b, x in celdas if q else ():
+                r = q["m"][a].get(b, q["m"][b].get(a))
+                if x != ("—" if r is None else f"{'+' if r > 0 else '−' if r < 0 else ''}{abs(r):.2f}".replace(".", ",")) or r is not None and abs(r) > 1:
+                    mal.append(f"correlación {mon}, toda la historia, {a} y {b}: la web dice {x} y es {r}")
     if not vistas:
         mal.append("no se ve ninguna correlación")
     mal += toda_la_historia(pg, D)

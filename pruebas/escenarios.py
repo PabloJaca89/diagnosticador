@@ -172,6 +172,55 @@ def fuentes_simuladas(modo, hasta):
     requests.get = get
 
 
+def viernes_de(k, hasta):
+    """{viernes: último valor inventado de esa semana}, solo semanas cerradas."""
+    s = {}
+    for d, x in valores(k, hasta):
+        v = d.date() + datetime.timedelta(days=(4 - d.weekday()) % 7)
+        if v <= hasta:
+            s[v] = x
+    return s
+
+
+def revisa_toda_correlacion(D, hasta):
+    """La correlación de toda la historia, en euros, de cada pareja de fondos inventados: contada aparte, con todas las semanas en que hay datos de los dos."""
+    mal, q = [], ((D.get("k") or {}).get("eur") or {}).get("todo")
+    if not q or "todo" not in D["k"]["usd"]:
+        return ["no están las correlaciones de toda la historia"]
+    for i, a in enumerate(FONDOS):
+        for b in list(FONDOS)[i + 1:]:
+            x, y = viernes_de(a, hasta), viernes_de(b, hasta)
+            f = sorted(set(x) & set(y))
+            u = [x[f[n]] / x[f[n - 1]] - 1 for n in range(1, len(f))]
+            w = [y[f[n]] / y[f[n - 1]] - 1 for n in range(1, len(f))]
+            mu, mw = sum(u) / len(u), sum(w) / len(w)
+            r = sum((p - mu) * (s - mw) for p, s in zip(u, w)) / (sum((p - mu) ** 2 for p in u) * sum((s - mw) ** 2 for s in w)) ** .5
+            c = q["m"].get(a, {}).get(b, q["m"].get(b, {}).get(a))
+            if c is None or abs(c - r) > .03:
+                mal.append(f"correlación de toda la historia, {a} y {b}: la web dice {c} y sale {r:.2f}")
+        if abs(q["n"].get(a, 0) - (len(viernes_de(a, hasta)) - 1)) > 2:
+            mal.append(f"toda la historia, {a}: {q['n'].get(a)} semanas y son {len(viernes_de(a, hasta)) - 1}")
+    return mal
+
+
+def revisa_tendencia(modo, idx, hasta):
+    """La fila de Global Allocation en «Tendencia por motor»: sus dos cifras en euros, contadas aparte. Con un dato que no es de fiar, no sale."""
+    m = re.search(r'<tr>(?:(?!</tr>).)*>GLOBAL</span></b></td>(.*?)</tr>', idx, re.S)
+    if modo == "mal":
+        return ["la tabla de tendencia usa Global Allocation, que no es de fiar"] if m else []
+    if not m:
+        return ["la tabla de tendencia no tiene Global Allocation"]
+    meses = {}
+    for v, x in sorted(viernes_de("GLOBAL", hasta).items()):
+        if (v.year, v.month) < (hasta.year, hasta.month) or (hasta + datetime.timedelta(days=1)).month != hasta.month:
+            meses[(v.year, v.month)] = x
+    c = list(meses.values())
+    quiere = [(c[-1] / (sum(c[-10:]) / 10) - 1) * 100, (c[-1] / c[-13] - 1) * 100]
+    celdas = [re.sub(r"<[^>]+>", "", x) for x in re.findall(r"<td>(.*?)</td>", m.group(1), re.S)]
+    dice = [float(re.search(r"[+−][\d.,]+", x).group(0).replace("−", "-").replace(".", "").replace(",", ".")) for x in celdas[-2:]]
+    return [] if all(abs(a - b) < .06 for a, b in zip(dice, quiere)) else [f"tendencia de Global Allocation en euros: la web dice {dice} y sale {quiere[0]:.2f} y {quiere[1]:.2f}"]
+
+
 def revisa_fondos(modo, idx, hasta):
     """Lo que dibuja la gráfica en base 100, frente a los valores inventados."""
     D = json.loads(re.search(r'id="b100-datos" type="application/json">(.*?)</script>', idx, re.S).group(1).replace("<\\/", "</"))
@@ -198,7 +247,7 @@ def revisa_fondos(modo, idx, hasta):
         a, b = (D["s"][k][i] / D["s"][k][0]) / (D["se"][k][i] / D["se"][k][0]), (D["s"]["SPY"][i] / D["s"]["SPY"][0]) / (D["se"]["SPY"][i] / D["se"]["SPY"][0])
         if abs(a / b - 1) > 2e-3:
             mal.append(f"{k}: el paso a dólares ({a:.4f}) no es el de los motores ({b:.4f})")
-    return mal
+    return mal + revisa_toda_correlacion(D, hasta.date() if isinstance(hasta, datetime.datetime) else hasta)
 
 
 def prepara(caso):
@@ -439,6 +488,7 @@ def revisa(g, caso, espera, fecha):
     C = SITUACIONES.get(caso, {})
     if C.get("fondos"):
         mal += revisa_fondos(C["fondos"], idx, g.HOY - datetime.timedelta(days=1))
+        mal += revisa_tendencia(C["fondos"], idx, (g.HOY - datetime.timedelta(days=1)).date())
     hay = [(a, c) for a, b, c in R["toca"] if b == "SÍ" and a != "Parte especulativa"]
     if "orden" in C and not any(a == "Orden del mes" and c.startswith(C["orden"]) for a, c in hay):
         mal.append(f"no da la orden «{C['orden']}…» sino {hay}")
