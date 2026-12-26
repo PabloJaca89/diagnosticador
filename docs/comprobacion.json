@@ -1,6 +1,6 @@
 {
- "hecha": "2026-12-25 22:35",
- "hecha_txt": "viernes 25-12-2026 a las 22:35 (hora peninsular)",
+ "hecha": "2026-12-26 18:31",
+ "hecha_txt": "sábado 26-12-2026 a las 18:31 (hora peninsular)",
  "datos_hasta": "2026-12-18",
  "datos_hasta_txt": "viernes 18-12-2026",
  "desde": "1998",
@@ -259,24 +259,6 @@
    "lectura": "acierto (el S&P 500 cayó más de un 20 % o acabó el año en negativo)"
   },
   {
-   "inicio": "15-05-2020",
-   "fin": "29-05-2020",
-   "tramo": "barata",
-   "semanas": 2,
-   "r12": 0.4786258608589058,
-   "dd12": 0.03199690901487506,
-   "lectura": "falsa alarma (el S&P 500 subió en los 12 meses siguientes)"
-  },
-  {
-   "inicio": "26-06-2020",
-   "fin": "03-07-2020",
-   "tramo": "barata",
-   "semanas": 1,
-   "r12": 0.4431378774484176,
-   "dd12": 0.04059322737421289,
-   "lectura": "falsa alarma (el S&P 500 subió en los 12 meses siguientes)"
-  },
-  {
    "inicio": "08-04-2022",
    "fin": "20-05-2022",
    "tramo": "muy cara",
@@ -295,6 +277,6 @@
    "lectura": "falsa alarma (el S&P 500 subió en los 12 meses siguientes)"
   }
  ],
- "semanas_peligro": 119,
+ "semanas_peligro": 116,
  "base_ideal": 0.5449852507374632
 }

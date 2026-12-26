@@ -1,4 +1,4 @@
-COMPROBACIÓN HISTÓRICA DE LAS SEÑALES DE LA WEB — hecha el viernes 25-12-2026 a las 22:35 (hora peninsular), con datos del S&P 500 desde 1998 hasta el cierre del viernes 18-12-2026.
+COMPROBACIÓN HISTÓRICA DE LAS SEÑALES DE LA WEB — hecha el sábado 26-12-2026 a las 18:31 (hora peninsular), con datos del S&P 500 desde 1998 hasta el cierre del viernes 18-12-2026.
 Qué es: se repite, con las mismas reglas de la web y los datos de hoy, la comprobación de la puntuación y del peligro. «Resultado ideal» de una semana = el S&P 500 (con dividendos) está más alto 12 meses y 3 años después y en esos 12 meses nunca cae más de un 10 %. No comprueba la estrategia completa de la cartera: eso es la tabla «Qué habría pasado» de las INSTRUCCIONES. La puntuación ya no decide nada: solo informa.
 RESULTADO: todo en orden. Todas las señales que suman puntos siguen mejorando el resultado ideal y la puntuación alta sigue rindiendo más que la baja.
 Cada señal (eficacia = cuántos puntos sube la probabilidad de resultado ideal cuando está activa, frente a una semana cualquiera del mismo periodo):
@@ -21,15 +21,13 @@ Puntuación por franjas (S&P 500 a 12 meses; cualquier semana: +10 %):
   · 35–49: 692 semanas · +10 % a 12 meses (referencia +10 %) · años negativos 21 % (ref. 21 %) · caídas de más del 10 % en 12 meses 36 % (ref. 36 %).
   · 50–59: 98 semanas · +26 % a 12 meses (referencia +26 %) · años negativos 0 % (ref. 0 %) · caídas de más del 10 % en 12 meses 18 % (ref. 18 %).
   · 60 o más: 139 semanas · +17 % a 12 meses (referencia +17 %) · años negativos 6 % (ref. 6 %) · caídas de más del 10 % en 12 meses 4 % (ref. 4 %).
-Peligro (S&P 500 bajo su media de 40 semanas y las alarmas que hacen falta: una con la bolsa cara, muy cara o en burbuja; dos con la intermedia o barata), cada vez que se encendió, cualquier viernes. Solo se vende si sigue encendido el primer viernes de mes:
+Peligro (S&P 500 bajo su media de 40 semanas y las alarmas que hacen falta: una con la bolsa cara, muy cara o en burbuja; dos con la intermedia, o con la barata sin suelo; con la barata y con suelo, o con la muy barata, no se vende), cada vez que se encendió, cualquier viernes. Solo se vende si sigue encendido el primer viernes de mes:
   · 29-09-2000 a 04-01-2002 (66 semanas; bolsa en burbuja): S&P 500 −26 % a 12 meses, peor caída −31 % → acierto (el S&P 500 cayó más de un 20 % o acabó el año en negativo).
   · 11-01-2002 a 08-03-2002 (8 semanas; bolsa en burbuja): S&P 500 −18 % a 12 meses, peor caída −29 % → acierto (el S&P 500 cayó más de un 20 % o acabó el año en negativo).
   · 05-04-2002 a 06-09-2002 (22 semanas; bolsa muy cara): S&P 500 −20 % a 12 meses, peor caída −28 % → acierto (el S&P 500 cayó más de un 20 % o acabó el año en negativo).
   · 03-08-2007 a 24-08-2007 (3 semanas; bolsa en burbuja): S&P 500 −11 % a 12 meses, peor caída −12 % → acierto (el S&P 500 cayó más de un 20 % o acabó el año en negativo).
   · 07-09-2007 a 14-09-2007 (1 semana; bolsa en burbuja): S&P 500 −13 % a 12 meses, peor caída −14 % → acierto (el S&P 500 cayó más de un 20 % o acabó el año en negativo).
   · 09-05-2008 a 16-05-2008 (1 semana; bolsa barata): S&P 500 −31 % a 12 meses, peor caída −49 % → acierto (el S&P 500 cayó más de un 20 % o acabó el año en negativo).
-  · 15-05-2020 a 29-05-2020 (2 semanas; bolsa barata): S&P 500 +48 % a 12 meses, peor caída ninguna → falsa alarma (el S&P 500 subió en los 12 meses siguientes).
-  · 26-06-2020 a 03-07-2020 (1 semana; bolsa barata): S&P 500 +44 % a 12 meses, peor caída ninguna → falsa alarma (el S&P 500 subió en los 12 meses siguientes).
   · 08-04-2022 a 20-05-2022 (6 semanas; bolsa muy cara): S&P 500 −7 % a 12 meses, peor caída −20 % → acierto (el S&P 500 cayó más de un 20 % o acabó el año en negativo).
   · 14-03-2025 a 16-05-2025 (9 semanas; bolsa en burbuja): S&P 500 +19 % a 12 meses, peor caída −10 % → falsa alarma (el S&P 500 subió en los 12 meses siguientes).
 Aviso: los puntos se fijaron en diciembre de 2026 mirando estos mismos años; repetir la comprobación sirve para ver si una señal deja de funcionar claramente, no para retocar umbrales (eso sería ajustar al pasado).
