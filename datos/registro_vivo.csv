@@ -1,6 +1,6 @@
-datos_hasta,leida,puntuacion,compra,aviso_venta,vende,ecy,bolsa_barata,extra,e_salidas_de_fondos_fed,e_capitulacion_a_largo,e_precio_cerca_de_su_media_de_20,e_credito_girando_a_la_baja_desd,e_vix_vuelve_a_contango,e_rsi_semanal_en_sobreventa,e_confirmacion_s_p_500_sobre_su_,e_valoracion_ecy,e_liquidez,e_estres_de_credito_extremo,e_capitulacion_a_corto,e_aviso_de_venta_sahm_tendencia_,e_dolar_dxy,e_aviso_de_venta_paro_o_inflacio,e_hundimiento_de_la_bolsa,e_recuperacion_tras_el_hundimien,e_tendencia_s_p_500_sobre_su_med,e_sinergia_hundimiento_recuperac
-2026-12-17,2026-12-18 11:45,0,0,0,0,0.96,0,0,no,no,no,no,no,no,no,rojo,ambar,no,no,no,,,,,,
-2026-12-18,2026-12-21 20:48,0,0,0,0,0.959,0,0,gris,no,no,no,no,no,no,rojo,ambar,no,no,no,,,,,,
-2026-12-21,2026-12-23 12:35,0,0,0,0,0.959,0,0,no,no,no,no,no,,no,rojo,ambar,no,no,no,caro,,,,,
-2026-12-23,2026-12-24 12:39,0,0,0,0,0.959,0,0,no,no,no,no,no,,no,rojo,ambar,no,no,,caro,no,,,,
-2026-12-24,2026-12-25 12:37,0,0,0,0,0.959,0,0,no,no,no,no,no,,,rojo,ambar,no,no,,caro,no,no,no,no,no
+datos_hasta,leida,puntuacion,compra,aviso_venta,vende,ecy,bolsa_barata,extra,e_salidas_de_fondos_fed,e_capitulacion_a_largo,e_precio_cerca_de_su_media_de_20,e_credito_girando_a_la_baja_desd,e_vix_vuelve_a_contango,e_rsi_semanal_en_sobreventa,e_confirmacion_s_p_500_sobre_su_,e_valoracion_ecy,e_liquidez,e_estres_de_credito_extremo,e_capitulacion_a_corto,e_aviso_de_venta_sahm_tendencia_,e_dolar_dxy,e_aviso_de_venta_paro_o_inflacio,e_hundimiento_de_la_bolsa,e_recuperacion_tras_el_hundimien,e_tendencia_s_p_500_sobre_su_med,e_sinergia_hundimiento_recuperac,cape,tramo,peligro,suelo,curva,e_como_de_cara_esta_la_bolsa,e_s_p_500_frente_a_su_media_de_4,e_alarma_del_paro,e_alarma_de_la_inflacion,e_alarma_de_la_curva_de_tipos,e_peligro,e_suelo,e_confirmacion_tendencia_o_capit
+2026-12-17,2026-12-18 11:45,0,0,0,0,0.96,0,0,no,no,no,no,no,no,no,rojo,ambar,no,no,no,,,,,,,,,,,,,,,,,,,
+2026-12-18,2026-12-21 20:48,0,0,0,0,0.959,0,0,gris,no,no,no,no,no,no,rojo,ambar,no,no,no,,,,,,,,,,,,,,,,,,,
+2026-12-21,2026-12-23 12:35,0,0,0,0,0.959,0,0,no,no,no,no,no,,no,rojo,ambar,no,no,no,caro,,,,,,,,,,,,,,,,,,
+2026-12-23,2026-12-24 12:39,0,0,0,0,0.959,0,0,no,no,no,no,no,,no,rojo,ambar,no,no,,caro,no,,,,,,,,,,,,,,,,,
+2026-12-24,2026-12-26 12:03,20,,,,0.959,,,no,no,no,no,compra,,,rojo,ambar,no,no,,caro,,no,no,si,,38.53,burbuja,0,1,0.522,burbuja,si,no,no,no,no,si,compra

@@ -1004,5 +1004,112 @@ null
 "✘ Sahm −0,03 (11-2026; salta con 0,5) · la inflación interanual ha bajado 0,4 puntos en 6 meses, hasta el 3,7 % (11-2026; salta si sube 2,5 y pasa del 3 %) · S&P 500 −1,3 % respecto a su media de 40 semanas · para que salte por el paro, este (media de 3 meses) tendría que subir al menos 0,50 puntos",
 "Sahm −0,03; inflación −0,4; S&P 500 −1,3 %"
 ]
+},
+"2026-12-26": {
+"Cómo de cara está la bolsa": [
+"burbuja",
+"● Burbuja: ECY 0,96 y CAPE 38,5",
+"ECY 0,96, CAPE 38,5"
+],
+"S&P 500 frente a su media de 40 semanas": [
+"si",
+"✘ por encima: +0,1 %",
+"+0,1 %"
+],
+"Alarma del paro": [
+"no",
+"✘ apagada: regla de Sahm, −0,03 (11-2026); se enciende con 0,5. Para eso, el paro (media de 3 meses) tendría que subir al menos 0,50 puntos",
+"Sahm −0,03"
+],
+"Alarma de la inflación": [
+"no",
+"✘ apagada: la interanual ha bajado 0,4 puntos en 6 meses, hasta el 3,7 % (11-2026); se enciende si sube 2,5 y pasa del 3 %",
+"−0,4 puntos"
+],
+"Alarma de la curva de tipos": [
+"no",
+"✘ apagada: lo más bajo en 12 meses, 0,52 puntos (media de un mes entero); se enciende por debajo de cero",
+"0,52 puntos"
+],
+"Peligro": [
+"no",
+"✘ no hay: S&P 500 por encima de su media, 0 de 3 alarmas encendidas; hace falta 1 con la bolsa en burbuja",
+null
+],
+"Suelo": [
+"si",
+"✔ lo hay: el S&P 500 ha subido un 16,7 % desde su cierre semanal más bajo de 12 meses; hace falta un 15 %; suelo completo del panel, no",
+"+16,7 %"
+],
+"Dólar (DXY)": [
+"caro",
+"● caro desde 09-2014: 104,39 a fin de 11-2026, un 5,6 % por encima de su media de 10 años (98,82)",
+"106,06"
+],
+"Capitulación a corto": [
+"no",
+"✘ 0 de 8 indicios (salta con 6)",
+"0 indicios"
+],
+"Valoración (ECY)": [
+"rojo",
+"● ECY 0,96 % (CAPE del mes 38,3, percentil 98 desde 1881 · CAPE total return 40,8, percentil 97 desde 1881)",
+"ECY 0,96"
+],
+"Hundimiento de la bolsa": [
+"no",
+"✘ no se ha dado en las últimas 26 semanas. En el último cierre de la semana, 52 % de las empresas sobre su media de 50 sesiones y S&P 500 un 5,0 % bajo su máximo de 12 meses",
+"52,3 % de las empresas"
+],
+"Recuperación tras el hundimiento": [
+"no",
+"✘ no ha habido hundimiento del que recuperarse",
+null
+],
+"Confirmación (tendencia o capitulación)": [
+"compra",
+"✔ hay tendencia",
+null
+],
+"Tendencia (S&P 500 sobre su media de 40 semanas)": [
+"si",
+"✔ +0,1 % respecto a su media",
+"+0,1 %"
+],
+"Capitulación a largo": [
+"no",
+"✘ no se ha dado en las últimas 13 semanas: el sentimiento más bajo, 47, el 20-11-2026; ahora, 73 (cuenta por debajo de 20)",
+"sentimiento 73"
+],
+"Salidas de fondos (Fed)": [
+"no",
+"✘ +49 mil M$ en el trimestre de 09-2026 (salta con −26 o menos)",
+"+49 mil M$"
+],
+"Precio cerca de su media de 200 semanas": [
+"no",
+"✘ no se ha dado en las últimas 13 semanas: el S&P 500 está un 26,4 % por encima (cuenta a menos de un 5 %)",
+"+26,4 %"
+],
+"Estrés de crédito extremo": [
+"no",
+"✘ en 13 semanas, el diferencial Baa sube (1,46 → 1,58 puntos); el VIX no está invertido (VIX/VIX3M 0,79; hace falta más de 1)",
+"Baa 1,58; VIX/VIX3M 0,79"
+],
+"Crédito girando a la baja desde un pico": [
+"no",
+"✘ no se ha dado en las últimas 13 semanas",
+null
+],
+"Liquidez": [
+"ambar",
+"✘ neutral: en 13 semanas, la liquidez de la Fed sube y las condiciones financieras se endurecen",
+"neutral"
+],
+"VIX vuelve a contango": [
+"compra",
+"✔ se ha dado en las últimas 13 semanas (VIX/VIX3M 0,79)",
+"VIX/VIX3M 0,79"
+]
 }
 }
