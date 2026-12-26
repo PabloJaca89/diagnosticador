@@ -124,7 +124,7 @@ QUÉ HABRÍA PASADO
 DUDAS DE HOY
   · No hice la orden de este mes, o la de otros meses: ¿llego tarde? Mira si la de este mes sigue en pie: lo dice «Qué toca ahora». Si sigue, hazla. Las de meses anteriores no se recuperan: cada orden es una parte de lo que te queda, así que las siguientes salen mayores y el final es el mismo.
   · ¿Y si la parte de este mes no llega a 1.001 €? Este mes no se mueve nada. Ejemplo con 4.800 €: el primer mes, un sexto son 800 €, nada; el segundo, un quinto son 960 €, nada; el tercero, un cuarto son 1.200 €, y ya se mueven.
-Tendencia por motor (último cierre semanal de 11-2026: 27-11-2026; media de 10 meses + momentum 12 meses): alcista SPY, RSP, VTV, QUAL, XLE, UUP · mixta ACWI, VGK, WXUS, EEM, QQQ, IWM, DBC · bajista VUG, MTUM, TLT, IEF, TIP, HYG, GLD, URA, FXE · en euros: alcista ACWI, SPY, RSP, VGK, WXUS, QQQ, IWM, VTV, VUG, QUAL, IEF, TIP, HYG, DBC, XLE, UUP · mixta EEM, MTUM, TLT · bajista GLD, URA
+Tendencia por motor (último cierre semanal de 11-2026: 27-11-2026; media de 10 meses + momentum 12 meses): alcista SPY, RSP, VTV, QUAL, XLE, UUP · mixta ACWI, VGK, WXUS, EEM, QQQ, IWM, DBC · bajista VUG, MTUM, TLT, IEF, TIP, HYG, GLD, URA, FXE, GLOBAL · en euros: alcista ACWI, SPY, RSP, VGK, WXUS, QQQ, IWM, VTV, VUG, QUAL, IEF, TIP, HYG, DBC, XLE, UUP · mixta EEM, MTUM, TLT · bajista GLD, URA, GLOBAL
 Curva de futuros del VIX: CONTANGO (1.º/2.º 0,947; percentil 15 del último año; 4→7 4,7 %)
 Curvas de futuros de materias primas: Petróleo Brent, BACKWARDATION (−18,1 % a 12 meses); Petróleo WTI, BACKWARDATION (−14,0 % a 12 meses); Gas natural EE. UU. (Henry Hub), CONTANGO (+32,9 % a 12 meses); Cobre, CONTANGO (+5,8 % a 12 meses)
 GAMMA DE LOS CREADORES DE MERCADO (mil M$ por cada 1 % que se mueve el S&P 500; usar solo estas cifras y su fecha)
@@ -139,7 +139,7 @@ Blackout de recompras (estimado empresa por empresa): Hoy (26-12-2026) está en 
 REGISTRO DE ACIERTOS EN VIVO (lo que decía la web cada día frente a lo que hizo después el S&P 500 con dividendos): 5 cierres registrados desde el 17-12-2026. Los primeros resultados, a partir del 17-01-2027.
 ÚLTIMA COMPROBACIÓN HISTÓRICA DE LAS SEÑALES: hecha el viernes 25-12-2026 a las 22:35 (hora peninsular), con datos hasta el cierre del viernes 18-12-2026: todo en orden: ninguna señal que suma puntos ha dejado de funcionar. Detalle: https://pablojaca89.github.io/diagnosticador/comprobacion.html
 DETECTOR DE FALLOS: 4 sin descargar · 1 de la copia guardada · 1 del respaldo de Yahoo Finance. Ratio put/call (Cboe): NO SE HA PODIDO DESCARGAR hoy; Futuros: Gas natural Europa (TTF) en ICE (curva incompleta): NO SE HA PODIDO DESCARGAR hoy; Futuros: Gas natural Europa (TTF): NO SE HA PODIDO DESCARGAR hoy; Expectativas de la Fed (Kalshi): NO SE HA PODIDO DESCARGAR hoy; Fechas de resultados (Nasdaq): Se usa la COPIA GUARDADA; Precios de 39 fondos (Yahoo Finance en lugar de Tiingo): Se usa el RESPALDO (Yahoo Finance).
-PROGRAMA COMPROBADO EL 25-12-2026.
+PROGRAMA COMPROBADO EL 26-12-2026.
 CUPO QUE QUEDA EN LAS FUENTES (estimación propia): Tiingo, 1 GB de datos al mes: queda AGOTADO (lo dice la propia fuente); FRED, 120 consultas por minuto: como mucho 69 en un minuto hoy (132 en el día): queda 43 %; BLS, 25 consultas al día: 0 hoy: queda 100 %.
 
 PANORAMA POR BLOQUES (lecturas descriptivas; no cambian ninguna regla)
