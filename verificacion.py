@@ -1,7 +1,7 @@
 """SEGUNDO CÁLCULO de todo lo que decide (22-12-2026; con el plan nuevo, 25-12-2026).
 
-Vuelve a calcular, por otro camino y sin usar ninguna función del programa principal, el ECY, el CAPE, las tres alarmas (paro, inflación y curva de tipos), la media de 40 semanas, el suelo,
-cómo de cara está la bolsa, el peligro y la regla del dólar; y también las diez señales del panel y la puntuación. Está escrito a partir de las definiciones de la web, con listas y sumas, para que un error de un cálculo no esté también en el otro.
+Vuelve a calcular, por otro camino y sin usar ninguna función del programa principal, el ECY, el CAPE, las tres alarmas (paro, inflación y curva de tipos), la media de 40 semanas, si hay tendencia bajista o suelo,
+la señal de la Fed, cómo de cara está la bolsa, el peligro y la regla del dólar; y también las diez señales del panel y la puntuación. Está escrito a partir de las definiciones de la web, con listas y sumas, para que un error de un cálculo no esté también en el otro.
 Si los dos no coinciden, el programa principal no da por buena esa señal: «NO SE PUEDE DECIDIR HOY». Lo comprueban pruebas/.
 """
 import datetime as dt
@@ -208,29 +208,115 @@ def cape_del_viernes(ecy, gs10, ipc, spy, viernes):
     return 100 / (e[m] + real) * ult / _media(del_mes) if e[m] + real > 0 else None
 
 
-def curva_mas_baja(t10y3m, gs10, viernes):
-    """Lo más baja que se ha visto la curva de tipos (bono a 10 años menos letra a 3 meses) en los 52 últimos viernes, mirando cada uno la media del último mes terminado.
+def curva_por_meses(t10y3m, gs10):
+    """{mes: la curva de tipos (bono a 10 años menos letra a 3 meses), media de ese mes, o None si falta el bono}.
     La letra de FRED viene como rentabilidad: se pasa a su tipo al descuento, que es como se comprobó la regla desde 1929."""
-    por_mes, g = {}, {(d.year, d.month): x for d, x in gs10}
+    por_mes, g, sale = {}, {(d.year, d.month): x for d, x in gs10}, {}
     for d, x in t10y3m:
         por_mes.setdefault((d.year, d.month), []).append(x)
+    for m, xs in por_mes.items():
+        bono = g.get(m, g[max(k for k in g if k < m)] if any(k < m for k in g) else None)
+        if bono is not None:
+            letra = (bono - _media(xs)) / 100
+            sale[m] = bono - 100 * (letra / (1 + letra * 91 / 365)) * 360 / 365
+    return sale
+
+
+def curva_mas_baja(por_mes, viernes):
+    """Lo más baja que se ha visto la curva de tipos (curva_por_meses) en los 52 últimos viernes, mirando cada uno la del último mes terminado. None si falta alguno."""
     vistos = set()
     for k in range(52):
         d = viernes - dt.timedelta(days=7 * k) + dt.timedelta(days=1)            # el mes que acaba ese mismo viernes ya cuenta
         vistos.add((d.year - (d.month == 1), 12 if d.month == 1 else d.month - 1))
-    baja = None
-    for m in vistos:
-        bono = g.get(m, g[max(k for k in g if k < m)] if any(k < m for k in g) else None)
-        if bono is None or m not in por_mes:
-            return None
-        letra = (bono - _media(por_mes[m])) / 100
-        c = bono - 100 * (letra / (1 + letra * 91 / 365)) * 360 / 365
-        baja = c if baja is None or c < baja else baja
-    return baja
+    return min(por_mes[m] for m in vistos) if all(m in por_mes for m in vistos) else None
+
+
+def alguna(xs):
+    """¿Hay alguna que sí? None si las que se saben son todas que no y falta alguna."""
+    return True if True in xs else None if None in xs else False
+
+
+def alarma_de_entonces(viernes, sahm, ipc, curva):
+    """¿Había alguna de las tres alarmas encendida ese viernes?, con lo que ya se había publicado. El paro de un mes, desde el primer viernes del siguiente; los precios, desde el viernes que cae en su día 10 o después
+    (nunca han salido antes); la curva, al acabar el mes. curva: lo de curva_por_meses."""
+    sig = lambda d: dt.date(d.year + d.month // 12, d.month % 12 + 1, 1)                      # el día 1 del mes siguiente
+    p = [x for d, x in sahm if sig(d) + dt.timedelta(days=(4 - sig(d).weekday()) % 7) <= viernes]
+    sube, nivel = subida_inflacion([(d, x) for d, x in ipc if sig(d) + dt.timedelta(days=9) <= viernes])
+    baja = curva_mas_baja(curva, viernes)
+    return alguna([None if not p else p[-1] >= 0.5, None if sube is None else sube >= 2.5 and nivel > 3, None if baja is None else baja < 0])
+
+
+def correccion(p, desde, k):
+    """(«normal», «correccion» o «superada», el cierre más alto que cuenta, el más bajo de la corrección o None) de la última semana, sin tendencia bajista desde la semana k. desde: donde empieza a contar el máximo."""
+    techo = max(p[desde:])
+    ini = len(p) - 1 - p[::-1].index(techo)                                               # la última semana en que se tocó ese máximo
+    k = next((j for j in range(max(ini, k), len(p)) if 100 - 100 * p[j] / techo >= 10 - 1e-7), None)          # el día en que ha caído un 10 %
+    if k is None:
+        return "normal", techo, None
+    while True:
+        bajo = min(p[ini:k + 1])                                                          # desde ahí, hasta que recupera la mitad…
+        while k < len(p) and p[k] < (techo + bajo) / 2 - 1e-9:
+            k += 1
+            bajo = min([bajo] + p[k:k + 1])
+        if k == len(p):
+            return "correccion", techo, bajo
+        k = next((j for j in range(k, len(p)) if p[j] < bajo), None)                      # … y mientras no pierda el mínimo
+        if k is None:
+            return "superada", techo, bajo
+
+
+def fase_de_la_bolsa(p, alarma):
+    """{(fase, el cierre más alto que cuenta, el más bajo de la caída o None)} de la última semana: más de una si no se sabe alguna alarma de la que depende. p: cierres semanales; alarma(k): ¿alguna encendida esa semana?
+    Se va de caída en caída, buscando el día en que empieza cada una, su mínimo, la subida del 15 % que hace suelo y cómo acaba ese suelo."""
+    fin, vistas, salen, cola = len(p) - 1, set(), set(), [("busca", 0, 0, None, None)]
+    while cola:
+        parte = cola.pop()
+        if parte in vistas:
+            continue
+        vistas.add(parte)
+        if parte[0] == "cae":                                       # tendencia bajista desde esa semana: hasta que suba un 15 % desde su mínimo
+            _, k, techo = parte
+            m = k
+            while k <= fin and p[k] < 1.15 * p[m] - 1e-9:
+                k += 1
+                m = k if k <= fin and p[k] < p[m] else m
+            if k > fin:
+                salen.add(("bajista", techo, p[m]))
+            else:
+                cola.append(("busca", m, k, m, techo))
+            continue
+        _, desde, k, suelo, techo = parte                           # sin tendencia bajista, o con el suelo de la última: hasta la próxima caída. El máximo se cuenta desde el suelo
+        acaba = fin + 1 if suelo is not None else -1                # la semana en que ese suelo deja de contar: recupera el máximo de antes o pasan 52 semanas
+        if suelo is not None:
+            acaba = min([j for j in range(k, fin + 1) if p[j] >= techo][:1] + [max(k, suelo + 52)])
+        alto = max(p[desde:k + 1])
+        while k <= fin:
+            alto = max(alto, p[k])
+            if suelo is not None and k <= acaba and p[k] < p[suelo]:              # el suelo era falso: es la misma caída
+                cola.append(("cae", k, techo))
+                break
+            cae = 100 - 100 * p[k] / alto
+            hay = True if cae >= 20 - 1e-7 else alarma(k) if cae >= 15 - 1e-7 else False
+            if hay is not False:
+                cola.append(("cae", k, alto))
+            if hay:
+                break
+            k += 1
+        else:
+            salen.add(("suelo", techo, p[suelo]) if acaba > fin else correccion(p, desde, max(acaba, 0)))
+    return salen
+
+
+def crece_el_balance(semanas, viernes):
+    """% que ha crecido el balance de la Fed en 4 semanas, con el último dato (de esa semana o de la anterior). semanas: {viernes: balance}."""
+    u = max(semanas, default=None)
+    if u is None or (viernes - u).days > 7 or u - dt.timedelta(weeks=4) not in semanas:
+        return None
+    return 100 * (semanas[u] / semanas[u - dt.timedelta(weeks=4)] - 1)
 
 
 def situacion(d):
-    """(cómo de cara está la bolsa, ¿hay peligro?) con lo que se sabe hoy; None, lo que no se puede saber. d: ecy, cape, paro, inflacion, curva, bajo y suelo."""
+    """(cómo de cara está la bolsa, ¿hay peligro?) con lo que se sabe hoy; None, lo que no se puede saber. d: ecy, cape, paro, inflacion, curva, bajo y fase."""
     def tramo(e, c, cu):
         if c >= 35 or e < 1.5:
             return "burbuja" if e < 1.5 and (cu or c >= 30) else "muy cara"
@@ -244,7 +330,7 @@ def situacion(d):
             for cu in sn(d["curva"]):
                 z = tramo(e, c, cu)
                 niveles.add(z)
-                for s in sn(d["suelo"]):
+                for s in ([False, True] if d["fase"] is None else [d["fase"] == "suelo"]):
                     minimo = {"muy barata": 9, "barata": 9 if s else 2, "intermedia": 2}.get(z, 1)          # 9: no se vende ni con las tres
                     for b in sn(d["bajo"]):
                         for p in sn(d["paro"]):
@@ -259,7 +345,7 @@ def calcular(viernes, spy=None, vix=None, vix3m=None, fred=None, ecy=None, etf=N
     y aproximados, los días en que esa cifra es un cálculo propio."""
     viernes = viernes.date() if hasattr(viernes, "date") else viernes
     fred = fred or {}
-    r = {"senales": {}, "ecy": None, "sahm": None, "infla": None, "nivel": None, "dist40": None, "dist200": None, "sentimiento": None, "minimo": None, "cape": None, "curva": None, "rebote": None, "dolar": None, "dudosos": []}
+    r = {"senales": {}, "ecy": None, "sahm": None, "infla": None, "nivel": None, "dist40": None, "dist200": None, "sentimiento": None, "minimo": None, "cape": None, "curva": None, "caida": None, "subida": None, "fed": None, "dolar": None, "dudosos": []}
     s = r["senales"]
 
     def creible(que, filas, cuantos=60):
@@ -269,15 +355,16 @@ def calcular(viernes, spy=None, vix=None, vix3m=None, fred=None, ecy=None, etf=N
             r["dudosos"].append(por_que)
         return [] if por_que else filas
 
-    px = [x for _, x in creible("S&P 500", por_semanas(spy, viernes))]
+    sem = creible("S&P 500", por_semanas(spy, viernes))
+    px = [x for _, x in sem]
     con_dia = creible("ECY", _lista(ecy))
     e, e93 = [x for _, x in con_dia], [x for d, x in con_dia if d >= DESDE]
     if e:
         r["ecy"] = e[-1]
-    sahm = creible("regla de Sahm", _lista(fred.get("SAHMREALTIME")))
+    sahm, precios = creible("regla de Sahm", _lista(fred.get("SAHMREALTIME"))), creible("IPC", _lista(fred.get("CPIAUCSL")))
     if sahm:
         r["sahm"] = sahm[-1][1]
-    r["infla"], r["nivel"] = subida_inflacion(creible("IPC", _lista(fred.get("CPIAUCSL"))))
+    r["infla"], r["nivel"] = subida_inflacion(precios)
     # --- precio del S&P 500 y sus medias
     if len(px) > 41:
         r["dist40"] = 100 * (px[-1] / _media(px[-40:]) - 1)
@@ -291,13 +378,12 @@ def calcular(viernes, spy=None, vix=None, vix3m=None, fred=None, ecy=None, etf=N
             d200.append(px[k] / (suma / 200) - 1)
         r["dist200"] = 100 * d200[-1]
     s[CERCA] = None if not d200 else min(d200[-MEMORIA:]) <= 0.05
-    # --- el CAPE con el precio del viernes, la curva de tipos y lo que ha subido el S&P 500 desde su cierre semanal más bajo de 52 semanas. Se miran todos los datos que cuentan: 14 meses de curva y 10 años de IPC
+    # --- el CAPE con el precio del viernes, y la curva de tipos. Se miran todos los datos que cuentan: 14 meses de curva y 10 años de IPC
     bono = creible("bono a 10 años (Shiller)", _lista(gs10))
     if px and con_dia:
         r["cape"] = cape_del_viernes(con_dia, bono, creible("IPC (Shiller)", _lista(ipc_shiller), 130), _lista(spy), viernes)
-    r["curva"] = curva_mas_baja(creible("curva de tipos (T10Y3M)", [(d, x) for d, x in _lista(fred.get("T10Y3M")) if d <= viernes], 300), bono, viernes)
-    if len(px) >= 52:
-        r["rebote"] = 100 * (px[-1] / min(px[-52:]) - 1)
+    curva = curva_por_meses(creible("curva de tipos (T10Y3M)", [(d, x) for d, x in _lista(fred.get("T10Y3M")) if d <= viernes], 300), bono)
+    r["curva"] = curva_mas_baja(curva, viernes)
     # --- VIX y crédito
     v, v3 = creible("VIX", por_semanas(vix, viernes)), dict(creible("VIX a 3 meses", por_semanas(vix3m, viernes)))
     ratio = [x / v3[d] for d, x in v if d in v3]
@@ -309,10 +395,10 @@ def calcular(viernes, spy=None, vix=None, vix3m=None, fred=None, ecy=None, etf=N
     v93 = [(d, x) for d, x in v if d >= DESDE]
     if v93 and d200 and e93 and len(d200) >= MEMORIA:
         m31 = lambda d: dt.date(d.year + d.month // 12, d.month % 12 + 1, 1) + dt.timedelta(days=30)
-        sem = [d for d, _ in por_semanas(spy, viernes)]
+        cierres = [d for d, _ in por_semanas(spy, viernes)]
         cada = []
         for k in range(MEMORIA):
-            w, dd = sem[len(sem) - 1 - k], d200[:len(d200) - k]
+            w, dd = cierres[len(cierres) - 1 - k], d200[:len(d200) - k]
             es, vs = [x for d, x in con_dia if d >= DESDE and (not k or m31(d) <= w)], [x for d, x in v93 if d <= w]
             cada.append(_media([100 - _parte_por_debajo(es, es[-1]), 100 - _parte_por_debajo(vs, vs[-1]), _parte_por_debajo(dd, dd[-1])]))
         r["sentimiento"], r["minimo"] = cada[0], min(cada)
@@ -320,6 +406,7 @@ def calcular(viernes, spy=None, vix=None, vix3m=None, fred=None, ecy=None, etf=N
     # --- liquidez neta de la Fed y condiciones financieras
     tres = [dict(por_semanas(fred.get(k), viernes)) for k in ("WALCL", "WTREGEN", "RRPONTSYD")]
     tres[0] = dict(creible("balance de la Fed", sorted(tres[0].items())))
+    r["fed"] = crece_el_balance(tres[0], viernes)
     nfci = [x for _, x in creible("condiciones financieras (NFCI)", por_semanas(fred.get("NFCI"), viernes))]
     s[LIQUIDEZ] = None
     if all(tres) and len(nfci) >= 14:
@@ -345,9 +432,15 @@ def calcular(viernes, spy=None, vix=None, vix3m=None, fred=None, ecy=None, etf=N
         r["dolar"] = dolar(dxy, hoy_ny)
     r["puntos"], r["puntos_max"], r["suelo"] = puntuar(s, r["ecy"], r["techo"])
     # --- lo que decide, en sí o no
-    sube = None if r["rebote"] is None else r["rebote"] >= 15
-    completo = False if r["suelo"] is False or r["ecy"] is not None and r["ecy"] < 1.5 else None if r["suelo"] is None or r["ecy"] is None else True
-    r["decide"] = {"ecy": r["ecy"], "cape": r["cape"], "paro": None if r["sahm"] is None else r["sahm"] >= 0.5, "inflacion": None if r["infla"] is None else r["infla"] >= 2.5 and r["nivel"] > 3,
-                   "curva": None if r["curva"] is None else r["curva"] < 0, "bajo": None if r["dist40"] is None else r["dist40"] <= 0,
-                   "suelo": True if True in (sube, completo) else None if None in (sube, completo) else False}
+    q = r["decide"] = {"ecy": r["ecy"], "cape": r["cape"], "paro": None if r["sahm"] is None else r["sahm"] >= 0.5, "inflacion": None if r["infla"] is None else r["infla"] >= 2.5 and r["nivel"] > 3,
+                       "curva": None if r["curva"] is None else r["curva"] < 0, "bajo": None if r["dist40"] is None else r["dist40"] <= 0, "fase": None}
+    con_fed = [None if r["fed"] is None else r["fed"] >= 5, None if r["nivel"] is None else r["nivel"] < 3]
+    q["fed"] = False if False in con_fed else None if None in con_fed else True
+    # --- tendencia bajista y suelo: desde el principio de la serie, y con todos sus cierres creíbles. La alarma de esta semana es la de hoy; las de antes, las de entonces
+    if len(sem) >= 208 and creible("S&P 500", sem, len(sem)):
+        salen = fase_de_la_bolsa(px, lambda k: alguna([q["paro"], q["inflacion"], q["curva"]]) if k == len(px) - 1 else alarma_de_entonces(sem[k][0], sahm, precios, curva))
+        q["fase"] = next(iter(salen))[0] if len({x[0] for x in salen}) == 1 else None
+        if len(salen) == 1:
+            (_, alto, bajo), = salen
+            r["caida"], r["subida"] = 100 * (px[-1] / alto - 1), None if bajo is None else 100 * (px[-1] / bajo - 1)
     return r

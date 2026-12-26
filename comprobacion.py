@@ -123,14 +123,18 @@ ipc_m = ipc_m.dropna().resample("MS").last().interpolate(limit_area="inside")
 infla = (ipc_m / ipc_m.shift(12) - 1) * 100
 infla = ((infla - infla.shift(reglas.INFLA_MESES) >= reglas.INFLA) & (infla > reglas.INFLA_MIN))[18:]
 infla.index = infla.index + pd.Timedelta(days=48)
+nivel_w = ((ipc_m / ipc_m.shift(12) - 1) * 100).rename(lambda x: x + pd.Timedelta(days=48)).resample("W-FRI").last().ffill().reindex(W, method="ffill")
 infla_w = infla.resample("W-FRI").last().ffill().reindex(W, method="ffill").astype(bool)
 curva_d, m40 = dg.fred("T10Y3M"), clo.rolling(reglas.MEDIA).mean()
 sh_sale = sh.index + pd.offsets.MonthEnd(0) + pd.Timedelta(days=31)
-def lo_que_decide(w, completo):
-    """reglas.DATOS, con lo que se sabía ese viernes. completo: ¿suelo completo del panel?"""
-    e = float(ecy_w[w])
-    return {"ecy": e, "cape": dg.cape_al_viernes(sh[sh_sale <= w], spy_clo, w)[0], "paro": bool(sahm_w[w] >= reglas.SAHM), "inflacion": bool(infla_w[w]),
-            "curva": dg.curva_minima(curva_d, sh["GS10"], w) < 0, "bajo": bool(clo[w] <= m40[w]), "suelo": reglas.hay_suelo(dg.subida_desde_minimo(clo[:w]) >= reglas.REBOTE, completo, e)}
+fase_w = dict(zip(clo.index, (reglas._unico(e_[0] for e_ in x) for x in reglas.fases(clo, dg.alarmas_por_semana(clo.index, dg.fred("SAHMREALTIME"), dg.fred("CPIAUCSL"), curva_d, sh["GS10"])))))
+walcl_w = dg.fred("WALCL").resample("W-FRI").last()
+fed_w = (walcl_w / walcl_w.shift(reglas.FED_SEMANAS) - 1) * 100
+def lo_que_decide(w):
+    """reglas.DATOS, con lo que se sabía ese viernes."""
+    crece = fed_w.get(w)
+    return {"ecy": float(ecy_w[w]), "cape": dg.cape_al_viernes(sh[sh_sale <= w], spy_clo, w)[0], "paro": bool(sahm_w[w] >= reglas.SAHM), "inflacion": bool(infla_w[w]),
+            "curva": dg.curva_minima(curva_d, sh["GS10"], w) < 0, "bajo": bool(clo[w] <= m40[w]), "fase": fase_w[w], "fed": bool(crece is not None and crece >= reglas.FED and nivel_w[w] < reglas.FED_INFLA)}
 
 # Resultados futuros (S&P 500 con dividendos)
 r12 = adj.shift(-52) / adj - 1
@@ -156,7 +160,7 @@ S["suelo"], NOMBRES["suelo"], PESOS["suelo"], DESDE["suelo"] = [bool(x["suelo"])
 S["recuperacion"] = S["recuperacion"] > 0
 S["tramo"], S["peligro"] = "", False
 for w in S.index:
-    d_ = lo_que_decide(w, bool(S.loc[w, "suelo"]))
+    d_ = lo_que_decide(w)
     S.loc[w, "tramo"], S.loc[w, "peligro"] = reglas.nivel(d_), reglas.peligro(d_)
 
 # ---------------------------------------------------------------- 1) cada señal

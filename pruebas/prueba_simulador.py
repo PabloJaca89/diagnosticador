@@ -89,7 +89,11 @@ CASOS = [
     ("compra, segundo mes: la mitad de lo que queda, y la aportación también", [(F, COMPRA), (MZ, COMPRA)], "2027-03-06", dict(**_B4), _NO, [("Aportación de 1.000 €, a la indexación", 1000), ("Pasa 10.000 € de ANTIFRÁGIL", 10000)], ""),
     ("compra, tercer mes: todo", [(F, COMPRA), (MZ, COMPRA), (AB, COMPRA)], "2027-04-03", dict(**_B4), _NO, [("Pasa todo lo que tienes en ANTIFRÁGIL a la indexación", 20000, dict(index=20000))], ""),
     ("barata, sin suelo y sin alarmas: el primer tercio", [(F, D(3.0, 25))], "2027-02-06", dict(**_B4), _NO, [("Pasa 6.667 € de ANTIFRÁGIL", 20000 / 3)], ""),
-    ("y el segundo espera al suelo", [(F, D(3.0, 25)), (MZ, D(3.0, 25))], "2027-03-06", dict(**_B4), _NO, [("Aportación de 1.000 €, a Global Allocation", 1000)], "Este mes se espera: no hay suelo"),
+    ("y el segundo espera al suelo", [(F, D(3.0, 25)), (MZ, D(3.0, 25))], "2027-03-06", dict(**_B4), _NO, [("Aportación de 1.000 €, a Global Allocation", 1000)], "Este mes se espera: hay tendencia bajista y todavía no hay suelo"),
+    ("barata, sin suelo y con una alarma, pero la Fed da su señal: el primer tercio", [(F, D(3.0, 25, "paro", "fed"))], "2027-02-06", dict(**_B4), _NO, [("Pasa 6.667 € de ANTIFRÁGIL", 20000 / 3)], ""),
+    ("barata, sin tendencia bajista y sin alarmas: también el segundo", [(F, D(3.0, 25, "normal")), (MZ, D(2.0, 28, "normal"))], "2027-03-06", dict(**_B4), _NO,
+     [("Aportación de 1.000 €, a la indexación", 1000), ("Pasa 10.000 € de ANTIFRÁGIL", 10000)], ""),
+    ("barata, sin tendencia bajista y con una alarma: se espera", [(F, D(3.0, 25, "normal", "paro"))], "2027-02-06", dict(**_B4), _NO, [], "Se espera"),
     ("compra sin nada en ANTIFRÁGIL", [(F, COMPRA)], "2027-02-06", dict(index=9000), _NO, [], "No tienes nada en ANTIFRÁGIL"),
     ("compra que no llega al mínimo", [(F, COMPRA)], "2027-02-06", dict(index=9000, oro=3000), _NO, [], "No llega a 1.001 €"),
     ("la compra se hace tarde y sigue", [(F, COMPRA), ("2027-02-19", COMPRA)], "2027-02-20", dict(**_B4), _NO, [("Pasa 6.667 €", 20000 / 3)], ""),
@@ -98,7 +102,7 @@ CASOS = [
     ("aportación con la bolsa en burbuja: al bloque que menos pesa, y después el sexto", [(MZ, BURBUJA)], "2027-03-06", dict(index=30000, ga=5000, tendencia=5000, neutral=4000, oro=5000), _NO,
      [("Aportación de 1.000 €, a Market neutral", 1000), ("Pasa 5.000 €", 5000)], ""),
     ("aportación hecha tarde: adonde iría hoy", [(MZ, COMPRA), ("2027-03-19", BURBUJA)], "2027-03-20", dict(**_B4), _NO, [("Aportación de 1.000 €, a Global Allocation", 1000)], "ya no se hace"),
-    ("aportación tarde, y hoy no se sabe adónde", [(MZ, COMPRA), ("2027-03-19", {**BARATA, "suelo": None})], "2027-03-20", dict(**_B4, index=5000), _NO, [], "falta un dato para saber adónde va"),
+    ("aportación tarde, y hoy no se sabe adónde", [(MZ, COMPRA), ("2027-03-19", {**BARATA, "fase": None})], "2027-03-20", dict(**_B4, index=5000), _NO, [], "falta un dato para saber adónde va"),
     # ---- tope de Tercio
     ("tope de Tercio", [(F, INTER)], "2027-02-06", dict(tercio=20000, gamma=5000, index=55000, **_B4), _NO, [("Vende 5.000 € de Tercio y pásalos a ANTIFRÁGIL", 5000)], ""),
     ("tope de Tercio con compra: a la indexación", [(F, COMPRA)], "2027-02-06", dict(tercio=20000, gamma=5000, index=55000, **_B4), _NO,
@@ -140,7 +144,7 @@ def casos(motor):
     if "movs" in sal["c"][-1] or not sal["c"][-1].get("falta"):
         mal.append("sin el ECY da órdenes")
     for d, dice in ((D(3.0, 25, "bajo", "paro", "curva", "suelo"), "No hay peligro (con la bolsa barata y con suelo no se vende): alarmas encendidas, el paro y la curva de tipos. Hay suelo."),
-                    (D(3.0, 25, "bajo", "paro", "curva"), "Hay peligro: alarmas encendidas, el paro y la curva de tipos. No hay suelo.")):
+                    (D(3.0, 25, "bajo", "paro", "curva"), "Hay peligro: alarmas encendidas, el paro y la curva de tipos. Hay tendencia bajista y todavía no hay suelo.")):
         m = simulador.datos("2027-02-06", F, d, "caro", reglas.avanzar(reglas.libreta_nueva()["estado"], F, d), [])["mercado"]
         if dice not in m:
             mal.append(f"cómo está el mercado: dice «{m}»")

@@ -67,11 +67,9 @@ def desde(sp, fecha, hasta=None):
 
 
 def del_dia(x):
-    """Lo que decide (reglas.DATOS) con una fila de senales.csv. Los puntos dicen si el suelo estaba completo: sin él no se llega a 60 o, con la bolsa muy cara, a 50."""
-    e = float(x["ecy"])
-    completo = int(x["puntos"]) >= (reglas.NO_VENDER if e < reglas.ECY_MUY_CARA else reglas.COMPRA)
-    return {"ecy": e, "cape": float(x["cape"]), "paro": float(x["sahm"]) >= reglas.SAHM, "inflacion": reglas.alarma_inflacion(float(x["infla6"]), float(x["infla"])), "curva": float(x["curva_min"]) < 0,
-            "bajo": x["bajo40"] == "1", "suelo": reglas.hay_suelo(x["rebote"] == "1", completo, e)}
+    """Lo que decide (reglas.DATOS) con una fila de senales.csv."""
+    return {"ecy": float(x["ecy"]), "cape": float(x["cape"]), "paro": float(x["sahm"]) >= reglas.SAHM, "inflacion": reglas.alarma_inflacion(float(x["infla6"]), float(x["infla"])), "curva": float(x["curva_min"]) < 0,
+            "bajo": x["bajo40"] == "1", "fase": x["fase"], "fed": x["fed"] == "1"}
 
 
 def antes(hasta, ruta=SENALES):

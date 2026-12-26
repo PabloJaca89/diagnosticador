@@ -40,6 +40,7 @@ jobs:
       - run: python pruebas/flujos.py
       - run: python pruebas/prueba_grabadora.py
       - run: python pruebas/prueba_puntos.py 400
+      - run: python pruebas/prueba_suelo.py 200
       - run: python pruebas/prueba_ordenes.py 40
       - run: python pruebas/prueba_simulador.py 100
       - run: python pruebas/prueba_registro.py 200

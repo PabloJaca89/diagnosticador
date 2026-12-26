@@ -27,6 +27,7 @@ HUN, REC, TEN, CAP = "Hundimiento de la bolsa", "Recuperación tras el hundimien
 suelo = lambda m, ahora=1.0, hace=10, rec=5: {"suelo": ((hace + 1, 35, .9), (hace, 12, .79), (hace - 2, 45, .85), (rec + 1, 65, (.85 + ahora) / 2), (rec, m, ahora), (rec - 1, 60, ahora))}
 # Como en mayo de 2020: ha subido más de un 15 % desde su mínimo y sigue por debajo de su media. El precio ya no cambia en el último mes de Shiller: si no, el bono que casa con ese CAPE daría un salto imposible
 BAJO_SU_MEDIA = {"suelo": ((15, 35, .78), (14, 12, .60), (12, 45, .66), (10, 65, .74), (9, 70, .80))}
+FED_ = {"fed": 8, "infla": 0.0, "infla_desde": 1.0}          # la Fed aumenta su balance un 8 % en 4 semanas, con la inflación en el 1 %
 C40 = suelo(88)                                             # suelo completo (hundimiento, recuperación y tendencia); y, además, el S&P 500 ha subido más de un 15 % desde su mínimo
 PV = {"dia": "2026-12-04"}
 NADA = {"sahm": 0.1}                                         # ninguna alarma
@@ -50,14 +51,14 @@ SITUACIONES = {
     "peligro_cara": {**PV, **CARA, **PARO, **BAJA, "espera": {"tramo": "cara", "peligro": True, "ecy": 1.8}, "orden": VENDE1},
     "peligro_intermedia_una": {**PV, **INTERMEDIA, **PARO, **BAJA, "espera": {"tramo": "intermedia", "peligro": False}, "sin_orden": True},      # con la bolsa intermedia o barata hacen falta dos
     "peligro_intermedia_dos": {**PV, **INTERMEDIA, **PARO, **INFLA, **BAJA, "espera": {"tramo": "intermedia", "peligro": True}, "orden": VENDE1},
-    "peligro_barata_una": {**PV, **BARATA, **PARO, **BAJA, "espera": {"tramo": "barata", "peligro": False, "ecy": 2.8, "datos": {"suelo": False}}, "sin_orden": True},      # y con una alarma no se adelanta la compra
-    "peligro_barata_dos": {**PV, **BARATA, **PARO, **CURVA, **BAJA, "espera": {"tramo": "barata", "peligro": True}, "orden": VENDE1},
-    "peligro_barata_suelo": {**PV, **BARATA, **PARO, **CURVA, **BAJO_SU_MEDIA, "espera": {"tramo": "barata", "peligro": False, "datos": {"paro": True, "curva": True, "bajo": True, "suelo": True},
+    "peligro_barata_una": {**PV, **BARATA, **PARO, **BAJA, "espera": {"tramo": "barata", "peligro": False, "ecy": 2.8, "datos": {"fase": "bajista", "fed": False}}, "sin_orden": True},      # y con una alarma no se adelanta la compra
+    "peligro_barata_dos": {**PV, **BARATA, **PARO, **CURVA, **BAJA, "espera": {"tramo": "barata", "peligro": True, "datos": {"fase": "bajista"}}, "orden": VENDE1},
+    "peligro_barata_suelo": {**PV, **BARATA, **PARO, **CURVA, **BAJO_SU_MEDIA, "espera": {"tramo": "barata", "peligro": False, "datos": {"paro": True, "curva": True, "bajo": True, "fase": "suelo"},
                              "dice": "Con la bolsa barata y con suelo no se vende: es justo lo que hace falta para comprar."}, "orden": COMPRA1},      # con suelo no se vende: se compra
-    "peligro_barata_suelo_segundo": {**PV, **BARATA, **PARO, **CURVA, **BAJO_SU_MEDIA, "cuentas": {"ventas": 1, "abaratada": True}, "espera": {"peligro": False, "datos": {"bajo": True, "suelo": True}}, "orden": COMPRA1},      # vendida la mitad, el resto ya no se vende
-    "peligro_barata_suelo_dudoso": {**PV, **BARATA, **PARO, **CURVA, "suelo": ((11, 35, .85), (10, 12, .74), (8, 45, .76), (6, 65, .78), (5, 84, .80), (4, 60, .80)), "panico": True, "amplitud_propia": 40,
-                                    "espera": {"tramo": "barata", "peligro": None, "datos": {"bajo": True, "suelo": None}}, "sin_orden": True},      # sin saber si hay suelo no se decide
-    "peligro_intermedia_suelo": {**PV, **INTERMEDIA, **PARO, **CURVA, **BAJO_SU_MEDIA, "cuentas": {"compras": 1, "abaratada": True}, "espera": {"tramo": "intermedia", "peligro": True, "datos": {"bajo": True, "suelo": True}}, "orden": VENDE1},      # si ya no está barata, con suelo también se vende
+    "peligro_barata_suelo_segundo": {**PV, **BARATA, **PARO, **CURVA, **BAJO_SU_MEDIA, "cuentas": {"ventas": 1, "abaratada": True}, "espera": {"peligro": False, "datos": {"bajo": True, "fase": "suelo"}}, "orden": COMPRA1},      # vendida la mitad, el resto ya no se vende
+    "peligro_barata_fase_dudosa": {**PV, **BARATA, **INFLA, **CURVA, "sin": "sahm", "suelo": ((11, 35, .90), (10, 25, .82), (9, 35, .86), (8, 60, .93), (7, 65, .96), (5, 60, .97), (4, 60, .96), (3, 60, 1.0), (2, 60, .97), (1, 55, .95)),
+                                   "espera": {"tramo": "barata", "peligro": None, "datos": {"paro": None, "bajo": True, "fase": None}}, "sin_orden": True},      # cayó un 19 % sin que se sepa si había alguna alarma: puede haber suelo o solo una corrección superada
+    "peligro_intermedia_suelo": {**PV, **INTERMEDIA, **PARO, **CURVA, **BAJO_SU_MEDIA, "cuentas": {"compras": 1, "abaratada": True}, "espera": {"tramo": "intermedia", "peligro": True, "datos": {"bajo": True, "fase": "suelo"}}, "orden": VENDE1},      # si ya no está barata, con suelo también se vende
     "peligro_en_5": {**PV, "ecy": 5.0, "cape": 27, **PARO, **INFLA, **BAJA, "espera": {"tramo": "barata", "peligro": True, "ecy": 5.0}, "orden": VENDE1},
     "peligro_muy_barata": {**PV, "ecy": 5.3, "cape": 27, **PARO, **INFLA, **CURVA, **BAJA, "espera": {"tramo": "muy barata", "peligro": False, "ecy": 5.3}, "sin_orden": True},      # con el ECY por encima de 5 no se vende nunca
     "peligro_corta_compra": {**PV, **INTERMEDIA, **PARO, **INFLA, **BAJA, "cuentas": {"compras": 1, "abaratada": True}, "espera": {"peligro": True}, "orden": VENDE1},
@@ -79,24 +80,43 @@ SITUACIONES = {
     "cara": {**PV, **NADA, **CARA, "espera": {"tramo": "cara"}, "sin_orden": True},
     "intermedia": {**PV, **NADA, **INTERMEDIA, "espera": {"tramo": "intermedia"}, "sin_orden": True},
     # --- compra
-    "barata": {**PV, **NADA, **BARATA, **BAJA, "espera": {"tramo": "barata", "peligro": False, "datos": {"suelo": False}}, "orden": COMPRA1},      # sin suelo y sin alarmas: solo el primer tercio
-    "barata_espera": {**PV, **NADA, **BARATA, **BAJA, "cuentas": {"compras": 1, "abaratada": True}, "espera": {"tramo": "barata", "datos": {"suelo": False}}, "sin_orden": True},
-    "compra_completo": {**PV, **NADA, **INTERMEDIA, **C40, "cuentas": {"abaratada": True}, "espera": {"suelo": True, "punt": 60, "datos": {"suelo": True}, "senales": {HUN: True, REC: 15, TEN: True}}, "orden": COMPRA1},
-    "compra_rebote": {**PV, **NADA, **INTERMEDIA, **suelo(70), "cuentas": {"abaratada": True}, "espera": {"suelo": False, "datos": {"suelo": True}, "senales": {HUN: True, REC: 0}}, "orden": COMPRA1},      # sin el suelo completo, basta la subida del 15 %
-    "compra_una_alarma": {**PV, **PARO, **BARATA, **C40, "espera": {"tramo": "barata", "peligro": False, "datos": {"suelo": True}}, "orden": COMPRA1},      # con suelo, una alarma no frena la compra
-    "compra_sin_abaratar": {**PV, **NADA, **INTERMEDIA, **C40, "espera": {"datos": {"suelo": True}}, "sin_orden": True},      # hay suelo, pero la bolsa no se ha abaratado
-    "compra_segunda": {**PV, **NADA, **INTERMEDIA, **C40, "cuentas": {"compras": 1, "abaratada": True}, "espera": {"datos": {"suelo": True}}, "orden": "Pasa la mitad de lo que quede en ANTIFRÁGIL a la indexación (mes 2 de 3)"},
-    "compra_tercera": {**PV, **NADA, **CARA, **C40, "cuentas": {"compras": 2, "abaratada": True}, "espera": {"tramo": "cara", "datos": {"suelo": True}}, "orden": "Pasa todo lo que quede en ANTIFRÁGIL a la indexación (mes 3 de 3)"},
-    "compra_hecha": {**PV, **NADA, **BARATA, **C40, "cuentas": {"compras": 3, "abaratada": True, "dentro": True}, "espera": {"datos": {"suelo": True}}, "sin_orden": True},
-    "compra_cortada": {**PV, **NADA, **MUY_CARA, **C40, "cuentas": {"compras": 1, "abaratada": True}, "espera": {"tramo": "muy cara", "datos": {"suelo": True}}, "orden": SOBRA},
-    "compra_a_mitad": {"dia": "2026-12-18", **NADA, **INTERMEDIA, **C40, "mes": "2026-12-04", "espera": {"datos": {"suelo": True}}, "sin_orden": True},
+    "barata": {**PV, **NADA, **BARATA, **BAJA, "espera": {"tramo": "barata", "peligro": False, "datos": {"fase": "bajista"}}, "orden": COMPRA1},      # tendencia bajista sin suelo y sin alarmas: solo el primer tercio
+    "barata_espera": {**PV, **NADA, **BARATA, **BAJA, "cuentas": {"compras": 1, "abaratada": True}, "espera": {"tramo": "barata", "datos": {"fase": "bajista"}}, "sin_orden": True},
+    "fed_adelanta": {**PV, **BARATA, **PARO, **BAJA, **FED_, "espera": {"tramo": "barata", "peligro": False, "datos": {"fase": "bajista", "fed": True}, "dice": "la Fed está metiendo dinero de golpe con la inflación baja"}, "orden": COMPRA1},      # con una alarma encendida
+    "fed_solo_uno": {**PV, **BARATA, **PARO, **BAJA, **FED_, "cuentas": {"compras": 1, "abaratada": True}, "espera": {"datos": {"fase": "bajista", "fed": True}}, "sin_orden": True},      # y solo el primer tercio
+    "fed_con_inflacion": {**PV, **BARATA, **PARO, **BAJA, "fed": 8, "espera": {"datos": {"fase": "bajista", "fed": False}}, "sin_orden": True},      # la inflación no está por debajo del 3 %
+    "fed_poco": {**PV, **BARATA, **PARO, **BAJA, **FED_, "fed": 3, "espera": {"datos": {"fase": "bajista", "fed": False}}, "sin_orden": True},
+    "sin_fed": {**PV, **BARATA, **PARO, **BAJA, "infla": 0.0, "infla_desde": 1.0, "sin": "balance de la fed", "espera": {"peligro": False, "datos": {"fase": "bajista", "fed": None}}, "sin_orden": True},      # de ella depende el primer tercio
+    "sin_fed_da_igual": {**PV, **NADA, **BARATA, **BAJA, "sin": "balance de la fed", "espera": {"datos": {"fase": "bajista"}}, "orden": COMPRA1},
+    # --- sin tendencia bajista: la bolsa abaratada se compra si las tres alarmas están apagadas
+    "compra_alcista": {**PV, **NADA, **BARATA, **SUBE, "espera": {"datos": {"fase": "normal"}, "dice": "No hay tendencia bajista, así que no hay suelo que esperar"}, "orden": COMPRA1},
+    "compra_correccion": {**PV, **NADA, **BARATA, "espera": {"datos": {"fase": "correccion"}}, "orden": COMPRA1},
+    "compra_superada": {**PV, **NADA, **BARATA, "spy": 1.02, "espera": {"datos": {"fase": "superada"}}, "orden": COMPRA1},
+    "compra_superada_alarma": {**PV, **PARO, **BARATA, "spy": 1.02, "espera": {"datos": {"fase": "superada"}}, "sin_orden": True},      # con una alarma no se empieza
+    "compra_empezada_alarma": {**PV, **PARO, **INTERMEDIA, **SUBE, "cuentas": {"compras": 1, "abaratada": True}, "espera": {"datos": {"fase": "normal"}, "dice": "La compra ya está empezada y se termina"},
+                               "orden": "Pasa la mitad de lo que quede en ANTIFRÁGIL a la indexación (mes 2 de 3)"},      # pero la empezada se termina
+    "burbuja_superada": {**PV, **NADA, "spy": 1.02, "espera": {"tramo": "burbuja", "datos": {"fase": "superada"}}, "orden": SEXTO},      # en burbuja no se compra
+    # --- en qué fase está
+    "caida_del_17": {**PV, **NADA, **INTERMEDIA, "spy": .89, "espera": {"datos": {"fase": "correccion"}}, "sin_orden": True},
+    "caida_del_17_con_alarma": {**PV, **PARO, **INTERMEDIA, "spy": .89, "espera": {"datos": {"fase": "bajista"}}, "sin_orden": True},
+    "caida_del_17_sin_saber": {**PV, **INTERMEDIA, "spy": .89, "sin": "sahm", "cuentas": {"abaratada": True}, "espera": {"datos": {"paro": None, "fase": None}}, "sin_orden": True},
+    "suelo_falso": {**PV, **NADA, **INTERMEDIA, "suelo": ((11, 35, .9), (10, 15, .78), (8, 45, .85), (6, 65, .93), (4, 60, .9), (2, 20, .8)), "cuentas": {"abaratada": True}, "espera": {"datos": {"fase": "bajista"}}, "sin_orden": True},      # subió más del 15 % y ha perdido el mínimo
+    "compra_completo": {**PV, **NADA, **INTERMEDIA, **C40, "cuentas": {"abaratada": True}, "espera": {"suelo": True, "punt": 60, "datos": {"fase": "suelo"}, "senales": {HUN: True, REC: 15, TEN: True}}, "orden": COMPRA1},
+    "compra_rebote": {**PV, **NADA, **INTERMEDIA, **suelo(70), "cuentas": {"abaratada": True}, "espera": {"suelo": False, "datos": {"fase": "suelo"}, "senales": {HUN: True, REC: 0}}, "orden": COMPRA1},      # sin el suelo completo, basta la subida del 15 %
+    "compra_una_alarma": {**PV, **PARO, **BARATA, **C40, "espera": {"tramo": "barata", "peligro": False, "datos": {"fase": "suelo"}}, "orden": COMPRA1},      # con suelo, una alarma no frena la compra
+    "compra_sin_abaratar": {**PV, **NADA, **INTERMEDIA, **C40, "espera": {"datos": {"fase": "suelo"}}, "sin_orden": True},      # hay suelo, pero la bolsa no se ha abaratado
+    "compra_segunda": {**PV, **NADA, **INTERMEDIA, **C40, "cuentas": {"compras": 1, "abaratada": True}, "espera": {"datos": {"fase": "suelo"}}, "orden": "Pasa la mitad de lo que quede en ANTIFRÁGIL a la indexación (mes 2 de 3)"},
+    "compra_tercera": {**PV, **NADA, **CARA, **C40, "cuentas": {"compras": 2, "abaratada": True}, "espera": {"tramo": "cara", "datos": {"fase": "suelo"}}, "orden": "Pasa todo lo que quede en ANTIFRÁGIL a la indexación (mes 3 de 3)"},
+    "compra_hecha": {**PV, **NADA, **BARATA, **C40, "cuentas": {"compras": 3, "abaratada": True, "dentro": True}, "espera": {"datos": {"fase": "suelo"}}, "sin_orden": True},
+    "compra_cortada": {**PV, **NADA, **MUY_CARA, **C40, "cuentas": {"compras": 1, "abaratada": True}, "espera": {"tramo": "muy cara", "datos": {"fase": "suelo"}}, "orden": SOBRA},
+    "compra_a_mitad": {"dia": "2026-12-18", **NADA, **INTERMEDIA, **C40, "mes": "2026-12-04", "espera": {"datos": {"fase": "suelo"}}, "sin_orden": True},
     # --- el suelo completo del panel y la puntuación, que solo informa
     "suelo_panico": {**PV, "sahm": 0.6, **suelo(88, .8), "panico": True, "espera": {"suelo": True, "punt": 50, "senales": {TEN: False, CAP: True}}},      # la confirmación, por la capitulación
     "recuperacion_84": {**PV, **NADA, **INTERMEDIA, **suelo(84.9), "espera": {"suelo": False, "senales": {HUN: True, REC: 0}}, "sin_orden": True},
     "recuperacion_caducada": {**PV, **NADA, **INTERMEDIA, **suelo(88, 1.0, 14, 9), "espera": {"suelo": False, "senales": {HUN: True, REC: 0}}, "sin_orden": True},
     "recuperacion_anulada": {**PV, **NADA, **INTERMEDIA, "suelo": ((13, 35, .9), (12, 12, .79), (10, 45, .85), (7, 88, .95), (6, 60, .95), (3, 35, .9), (2, 15, .79), (1, 40, .9)), "espera": {"suelo": False, "senales": {HUN: True, REC: 0}}, "sin_orden": True},
-    "recuperacion_dudosa": {**PV, **NADA, **INTERMEDIA, **suelo(84), "amplitud_propia": 40, "espera": {"suelo": None, "datos": {"suelo": True}, "senales": {HUN: True, REC: None}}, "sin_orden": True},      # el cálculo propio, demasiado cerca del 85 %: el suelo lo da la subida
-    "suelo_dudoso": {**PV, **NADA, **INTERMEDIA, "suelo": ((11, 35, .9), (10, 12, .79), (8, 45, .82), (6, 65, .86), (5, 84, .88), (4, 60, .88)), "panico": True, "amplitud_propia": 40, "cuentas": {"abaratada": True}, "espera": {"suelo": None, "datos": {"suelo": None}}, "sin_orden": True},      # ni la subida ni el suelo completo se saben: no se decide
+    "recuperacion_dudosa": {**PV, **NADA, **INTERMEDIA, **suelo(84), "amplitud_propia": 40, "espera": {"suelo": None, "datos": {"fase": "suelo"}, "senales": {HUN: True, REC: None}}, "sin_orden": True},      # el cálculo propio, demasiado cerca del 85 %: el suelo lo da la subida
+    "completo_dudoso": {**PV, **NADA, **INTERMEDIA, "suelo": ((11, 35, .9), (10, 12, .79), (8, 45, .82), (6, 65, .86), (5, 84, .88), (4, 60, .88)), "panico": True, "amplitud_propia": 40, "cuentas": {"abaratada": True}, "espera": {"suelo": None, "datos": {"fase": "bajista"}}, "sin_orden": True},      # ni la subida ni el suelo completo se saben: no se decide
     "tope_49": {**PV, **NADA, "ecy": 2.8, "cape": 27, **suelo(70), "panico": True, "flujos": -250, "liquidez": 1, "credito": True, "espera": {"punt": 49, "suelo": False, "senales": {HUN: True, REC: 0, CAP: True}}, "orden": COMPRA1},
     # --- datos que faltan
     "sin_ecy": {**PV, **NADA, "sin": SIN_SHILLER, "espera": {"ecy": None, "tramo": None}, "sin_orden": True},
@@ -106,7 +126,7 @@ SITUACIONES = {
     "sin_ipc_con_paro": {**PV, **PARO, **BAJA, "sin": "ipc ee. uu.", "espera": {"peligro": True}, "orden": VENDE1},     # sin IPC tampoco hay salidas de fondos, que son de consulta
     "sin_curva": {**PV, **NADA, **BAJA, "sin": "curva 10 años − 3 meses", "espera": {"tramo": "burbuja", "peligro": None, "datos": {"curva": None}}, "sin_orden": True},
     "sin_curva_muy_cara": {**PV, **NADA, **MUY_CARA, **SUBE, "sin": "curva 10 años − 3 meses", "espera": {"tramo": None, "peligro": False}, "sin_orden": True},      # la curva es lo que dice si es burbuja
-    "sin_precio": {**PV, **PARO, "sin": "precio spy", "espera": {"peligro": None, "datos": {"bajo": None, "cape": None, "suelo": None}}, "sin_orden": True},
+    "sin_precio": {**PV, **PARO, "sin": "precio spy", "espera": {"peligro": None, "datos": {"bajo": None, "cape": None, "fase": None}}, "sin_orden": True},
     "sin_dolar": {**PV, **NADA, **BARATA, **BAJA, "sin": "dxy (índice", "espera": {"dolar": None}, "orden": COMPRA1},
     "sin_flujos": {"sin": "fed z.1", "liquidez": 1, **PARO, **BAJA, "espera": {"peligro": True}},
     # --- hundimiento y amplitud
@@ -132,7 +152,7 @@ SITUACIONES = {
 }
 # Sábados del pasado: crisis, suelos, peligros, compras y años tranquilos
 FECHAS = ["2001-03-02", "2003-01-03", "2003-04-04", "2006-06-02", "2007-08-03", "2008-05-09", "2008-06-06", "2008-06-20", "2008-10-10", "2009-03-06", "2009-05-01", "2009-06-26", "2010-06-04", "2011-08-05", "2013-06-07", "2016-02-12",
-          "2018-12-21", "2020-03-13", "2020-05-15", "2020-06-05", "2022-04-01", "2022-05-06", "2022-06-17", "2022-10-14", "2024-10-04", "2025-04-04", "2026-11-27"]
+          "2018-12-21", "2019-03-01", "2020-03-13", "2020-04-03", "2020-05-15", "2020-06-05", "2022-04-01", "2022-05-06", "2022-06-17", "2022-10-14", "2024-10-04", "2025-04-04", "2026-11-27"]
 SENAL = {"salidas": "Salidas de fondos (Fed)", "estres_extremo": "Estrés de crédito extremo", "media200": "Precio cerca de su media de 200 semanas", "credito_giro": "Crédito girando a la baja desde un pico",
          "liquidez": "Liquidez", "cap_largo": "Capitulación a largo", "vix_contango": "VIX vuelve a contango", "confirmacion": TEN, "hundimiento": HUN, "recuperacion": REC}
 
@@ -323,6 +343,9 @@ def prepara(caso):
         if sid == "NFCI" and "liquidez" in C:
             x = x.copy()
             x.iloc[-1] = x.iloc[-20:].min() - 0.5 if C["liquidez"] else x.iloc[-20:].max() + 0.5
+        if sid == "WALCL" and "fed" in C:
+            x = x.dropna().copy()
+            x.iloc[-3:] *= 1 + C["fed"] / 100
         if sid == "WALCL" and "liquidez" in C:
             x = x.copy()
             x.iloc[-3:] = x.iloc[-3:] * (1.3 if C["liquidez"] else 0.75)
@@ -455,7 +478,7 @@ def prepara(caso):
     v = g.ULTIMO_VIERNES
     if "cuentas" in C or "mes" in C or C.get("libreta") == "copia":
         lib = reglas.libreta_nueva()
-        nada = {"ecy": 2.0, "cape": 25.0, "paro": False, "inflacion": False, "curva": False, "bajo": False, "suelo": False}
+        nada = {"ecy": 2.0, "cape": 25.0, "paro": False, "inflacion": False, "curva": False, "bajo": False, "fase": "normal", "fed": False}
         antes = reglas.avanzar(lib["estado"], C.get("mes", v - pd.offsets.MonthBegin(1) - pd.Timedelta(days=3)), nada)       # la revisión anterior, sin nada que hacer
         lib["inicio"] = lib["estado"] = {**antes, **C.get("cuentas", {})}
         reglas.guardar_libreta(ruta.replace(".json", "_copia.json") if C.get("libreta") == "copia" else ruta, lib)
@@ -524,7 +547,7 @@ def revisa(g, caso, espera, fecha):
         d, de = prueba_ordenes.del_dia(s), R["datos"]
         for k, a, b in [("puntos", R["punt"], int(s["puntos"])), ("ECY", round(R["ecy"] or -99, 4), float(s["ecy"])), ("CAPE", round(de["cape"] or -99, 3), float(s["cape"])),
                         ("curva de tipos", round(-99 if R["medidas"]["curva"] is None else R["medidas"]["curva"], 3), float(s["curva_min"])), ("cómo de cara", R["tramo"], simulacion.nivel(d.ecy, d.cape, d.curva)), ("peligro", R["peligro"], simulacion.peligro(d)),
-                        *((k, de[k], getattr(d, k)) for k in ("paro", "inflacion", "curva", "bajo", "suelo"))] + [(n, R["senales"].get(n), int(s[k]) if n == REC else s[k] == "1") for k, n in SENAL.items()]:
+                        *((k, de[k], getattr(d, k)) for k in ("paro", "inflacion", "curva", "bajo", "fase", "fed"))] + [(n, R["senales"].get(n), int(s[k]) if n == REC else s[k] == "1") for k, n in SENAL.items()]:
             if a is None and not b:                             # esa serie aún no existía
                 continue
             if a != b and not (k == "CAPE" and abs(a / b - 1) < 0.002 or k == "curva de tipos" and abs(a - b) < 0.02):      # Shiller y FRED retocan sus cifras de un mes a otro

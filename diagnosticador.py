@@ -46,7 +46,7 @@ FRANJAS = [(60, "Con 60 puntos o más", 17, 6, 4, 139), (50, "Entre 50 y 59 punt
 INFO = {
     "puntuacion": ("Puntuación (de 0 a 100)", """
 <p><b>Ya no decide nada: solo informa</b> (desde el 25-12-2026). Las órdenes salen de otras tres preguntas: cómo de cara está la bolsa, si hay peligro y si toca comprar (INSTRUCCIONES, puntos 2, 3 y 6).</p>
-<p><b>Lo único que cuenta para las órdenes es el suelo completo</b> (hundimiento, recuperación y confirmación, los tres a la vez): es una de las dos maneras de dar por hecho el suelo.</p>
+<p><b>El suelo completo del panel no es el suelo de las órdenes.</b> El de las órdenes es el final de una tendencia bajista (INSTRUCCIONES, «Qué es cada cosa»). Este se quitó de las reglas porque no añadía rentabilidad.</p>
 <p><b>Puntos (desde el 25-12-2026).</b> Valoración: 0 con un ECY por debajo de 1,5; 10, de 1,5 a 2,5; 15, por encima de 2,5; y 50, por encima de 5. Hundimiento, 15. Recuperación (el 85 % de las empresas), 15.
 Confirmación (tendencia o capitulación a largo, basta una), 20.</p>
 <p><b>Suelo completo.</b> Hundimiento, recuperación y confirmación a la vez. Sin las tres cosas, la puntuación <b>no pasa de 49</b> (de 59 si el ECY supera el 5), aunque las señales sumen más: con pánico y sin recuperación,
@@ -163,7 +163,7 @@ cifra en dinero no se puede comparar con la de SqueezeMetrics ni con las de los 
          ("SquawkFlow: datos abiertos (segunda fuente)", "https://squawkflow.com/data"),
          ("SqueezeMetrics: informe técnico de la GEX", "https://squeezemetrics.com/download/white_paper.pdf")]),
     "vivo": ("Registro de aciertos en vivo", """
-<p><b>Qué es.</b> Cada día la web apunta lo que decía (cómo de cara está la bolsa, si hay peligro, si hay suelo, la puntuación y cada señal) y, cuando pasa el
+<p><b>Qué es.</b> Cada día la web apunta lo que decía (cómo de cara está la bolsa, si hay peligro, si hay corrección, tendencia bajista o suelo, la puntuación y cada señal) y, cuando pasa el
 tiempo, lo compara con lo que hizo de verdad el S&amp;P 500 (con dividendos) 1, 3, 6 y 12 meses después.</p>
 <p><b>Por qué importa.</b> Todas las demás comprobaciones usan los mismos años con los que se eligieron las reglas, y eso las hace parecer mejores
 de lo que son. Esta usa datos que no existían cuando se fijaron: es la prueba honesta.</p>
@@ -943,12 +943,12 @@ FALLOS_DIAS = 30
 FALLOS_LARGOS = {"html": ""}
 # Lo que decide (reglas.DATOS), con el nombre con el que sale en el panel y en el detector de fallos
 DECIDEN = {"ecy": "ECY", "cape": "CAPE al precio del viernes", "paro": "Alarma del paro", "inflacion": "Alarma de la inflación", "curva": "Alarma de la curva de tipos",
-           "bajo": "S&P 500 frente a su media de 40 semanas", "suelo": "Suelo"}
-_DECIDE_FRED = ("CPIAUCSL", "SAHMREALTIME", "T10Y3M")
+           "bajo": "S&P 500 frente a su media de 40 semanas", "fase": "Corrección, tendencia bajista y suelo", "fed": "Señal de la Fed"}
+_DECIDE_FRED = ("CPIAUCSL", "SAHMREALTIME", "T10Y3M", "WALCL")
 
 
 def _decide(n):
-    """¿Ese dato interviene en alguna regla? (cómo de cara está la bolsa, alarmas, media de 40 semanas, suelo, regla del dólar). El resto es de consulta."""
+    """¿Ese dato interviene en alguna regla? (cómo de cara está la bolsa, alarmas, media de 40 semanas, corrección, tendencia bajista y suelo, señal de la Fed, regla del dólar). El resto es de consulta."""
     return (n in {FRED_SERIES[k] for k in _DECIDE_FRED} | {"Cboe VIX", "CAPE / ECY (Shiller)", "DXY (índice del dólar)",
                                                           "Precios de los fondos", "Precio de SPY", "Precio SPY"}
             or n.startswith(("Órdenes de hoy", "Estado de la estrategia", "Señal «", "Fila «", *DECIDEN.values(), "Alarma", "Puntuación, suma", "Lectura del ECY", "Sentimiento", "Amplitud del S&P 500 (EODData)", "Señales de amplitud", "Suelo completo",
@@ -1383,8 +1383,8 @@ def cape_al_viernes(sh, spy, viernes):
     return float(c.iloc[-1] * s.iloc[-1] / del_mes.mean()), m
 
 
-def curva_minima(t10y3m, gs10, viernes):
-    """Lo más baja que ha estado la curva de tipos (bono a 10 años menos letra a 3 meses, media de cada mes terminado) en los últimos CURVA_SEMANAS viernes. None si falta algún mes.
+def curva_por_meses(t10y3m, gs10, viernes):
+    """La curva de tipos de cada mes (bono a 10 años menos letra a 3 meses, media del mes), con los datos hasta ese viernes. None si falta alguna de las dos series.
     FRED da la letra como rentabilidad equivalente a la de un bono: se pasa a su tipo al descuento, que es el de la serie larga con la que se comprobó la regla."""
     if t10y3m is None or gs10 is None:
         return None
@@ -1392,16 +1392,89 @@ def curva_minima(t10y3m, gs10, viernes):
     d = d[d.index <= viernes].resample("MS").mean()
     bono = gs10.dropna().reindex(d.index).ffill()
     y = (bono - d) / 100
-    c = bono - 100 * (360 / 91) * (1 - 1 / (1 + y * 91 / 365))
-    cerrado = lambda v: (v + pd.Timedelta(days=1)).to_period("M").to_timestamp() - pd.DateOffset(months=1)      # el último mes que ya había acabado ese viernes
-    c = c.reindex(pd.date_range(cerrado(viernes - pd.Timedelta(weeks=reglas.CURVA_SEMANAS - 1)), cerrado(viernes), freq="MS"))
+    return bono - 100 * (360 / 91) * (1 - 1 / (1 + y * 91 / 365))
+
+
+def _mes_cerrado(v):
+    """El último mes que ya había acabado ese viernes."""
+    return (v + pd.Timedelta(days=1)).to_period("M").to_timestamp() - pd.DateOffset(months=1)
+
+
+def curva_minima(t10y3m, gs10, viernes):
+    """Lo más baja que ha estado la curva de tipos (media de cada mes terminado) en los últimos CURVA_SEMANAS viernes. None si falta algún mes."""
+    c = curva_por_meses(t10y3m, gs10, viernes)
+    if c is None:
+        return None
+    c = c.reindex(pd.date_range(_mes_cerrado(viernes - pd.Timedelta(weeks=reglas.CURVA_SEMANAS - 1)), _mes_cerrado(viernes), freq="MS"))
     return None if c.isna().any() else float(c.min())
 
 
-def subida_desde_minimo(semanal_):
-    """Cuánto ha subido el S&P 500 desde su cierre semanal más bajo de las últimas REBOTE_SEMANAS, en %. None si no hay tantas semanas."""
+def alarmas_por_semana(semanas, sahm, ipc, t10y3m, gs10, margen=0.0):
+    """[¿había alguna de las tres alarmas encendida ese viernes?: True, False o None (no se sabe)], con lo que ya se había publicado: el paro de un mes cuenta desde el primer viernes del siguiente; la inflación, desde el viernes
+    que cae en su día 10 o después (nunca ha salido antes); la curva de tipos, al acabar el mes. margen: el paro no dice ni sí ni no si está a esa distancia de SAHM o menos."""
+    n_, nada = len(semanas), lambda: np.full(len(semanas), np.nan)
+    paro, infla, curva = nada(), nada(), nada()
+    llega = lambda s, dia: s.set_axis(dia).reindex(semanas, method="ffill").to_numpy(float)
+    x = sahm.dropna() if sahm is not None else pd.Series(dtype=float)
+    if len(x):
+        x = x.sort_index()
+        si = (x >= reglas.SAHM).astype(float).where((x - reglas.SAHM).abs() > margen) if margen else (x >= reglas.SAHM).astype(float)
+        dia = [reglas.primer_viernes(d.year, d.month) for d in x.index + pd.offsets.MonthBegin(1)]
+        paro = llega(si.fillna(2.0), pd.DatetimeIndex(dia))          # 2: no se sabe
+    if ipc is not None and len(ipc.dropna()):
+        m = ipc.dropna().resample("MS").last()
+        y = (m.interpolate(limit_area="inside") / m.interpolate(limit_area="inside").shift(12) - 1) * 100
+        sube = y - y.shift(reglas.INFLA_MESES)
+        si = ((sube >= reglas.INFLA) & (y > reglas.INFLA_MIN)).astype(float)[sube.notna() & m.notna()]
+        if len(si):
+            infla = llega(si, si.index + pd.DateOffset(months=1) + pd.Timedelta(days=9))
+    c = curva_por_meses(t10y3m, gs10, semanas[-1]) if n_ else None
+    if c is not None and len(c):
+        for k, v in enumerate(semanas):
+            z = c[(c.index >= _mes_cerrado(v - pd.Timedelta(weeks=reglas.CURVA_SEMANAS - 1))) & (c.index <= _mes_cerrado(v))]
+            curva[k] = np.nan if len(z) < 12 or z.isna().any() or z.index[0] != _mes_cerrado(v - pd.Timedelta(weeks=reglas.CURVA_SEMANAS - 1)) or z.index[-1] != _mes_cerrado(v) else float(z.min() < 0)
+    return [reglas.alguna([None if q != q or q == 2 else bool(q) for q in x]) for x in zip(paro, infla, curva)]
+
+
+FASE_SEMANAS = 208           # con menos historia del S&P 500 no se dice en qué fase está
+
+
+def fase_del_sp(semanal_, alarmas):
+    """La fase de hoy (reglas.FASES) y sus cifras: {fase, desde, maximo, caida, minimo, subida}, con las fechas de los cierres semanales. La fase es None si no se puede saber; todo, None si falta el precio.
+    maximo: el cierre más alto que cuenta (con tendencia bajista o suelo, el de antes de la caída); caida: cuánto está por debajo, en %; minimo: el más bajo de la caída, si la hay; subida: cuánto ha subido desde él, en %."""
     x = None if semanal_ is None else semanal_.dropna()
-    return None if x is None or len(x) < reglas.REBOTE_SEMANAS else float(100 * (x.iloc[-1] / x.iloc[-reglas.REBOTE_SEMANAS:].min() - 1))
+    if x is None or len(x) < FASE_SEMANAS:
+        return None
+    ult = reglas.fases(x, alarmas)[-1]
+    r = {"fase": reglas._unico(e_[0] for e_ in ult), "desde": None, "maximo": None, "caida": None, "minimo": None, "subida": None}
+    if r["fase"]:                                                   # si se siguen varios caminos, solo lo que sale igual en todos
+        k, alto, bajo = (reglas._unico(y) for y in zip(*((e_[1], e_[4] if e_[0] in ("bajista", "suelo") else e_[2], e_[3]) for e_ in ult)))
+        dia, cambia = lambda q: None if q is None else x.index[q], lambda q: None if q is None else float(100 * (x.iloc[-1] / x.iloc[q] - 1))
+        r.update(desde=dia(k), maximo=dia(alto), caida=cambia(alto), minimo=dia(bajo), subida=cambia(bajo))
+    return r
+
+
+def confirma_suelo(m50, propias, spy_d, semanal_, minimo):
+    """¿Confirma el panel el suelo de esa tendencia bajista? El primer viernes, después de su cierre más bajo, con hundimiento, recuperación posterior a ese cierre y el S&P 500 sobre su media de 40 semanas.
+    La fecha; False, todavía no; None, no se puede saber. Solo informa: no decide nada."""
+    x, duda = semanal_.dropna(), False
+    media = x.rolling(reglas.MEDIA).mean()
+    for v in x.index[x.index > minimo]:
+        a = senales_amplitud(m50, propias, spy_d, v) if m50 is not None else None
+        if a is None or a["hundimiento"] is None or a["recuperacion"] is None:
+            duda = duda or x[v] > media[v]
+        elif a["hundimiento"] and a["recuperacion"] and a["dia_r"] is not None and a["dia_r"] > minimo and x[v] > media[v]:
+            return v
+    return None if duda else False
+
+
+def balance_fed(walcl):
+    """Cuánto ha crecido el balance de la Fed en FED_SEMANAS semanas, en %, con el último dato (de esta semana o de la anterior). None si falta."""
+    b = semanal(walcl.dropna()) if walcl is not None else None
+    if b is None or not len(b) or (ULTIMO_VIERNES - b.index[-1]).days > 7:
+        return None
+    antes = b.index[-1] - pd.Timedelta(weeks=reglas.FED_SEMANAS)
+    return float(100 * (b.iloc[-1] / b[antes] - 1)) if antes in b.index else None
 
 
 def curva_del_archivo(sid="T10Y3M"):
@@ -4200,7 +4273,7 @@ def main():
     completa(F_CONTEXTO, ("Dólar (DXY)", "Capitulación a corto"))
     # ===== LO QUE DECIDE LA ORDEN DEL MES (reglas.DATOS), con el cierre del último viernes. Cada cifra sale también, por otro camino, de verificacion.py: la que no coincide hoy no decide
     SUELO = SUMA["suelo"]                                         # ¿suelo completo? (hundimiento, recuperación y confirmación)
-    D, MD = {**dict.fromkeys(reglas.DATOS), "ecy": ecy}, dict.fromkeys(("sahm", "infla", "nivel_i", "curva", "dist40", "rebote"))
+    D, MD = {**dict.fromkeys(reglas.DATOS), "ecy": ecy}, dict.fromkeys(("sahm", "infla", "nivel_i", "curva", "dist40", "fase", "fed"))
     COL_NIVEL = {"burbuja": "rojo", "muy cara": "rojo", "cara": "ambar", "intermedia": "gris", "barata": "verde", "muy barata": "verde"}
     mes_cape = NIVEL = PELIGRO = sahm_s = None
     sahm_dudosa = False
@@ -4230,12 +4303,25 @@ def main():
     with parte(DECIDEN["bajo"]):
         MD["dist40"] = doble(DECIDEN["bajo"], None if dist40 is None else float(dist40), VERIF.get("dist40"), _f2)
         D["bajo"] = None if MD["dist40"] is None else not tend_ok
-    with parte(DECIDEN["suelo"]):
-        MD["rebote"] = doble("Suelo, subida desde el mínimo", subida_desde_minimo(spy_pr), VERIF.get("rebote"), _f2)
-        D["suelo"] = reglas.hay_suelo(None if MD["rebote"] is None else MD["rebote"] >= reglas.REBOTE, SUELO, ecy)
+    with parte(DECIDEN["fed"]):
+        MD["fed"] = doble(DECIDEN["fed"], balance_fed(fr.get("WALCL")), VERIF.get("fed"), _f2)
+        D["fed"] = reglas.senal_fed(MD["fed"], MD["nivel_i"])
     # Y el sí o el no de cada cosa, el tramo de la bolsa y el peligro, también en los dos
-    for k_ in ("paro", "inflacion", "curva", "bajo", "suelo"):
-        D[k_] = intento(f"Doble cálculo de {DECIDEN[k_]}", doble, DECIDEN[k_], D[k_], (VERIF.get("decide") or {}).get(k_), lambda x: "sí" if x else "no")
+    def segundo_si_no(k_):
+        return intento(f"Doble cálculo de {DECIDEN[k_]}", doble, DECIDEN[k_], D[k_], (VERIF.get("decide") or {}).get(k_), lambda x: x if isinstance(x, str) else "sí" if x else "no")
+    for k_ in ("paro", "inflacion", "curva", "bajo", "fed"):
+        D[k_] = segundo_si_no(k_)
+    with parte(DECIDEN["fase"]):                                 # con las alarmas de cada semana; la de esta, la de hoy
+        _sem = spy_pr.dropna() if spy_pr is not None else None
+        if _sem is not None and len(_sem):
+            _al = alarmas_por_semana(_sem.index, fr.get("SAHMREALTIME"), fr.get("CPIAUCSL"), fr.get("T10Y3M"), sh["GS10"] if sh is not None and "GS10" in sh else None, SAHM_MARGEN if SEGUNDA_IDS.get("SAHMREALTIME") else 0.0)
+            _al[-1] = reglas.alguna(D[k_] for k_ in reglas.ALARMAS)
+            _fa = fase_del_sp(_sem, _al)
+            if _fa and _fa["fase"] and all(doble(f"{DECIDEN['fase']}, {k_}", _fa[k_], VERIF.get(k_), _f2) is not None or _fa[k_] is None for k_ in ("caida", "subida")):
+                MD["fase"], D["fase"] = _fa, _fa["fase"]
+                if _fa["fase"] == "suelo" and _fa["minimo"] is not None:
+                    _fa["confirma"] = intento("Confirmación del suelo por el panel", confirma_suelo, am_d, am_pr, BRUTO.get("SPY"), _sem, _fa["minimo"])
+        D["fase"] = segundo_si_no("fase")
     with parte("Cómo de cara está la bolsa y peligro") as p_:
         NIVEL, PELIGRO = reglas.nivel(D), reglas.peligro(D)
         if (NIVEL, PELIGRO) != verificacion.situacion(D):
@@ -4277,18 +4363,33 @@ def main():
                                + '<p class="nota">Fuente: <a href="https://fred.stlouisfed.org/series/T10Y3M" target="_blank" rel="noopener">FRED, T10Y3M</a>, con la letra pasada a su tipo al descuento.</p>', f"{fmt(MD['curva'], 2)} puntos" if MD["curva"] is not None else None,
                                "rojo" if D["curva"] else None))
     with parte("Fila «Peligro»"):
-        _n = reglas.hacen_falta(NIVEL, D["suelo"]) if NIVEL else None
+        _n = reglas.hacen_falta(NIVEL, D["fase"] == "suelo") if NIVEL else None
         F_DECIDE.append(fila_p("Peligro", "nivel" if PELIGRO else PELIGRO, ("sin dato" if PELIGRO is None else "HAY PELIGRO" if PELIGRO else "no hay") + f": S&P 500 {'sin dato' if D['bajo'] is None else 'por debajo de su media' if D['bajo'] else 'por encima de su media'}, "
                                f"{len(reglas.encendidas(D))} de 3 alarmas encendidas" + ("" if not NIVEL else f" ({reglas.NO_SE_VENDE[NIVEL]})" if _n is None else f"; {'hace falta 1' if _n == 1 else 'hacen falta 2'} con la bolsa {'en burbuja' if NIVEL == 'burbuja' else 'barata, si no hay suelo' if NIVEL == 'barata' else NIVEL}"),
                                '<p>Comprobación (1929–2026, siguiendo las reglas, S&amp;P 500 en dólares): sin vender por peligro, 11,9 % al año y una caída máxima del −45 %; vendiendo, 12,5 % y −33 %. Vendió cinco veces: 07-1937, 11-1967, 08 y 11-1973 y 05-2022. Con los datos semanales de esta web, desde 1998, también en 08-2007.</p>'
                                '<p>Con el CAPE en 30 o más basta una alarma. Así se ha encendido en tres épocas desde 1929. En 2000–02 y en 2022, la bolsa siguió cayendo (hasta un 41 % y un 20 % más). De marzo a mayo de 2025 fue una falsa alarma: bajó como mucho otro 10 % y un año después estaba un 19 % más arriba.</p>'
                                '<p>Con la bolsa barata y con suelo no se vende, aunque haya alarmas encendidas (punto 3). Desde 1929 solo se ha dado tres viernes, en mayo y junio de 2020: un año después, el S&amp;P 500 estaba entre un 41 y un 46 % más arriba.</p>', None, "rojo" if PELIGRO else None))
-    with parte("Fila «Suelo»"):
-        F_DECIDE.append(fila_p(DECIDEN["suelo"], D["suelo"], ("sin dato" if D["suelo"] is None else "lo hay" if D["suelo"] else "no lo hay") + ": " + ("falta el precio del S&P 500" if MD["rebote"] is None else
-                               f"el S&P 500 ha subido un {fmt(MD['rebote'], 1)} % desde su cierre semanal más bajo de 12 meses; hace falta un {reglas.REBOTE} %") + f"; suelo completo del panel, {'sí' if SUELO else 'sin dato' if SUELO is None else 'no'}",
-                               '<p>Sirve para dos cosas: para comprar, si además la bolsa se ha abaratado (punto 6), y para no vender por peligro mientras la bolsa siga barata (punto 3).</p><p>Comprobación (1929–2026, siguiendo las reglas, S&amp;P 500 en dólares): comprando en cuanto está barata, sin esperar al suelo, 11,7 % al año y una caída máxima del −53 %; '
-                               'esperándolo, 12,5 % y −33 %.</p>', f"{_con_signo(MD['rebote'])}" if MD["rebote"] is not None else None, None if D["suelo"] is None else "si" if D["suelo"] else "no"))
-    completa(F_DECIDE, ("Cómo de cara está la bolsa", DECIDEN["bajo"], DECIDEN["paro"], DECIDEN["inflacion"], DECIDEN["curva"], "Peligro", DECIDEN["suelo"]))
+    with parte("Fila «Corrección, tendencia bajista y suelo»"):
+        F_DECIDE.append(fila_p(DECIDEN["fase"], "nivel" if D["fase"] else None, f"{tablero.FASES.get(tablero.fase(D), 'Cerca del máximo')}: {tablero.explica_fase(D, MD)}" if D["fase"] else "sin dato: falta el precio del S&P 500, o una alarma de la que depende",
+                               '<p><b>Tendencia alcista.</b> Desde 1950, el 7 % de esas semanas acabó en tendencia bajista en los 6 meses siguientes. Con la tendencia alcista en duda, el 21 %: el triple, pero cuatro de cada cinco veces no pasa nada. Solo informa.</p>'
+                               '<p><b>Hay dos clases de caída.</b> La corrección es la pequeña y acaba cuando está superada. La tendencia bajista es la grande y acaba con un suelo. Solo el suelo permite comprar con alguna alarma encendida, si la bolsa se ha abaratado (punto 6), y evita vender por peligro mientras siga barata (punto 3).</p>'
+                               '<p><b>Corrección superada (S&amp;P 500, 1929–2026).</b> Se ha dado 26 veces antes de la de diciembre de 2026. Con la bolsa ya abaratada, un año después el S&amp;P 500 había subido más que ANTIFRÁGIL en 17 de 21. Con la bolsa muy cara o en burbuja, solo en 1 de 4: acertó en 1998 y falló en 1999, 2000 y 2022. '
+                               'La otra, en 2023, fue un acierto con la bolsa intermedia. Seis de las 26 acabaron en tendencia bajista. Con alguna alarma encendida hay 8 casos: a los cinco años, comprar entonces salió mejor que esperar en 4 y peor en otros 4. Por eso se espera.</p>'
+                               '<p><b>Tendencia bajista.</b> Se encendió en las 16 caídas del 20 % o más, 12 veces cuando todavía quedaba un 10 % o más por caer, y en 3 de las 21 caídas más pequeñas (1948, 2010 y 2025).</p>'
+                               '<p><b>Suelo, con un 15 % de subida.</b> Desde 1950 habría dado 16, y 3 fueron falsos (11-2001, 01-2009 y 08-2022). Con un 10 % hay muchos más falsos, y con más de un 17 % se compra tarde. '
+                               '<b>El panel lo confirma</b> cuando, después del cierre más bajo, hay hundimiento, recuperación y el S&amp;P 500 supera su media de 40 semanas. Confirmó 12 de los 13 buenos (el de 2025, no) y ninguno de los 3 falsos. Es solo información: esperarlo para comprar baja la rentabilidad del 12,8 al 12,4 % al año, porque a veces llega meses tarde.</p>'
+                               '<p>Siguiendo las reglas, S&amp;P 500 en dólares: 12,8 % al año y una caída máxima del −33 %. Comprando en cuanto está barata, sin esperar al suelo, 11,7 % y −53 %. Las reglas se eligieron mirando esos mismos años. Antes de 1996, la amplitud del panel es la de los sectores de la bolsa.</p>',
+                               None, {"alcista": "verde", "correccion": "ambar", "duda": "ambar", "bajista": "rojo", "suelo": "verde"}.get(tablero.fase(D), "gris"), tablero.fase(D) or D["fase"] or "gris"))
+    with parte("Fila «Señal de la Fed»"):
+        F_DECIDE.append(fila_p(DECIDEN["fed"], D["fed"], ("sin dato" if D["fed"] is None else "la da" if D["fed"] else "no la da") + ": " + ("falta el balance de la Fed" if MD["fed"] is None else
+                               f"su balance ha {'crecido' if MD['fed'] >= 0 else 'bajado'} un {fmt(abs(MD['fed']), 1)} % en {reglas.FED_SEMANAS} semanas (hace falta un {reglas.FED} %)")
+                               + "; " + ("falta la inflación" if MD["nivel_i"] is None else f"inflación interanual, {fmt(MD['nivel_i'], 1)} % (tiene que estar por debajo del {reglas.FED_INFLA} %)"),
+                               '<p>Solo cuenta con tendencia bajista y con la bolsa barata: entonces adelanta el primer tercio de la compra, sin esperar al suelo. Nunca hace vender (punto 6).</p>'
+                               '<p><b>Comprobación.</b> Con tendencia bajista solo se ha dado en dos crisis: el 26-12-2008, el 20-03-2009 y del 20-03 al 03-04-2020. Son muy pocos casos y siguiendo las reglas casi no cambia nada (0,01 puntos al año). '
+                               'En septiembre de 2008 el balance también creció, pero la inflación estaba en el 5,4 % y la bolsa cayó otro 46 %: por eso se pide la inflación baja.</p>'
+                               '<p class="nota">Fuente: <a href="https://fred.stlouisfed.org/series/WALCL" target="_blank" rel="noopener">FRED, WALCL</a>.</p>', f"{_con_signo(MD['fed'], 1)}" if MD["fed"] is not None else None,
+                               None if D["fed"] is None else "si" if D["fed"] else "no"))
+    completa(F_DECIDE, ("Cómo de cara está la bolsa", DECIDEN["bajo"], DECIDEN["paro"], DECIDEN["inflacion"], DECIDEN["curva"], "Peligro", DECIDEN["fase"], DECIDEN["fed"]))
     # ---- Valoración: la tarjeta con el detalle (lo que decide ya está arriba, en el tablero)
     f_ecy = f"{fecha_ecy:%m-%Y}" if fecha_ecy is not None else "sin fecha"
     card_v = tarjeta_rota("Valoración")
@@ -4332,7 +4433,7 @@ def main():
     # Qué ha cambiado frente a la foto de hace al menos 6 días: primero lo que cambia de estado; después, solo las cifras
     PALABRA = {"Liquidez": {"verde": "favorable", "ambar": "neutral", "rojo": "desfavorable"}, "Valoración (ECY)": {"verde": "barata", "ambar": "cara", "rojo": "muy cara"},
                **{DECIDEN[k_]: {"rojo": "encendida", "no": "apagada"} for k_ in ("paro", "inflacion", "curva")}, DECIDEN["bajo"]: {"rojo": "por debajo", "si": "por encima", "no": "por encima"},
-               "Peligro": {"rojo": "sí", "no": "no"}, DECIDEN["suelo"]: {"si": "sí", "no": "no"}}
+               "Peligro": {"rojo": "sí", "no": "no"}, DECIDEN["fase"]: {**{k_: v_.lower() for k_, v_ in tablero.FASES.items()}, "normal": "cerca del máximo"}, DECIDEN["fed"]: {"si": "la da", "no": "no la da"}}
     _pal = lambda n_, c_: PALABRA.get(n_, {}).get(c_) or {"compra": "se cumple", "si": "se cumple", "no": "no se cumple", "gris": "sin dato"}.get(c_, c_)
     foto = {}
     with parte("Foto del panel"):
@@ -4374,7 +4475,7 @@ def main():
         cierre_ = spy_.dropna().index[-1]
         _01 = lambda x_: "" if x_ is None else int(bool(x_))
         fila_ = {"datos_hasta": f"{cierre_:%Y-%m-%d}", "leida": f"{AHORA_MADRID:%Y-%m-%d %H:%M}", "puntuacion": punt, "ecy": "" if ecy is None else round(float(ecy), 3),
-                 "cape": "" if D["cape"] is None else round(D["cape"], 2), "tramo": NIVEL or "", "peligro": _01(PELIGRO), "suelo": _01(D["suelo"]), "curva": "" if MD["curva"] is None else round(MD["curva"], 3)}
+                 "cape": "" if D["cape"] is None else round(D["cape"], 2), "tramo": NIVEL or "", "peligro": _01(PELIGRO), "suelo": _01(None if D["fase"] is None else D["fase"] == "suelo"), "fase": D["fase"] or "", "curva": "" if MD["curva"] is None else round(MD["curva"], 3)}
         for x_ in filas_p:
             n_a = "".join(ch_ for ch_ in unicodedata.normalize("NFKD", x_["nombre"].lower()) if ord(ch_) < 128)
             fila_["e_" + re.sub(r"[^a-z0-9]+", "_", n_a).strip("_")[:30]] = x_["reg"]
@@ -4406,7 +4507,7 @@ def main():
         _z = d_["tramo"] if "tramo" in d_ else pd.Series(index=d_.index, dtype=str)
         _uno = lambda c_: d_[c_] == "1" if c_ in d_ else pd.Series(False, index=d_.index)
         grupos_ = [("Todos los días registrados", d_["p"].notna()), ("Bolsa en burbuja o muy cara", _z.isin(["burbuja", "muy cara"])), ("Bolsa cara o intermedia", _z.isin(["cara", "intermedia"])),
-                   ("Bolsa barata o muy barata", _z.isin(["barata", "muy barata"])), ("Con peligro", _uno("peligro")), ("Con suelo", _uno("suelo")),
+                   ("Bolsa barata o muy barata", _z.isin(["barata", "muy barata"])), ("Con peligro", _uno("peligro")), *((x_, (d_["fase"] == k_) if "fase" in d_ else pd.Series(False, index=d_.index)) for k_, x_ in (("correccion", "En una corrección"), ("superada", "Con una corrección superada"), ("bajista", "Con tendencia bajista"))), ("Con suelo", _uno("suelo")),
                    (f"Puntuación de {reglas.NO_VENDER} o más", d_["p"] >= reglas.NO_VENDER), (f"Puntuación de menos de {reglas.NO_VENDER}", d_["p"] < reglas.NO_VENDER)]
         tabla_ = []
         for nom_, m_ in grupos_:

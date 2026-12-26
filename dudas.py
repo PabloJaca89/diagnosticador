@@ -7,6 +7,7 @@ import html
 import pandas as pd
 
 import reglas
+import tablero
 
 
 def texto_cape(sh):
@@ -33,20 +34,24 @@ def construir(hoy, d, md, fecha_ecy, cape_t, toca, est):
     f, n, u, z, p, m = reglas.f, reglas.n, reglas.u, reglas.nivel(d), reglas.peligro(d), est["mes"]
     prox, si = reglas.con_festivo(reglas.proxima_revision(hoy)), reglas.encendidas(d)
     no = f"No. Solo cuenta lo que haya el primer viernes de cada mes. El próximo, el {prox}."
-    D = []
+    D, compra = [], reglas.compraria(est, d)
     if m and reglas.hay_orden(m) and m["que"] != "peligro":
         D.append(("No hice la orden de este mes, o la de otros meses: ¿llego tarde?", "Mira si la de este mes sigue en pie: lo dice «Qué toca ahora». Si sigue, hazla. Las de meses anteriores no se recuperan: cada orden es una parte de lo que te queda, así que "
                   "las siguientes salen mayores y el final es el mismo."))
     if m and m["que"] == "burbuja" and reglas.hay_orden(m):
         D.append((f"¿Y si la parte de este mes no llega a {n(reglas.MINIMO, 0)} €?", "Este mes no se mueve nada. Ejemplo con 4.800 €: el primer mes, un sexto son 800 €, nada; el segundo, un quinto son 960 €, nada; el tercero, un cuarto son 1.200 €, y ya se mueven."))
     if d["bajo"] and p is False:
-        k = reglas.hacen_falta(z, d["suelo"]) if z else None
+        k = reglas.hacen_falta(z, d["fase"] == "suelo") if z else None
         D.append(("El S&P 500 está por debajo de su media de 40 semanas: ¿por qué no hay peligro?", f"Porque {reglas.NO_SE_VENDE[z]}" + (
                   ", aunque haya alarmas encendidas: es justo lo que hace falta para comprar. Si un primer viernes ya no está barata o ya no hay suelo, el peligro vuelve a contar." if z == "barata" else ".") if z and k is None else
                   f"Porque eso solo no basta: {'hace falta también una alarma encendida' if k == 1 else 'hacen falta también dos alarmas encendidas'} (paro, inflación o curva de tipos), y hoy {'no hay ninguna' if not si else 'solo está la de ' + si[0]}.".replace("la de el ", "la del ")))
     if p and m and m["que"] != "peligro":
         D.append(("Hoy hay peligro: ¿vendo ya?", no))
-    if reglas.compraria(est, d) is True and m and m["que"] != "compra":
+    if d["fase"] == "bajista" and m and m["que"] != "peligro":
+        D.append(("Hay tendencia bajista: ¿vendo?", "No por eso. Solo dice que un suelo ya es posible. Vender depende del peligro (punto 3) y de lo cara que esté la bolsa (puntos 4 y 5): desde 1929, vender en cuanto empieza una tendencia bajista habría dado peor resultado."))
+    if d["fase"] in ("suelo", "superada") and compra is False and z and not (est and est["abaratada"]):
+        D.append(("Hay suelo: ¿por qué no toca comprar?" if d["fase"] == "suelo" else "La corrección está superada: ¿por qué no toca comprar?", "Porque la bolsa no se ha abaratado desde la última vez que estuvo muy cara o en burbuja. Hacen falta las dos cosas." + (" Desde 1929, comprar tras una corrección superada con la bolsa muy cara o en burbuja salió bien en 1998 y mal en 1999, 2000 y 2022." if d["fase"] == "superada" and z in ("burbuja", "muy cara") else "")))
+    if compra is True and m and m["que"] != "compra":
         D.append(("Hoy se cumple lo que hace falta para comprar: ¿empiezo ya?", no))
     for nombre, v, cerca, umbrales in (("ECY", d["ecy"], .2, (reglas.ECY_MUY_CARA, reglas.ECY_BARATA, reglas.ECY_MUY_BARATA)), ("CAPE", d["cape"], 1, (reglas.CAPE_CARA, reglas.CAPE_MUY_CARA))):
         for um in umbrales:
@@ -67,7 +72,7 @@ def construir(hoy, d, md, fecha_ecy, cape_t, toca, est):
            f"- {reglas.FRASE_NIVEL[z]}: ECY {num(d['ecy'])}{cape_t}; CAPE al precio del viernes, {num(d['cape'], 1)}.",
            f"- ¿Hay peligro? {'Sí' if p else 'No se sabe' if p is None else 'No'}. Alarmas encendidas: {reglas.y_(si) if si else 'ninguna'} (Sahm, {num(md['sahm'])}; inflación, {num(md['infla'], 1)} puntos en {reglas.INFLA_MESES} meses; curva de tipos, "
            f"{num(md['curva'])} en su punto más bajo de 12 meses). S&P 500, {num(md['dist40'], 1)} % respecto a su media de {reglas.MEDIA} semanas.",
-           f"- ¿Hay suelo? {'Sí' if d['suelo'] else 'No se sabe' if d['suelo'] is None else 'No'}. El S&P 500 está un {num(md['rebote'], 1)} % por encima de su cierre semanal más bajo de 12 meses (hace falta un {reglas.REBOTE} %).",
+           f"- {reglas.FRASE_FASE[d['fase']]}." + (f" {tablero.explica_fase(d, md)}" if d["fase"] else "") + f" Señal de la Fed: {'sí' if d['fed'] else 'no se sabe' if d['fed'] is None else 'no'} (balance, {num(md['fed'], 1)} % en {reglas.FED_SEMANAS} semanas).",
            "- Qué toca, según la web:"] + [f"  · {a}: {b}. {c}" for a, b, c in toca]
     ctx += ["Las reglas completas están en el resumen de la web (botón «Copiar enlace para la IA»).", "",
             "Mi cartera: BETA (fondos de indexación ___ €, PIAS ___ €, Tercio ___ €, Gamma Global ___ €) · ANTIFRÁGIL ___ € · Movimientos hechos: ___", "Mi duda: ___"]

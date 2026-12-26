@@ -1,7 +1,6 @@
 """¿SUMAN BIEN LOS PUNTOS Y SE MIDEN BIEN EL HUNDIMIENTO Y LA RECUPERACIÓN? Sin consultas y con precios inventados. Uso: python pruebas/prueba_puntos.py [historias]
 
-1. La puntuación: todas las combinaciones de señales (sí, no y sin dato), en reglas.py y en verificacion.py, frente a la tabla aprobada por el autor el 25-12-2026, escrita aquí a mano. Los puntos ya no deciden nada; el suelo completo, sí.
-   Y si hay suelo (punto 6 de las INSTRUCCIONES): o la subida del 15 %, o el suelo completo con el ECY en 1,5 o más.
+1. La puntuación: todas las combinaciones de señales (sí, no y sin dato), en reglas.py y en verificacion.py, frente a la tabla aprobada por el autor el 25-12-2026, escrita aquí a mano. Ni los puntos ni el suelo completo deciden ya nada (26-12-2026): la fase de la bolsa se prueba en prueba_suelo.py.
 2. Hundimiento y recuperación: los dos cálculos de la web, frente a una cuenta día a día hecha aquí; con días que faltan y con días aproximados, frente a probar todos los valores que podrían tener.
 3. Capitulación a largo en alguna de las 13 últimas semanas: con lo que se sabía cada viernes.
 4. Las pruebas sirven: con errores metidos a propósito, tienen que fallar.
@@ -54,11 +53,6 @@ def puntuacion():
                     mal.append(f"ECY {e}, {s}: tendría que dar {debe}; reglas.py da {a} y verificacion.py {b}")
                     if len(mal) > 3:
                         return mal, n
-            # lo que se decide con el suelo completo: si hay suelo. Con lo que falta, todos sus valores
-            for sube in (True, False, None):
-                si = {x or y and z >= 1.5 for x in abre(sube) for y in abre(debe[2]) for z in ((e,) if e is not None else ECYS)}
-                if reglas.hay_suelo(sube, debe[2], e) != (si.pop() if len(si) == 1 else None):
-                    mal.append(f"ECY {e}, {h, r, t, c}, subida {sube}: el suelo sale {reglas.hay_suelo(sube, debe[2], e)}")
     return mal, n
 
 
@@ -210,10 +204,6 @@ AVERIAS = [
     ("la bolsa barata vale 10", reglas, "VALOR = (0, 10, 15, 50)", "VALOR = (0, 10, 10, 50)"),
     ("la valoración vale 50 desde 4,5", reglas, "ECY_NO_VENDER = 60, 50, 5 ", "ECY_NO_VENDER = 60, 50, 4.5 "),
     ("muy barata con 5 justo", reglas, "return VALOR[3] if ecy > ECY_NO_VENDER", "return VALOR[3] if ecy >= ECY_NO_VENDER"),
-    ("el suelo completo vale con la bolsa muy cara", reglas, "completo is False or ecy is not None and ecy < ECY_MUY_CARA", "completo is False"),
-    ("el suelo completo no vale con 1,5 justo", reglas, "completo is False or ecy is not None and ecy < ECY_MUY_CARA", "completo is False or ecy is not None and ecy <= ECY_MUY_CARA"),
-    ("la subida sola no basta", reglas, "return True if rebote or otra else", "return True if rebote and otra else"),
-    ("sin saber la subida, se da por que no hay suelo", reglas, "None if rebote is None or otra is None else False", "None if otra is None else False"),
     ("el hundimiento cuenta 25 semanas", reglas, 'HUND_SEMANAS, RECUP_SESIONES, RECUP_SEMANAS, CAP_SEMANAS = 26,', 'HUND_SEMANAS, RECUP_SESIONES, RECUP_SEMANAS, CAP_SEMANAS = 25,'),
     ("la recuperación puede llegar 131 sesiones después", reglas, '= 26, 130, 8, 13', '= 26, 131, 8, 13'),
     ("la recuperación cuenta 9 semanas", reglas, '= 26, 130, 8, 13', '= 26, 130, 9, 13'),
