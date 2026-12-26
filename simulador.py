@@ -30,8 +30,9 @@ def datos(hoy, viernes, d, dolar, est, toca):
                "vale": vale, "por": por, "porque": reglas.porque(m)}
     z, p, si = reglas.nivel(d), reglas.peligro(d), reglas.encendidas(d)
     num = lambda x, k: "sin dato" if x is None else reglas.n(x, k)
+    aunque = f" ({reglas.NO_SE_VENDE[z]})" if z and si and reglas.hacen_falta(z, d["suelo"]) is None else ""
     return {**base, "mes": mes, "prox": f(prox), "prox_apor": f(reglas.proxima_aportacion(hoy, despues=hecho)),
-            "mercado": f"Datos del cierre del {reglas.f(reglas.cierre(v))}. {reglas.FRASE_NIVEL[z]} (ECY {num(d['ecy'], 2)}; CAPE {num(d['cape'], 1)}). {'Hay peligro' if p else 'No hay peligro' if p is False else 'No se sabe si hay peligro'}: "
+            "mercado": f"Datos del cierre del {reglas.f(reglas.cierre(v))}. {reglas.FRASE_NIVEL[z]} (ECY {num(d['ecy'], 2)}; CAPE {num(d['cape'], 1)}). {'Hay peligro' if p else 'No hay peligro' if p is False else 'No se sabe si hay peligro'}{aunque}: "
                        f"{'alarmas encendidas, ' + reglas.y_(si) if si else 'ninguna alarma encendida'}. {'Hay suelo' if d['suelo'] else 'No hay suelo' if d['suelo'] is False else 'No se sabe si hay suelo'}."
                        + (f" Dólar {dolar}." if dolar else "")}
 

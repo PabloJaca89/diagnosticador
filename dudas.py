@@ -40,8 +40,9 @@ def construir(hoy, d, md, fecha_ecy, cape_t, toca, est):
     if m and m["que"] == "burbuja" and reglas.hay_orden(m):
         D.append((f"¿Y si la parte de este mes no llega a {n(reglas.MINIMO, 0)} €?", "Este mes no se mueve nada. Ejemplo con 4.800 €: el primer mes, un sexto son 800 €, nada; el segundo, un quinto son 960 €, nada; el tercero, un cuarto son 1.200 €, y ya se mueven."))
     if d["bajo"] and p is False:
-        k = reglas.hacen_falta(z) if z else None
-        D.append(("El S&P 500 está por debajo de su media de 40 semanas: ¿por qué no hay peligro?", "Porque con la bolsa muy barata no se vende nunca." if z == "muy barata" else
+        k = reglas.hacen_falta(z, d["suelo"]) if z else None
+        D.append(("El S&P 500 está por debajo de su media de 40 semanas: ¿por qué no hay peligro?", f"Porque {reglas.NO_SE_VENDE[z]}" + (
+                  ", aunque haya alarmas encendidas: es justo lo que hace falta para comprar. Si un primer viernes ya no está barata o ya no hay suelo, el peligro vuelve a contar." if z == "barata" else ".") if z and k is None else
                   f"Porque eso solo no basta: {'hace falta también una alarma encendida' if k == 1 else 'hacen falta también dos alarmas encendidas'} (paro, inflación o curva de tipos), y hoy {'no hay ninguna' if not si else 'solo está la de ' + si[0]}.".replace("la de el ", "la del ")))
     if p and m and m["que"] != "peligro":
         D.append(("Hoy hay peligro: ¿vendo ya?", no))

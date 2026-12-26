@@ -50,7 +50,7 @@ def _sn(x):
 def tarjetas(d, md, est):
     """Las tres tarjetas. md: las medidas de hoy ({nombre: número o None})."""
     z = reglas.nivel(d)
-    k = reglas.hacen_falta(z) if z else None
+    k = reglas.hacen_falta(z, d["suelo"]) if z else None
     por = lambda x, dec=1: f"un {_f(abs(x), dec)} % por {'encima' if x >= 0 else 'debajo'}"
     # 1. Cómo de cara
     h = ['<div class="tb-c"><h3>1. ¿Cómo de cara está la bolsa?</h3>', f'<p class="tb-r n{ESCALA.index(z)}">{NOMBRES[z].upper()}</p>' if z else '<p class="tb-r nd">SIN DATO</p>', _escala(z), f'<p>{_t(explica_nivel(d))}</p><ul class="tb-v">'
@@ -60,8 +60,9 @@ def tarjetas(d, md, est):
     p = reglas.peligro(d)
     t = _sn(p)
     si = len(reglas.encendidas(d))
-    regla = ("Con la bolsa muy barata no se vende nunca." if z == "muy barata" else "" if k is None else
-             f"Hay peligro si el S&P 500 está bajo su media y, a la vez, {'se enciende una alarma' if k == 1 else 'se encienden dos alarmas'}: con la bolsa {'en burbuja' if z == 'burbuja' else z}, {'basta una' if k == 1 else 'hacen falta dos'}.")
+    regla = ("" if z is None else reglas.may(reglas.NO_SE_VENDE[z]) + (": es justo lo que hace falta para comprar." if z == "barata" else ".") if k is None else
+             f"Hay peligro si el S&P 500 está bajo su media y, a la vez, {'se enciende una alarma' if k == 1 else 'se encienden dos alarmas'}: con la bolsa {'en burbuja' if z == 'burbuja' else z}, {'basta una' if k == 1 else 'hacen falta dos'}."
+             + ("" if z != "barata" else " Cuando haya suelo, ya no se vende." if d["suelo"] is False else " Con suelo no se vende, y hoy no se sabe si lo hay."))
     infla = "sin dato" if md.get("infla") is None else f"{'ha subido' if md['infla'] >= 0 else 'ha bajado'} {_f(abs(md['infla']), 1)} puntos en {reglas.INFLA_MESES} meses, hasta el {_f(md['nivel_i'], 1)} %. Se enciende si sube {reglas.u(reglas.INFLA)} y pasa del {reglas.INFLA_MIN} %"
     curva = "sin dato" if md.get("curva") is None else f"lo más bajo en 12 meses, {_f(md['curva'])} puntos. Se enciende por debajo de cero"
     h.append(f'<div class="tb-c"><h3>2. ¿Hay peligro?</h3><p class="tb-r {"s-mal" if p else "nd" if p is None else "s-bien"}">{t}</p><p>{_t(regla)}</p><ul class="tb-l">'

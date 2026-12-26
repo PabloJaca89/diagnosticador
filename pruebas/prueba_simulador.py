@@ -60,6 +60,11 @@ CASOS = [
     ("peligro, y llega justo", [(F, PEL)], "2027-02-06", dict(index=1001, **_B4), _NO, [("Vende toda tu indexación", 1001)], ""),
     ("tercer mes de peligro: nada nuevo", [(F, PEL), (MZ, PEL), (AB, PEL)], "2027-04-03", dict(index=5000, **_B4), _NO, [], "Las dos ventas ya se ordenaron"),
     ("bolsa barata con una sola alarma: no se vende", [(F, D(3.0, 25, "bajo", "paro"))], "2027-02-06", dict(index=60000, **_B4), _NO, [], "Se espera"),
+    ("bolsa barata, sin suelo y con dos alarmas: se vende la mitad", [(F, D(3.0, 25, "bajo", "paro", "curva"))], "2027-02-06", dict(index=60000, **_B4), _NO, [("Vende 40.000 € de tus fondos de indexación", 40000)], ""),
+    ("bolsa barata y con suelo: con las mismas alarmas no se vende, se compra", [(F, D(3.0, 25, "bajo", "paro", "curva", "suelo"))], "2027-02-06", dict(index=60000, **_B4), _NO, [("Pasa 6.667 € de ANTIFRÁGIL", 20000 / 3)], ""),
+    ("vendida la mitad, llega el suelo: el resto no se vende y se empieza a comprar", [(F, D(3.0, 25, "bajo", "paro", "curva")), (MZ, D(3.0, 25, "bajo", "paro", "curva", "suelo"))], "2027-03-06", dict(index=20000, **_B120), _NO,
+     [("Aportación de 1.000 €, a la indexación", 1000), ("Pasa 40.000 € de ANTIFRÁGIL", 40000)], ""),
+    ("la venta se hace tarde y ya hay suelo: no se vende", [(F, D(3.0, 25, "bajo", "paro", "curva")), ("2027-02-19", D(3.0, 25, "bajo", "paro", "curva", "suelo"))], "2027-02-20", dict(index=60000, **_B4), _NO, [], "ya no se hace: ahora toca comprar"),
     ("un peligro a mitad de mes no cuenta", [(F, INTER), ("2027-02-12", PEL)], "2027-02-13", dict(index=9000, **_B4), {"mes": "si"}, [], "ya está hecho"),
     ("el ejemplo del punto 8 de las INSTRUCCIONES", [(F, PEL)], "2027-02-06", dict(index=2000, oro=3100, ga=1800, tendencia=2500, neutral=2600), _NO, [("Vende toda tu indexación", 2000, dict(ga=1200, tendencia=500, neutral=300))], ""),
     ("la venta se hace tarde y sigue el peligro", [(F, PEL), ("2027-02-19", PEL)], "2027-02-20", dict(index=60000, **_B4), _NO, [("Vende 40.000 €", 40000)], ""),
@@ -134,6 +139,11 @@ def casos(motor):
             mal.append(f"caso «{que}»: {hay} {R['avisos']}")
     if "movs" in sal["c"][-1] or not sal["c"][-1].get("falta"):
         mal.append("sin el ECY da órdenes")
+    for d, dice in ((D(3.0, 25, "bajo", "paro", "curva", "suelo"), "No hay peligro (con la bolsa barata y con suelo no se vende): alarmas encendidas, el paro y la curva de tipos. Hay suelo."),
+                    (D(3.0, 25, "bajo", "paro", "curva"), "Hay peligro: alarmas encendidas, el paro y la curva de tipos. No hay suelo.")):
+        m = simulador.datos("2027-02-06", F, d, "caro", reglas.avanzar(reglas.libreta_nueva()["estado"], F, d), [])["mercado"]
+        if dice not in m:
+            mal.append(f"cómo está el mercado: dice «{m}»")
     if sal["l"] != [0, 12345.67, 12345.6, 12345.67, 12345, 1000000, 1.5] + [None] * 5:
         mal.append(f"no lee bien las cantidades: {sal['l']}")
     return mal

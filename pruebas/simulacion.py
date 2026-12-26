@@ -116,9 +116,12 @@ def alarmas(d):
 
 
 def peligro(d):
-    """Punto 3: la bolsa bajo su media de 40 semanas y las alarmas que hacen falta: una con la bolsa cara, muy cara o en burbuja; dos con la intermedia o barata; con la muy barata, nunca."""
+    """Punto 3: la bolsa bajo su media de 40 semanas y las alarmas que hacen falta: una con la bolsa cara, muy cara o en burbuja; dos con la intermedia, o con la barata sin suelo;
+    con la barata y con suelo, o con la muy barata, nunca."""
     n = nivel(d.ecy, d.cape, d.curva)
-    return bool(d.bajo) and n != "muy barata" and alarmas(d) >= (2 if n in ("intermedia", "barata") else 1)
+    if n == "muy barata" or n == "barata" and d.suelo:
+        return False
+    return bool(d.bajo) and alarmas(d) >= (2 if n in ("intermedia", "barata") else 1)
 
 
 def se_ha_abaratado(dias, antes=False):

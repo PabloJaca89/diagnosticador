@@ -1,10 +1,11 @@
-"""REGLAS DE LA ESTRATEGIA (25-12-2026, por la noche): el ÚNICO sitio donde están escritas.
+"""REGLAS DE LA ESTRATEGIA (26-12-2026): el ÚNICO sitio donde están escritas.
 
 De aquí salen «QUÉ TOCA AHORA», INSTRUCCIONES, DUDAS DE HOY y el resumen en texto.
 Para cambiar una regla se cambia aquí: los umbrales son las constantes de abajo y los textos las usan (y se repite en los otros sitios que dice CLAUDE.md).
 
 El plan del autor, aprobado el 25-12-2026 (estudio: claude/estudio-plan-indicadores-25-12-2026 del proyecto): con la bolsa cara, el dinero sale poco a poco de la indexación
 y espera en ANTIFRÁGIL, también durante la caída; vuelve poco a poco cuando la bolsa se ha abaratado y hay suelo. Una sola revisión al mes, una sola orden.
+Con la bolsa barata y con suelo no se vende por peligro: añadido por el autor el 26-12-2026 (estudio: claude/estudio-revision-26-12-2026).
 También guarda en qué punto está la estrategia (datos/estrategia.json): cuántas órdenes de cada clase van dadas. Así la web da la orden que toca, y no todas las posibles.
 """
 import html
@@ -16,7 +17,7 @@ import re
 import pandas as pd
 from dateutil.easter import easter
 
-FECHA_REGLAS = "25-12-2026"
+FECHA_REGLAS = "26-12-2026"
 
 # ---------------------------------------------------------------- umbrales
 ECY_BARATA, ECY_MUY_CARA, ECY_MUY_BARATA = 2.5, 1.5, 5         # por encima de 2,5, barata; por debajo de 1,5, muy cara; por encima de 5, muy barata
@@ -89,14 +90,18 @@ def _nivel(ecy, cape, curva):
     return "muy barata" if ecy > ECY_MUY_BARATA else "barata" if ecy > ECY_BARATA else "intermedia"
 
 
-def hacen_falta(n):
-    """Alarmas que hacen falta para que haya peligro. None: con la bolsa muy barata no se vende."""
-    return None if n == "muy barata" else 1 if n in ("burbuja", "muy cara", "cara") else 2
+def hacen_falta(n, suelo):
+    """Alarmas que hacen falta para que haya peligro. None: no se vende, ni con las tres (NO_SE_VENDE)."""
+    return None if n == "muy barata" or n == "barata" and suelo else 1 if n in ("burbuja", "muy cara", "cara") else 2
+
+
+# Cuando hacen_falta dice que no se vende
+NO_SE_VENDE = {"muy barata": "con la bolsa muy barata no se vende nunca", "barata": "con la bolsa barata y con suelo no se vende"}
 
 
 def _peligro(d):
     """Punto 3, con todos los datos."""
-    k = hacen_falta(_nivel(d["ecy"], d["cape"], d["curva"]))
+    k = hacen_falta(_nivel(d["ecy"], d["cape"], d["curva"]), d["suelo"])
     return bool(d["bajo"]) and k is not None and sum(bool(d[x]) for x in ALARMAS) >= k
 
 
@@ -208,11 +213,13 @@ REGLAS = [
     ("3 · Peligro: se vende en dos veces", [
         f"**Hay peligro** cuando el S&P 500 está por debajo de su media de {MEDIA} semanas y, a la vez, están encendidas las alarmas que hacen falta:",
         "con la bolsa **en burbuja, muy cara o cara,** basta una;",
-        "con la bolsa **intermedia o barata,** hacen falta dos;",
-        "con la bolsa **muy barata,** no se vende nunca.",
+        "con la bolsa **intermedia,** o **barata pero sin suelo,** hacen falta dos;",
+        "con la bolsa **barata y con suelo,** o **muy barata,** no se vende nunca.",
         "**El primer mes con peligro,** vende indexación por la mitad del dinero que se mueve y pásala a ANTIFRÁGIL. Si en la indexación tienes esa mitad o menos, véndela toda, con el PIAS.",
         "**El siguiente mes con peligro,** aunque no sea seguido, vende el resto, con el PIAS.",
-        "Ejemplo: 60.000 € en la indexación y 20.000 € en ANTIFRÁGIL son 80.000 €. El primer mes se venden 40.000 € y el segundo, los 20.000 € que quedan."]),
+        "Ejemplo: 60.000 € en la indexación y 20.000 € en ANTIFRÁGIL son 80.000 €. El primer mes se venden 40.000 € y el segundo, los 20.000 € que quedan.",
+        "**Por qué no se vende con la bolsa barata y con suelo:** eso es justo lo que hace falta para comprar (punto 6). Ejemplo: el 15-05-2020 la bolsa estaba barata y el S&P 500 ya había subido un 24 % desde su cierre semanal más bajo, "
+        "pero seguía por debajo de su media y había dos alarmas encendidas, la del paro y la de la curva de tipos. Vender habría sido un error: un año después estaba un 46 % más arriba."]),
     ("4 · Burbuja: se sale del todo, en 6 meses", [
         f"**Un sexto cada mes.** Como se calcula sobre lo que queda, el primer mes es 1/{SEXTOS} de los fondos de indexación; el segundo, 1/5; el tercero, 1/4; el cuarto, 1/3; el quinto, la mitad; y el sexto, todo, con el PIAS.",
         "Si la bolsa deja de estar en burbuja, se para. Si vuelve a estarlo, sigue por donde iba. Si entre medias ha habido una venta por peligro o una compra, empieza de cero."]),
@@ -225,7 +232,7 @@ REGLAS = [
         "**Se compra cuando se dan dos cosas:** la bolsa ha estado barata algún primer viernes desde la última vez que estuvo muy cara o en burbuja, y hay suelo.",
         f"**Todo ANTIFRÁGIL pasa a la indexación en {TRAMOS} meses:** el primero, 1/3; el segundo, la mitad de lo que quede; el tercero, todo.",
         "**Si la bolsa está barata o muy barata y las tres alarmas están apagadas,** el primer tercio se pasa ya, sin esperar al suelo. Los otros dos esperan al suelo.",
-        "Un mes sin suelo, se espera y después se sigue por donde iba. Si salta el peligro, o si la bolsa vuelve a estar muy cara o en burbuja, la compra se corta y la próxima empieza de cero.",
+        "Un mes sin suelo, se espera y después se sigue por donde iba. Si salta el peligro, o si la bolsa vuelve a estar muy cara o en burbuja, la compra se corta y la próxima empieza de cero. Mientras siga barata y haya suelo, el peligro no puede cortarla.",
         "Hecha una compra entera, no empieza otra hasta que pase un primer viernes sin suelo.",
         "Lo que se vendió por peligro o por burbuja vuelve también así: no hay otra manera de volver."]),
     ("7 · Aportaciones", [
@@ -262,7 +269,8 @@ PASADO_NOTAS = [
     "**La ventaja sale de las grandes caídas.** De 2000 a 2002 el S&P 500 perdió un 41 % y estas reglas ganaron un 31 %; en 2008, −37 % y +6 %; en 2022, −14 % y +11 %.",
     "**En las subidas largas se gana menos.** Quien empezó en 2009, 2012 o 2015 habría ganado más sin vender nunca. En 2023 y 2024, con la bolsa muy cara o en burbuja, el S&P 500 subió un 64 % y estas reglas ganaron un 33 %.",
     "**En una caída rápida no protege.** La peor caída fue la de febrero y marzo de 2020: en cinco semanas no dio tiempo a nada. Solo estaba encendida la alarma de la curva de tipos y todo el dinero que se mueve estaba en la indexación.",
-    "**Pocos movimientos:** 25 desde 1998, sin contar las aportaciones.",
+    "**Pocos movimientos:** entre 25 y 36 desde 1998, sin contar las aportaciones, según lo reciente que sea el dato del ECY con el que se decide. Esta tabla usa el del último mes terminado, y son 25. La rentabilidad casi no cambia: de 12,9 a 13,0 % al año.",
+    "**No vender con la bolsa barata y con suelo** (punto 3, añadido el 26-12-2026) no cambia ninguna orden de esta tabla: desde 1929 nunca se ha dado un primer viernes de mes. Sí otros tres viernes, en mayo y junio de 2020. Sin esta regla, quien revisara el tercer viernes de cada mes habría vendido la mitad el 15-05-2020 y la habría vuelto a comprar de junio a agosto, de media un 13 % más cara.",
     "**Con muchos más años,** de 1929 a 2026, solo el dinero que se mueve, en dólares y con datos aproximados: un 12,5 % al año siguiendo estas reglas, con una peor caída del −33 %; el S&P 500 sin vender nunca, un 9,6 % y un −83 %.",
     "**El fondo cuenta.** La regla del dólar (punto 9) solo ha cambiado de fondo dos veces desde 1998. Acertó con lo comprado en 2003 y falló de 2014 a 2024. Con todo siempre al S&P 500 habría sido un 12,8, 13,7, 15,5, 14,9 y 13,2 % al año.",
     "**Las reglas se eligieron mirando ese mismo pasado.** Lo normal es que en adelante rindan menos que en la tabla. No es una garantía.",

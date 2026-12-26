@@ -230,7 +230,7 @@ def curva_mas_baja(t10y3m, gs10, viernes):
 
 
 def situacion(d):
-    """(cómo de cara está la bolsa, ¿hay peligro?) con lo que se sabe hoy; None, lo que no se puede saber. d: ecy, cape, paro, inflacion, curva y bajo."""
+    """(cómo de cara está la bolsa, ¿hay peligro?) con lo que se sabe hoy; None, lo que no se puede saber. d: ecy, cape, paro, inflacion, curva, bajo y suelo."""
     def tramo(e, c, cu):
         if c >= 35 or e < 1.5:
             return "burbuja" if e < 1.5 and (cu or c >= 30) else "muy cara"
@@ -244,10 +244,12 @@ def situacion(d):
             for cu in sn(d["curva"]):
                 z = tramo(e, c, cu)
                 niveles.add(z)
-                for b in sn(d["bajo"]):
-                    for p in sn(d["paro"]):
-                        for i in sn(d["inflacion"]):
-                            hay.add(b and [p, i, cu].count(True) >= {"muy barata": 9, "barata": 2, "intermedia": 2}.get(z, 1))
+                for s in sn(d["suelo"]):
+                    minimo = {"muy barata": 9, "barata": 9 if s else 2, "intermedia": 2}.get(z, 1)          # 9: no se vende ni con las tres
+                    for b in sn(d["bajo"]):
+                        for p in sn(d["paro"]):
+                            for i in sn(d["inflacion"]):
+                                hay.add(b and [p, i, cu].count(True) >= minimo)
     return niveles.pop() if len(niveles) == 1 else None, hay.pop() if len(hay) == 1 else None
 
 

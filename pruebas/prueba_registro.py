@@ -100,6 +100,13 @@ def fijo():
         mal.append("en pie: no manda la última revisión")
     if registro.en_pie(reg[1], est, "2027-03-12", {**BU, "bajo": None, "paro": None}) != (None, "hoy falta el paro (regla de Sahm) y la distancia del S&P 500 a su media de 40 semanas"):
         mal.append(f"en pie sin un dato: {registro.en_pie(reg[1], est, '2027-03-12', {**BU, 'bajo': None, 'paro': None})}")
+    # una venta por peligro con la bolsa barata deja de estar en pie en cuanto hay suelo
+    BAR = P.d(3.0, 25, "bajo", "paro", "curva")
+    e1 = reglas.avanzar(reglas.libreta_nueva()["estado"], "2027-02-05", BAR)
+    r1 = registro.anotar([], e1["historial"], "2027-02-05", BAR["ecy"], BAR["cape"], 0)
+    e2 = reglas.avanzar(e1, "2027-02-12", {**BAR, "suelo": True})
+    if registro.en_pie(r1[0], e2, "2027-02-12", BAR) != (True, "sigue el peligro") or registro.en_pie(r1[0], e2, "2027-02-12", {**BAR, "suelo": True}) != (False, "ahora toca comprar"):
+        mal.append(f"venta por peligro con la bolsa barata y con suelo: {registro.en_pie(r1[0], e2, '2027-02-12', {**BAR, 'suelo': True})}")
     # la primera orden de la web, del 04-12-2026, se apuntó con el nombre de entonces («baja»): sigue siendo el primer sexto de la burbuja
     vieja = {"dia": "2026-12-18", "tipo": "baja", "orden": "Bolsa muy cara: 1/6 de la indexación a ANTIFRÁGIL (1.º de 6)", "fecha": "2026-12-04", "ecy": 0.96, "punt": 0}
     with tempfile.TemporaryDirectory() as t:

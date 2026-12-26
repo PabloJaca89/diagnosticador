@@ -6,7 +6,8 @@
 2. Con un dato perdido, la web no puede dar una orden que dependa de él, ni decir «NO» si con él podría ser «SÍ». Y con cortes de semanas o de meses, al
    volver el dato no se pierde ni se repite ninguna aportación ni ningún mes de una venta o de una compra.
 3. La libreta de órdenes: se rehace desde el principio y sale lo mismo, y dañada se detecta. La de antes del plan nuevo se pone al día sin perder lo ya ordenado.
-4. Cómo de cara está la bolsa, las alarmas, el peligro y el suelo, contados uno a uno (NIVELES, INFLACION, SUELOS), y unas cuantas situaciones (CASOS).
+4. Cómo de cara está la bolsa, las alarmas, el peligro y el suelo, contados uno a uno (NIVELES, INFLACION, SUELOS), y unas cuantas situaciones (CASOS). El peligro, también con el segundo cálculo
+   (verificacion.py) y con todas las combinaciones; y con los datos reales, los viernes de 2020 en que la bolsa estaba barata y con suelo.
 5. La tabla «Qué habría pasado» corresponde a estas reglas y no a otras (pasado.json), también en el fondo al que va el dinero nuevo: la regla del dólar.
 6. Un viernes festivo no tiene cierre: el que cuenta es el del jueves, y así lo dicen la orden y el simulador.
 7. Las pruebas sirven: con errores metidos a propósito en las reglas, tienen que fallar.
@@ -15,6 +16,7 @@ import collections
 import csv
 import datetime as dt
 import hashlib
+import itertools
 import json
 import os
 import random
@@ -28,6 +30,7 @@ AQUI = os.path.dirname(os.path.abspath(__file__))
 sys.path[:0] = [AQUI, os.path.dirname(AQUI)]
 import seguidor  # noqa
 import simulacion as Z  # noqa
+import verificacion  # noqa
 
 MOV = {"index": (.0018, .024), "tercio": (.002, .028), "gamma": (.0004, .002), "ga": (.001, .012), "tendencia": (.0009, .015), "neutral": (.0011, .008), "oro": (.0014, .022)}
 fecha = lambda v: f"{v:%Y-%m-%d}"
@@ -190,16 +193,19 @@ def cortes(g, semilla):
 
 # ---------------------------------------------------------------- contado uno a uno
 _N = None
-# (ECY, CAPE, curva, S&P 500 bajo su media, alarma del paro, alarma de la inflación) -> (cómo de cara, ¿peligro?). None: falta el dato o no se puede saber
+# (ECY, CAPE, curva, S&P 500 bajo su media, alarma del paro, alarma de la inflación[, suelo]) -> (cómo de cara, ¿peligro?). None: falta el dato o no se puede saber.
+# Sin el suelo, es que da igual: tiene que salir lo mismo si lo hay, si no lo hay y si no se sabe. Solo cuenta con la bolsa barata: entonces no se vende (26-12-2026)
 NIVELES = [((1.49, 30, 0, 0, 0, 0), ("burbuja", False)), ((1.49, 29.9, 0, 0, 0, 0), ("muy cara", False)), ((1.49, 20, 1, 0, 0, 0), ("burbuja", False)), ((1.5, 35, 0, 0, 0, 0), ("muy cara", False)),
            ((1.5, 34.9, 1, 0, 0, 0), ("cara", False)), ((6, 30, 0, 0, 0, 0), ("cara", False)), ((6, 35, 0, 0, 0, 0), ("muy cara", False)), ((1.5, 29.9, 1, 0, 0, 0), ("intermedia", False)), ((2.5, 20, 0, 0, 0, 0), ("intermedia", False)),
            ((2.51, 29.9, 0, 0, 0, 0), ("barata", False)), ((5, 20, 0, 0, 0, 0), ("barata", False)), ((5.01, 20, 0, 0, 0, 0), ("muy barata", False)),
            ((1.0, 38, 0, 1, 0, 0), ("burbuja", False)), ((1.0, 38, 0, 1, 1, 0), ("burbuja", True)), ((1.0, 38, 0, 1, 0, 1), ("burbuja", True)), ((1.0, 38, 1, 1, 0, 0), ("burbuja", True)), ((1.0, 38, 1, 0, 1, 1), ("burbuja", False)),
            ((1.0, 20, 0, 1, 1, 0), ("muy cara", True)), ((2.0, 32, 0, 1, 0, 1), ("cara", True)), ((2.0, 32, 1, 1, 0, 0), ("cara", True)), ((2.0, 32, 0, 1, 0, 0), ("cara", False)),
            ((2.0, 25, 0, 1, 1, 0), ("intermedia", False)), ((2.0, 25, 1, 1, 0, 0), ("intermedia", False)), ((2.0, 25, 1, 1, 1, 0), ("intermedia", True)), ((2.0, 25, 0, 1, 1, 1), ("intermedia", True)), ((2.0, 25, 1, 0, 1, 1), ("intermedia", False)),
-           ((3.0, 25, 0, 1, 0, 1), ("barata", False)), ((3.0, 25, 1, 1, 0, 1), ("barata", True)), ((5.5, 15, 1, 1, 1, 1), ("muy barata", False)),
+           ((3.0, 25, 0, 1, 0, 1), ("barata", False)), ((3.0, 25, 1, 1, 0, 1, 0), ("barata", True)), ((5.5, 15, 1, 1, 1, 1), ("muy barata", False)),
+           ((3.0, 25, 1, 1, 0, 1, 1), ("barata", False)), ((3.0, 25, 1, 1, 0, 1, _N), ("barata", _N)), ((3.0, 25, 1, 1, 1, 1, 0), ("barata", True)), ((3.0, 25, 1, 1, 1, 1, 1), ("barata", False)), ((3.0, 25, 1, _N, 1, 1, 1), ("barata", False)),
+           ((2.51, 29.9, 1, 1, 1, 0, 1), ("barata", False)), ((2.5, 29.9, 1, 1, 1, 0, 1), ("intermedia", True)), ((2.51, 30, 0, 1, 1, 0, 1), ("cara", True)), ((5, 29.9, 1, 1, 1, 0, 1), ("barata", False)), ((5, 29.9, 1, 1, 1, 0, 0), ("barata", True)),
            ((1.0, _N, 1, 1, 0, 0), ("burbuja", True)), ((1.0, _N, 0, 1, 1, 0), (_N, True)), ((1.0, _N, 0, 1, 0, 0), (_N, False)), ((_N, 36, 0, 1, 1, 0), (_N, True)), ((_N, 25, 0, 1, 1, 0), (_N, _N)), ((_N, 25, 1, 1, 1, 1), (_N, _N)), ((_N, _N, _N, 0, _N, _N), (_N, False)),
-           ((3.0, 25, _N, 1, 1, 0), ("barata", _N)), ((3.0, 25, _N, 1, 0, 0), ("barata", False)), ((3.0, 25, _N, 1, 1, 1), ("barata", True)), ((5.5, 15, _N, _N, _N, _N), ("muy barata", False)), ((1.0, 38, 0, _N, 1, 0), ("burbuja", _N)), ((1.0, 38, _N, 1, 1, _N), ("burbuja", True))]
+           ((3.0, 25, _N, 1, 1, 0, 0), ("barata", _N)), ((3.0, 25, _N, 1, 1, 0, 1), ("barata", False)), ((3.0, 25, _N, 1, 0, 0), ("barata", False)), ((3.0, 25, _N, 1, 1, 1, 0), ("barata", True)), ((3.0, 25, _N, 1, 1, 1, 1), ("barata", False)), ((5.5, 15, _N, _N, _N, _N), ("muy barata", False)), ((1.0, 38, 0, _N, 1, 0), ("burbuja", _N)), ((1.0, 38, _N, 1, 1, _N), ("burbuja", True))]
 # (puntos que sube la inflación en 6 meses, inflación) -> ¿alarma?
 INFLACION = [(2.5, 3.01, True), (2.5, 3.0, False), (2.49, 6.0, False), (4.6, 2.72, False), (-0.43, 3.73, False), (4.0, -0.5, False), (_N, 3.5, _N), (2.6, _N, _N)]
 # (¿ha subido un 15 %?, ¿suelo completo?, ECY) -> ¿hay suelo?
@@ -270,7 +276,16 @@ CASOS = [
     ("compra, tercer mes: todo", C3, _O, "SÍ. Pasa todo lo que quede en ANTIFRÁGIL a la indexación (mes 3 de 3)."),
     ("terminada, no empieza otra con el mismo suelo", [*C3, (Y, d(*BA, "suelo"))], _O, "NO. Este mes no hay orden nueva. La compra ya se ordenó entera."),
     ("si el suelo pasa y vuelve, sí", [*C3, (Y, d(*BA, "paro")), (J, d(*BA, "suelo"))], _O, _C),
-    ("el peligro corta la compra", [(F, d(*BA, "suelo")), (M, d(*BA, "bajo", "paro", "curva", "suelo"))], _O, _V1),
+    ("el peligro corta la compra", [(F, d(*BA, "suelo")), (M, d(*BA, "bajo", "paro", "curva"))], _O, _V1),
+    ("mayo de 2020: barata y con suelo, aunque esté bajo su media y con dos alarmas, no se vende y la compra sigue", [(F, d(*BA, "suelo")), (M, d(*BA, "bajo", "paro", "curva", "suelo"))], _O,
+     "SÍ. Pasa la mitad de lo que quede en ANTIFRÁGIL a la indexación (mes 2 de 3)."),
+    ("ni con las tres alarmas: se compra", [(F, d(*BA, "bajo", "paro", "inflacion", "curva", "suelo"))], _O, _C),
+    ("vendida la mitad por peligro, llega el suelo: el resto no se vende, se compra", [(F, d(*BA, "bajo", "paro", "curva")), (M, d(*BA, "bajo", "paro", "curva", "suelo"))], _O, _C),
+    ("con la compra ya hecha tampoco se vende", [*C3, (Y, d(*BA, "bajo", "paro", "curva", "suelo"))], _O, "NO. Este mes no hay orden nueva. La compra ya se ordenó entera."),
+    ("si el suelo pasa y sigue el peligro, se vende", [(F, d(*BA, "bajo", "paro", "curva", "suelo")), (M, d(*BA, "bajo", "paro", "curva"))], _O, _V1),
+    ("si ya no está barata, con suelo también se vende", [(F, d(*BA, "suelo")), (M, d(*IN, "bajo", "paro", "curva", "suelo"))], _O, _V1),
+    ("con la cara y con suelo, igual: basta una alarma", [(F, d(*BA, "suelo")), (M, d(*CA, "bajo", "paro", "suelo"))], _O, _V1),
+    ("barata, con dos alarmas y sin saber si hay suelo, no se decide", [(F, d(*BA, "bajo", "paro", "curva", "suelo?"))], _O, "NO SE PUEDE DECIDIR HOY. Falta saber si hay suelo. No muevas nada"),
     ("y la siguiente empieza de cero", [(F, d(*BA, "suelo")), (M, d(*BA, "bajo", "paro", "curva")), (A, d(*BA, "suelo"))], _O, _C),
     ("si se pone muy cara, la compra se deja", [(F, d(*BA, "suelo")), (M, d(*MC, "suelo"))], _O, "SÍ. Pasa a ANTIFRÁGIL un cuarto"),
     ("con una burbuja entre medias, la compra siguiente empieza de cero", [(F, d(*BA, "suelo")), (M, d(*BU)), (A, d(*BA, "suelo"))], _O, _C),
@@ -286,6 +301,7 @@ CASOS = [
     ("barata y con la compra ya hecha: a la indexación", [("2027-07-02", d(*BA, "suelo")), ("2027-08-06", d(*BA, "suelo")), ("2027-09-03", d(*BA, "suelo")), ("2027-10-01", d(*BA, "paro"))], _P, "SÍ. A la indexación."),
     ("con la compra ya hecha, pero sin estar barata: a ANTIFRÁGIL", [("2027-07-02", d(*BA, "suelo")), ("2027-08-06", d(*BA, "suelo")), ("2027-09-03", d(*BA, "suelo")), ("2027-10-01", d(*IN))], _P, "SÍ. Al bloque de ANTIFRÁGIL que menos pese."),
     ("con peligro, a ANTIFRÁGIL", [(M, d(*BA, "bajo", "paro", "curva"))], _P, "SÍ. Al bloque de ANTIFRÁGIL que menos pese."),
+    ("barata y con suelo no hay peligro: a la indexación", [(M, d(*BA, "bajo", "paro", "curva", "suelo"))], _P, "SÍ. A la indexación."),
     ("fuera de marzo y octubre no hay", [(F, d(*BA))], _P, "NO. La próxima, el 05-03-2027."),
     ("Tercio, el mes en que toca comprar", [(F, d(*BA, "suelo"))], "Tope de Tercio", "COMPRUÉBALO. Si pesa el 20 % o más del total, véndelo hasta el 15 %, a la indexación."),
     ("Tercio, los demás", [(F, d(*BA, "paro"))], "Tope de Tercio", "COMPRUÉBALO. Si pesa el 20 % o más del total, véndelo hasta el 15 %, a ANTIFRÁGIL."),
@@ -297,19 +313,41 @@ CASOS = [
 def contado(g):
     """NIVELES, INFLACION y SUELOS."""
     mal = []
-    for (e, c, cu, ba, pa, inf), dice in NIVELES:
-        x = {"ecy": e, "cape": c, "curva": cu, "bajo": ba, "paro": pa, "inflacion": inf, "suelo": None}
-        x = {k: q if k in ("ecy", "cape") or q is None else bool(q) for k, q in x.items()}
-        if (g.nivel(x), g.peligro(x)) != dice:
-            mal.append(f"con {x} dice {(g.nivel(x), g.peligro(x))} y tiene que ser {dice}")
-        if None not in (e, c, cu, ba, pa, inf) and dice != (Z.nivel(e, c, cu), Z.peligro(Z.Dia(e, c, pa, inf, cu, ba, False))):
-            mal.append(f"con {x} la simulación dice otra cosa")
+    for (e, c, cu, ba, pa, inf, *hay), dice in NIVELES:
+        for su in hay or (0, 1, None):
+            x = {"ecy": e, "cape": c, "curva": cu, "bajo": ba, "paro": pa, "inflacion": inf, "suelo": su}
+            x = {k: q if k in ("ecy", "cape") or q is None else bool(q) for k, q in x.items()}
+            if (g.nivel(x), g.peligro(x)) != dice:
+                mal.append(f"con {x} dice {(g.nivel(x), g.peligro(x))} y tiene que ser {dice}")
+            if verificacion.situacion(x) != dice:
+                mal.append(f"con {x} el segundo cálculo dice {verificacion.situacion(x)} y tiene que ser {dice}")
+            if None not in x.values() and dice != (Z.nivel(e, c, cu), Z.peligro(Z.Dia(e, c, pa, inf, cu, ba, su))):
+                mal.append(f"con {x} la simulación dice otra cosa")
     mal += [f"inflación {a}: dice {g.alarma_inflacion(*a[:2])}" for a in INFLACION if g.alarma_inflacion(*a[:2]) is not a[2]]
     return mal + [f"suelo {a}: dice {g.hay_suelo(*a[:3])}" for a in SUELOS if g.hay_suelo(*a[:3]) is not a[3]]
 
 
+def cruzado(g):
+    """Los dos cálculos de la web tienen que dar el mismo tramo y el mismo peligro con cualquier combinación de datos, también con los que faltan."""
+    for e, c, *si in itertools.product((None, 1.49, 1.5, 2.5, 2.51, 5, 5.01), (None, 29.9, 30, 34.9, 35), *[(None, False, True)] * len(SI_NO)):
+        x = {"ecy": e, "cape": c, **dict(zip(SI_NO, si))}
+        if (g.nivel(x), g.peligro(x)) != verificacion.situacion(x):
+            return [f"con {x}, un cálculo dice {(g.nivel(x), g.peligro(x))} y el otro {verificacion.situacion(x)}"]
+    return []
+
+
+# Los viernes de verdad en que el S&P 500 estaba bajo su media y había dos alarmas o más, pero la bolsa estaba barata y con suelo: no hay peligro. Desde 1998 son estos tres
+BARATA_CON_SUELO = ["2020-05-15", "2020-05-22", "2020-06-26"]
+
+
+def de_verdad(g):
+    """BARATA_CON_SUELO, con las señales reales (senales.csv)."""
+    hay = [(fecha(v), g.peligro(x._asdict())) for v, x in zip(*reales()) if x.bajo and x.suelo and Z.alarmas(x) >= 2 and Z.nivel(x.ecy, x.cape, x.curva) == "barata"]
+    return [] if hay == [(v, False) for v in BARATA_CON_SUELO] else [f"barata y con suelo, de verdad: {hay}"]
+
+
 def casos(g):
-    mal = contado(g)
+    mal = contado(g) + cruzado(g) + de_verdad(g)
     for que, pasos, fila, dice in CASOS:
         lib = g.libreta_nueva()
         lib["inicio"] = g.avanzar(lib["inicio"], "2027-01-01", d(*IN))
@@ -553,7 +591,11 @@ AVERIAS = [
     ("cara desde un CAPE de 31", 'CAPE_CARA, CAPE_MUY_CARA = 30, 35', 'CAPE_CARA, CAPE_MUY_CARA = 31, 35'),
     ("muy cara desde un CAPE de 36", 'CAPE_CARA, CAPE_MUY_CARA = 30, 35', 'CAPE_CARA, CAPE_MUY_CARA = 30, 36'),
     ("la curva no confirma la burbuja", 'cape >= CAPE_CARA or curva else "muy cara"', 'cape >= CAPE_CARA else "muy cara"'),
-    ("con la muy barata también hay peligro", 'return None if n == "muy barata" else', 'return 2 if n == "muy barata" else'),
+    ("con la muy barata también hay peligro", 'return None if n == "muy barata" or', 'return None if'),
+    ("con la barata y con suelo también hay peligro", 'or n == "barata" and suelo else', 'else'),
+    ("con la barata nunca hay peligro, ni sin suelo", 'or n == "barata" and suelo else', 'or n == "barata" else'),
+    ("con la intermedia y con suelo no hay peligro", 'or n == "barata" and suelo else', 'or n in ("barata", "intermedia") and suelo else'),
+    ("con la cara y con suelo no hay peligro", 'or n == "barata" and suelo else', 'or n in ("barata", "cara") and suelo else'),
     ("con la cara hacen falta dos alarmas", '1 if n in ("burbuja", "muy cara", "cara") else 2', '1 if n in ("burbuja", "muy cara") else 2'),
     ("con la intermedia basta una", '1 if n in ("burbuja", "muy cara", "cara") else 2', '1 if n in ("burbuja", "muy cara", "cara", "intermedia") else 2'),
     ("hay peligro aunque el S&P 500 esté sobre su media", 'return bool(d["bajo"]) and k is not None', 'return k is not None'),

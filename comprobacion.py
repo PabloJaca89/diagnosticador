@@ -126,11 +126,11 @@ infla.index = infla.index + pd.Timedelta(days=48)
 infla_w = infla.resample("W-FRI").last().ffill().reindex(W, method="ffill").astype(bool)
 curva_d, m40 = dg.fred("T10Y3M"), clo.rolling(reglas.MEDIA).mean()
 sh_sale = sh.index + pd.offsets.MonthEnd(0) + pd.Timedelta(days=31)
-S["tramo"], S["peligro"] = "", False
-for w in W[W >= "1998-01-02"]:
-    d_ = {"ecy": float(ecy_w[w]), "cape": dg.cape_al_viernes(sh[sh_sale <= w], spy_clo, w)[0], "paro": bool(sahm_w[w] >= reglas.SAHM), "inflacion": bool(infla_w[w]),
-          "curva": dg.curva_minima(curva_d, sh["GS10"], w) < 0, "bajo": bool(clo[w] <= m40[w]), "suelo": None}
-    S.loc[w, "tramo"], S.loc[w, "peligro"] = reglas.nivel(d_), bool(reglas.peligro(d_))
+def lo_que_decide(w, completo):
+    """reglas.DATOS, con lo que se sabía ese viernes. completo: ¿suelo completo del panel?"""
+    e = float(ecy_w[w])
+    return {"ecy": e, "cape": dg.cape_al_viernes(sh[sh_sale <= w], spy_clo, w)[0], "paro": bool(sahm_w[w] >= reglas.SAHM), "inflacion": bool(infla_w[w]),
+            "curva": dg.curva_minima(curva_d, sh["GS10"], w) < 0, "bajo": bool(clo[w] <= m40[w]), "suelo": reglas.hay_suelo(dg.subida_desde_minimo(clo[:w]) >= reglas.REBOTE, completo, e)}
 
 # Resultados futuros (S&P 500 con dividendos)
 r12 = adj.shift(-52) / adj - 1
@@ -154,6 +154,10 @@ S["confirma"], NOMBRES["confirma"], PESOS["confirma"], DESDE["confirma"] = S["co
 S["muy_barata"], NOMBRES["muy_barata"], PESOS["muy_barata"], DESDE["muy_barata"] = S["ecy"] > reglas.ECY_NO_VENDER, f"ECY por encima de {reglas.u(reglas.ECY_NO_VENDER)}", reglas.VALOR[3], "1998-01-02"
 S["suelo"], NOMBRES["suelo"], PESOS["suelo"], DESDE["suelo"] = [bool(x["suelo"]) for x in _p], "Suelo completo (hundimiento, recuperación y confirmación)", 50, "1998-01-02"
 S["recuperacion"] = S["recuperacion"] > 0
+S["tramo"], S["peligro"] = "", False
+for w in S.index:
+    d_ = lo_que_decide(w, bool(S.loc[w, "suelo"]))
+    S.loc[w, "tramo"], S.loc[w, "peligro"] = reglas.nivel(d_), reglas.peligro(d_)
 
 # ---------------------------------------------------------------- 1) cada señal
 senales, avisos = [], []
@@ -232,7 +236,7 @@ for x in franjas:
     T.append(f"  · {x['franja']}: {x['semanas']} semanas · {pc(x['r12'])} a 12 meses (referencia {pc(x['ref_r12'])}) · años negativos "
              f"{pc(x['neg'])[1:] if x['neg'] is not None else '—'} (ref. {pc(x['ref_neg'])[1:]}) · caídas de más del 10 % en 12 meses "
              f"{pc(x['caida10'])[1:] if x['caida10'] is not None else '—'} (ref. {pc(x['ref_caida10'])[1:]}).")
-T.append("Peligro (S&P 500 bajo su media de 40 semanas y las alarmas que hacen falta: una con la bolsa cara, muy cara o en burbuja; dos con la intermedia o barata), cada vez que se encendió, cualquier viernes. Solo se vende si sigue encendido el primer viernes de mes:")
+T.append("Peligro (S&P 500 bajo su media de 40 semanas y las alarmas que hacen falta: una con la bolsa cara, muy cara o en burbuja; dos con la intermedia, o con la barata sin suelo; con la barata y con suelo, o con la muy barata, no se vende), cada vez que se encendió, cualquier viernes. Solo se vende si sigue encendido el primer viernes de mes:")
 for e_ in epis:
     T.append(f"  · {e_['inicio']} a {e_['fin']} ({sem(e_['semanas'])}; bolsa {'en burbuja' if e_['tramo'] == 'burbuja' else e_['tramo']}): S&P 500 {pc(e_['r12'])} a 12 meses, peor caída {caida(e_['dd12'])} → {e_['lectura']}.")
 T.append("Aviso: los puntos se fijaron en diciembre de 2026 mirando estos mismos años; repetir la comprobación sirve para ver si una señal deja de "
@@ -273,7 +277,7 @@ for x in franjas:
     H.append(f'<tr><td>{x["franja"]}</td><td>{x["semanas"]}</td><td>{pc(x["r12"])} ({pc(x["ref_r12"])})</td>'
              f'<td>{pc(x["neg"])[1:] if x["neg"] is not None else "—"} ({pc(x["ref_neg"])[1:]})</td>'
              f'<td>{pc(x["caida10"])[1:] if x["caida10"] is not None else "—"} ({pc(x["ref_caida10"])[1:]})</td></tr>')
-H.append('</table><h2>Peligro: cada vez que se encendió</h2><p class="nota">Cualquier viernes. Solo se vende si está encendido el primer viernes de mes.</p><table><tr><th>Desde</th><th>Hasta</th><th>La bolsa estaba</th><th>Semanas</th><th>S&amp;P 500 a 12 meses</th>'
+H.append('</table><h2>Peligro: cada vez que se encendió</h2><p class="nota">Cualquier viernes. Solo se vende si está encendido el primer viernes de mes. Con la bolsa muy barata, o barata y con suelo, no se enciende aunque haya alarmas.</p><table><tr><th>Desde</th><th>Hasta</th><th>La bolsa estaba</th><th>Semanas</th><th>S&amp;P 500 a 12 meses</th>'
          '<th>Peor caída en 12 meses</th><th>Lectura</th></tr>')
 for e_ in epis:
     H.append(f'<tr><td>{e_["inicio"]}</td><td>{e_["fin"]}</td><td>{e_["tramo"]}</td><td>{e_["semanas"]}</td><td>{pc(e_["r12"])}</td><td>{caida(e_["dd12"])}</td>'

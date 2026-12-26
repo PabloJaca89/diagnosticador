@@ -25,6 +25,7 @@ RAIZ = os.path.dirname(AQUI)
 HUN, REC, TEN, CAP = "Hundimiento de la bolsa", "Recuperación tras el hundimiento", "Tendencia (S&P 500 sobre su media de 40 semanas)", "Capitulación a largo"
 # Un suelo con la forma de los de verdad: (semanas antes del viernes con el que se decide, ese día y los siguientes: % de empresas sobre su media de 50 sesiones, precio del S&P 500 entre el real)
 suelo = lambda m, ahora=1.0, hace=10, rec=5: {"suelo": ((hace + 1, 35, .9), (hace, 12, .79), (hace - 2, 45, .85), (rec + 1, 65, (.85 + ahora) / 2), (rec, m, ahora), (rec - 1, 60, ahora))}
+BAJO_SU_MEDIA = {"suelo": ((11, 35, .78), (10, 12, .60), (8, 45, .66), (6, 65, .74), (4, 70, .80))}      # como en mayo de 2020: ha subido más de un 15 % desde su mínimo y sigue por debajo de su media
 C40 = suelo(88)                                             # suelo completo (hundimiento, recuperación y tendencia); y, además, el S&P 500 ha subido más de un 15 % desde su mínimo
 PV = {"dia": "2026-12-04"}
 NADA = {"sahm": 0.1}                                         # ninguna alarma
@@ -50,6 +51,12 @@ SITUACIONES = {
     "peligro_intermedia_dos": {**PV, **INTERMEDIA, **PARO, **INFLA, **BAJA, "espera": {"tramo": "intermedia", "peligro": True}, "orden": VENDE1},
     "peligro_barata_una": {**PV, **BARATA, **PARO, **BAJA, "espera": {"tramo": "barata", "peligro": False, "ecy": 2.8, "datos": {"suelo": False}}, "sin_orden": True},      # y con una alarma no se adelanta la compra
     "peligro_barata_dos": {**PV, **BARATA, **PARO, **CURVA, **BAJA, "espera": {"tramo": "barata", "peligro": True}, "orden": VENDE1},
+    "peligro_barata_suelo": {**PV, **BARATA, **PARO, **CURVA, **BAJO_SU_MEDIA, "espera": {"tramo": "barata", "peligro": False, "datos": {"paro": True, "curva": True, "bajo": True, "suelo": True},
+                             "dice": "Con la bolsa barata y con suelo no se vende: es justo lo que hace falta para comprar."}, "orden": COMPRA1},      # con suelo no se vende: se compra
+    "peligro_barata_suelo_segundo": {**PV, **BARATA, **PARO, **CURVA, **BAJO_SU_MEDIA, "cuentas": {"ventas": 1, "abaratada": True}, "espera": {"peligro": False, "datos": {"bajo": True, "suelo": True}}, "orden": COMPRA1},      # vendida la mitad, el resto ya no se vende
+    "peligro_barata_suelo_dudoso": {**PV, **BARATA, **PARO, **CURVA, "suelo": ((11, 35, .85), (10, 12, .74), (8, 45, .76), (6, 65, .78), (5, 84, .80), (4, 60, .80)), "panico": True, "amplitud_propia": 40,
+                                    "espera": {"tramo": "barata", "peligro": None, "datos": {"bajo": True, "suelo": None}}, "sin_orden": True},      # sin saber si hay suelo no se decide
+    "peligro_intermedia_suelo": {**PV, **INTERMEDIA, **PARO, **CURVA, **BAJO_SU_MEDIA, "cuentas": {"compras": 1, "abaratada": True}, "espera": {"tramo": "intermedia", "peligro": True, "datos": {"bajo": True, "suelo": True}}, "orden": VENDE1},      # si ya no está barata, con suelo también se vende
     "peligro_en_5": {**PV, "ecy": 5.0, "cape": 27, **PARO, **INFLA, **BAJA, "espera": {"tramo": "barata", "peligro": True, "ecy": 5.0}, "orden": VENDE1},
     "peligro_muy_barata": {**PV, "ecy": 5.3, "cape": 27, **PARO, **INFLA, **CURVA, **BAJA, "espera": {"tramo": "muy barata", "peligro": False, "ecy": 5.3}, "sin_orden": True},      # con el ECY por encima de 5 no se vende nunca
     "peligro_corta_compra": {**PV, **INTERMEDIA, **PARO, **INFLA, **BAJA, "cuentas": {"compras": 1, "abaratada": True}, "espera": {"peligro": True}, "orden": VENDE1},
