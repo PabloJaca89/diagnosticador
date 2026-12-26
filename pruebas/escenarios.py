@@ -248,8 +248,11 @@ def revisa_fondos(modo, idx, hasta):
                     mal.append(f"{vista}, {k}, {f}: {x} y tendría que ser {v[f] / v[q[0][0]] * 100:.2f}")
                     break
         # en dólares: lo que separa las dos monedas es el cambio, el mismo para un motor y para el fondo
+        if any(k not in D[x] for x in ("s", "se")):
+            continue                                                   # ya se ha dicho arriba que falta
         i = -2
-        a, b = (D["s"][k][i] / D["s"][k][0]) / (D["se"][k][i] / D["se"][k][0]), (D["s"]["SPY"][i] / D["s"]["SPY"][0]) / (D["se"]["SPY"][i] / D["se"]["SPY"][0])
+        j = next(n for n, (x, y) in enumerate(zip(D["s"][k], D["se"][k])) if x is not None and y is not None)      # un fondo reciente empieza a mitad de la gráfica
+        a, b = (D["s"][k][i] / D["s"][k][j]) / (D["se"][k][i] / D["se"][k][j]), (D["s"]["SPY"][i] / D["s"]["SPY"][j]) / (D["se"]["SPY"][i] / D["se"]["SPY"][j])
         if abs(a / b - 1) > 2e-3:
             mal.append(f"{k}: el paso a dólares ({a:.4f}) no es el de los motores ({b:.4f})")
     return mal + revisa_toda_correlacion(D, hasta.date() if isinstance(hasta, datetime.datetime) else hasta)
