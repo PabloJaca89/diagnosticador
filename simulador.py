@@ -26,12 +26,12 @@ def datos(hoy, viernes, d, dolar, est, toca):
     if m:
         tarde = hecho and m["viernes"] < v                                                                # se hace tarde: solo si las reglas lo darían también hoy
         vale, por = reglas.sigue(est, d) if tarde and m["que"] else (True, "")
-        mes = {"previsto": not hecho, "fecha": m["viernes"], "que": m["que"], "van": m["van"], "aportacion": m["aportacion"], "entra": reglas.entraria(est, d) if tarde else m["entra"],
+        mes = {"previsto": not hecho, "fecha": m["viernes"], "cierre": f(reglas.cierre(m["viernes"])), "que": m["que"], "van": m["van"], "aportacion": m["aportacion"], "entra": reglas.entraria(est, d) if tarde else m["entra"],
                "vale": vale, "por": por, "porque": reglas.porque(m)}
     z, p, si = reglas.nivel(d), reglas.peligro(d), reglas.encendidas(d)
     num = lambda x, k: "sin dato" if x is None else reglas.n(x, k)
     return {**base, "mes": mes, "prox": f(prox), "prox_apor": f(reglas.proxima_aportacion(hoy, despues=hecho)),
-            "mercado": f"Datos del cierre del {reglas.f(v)}. {reglas.FRASE_NIVEL[z]} (ECY {num(d['ecy'], 2)}; CAPE {num(d['cape'], 1)}). {'Hay peligro' if p else 'No hay peligro' if p is False else 'No se sabe si hay peligro'}: "
+            "mercado": f"Datos del cierre del {reglas.f(reglas.cierre(v))}. {reglas.FRASE_NIVEL[z]} (ECY {num(d['ecy'], 2)}; CAPE {num(d['cape'], 1)}). {'Hay peligro' if p else 'No hay peligro' if p is False else 'No se sabe si hay peligro'}: "
                        f"{'alarmas encendidas, ' + reglas.y_(si) if si else 'ninguna alarma encendida'}. {'Hay suelo' if d['suelo'] else 'No hay suelo' if d['suelo'] is False else 'No se sabe si hay suelo'}."
                        + (f" Dólar {dolar}." if dolar else "")}
 
@@ -79,7 +79,7 @@ var SIM=(function(){
   function delMes(){
    var m=M.mes,a;if(!m){avisos.push('Falta un dato para saber qué saldrá en la próxima revisión.');return;}
    if(m.previsto)fase=m.fecha;
-   else{a=pide({id:'mes',t:'¿Has hecho ya lo de este mes (lo que salió con el cierre del '+f(m.fecha)+')?',ops:[['no','No'],['si','Sí']]});para();
+   else{a=pide({id:'mes',t:'¿Has hecho ya lo de este mes (lo que salió con el cierre del '+f(m.cierre)+')?',ops:[['no','No'],['si','Sí']]});para();
     if(a==='si'){avisos.push('Lo de este mes ya está hecho.');return;}}
    var comprar=m.que==='compra'&&m.vale===true;
    // 7. La aportación entra antes de calcular la orden
@@ -222,7 +222,7 @@ PANTALLA = r"""
   SIM.TODO.forEach(function(k){t0+=R.antes[k];t1+=R.x[k];});
   fila(['','Antes','Después','Peso'],1);SIM.TODO.forEach(function(k){fila([SIM.NOM[k],SIM.eur(R.antes[k]),SIM.eur(R.x[k]),String(Math.round(1000*R.x[k]/t1)/10).replace('.',',')+' %']);});
   fila(['Total',SIM.eur(t0),SIM.eur(t1),''],1);D.appendChild(tb);
-  var px=(R.previsto?'Esto último es un adelanto: rellénalo otra vez cuando salga el cierre del '+SIM.f(R.previsto)+'. ':'')+'Próxima revisión mensual: '+SIM.f(M.prox)+'. Próxima aportación: '+SIM.f(M.prox_apor)+'. Entre medias no hay nada que mirar.';
+  var px=(R.previsto?'Esto último es un adelanto: rellénalo otra vez cuando salga el cierre del '+SIM.f(M.mes.cierre)+'. ':'')+'Próxima revisión mensual: '+SIM.f(M.prox)+'. Próxima aportación: '+SIM.f(M.prox_apor)+'. Entre medias no hay nada que mirar.';
   D.appendChild(el('p','nota',px));
   var dd=function(v){return (v<10?'0':'')+v;},hoy=dd(ya.getDate())+'-'+dd(ya.getMonth()+1)+'-'+ya.getFullYear();
   var cab=[{t:'Simulador de la cartera',tam:18,neg:1},{t:'Hecho el '+hoy+' a las '+dd(ya.getHours())+':'+dd(ya.getMinutes())+'.',gris:1},{t:M.mercado,sep:4},{t:'Lo que has escrito',tam:13,neg:1,sep:12}];

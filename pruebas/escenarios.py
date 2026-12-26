@@ -509,6 +509,9 @@ def revisa(g, caso, espera, fecha):
                 mal.append(f"{k}: la web decide {a} y la simulación {b}")
     if not C.get("rompe") and not espera.get("sin_ordenes") and [x for x in g.PARTES_ROTAS] and not fecha:
         mal.append(f"partes con error: {g.PARTES_ROTAS[:3]}")
+    from prueba_ordenes import bolsa_cerrada                          # ningún «cierre del…» puede ser de un día sin bolsa: el 26-12-2026 decía «cierre del 25-12-2026»
+    dias, cerrados = {datetime.date(int(c), int(b), int(a)) for a, b, c in re.findall(r"cierre del (?:viernes )?(\d\d)-(\d\d)-(\d{4})", re.sub(r"<[^>]+>", "", idx) + txt)}, bolsa_cerrada()
+    mal += [f"habla del cierre del {x:%d-%m-%Y}, y ese día no hubo bolsa" for x in sorted(dias) if x.weekday() > 4 or x in cerrados]
     if re.search(r"\bnan\b|\bNone\b|\bNaT\b", re.sub(r"<(script|style)\b.*?</\1>", " ", idx, flags=re.S)):
         mal.append("la página enseña un dato vacío (nan o None)")
     return mal

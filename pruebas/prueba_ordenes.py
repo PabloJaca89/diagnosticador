@@ -8,7 +8,8 @@
 3. La libreta de órdenes: se rehace desde el principio y sale lo mismo, y dañada se detecta. La de antes del plan nuevo se pone al día sin perder lo ya ordenado.
 4. Cómo de cara está la bolsa, las alarmas, el peligro y el suelo, contados uno a uno (NIVELES, INFLACION, SUELOS), y unas cuantas situaciones (CASOS).
 5. La tabla «Qué habría pasado» corresponde a estas reglas y no a otras (pasado.json), también en el fondo al que va el dinero nuevo: la regla del dólar.
-6. Las pruebas sirven: con errores metidos a propósito en las reglas, tienen que fallar.
+6. Un viernes festivo no tiene cierre: el que cuenta es el del jueves, y así lo dicen la orden y el simulador.
+7. Las pruebas sirven: con errores metidos a propósito en las reglas, tienen que fallar.
 """
 import collections
 import csv
@@ -347,7 +348,7 @@ def al_dia(g):
         if l2["estado"]["historial"] != lib["estado"]["historial"] or l2["estado"]["sextos"] != 1:
             mal.append("la libreta antigua, puesta al día, repite la orden de diciembre")
         x = web(g, l2["estado"], v, d(0.96, 38.7))[0]
-        if x[1] != "NO" or not x[2].startswith("Nada nuevo. La de este mes salió con el cierre del 04-12-2026: pasa un sexto de tus fondos de indexación a ANTIFRÁGIL (mes 1 de 6). Si no la hiciste, sigue en pie: la bolsa sigue en burbuja. La siguiente, el 01-01-2027 (festivo"):
+        if x[1] != "NO" or not x[2].startswith("Nada nuevo. La de este mes salió con el cierre del 04-12-2026: pasa un sexto de tus fondos de indexación a ANTIFRÁGIL (mes 1 de 6). Si no la hiciste, sigue en pie: la bolsa sigue en burbuja. La siguiente, el 01-01-2027 (festivo: cuenta el cierre del 31-12-2026 y la orden sale el sábado)."):
             mal.append(f"con la libreta antigua, en diciembre dice «{x[1]}. {x[2]}»")
         g.guardar_libreta(ruta, l2)
         if g.leer_libreta(ruta) != (l2, None):
@@ -459,6 +460,42 @@ def pasado(g):
     return mal
 
 
+def bolsa_cerrada():
+    """Los viernes en que cierra la Bolsa de Nueva York, por otro camino que reglas.py: el calendario de festivos de pandas con las normas de la Bolsa."""
+    from pandas.tseries.holiday import AbstractHolidayCalendar, GoodFriday, Holiday, nearest_workday
+
+    class Bolsa(AbstractHolidayCalendar):
+        rules = [Holiday("Año Nuevo", month=1, day=1), GoodFriday, Holiday("19 de junio", month=6, day=19, start_date="2022-01-01", observance=nearest_workday),
+                 Holiday("4 de julio", month=7, day=4, observance=nearest_workday), Holiday("Navidad", month=12, day=25, observance=nearest_workday)]
+    return {x.date() for x in Bolsa().holidays("1998-01-01", "2045-12-31") if x.weekday() == 4}
+
+
+def festivos(g):
+    """Un viernes sin bolsa no tiene cierre: vale el del jueves, y la web lo dice con su fecha (hasta el 26-12-2026 decía «cierre del 25-12-2026»)."""
+    import simulador
+    mal, cerrados = [], bolsa_cerrada()
+    v = dt.date(1998, 1, 2)
+    while v.year < 2046:
+        bien = v - dt.timedelta(v in cerrados)
+        if g.cierre(v).date() != bien:
+            mal.append(f"viernes {v}: el último cierre es el del {bien} y dice {g.cierre(v).date()}")
+        v += dt.timedelta(7)
+    lib = g.INICIO
+    for v, dice in ((dt.date(2026, 12, 25), "24-12-2026"), (dt.date(2027, 1, 1), "31-12-2026"), (dt.date(2027, 1, 8), "08-01-2027")):
+        est = g.avanzar(lib, v, d(0.96, 38.7))
+        x = simulador.datos(v + dt.timedelta(1), v, d(0.96, 38.7), "caro", est, web(g, est, v, d(0.96, 38.7)))
+        if f"Datos del cierre del {dice}." not in x["mercado"]:
+            mal.append(f"el simulador, el viernes {v}: «{x['mercado'][:45]}» en vez del {dice}")
+    est = g.avanzar(lib, dt.date(2027, 1, 1), d(0.96, 38.7))
+    x = web(g, est, dt.date(2027, 1, 8), d(0.96, 38.7))[0][2]
+    if "La de este mes salió con el cierre del 31-12-2026:" not in x:
+        mal.append(f"la orden de un primer viernes festivo dice «{x[:90]}»")
+    x = simulador.datos(dt.date(2027, 1, 9), dt.date(2027, 1, 8), d(0.96, 38.7), "caro", est, web(g, est, dt.date(2027, 1, 8), d(0.96, 38.7)))["mes"]
+    if x.get("cierre") != "2026-12-31":
+        mal.append(f"el simulador pregunta por la orden de un primer viernes festivo con el cierre del {x.get('cierre')}")
+    return mal
+
+
 def textos():
     """La compra nunca se hace de una vez, y ya no existen el aviso de venta, la compra fuerte ni la vuelta: ningún texto de la web puede decirlo."""
     mal, aqui = [], os.path.dirname(AQUI)
@@ -466,13 +503,14 @@ def textos():
         with open(os.path.join(aqui, x), encoding="utf-8") as f:
             t = f.read()
         mal += [f"{x} dice «{z}»" for z in re.findall(r"(?:todo ANTIFRÁGIL[^.<\n]{0,40}|compra[^.<\n]{0,60})(?<!nunca )de una vez", t, re.I)]
+        mal += [f"{x} pone el viernes como día del cierre, y puede ser festivo: «{z}»" for z in re.findall(r"cierre del (?:\{(?![^}]*cierre\()[^}]*viernes[^}]*\}|'\+(?:SIM\.)?f\((?:m\.fecha|R\.previsto)\))", t, re.I)]
         mal += [f"{x} dice «{z}»: es de las reglas de antes" for z in re.findall(r"[^\n]{0,30}(?:compra fuerte|aviso de venta|paso del ECY)[^\n]{0,30}", t, re.I)]
     return mal
 
 
 def todo(g, historias=60, corto=False):
     """Todas las comprobaciones: (cuentas, fallos). corto: para en el primer fallo."""
-    cta, mal = collections.Counter(), casos(g) + pasado(g)            # lo rápido, primero
+    cta, mal = collections.Counter(), casos(g) + pasado(g) + festivos(g)            # lo rápido, primero
     if corto and mal:
         return cta, mal
     lote = [(*desde(ini), ini, 1.0) for ini in ((1998, 2003, 2009, 2012, 2015) if not corto else (1998,))]
@@ -564,6 +602,8 @@ AVERIAS = [
     ("Tercio se vende hasta el 10 % y no hasta el 15", 'TOPE_TERCIO = 15, 5, 20', 'TOPE_TERCIO = 10, 5, 20'),
     ("tope de Tercio al 18 %", 'TOPE_TERCIO = 15, 5, 20', 'TOPE_TERCIO = 15, 5, 18'),
     ("libreta dañada dada por buena", 'raise ValueError("las órdenes apuntadas no salen de sus datos")', 'pass'),
+    ("no sabe que el Viernes Santo es festivo", ' or d == pd.Timestamp(easter(d.year)) - pd.Timedelta(days=2)', ''),
+    ("no sabe que el festivo del sábado se guarda el viernes", ' or (s.month, s.day) in fijos)', ')'),
     ("la orden de diciembre deja de estar en pie sin motivo", 'if res == {True}:', 'if False:'),
 ]
 

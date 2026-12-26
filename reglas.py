@@ -585,12 +585,20 @@ def porque(m):
 
 
 def _festivo(d):
-    d = pd.Timestamp(d)
-    return (d.month, d.day) == (1, 1) or d.date() == easter(d.year) - pd.Timedelta(days=2).to_pytimedelta()
+    """¿Cierra ese viernes la Bolsa de Nueva York? Año Nuevo, Viernes Santo, 19 de junio (desde 2022), 4 de julio y Navidad; de los tres últimos, también el viernes si caen en sábado."""
+    d = pd.Timestamp(d).normalize()
+    s, fijos = d + pd.Timedelta(days=1), ((7, 4), (12, 25), *(((6, 19),) if d.year >= 2022 else ()))
+    return ((d.month, d.day) in ((1, 1), *fijos) or (s.month, s.day) in fijos) or d == pd.Timestamp(easter(d.year)) - pd.Timedelta(days=2)
+
+
+def cierre(viernes):
+    """El último día con bolsa de la semana que acaba ese viernes: si es festivo, el jueves."""
+    v = pd.Timestamp(viernes).normalize()
+    return v - pd.Timedelta(days=int(_festivo(v)))
 
 
 def con_festivo(d):
-    return f"{f(d)}{' (festivo: la orden saldrá el siguiente día hábil)' if _festivo(d) else ''}"
+    return f"{f(d)}{f' (festivo: cuenta el cierre del {f(cierre(d))} y la orden sale el sábado)' if _festivo(d) else ''}"
 
 
 def revisiones(hoy, viernes, est):
@@ -649,7 +657,7 @@ def orden_del_mes(hoy, viernes, d, est):
             si, por = sigue(est, d)
             r["hecha"] = {"fecha": f(m["viernes"]), "orden": orden(m["que"], m["van"]), "sigue": si, "por": por}
             r["paso"] = (m["van"], TOPES[m["que"]])
-            r["texto"] = (f"Nada nuevo. La de este mes salió con el cierre del {f(m['viernes'])}: {orden(m['que'], m['van'])}. Si no la hiciste, "
+            r["texto"] = (f"Nada nuevo. La de este mes salió con el cierre del {f(cierre(m['viernes']))}: {orden(m['que'], m['van'])}. Si no la hiciste, "
                           + (f"sigue en pie: {por}." if si else f"ya no la hagas: {por}." if si is False else f"no se puede saber si sigue en pie: {por}.") + f" La siguiente, el {con_festivo(prox)}.")
         else:
             r.update(titular="Este mes no hay nada que mover", texto=f"Este mes no hay orden nueva. {porque(m)} Se vuelve a mirar el {con_festivo(prox)}.")

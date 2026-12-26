@@ -4768,7 +4768,7 @@ def main():
         R.append(f"QUÉ TOCA AHORA ({(ORDEN or {}).get('titular', 'no se puede decidir hoy').upper()})")
         R += [f"  · {a_}: {b_}. {c_}" for a_, b_, c_ in TOCA] + [f"  · OJO: {x_}." for x_ in OJO]
     with parte("Resumen en texto, lo que decide", R, f"LO QUE DECIDE: {SIN_CALCULO}"):
-        R.append(f"LO QUE DECIDE, con el cierre del {ULTIMO_VIERNES:%d-%m-%Y}")
+        R.append(f"LO QUE DECIDE, con el cierre del {reglas.cierre(ULTIMO_VIERNES):%d-%m-%Y}")
         R += [f"  · {x_['nombre']}: {_que(x_)}" for x_ in F_DECIDE]
     with parte("Resumen en texto, puntuación", R, f"  · {SIN_CALCULO}"):
         R.append(f"PUNTUACIÓN (solo información: no decide nada): {punt}/100" + (f" (INCOMPLETA: sin dato de {falta_c}; podría llegar a {punt_max})" if falta_c else "") + f". {TRAMO_PUNT(punt)}")
