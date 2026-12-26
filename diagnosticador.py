@@ -4321,9 +4321,9 @@ def main():
         D["fed"] = reglas.senal_fed(MD["fed"], MD["nivel_i"])
     # Y el sí o el no de cada cosa, el tramo de la bolsa y el peligro, también en los dos
     def segundo_si_no(k_):
-        return intento(f"Doble cálculo de {DECIDEN[k_]}", doble, DECIDEN[k_], D[k_], (VERIF.get("decide") or {}).get(k_), lambda x: x if isinstance(x, str) else "sí" if x else "no")
+        return doble(DECIDEN[k_], D[k_], (VERIF.get("decide") or {}).get(k_), lambda x: x if isinstance(x, str) else "sí" if x else "no")
     for k_ in ("paro", "inflacion", "curva", "bajo", "fed"):
-        D[k_] = segundo_si_no(k_)
+        D[k_] = intento(f"Doble cálculo de {DECIDEN[k_]}", segundo_si_no, k_)
     with parte(DECIDEN["fase"]):                                 # con las alarmas de cada semana; la de esta, la de hoy
         _sem = spy_pr.dropna() if spy_pr is not None else None
         if _sem is not None and len(_sem):
@@ -4332,7 +4332,7 @@ def main():
             _fa = fase_del_sp(_sem, _al, panel_por_semana(am_d, am_pr, BRUTO.get("SPY"), _sem.index))
             if _fa and _fa["fase"] and all(doble(f"{DECIDEN['fase']}, {k_}", _fa[k_], VERIF.get(k_), _f2) is not None or _fa[k_] is None for k_ in ("caida", "subida")):
                 MD["fase"], D["fase"] = _fa, _fa["fase"]
-        D["fase"] = segundo_si_no("fase")
+        D["fase"] = intento(f"Doble cálculo de {DECIDEN['fase']}", segundo_si_no, "fase")
     with parte("Cómo de cara está la bolsa y peligro") as p_:
         NIVEL, PELIGRO = reglas.nivel(D), reglas.peligro(D)
         if (NIVEL, PELIGRO) != verificacion.situacion(D):
@@ -4449,7 +4449,7 @@ def main():
     # Qué ha cambiado frente a la foto de hace al menos 6 días: primero lo que cambia de estado; después, solo las cifras
     PALABRA = {"Liquidez": {"verde": "favorable", "ambar": "neutral", "rojo": "desfavorable"}, "Valoración (ECY)": {"verde": "barata", "ambar": "cara", "rojo": "muy cara"},
                **{DECIDEN[k_]: {"rojo": "encendida", "no": "apagada"} for k_ in ("paro", "inflacion", "curva")}, DECIDEN["bajo"]: {"rojo": "por debajo", "si": "por encima", "no": "por encima"},
-               "Peligro": {"rojo": "sí", "no": "no"}, DECIDEN["fase"]: {**{k_: v_.lower() for k_, v_ in tablero.FASES.items()}, "normal": "cerca del máximo"}, DECIDEN["fed"]: {"si": "la da", "no": "no la da"}}
+               "Peligro": {"rojo": "sí", "no": "no"}, DECIDEN["fase"]: {**tablero.EN_PEQUENO, "normal": "cerca del máximo"}, DECIDEN["fed"]: {"si": "la da", "no": "no la da"}}
     _pal = lambda n_, c_: PALABRA.get(n_, {}).get(c_) or {"compra": "se cumple", "si": "se cumple", "no": "no se cumple", "gris": "sin dato"}.get(c_, c_)
     foto = {}
     with parte("Foto del panel"):

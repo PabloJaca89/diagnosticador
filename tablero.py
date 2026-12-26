@@ -11,6 +11,7 @@ import reglas
 NOMBRES = {"muy barata": "Muy barata", "barata": "Barata", "intermedia": "Intermedia", "cara": "Cara", "muy cara": "Muy cara", "burbuja": "Burbuja"}
 ESCALA = tuple(NOMBRES)
 FASES = {"alcista": "TENDENCIA ALCISTA", "correccion": "CORRECCIÓN", "superada": "CORRECCIÓN SUPERADA", "duda": "ALCISTA EN DUDA", "bajista": "TENDENCIA BAJISTA", "suelo": "SUELO"}
+EN_PEQUENO = {k: x.lower() for k, x in FASES.items()}
 _f = reglas.n
 
 
