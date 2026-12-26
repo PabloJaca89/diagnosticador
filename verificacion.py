@@ -111,11 +111,12 @@ def _escalon(x):
     return 15 if x >= 85 else 0
 
 
-def hundimiento_y_recuperacion(amplitud, aproximados, spy, viernes):
+def hundimiento_y_recuperacion(amplitud, aproximados, spy, viernes, desde=None):
     """(¿hundimiento?, (puntos seguros de la recuperación, puntos que podría dar)).
     Hundimiento: en algún cierre de las 26 últimas semanas, a la vez, 20 % o menos de las empresas sobre su media de 50 sesiones y el S&P 500 un 10 % o más por debajo de su cierre más alto
     de las 252 últimas sesiones. Recuperación: en las 8 últimas semanas, y no más de 130 sesiones después del último hundimiento, el % más alto de empresas sobre su media de 50 sesiones.
-    amplitud: [(día, %)]; aproximados: los días cuya cifra puede variar 1,5 puntos. Un día sin dato puede ser cualquier cosa."""
+    amplitud: [(día, %)]; aproximados: los días cuya cifra puede variar 1,5 puntos. Un día sin dato puede ser cualquier cosa.
+    desde: si se da, solo cuentan las recuperaciones de después de ese día."""
     px = [(d, x) for d, x in spy if d <= viernes]
     ult = len(px) - 1
     if ult < 0 or (viernes - px[ult][0]).days >= 7 or ult < 251 + 185:
@@ -134,7 +135,7 @@ def hundimiento_y_recuperacion(amplitud, aproximados, spy, viernes):
     finales = [k for k in posibles if not seguros or k >= seguros[-1]] + ([] if seguros else [None])
     pocos, muchos = [], []
     for h in finales:
-        despues = [] if h is None else [z for z in dias if h < z[0] <= h + 130 and z[1] < 8 * 7]
+        despues = [] if h is None else [z for z in dias if h < z[0] <= h + 130 and z[1] < 8 * 7 and (desde is None or px[z[0]][0] > desde)]
         pocos.append(max([_escalon(z[3]) for z in despues] or [0]))
         muchos.append(max([_escalon(z[4]) for z in despues] or [0]))
     return hundido, (min(pocos), max(muchos))
@@ -236,14 +237,14 @@ def alguna(xs):
     return True if True in xs else None if None in xs else False
 
 
-def alarma_de_entonces(viernes, sahm, ipc, curva):
-    """¿Había alguna de las tres alarmas encendida ese viernes?, con lo que ya se había publicado. El paro de un mes, desde el primer viernes del siguiente; los precios, desde el viernes que cae en su día 10 o después
+def alarmas_de_entonces(viernes, sahm, ipc, curva):
+    """[¿estaba encendida ese viernes la del paro?, ¿la de la inflación?, ¿la de la curva?], con lo que ya se había publicado; None, no se sabe. El paro de un mes, desde el primer viernes del siguiente; los precios, desde el viernes que cae en su día 10 o después
     (nunca han salido antes); la curva, al acabar el mes. curva: lo de curva_por_meses."""
     sig = lambda d: dt.date(d.year + d.month // 12, d.month % 12 + 1, 1)                      # el día 1 del mes siguiente
     p = [x for d, x in sahm if sig(d) + dt.timedelta(days=(4 - sig(d).weekday()) % 7) <= viernes]
     sube, nivel = subida_inflacion([(d, x) for d, x in ipc if sig(d) + dt.timedelta(days=9) <= viernes])
     baja = curva_mas_baja(curva, viernes)
-    return alguna([None if not p else p[-1] >= 0.5, None if sube is None else sube >= 2.5 and nivel > 3, None if baja is None else baja < 0])
+    return [None if not p else p[-1] >= 0.5, None if sube is None else sube >= 2.5 and nivel > 3, None if baja is None else baja < 0]
 
 
 def correccion(p, desde, k):
@@ -265,25 +266,37 @@ def correccion(p, desde, k):
             return "superada", techo, bajo
 
 
-def fase_de_la_bolsa(p, alarma):
-    """{(fase, el cierre más alto que cuenta, el más bajo de la caída o None)} de la última semana: más de una si no se sabe alguna alarma de la que depende. p: cierres semanales; alarma(k): ¿alguna encendida esa semana?
-    Se va de caída en caída, buscando el día en que empieza cada una, su mínimo, la subida del 15 % que hace suelo y cómo acaba ese suelo."""
+def lo_confirma(p, k, m, encendidas, panel):
+    """¿Confirma el panel, la semana k, que el cierre de la semana m fue el suelo?: recuperación tras un hundimiento, posterior a m, con el S&P 500 sobre la media de sus 40 últimas semanas y una alarma como mucho."""
+    if k < 39 or m >= k or 40 * p[k] <= sum(p[k - 39:k + 1]) or encendidas(k).count(True) > 1:
+        return False
+    x = panel(k, m)
+    return None if x and encendidas(k).count(True) + encendidas(k).count(None) > 1 else x
+
+
+def fase_de_la_bolsa(p, encendidas, panel=lambda k, m: False):
+    """{(fase, el cierre más alto que cuenta, el más bajo de la caída o None)} de la última semana («confirmado»: suelo por las dos señales): más de una si no se sabe algún dato del que depende. p: cierres semanales; encendidas(k): las tres alarmas de esa semana;
+    panel(k, m): ¿hay esa semana hundimiento y recuperación de después de la semana m?
+    Se va de caída en caída, buscando el día en que empieza cada una, su mínimo, la subida del 15 % o la confirmación del panel que hacen suelo y cómo acaba ese suelo."""
     fin, vistas, salen, cola = len(p) - 1, set(), set(), [("busca", 0, 0, None, None)]
     while cola:
         parte = cola.pop()
         if parte in vistas:
             continue
         vistas.add(parte)
-        if parte[0] == "cae":                                       # tendencia bajista desde esa semana: hasta que suba un 15 % desde su mínimo
+        if parte[0] == "cae":                                       # tendencia bajista desde esa semana: hasta que suba un 15 % desde su mínimo o lo confirme el panel
             _, k, techo = parte
-            m = k
-            while k <= fin and p[k] < 1.15 * p[m] - 1e-9:
+            m, ya = k, False
+            while not ya and k < fin:
                 k += 1
-                m = k if k <= fin and p[k] < p[m] else m
-            if k > fin:
-                salen.add(("bajista", techo, p[m]))
-            else:
+                m = k if p[k] < p[m] else m
+                ya = p[k] >= 1.15 * p[m] - 1e-9 or lo_confirma(p, k, m, encendidas, panel)
+                if ya is None:                                      # no se sabe si lo confirma: se siguen los dos caminos
+                    cola.append(("busca", m, k, m, techo))
+            if ya:
                 cola.append(("busca", m, k, m, techo))
+            else:
+                salen.add(("bajista", techo, p[m]))
             continue
         _, desde, k, suelo, techo = parte                           # sin tendencia bajista, o con el suelo de la última: hasta la próxima caída. El máximo se cuenta desde el suelo
         acaba = fin + 1 if suelo is not None else -1                # la semana en que ese suelo deja de contar: recupera el máximo de antes o pasan 52 semanas
@@ -296,14 +309,19 @@ def fase_de_la_bolsa(p, alarma):
                 cola.append(("cae", k, techo))
                 break
             cae = 100 - 100 * p[k] / alto
-            hay = True if cae >= 20 - 1e-7 else alarma(k) if cae >= 15 - 1e-7 else False
+            hay = True if cae >= 20 - 1e-7 else alguna(encendidas(k)) if cae >= 15 - 1e-7 else False
             if hay is not False:
                 cola.append(("cae", k, alto))
             if hay:
                 break
             k += 1
         else:
-            salen.add(("suelo", techo, p[suelo]) if acaba > fin else correccion(p, desde, max(acaba, 0)))
+            if acaba > fin:                                         # sigue el suelo: ¿lo dan las dos señales?
+                sube = max(p[suelo:]) >= 1.15 * p[suelo] - 1e-9
+                dos = sube and alguna([lo_confirma(p, j, suelo, encendidas, panel) for j in range(suelo + 1, fin + 1)])
+                salen.update((x, techo, p[suelo]) for x in {True: ["confirmado"], False: ["suelo"], None: ["suelo", "confirmado"]}[dos])
+            else:
+                salen.add(correccion(p, desde, max(acaba, 0)))
     return salen
 
 
@@ -330,7 +348,7 @@ def situacion(d):
             for cu in sn(d["curva"]):
                 z = tramo(e, c, cu)
                 niveles.add(z)
-                for s in ([False, True] if d["fase"] is None else [d["fase"] == "suelo"]):
+                for s in ([False, True] if d["fase"] is None else [d["fase"] in ("suelo", "confirmado")]):
                     minimo = {"muy barata": 9, "barata": 9 if s else 2, "intermedia": 2}.get(z, 1)          # 9: no se vende ni con las tres
                     for b in sn(d["bajo"]):
                         for p in sn(d["paro"]):
@@ -425,7 +443,8 @@ def calcular(viernes, spy=None, vix=None, vix3m=None, fred=None, ecy=None, etf=N
     por_que = dudoso("amplitud (empresas sobre su media de 50 sesiones)", [x for _, x in am], 190)
     if por_que:
         r["dudosos"].append(por_que)
-    s[HUNDIMIENTO], (lo, r["techo"]) = (None, (None, None)) if raro else hundimiento_y_recuperacion([] if por_que else am, {d.date() if hasattr(d, "date") else d for d in aproximados}, diario, viernes)
+    dias_aprox = {d.date() if hasattr(d, "date") else d for d in aproximados}
+    s[HUNDIMIENTO], (lo, r["techo"]) = (None, (None, None)) if raro else hundimiento_y_recuperacion([] if por_que else am, dias_aprox, diario, viernes)
     s[RECUPERACION] = lo if lo == r["techo"] else None
     s[SALIDAS] = salidas_de_fondos(etf, fondos, fred.get("CPIAUCSL"))
     if dxy is not None and hoy_ny is not None and creible("dólar (DXY)", _lista(dxy)):
@@ -438,9 +457,17 @@ def calcular(viernes, spy=None, vix=None, vix3m=None, fred=None, ecy=None, etf=N
     q["fed"] = False if False in con_fed else None if None in con_fed else True
     # --- tendencia bajista y suelo: desde el principio de la serie, y con todos sus cierres creíbles. La alarma de esta semana es la de hoy; las de antes, las de entonces
     if len(sem) >= 208 and creible("S&P 500", sem, len(sem)):
-        salen = fase_de_la_bolsa(px, lambda k: alguna([q["paro"], q["inflacion"], q["curva"]]) if k == len(px) - 1 else alarma_de_entonces(sem[k][0], sahm, precios, curva))
+        mirado = {}
+
+        def panel(k, m):
+            if (k, m) not in mirado:
+                hay, (menos, _) = (None, (None, None)) if raro or por_que or not am else hundimiento_y_recuperacion(am, dias_aprox, diario, sem[k][0], sem[m][0])
+                mirado[k, m] = None if menos is None else hay is True and menos == 15               # solo cuenta si es seguro
+            return mirado[k, m]
+        salen = fase_de_la_bolsa(px, lambda k: [q["paro"], q["inflacion"], q["curva"]] if k == len(px) - 1 else alarmas_de_entonces(sem[k][0], sahm, precios, curva), panel)
         q["fase"] = next(iter(salen))[0] if len({x[0] for x in salen}) == 1 else None
-        if len(salen) == 1:
-            (_, alto, bajo), = salen
-            r["caida"], r["subida"] = 100 * (px[-1] / alto - 1), None if bajo is None else 100 * (px[-1] / bajo - 1)
+        if q["fase"]:                                       # de cada cifra, solo si sale la misma por todos los caminos
+            for k, xs in (("caida", {x[1] for x in salen}), ("subida", {x[2] for x in salen})):
+                x = xs.pop() if len(xs) == 1 else None
+                r[k] = None if x is None else 100 * (px[-1] / x - 1)
     return r

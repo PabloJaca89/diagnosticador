@@ -6,7 +6,7 @@ Para cambiar una regla se cambia aquí: los umbrales son las constantes de abajo
 El plan del autor, aprobado el 25-12-2026 (estudio: claude/estudio-plan-indicadores-25-12-2026 del proyecto): con la bolsa cara, el dinero sale poco a poco de la indexación
 y espera en ANTIFRÁGIL, también durante la caída; vuelve poco a poco cuando la bolsa se ha abaratado y hay suelo. Una sola revisión al mes, una sola orden.
 Con la bolsa barata y con suelo no se vende por peligro: añadido por el autor el 26-12-2026 (estudio: claude/estudio-revision-26-12-2026).
-Solo puede haber suelo después de una tendencia bajista, y la Fed puede adelantar el primer tercio de la compra: del mismo día (estudio: claude/estudio-suelo-26-12-2026).
+Solo puede haber suelo después de una tendencia bajista, y lo da la subida del 15 % o el panel; si lo dan los dos, se compra en 2 meses. La Fed puede adelantar el primer tercio. Del mismo día (estudio: claude/estudio-suelo-26-12-2026).
 También guarda en qué punto está la estrategia (datos/estrategia.json): cuántas órdenes de cada clase van dadas. Así la web da la orden que toca, y no todas las posibles.
 """
 import html
@@ -30,15 +30,17 @@ MEDIA = 40                                                      # semanas de la 
 CAIDA, CAIDA_ALARMA = 20, 15                                    # tendencia bajista: % que tiene que haber caído el S&P 500 desde su cierre semanal más alto; el segundo, si hay alguna alarma encendida
 CORRECCION = 10                                                 # corrección: % que tiene que haber caído, sin llegar a tendencia bajista. Está superada cuando recupera la mitad
 REBOTE, REBOTE_SEMANAS = 15, 52                                 # suelo: % que tiene que haber subido desde el cierre semanal más bajo de esa tendencia bajista, y cuántas semanas vale desde ese cierre
+PANEL_ALARMAS = 1                                               # suelo, la otra señal: lo da también el panel si hay como mucho estas alarmas encendidas
 FED, FED_SEMANAS, FED_INFLA = 5, 4, 3                           # señal de la Fed: % que ha crecido su balance, en cuántas semanas, y la inflación interanual (%) por debajo de la que cuenta
 VENTAS, SEXTOS, BAJADAS, TRAMOS = 2, 6, 4, 3                    # meses de la venta por peligro, de la salida de una burbuja, de la bajada con la bolsa muy cara y de la compra
+RAPIDA = 2                                                      # meses de la compra si el suelo lo dan las dos señales
 QUEDA = 3                                                       # con la bolsa muy cara se queda en la indexación 1/3 del dinero que se mueve
 MINIMO = 1001
 APORTACION, MESES = 1000, (3, 10)
 FIJO, FIJO_GAMMA, TOPE_TERCIO = 15, 5, 20                       # % del total: Tercio, Gamma Global y tope de Tercio
 DOLAR = 0.05                                                    # distancia a la media de 10 años
 
-# LA PUNTUACIÓN (0 a 100) YA NO DECIDE NADA (25-12-2026): solo informa. Tampoco el suelo completo del panel, que ya no es una manera de dar por hecho el suelo
+# LA PUNTUACIÓN (0 a 100) YA NO DECIDE NADA (25-12-2026): solo informa. El suelo completo del panel, tampoco: lo que cuenta es confirma_panel, que pide además que haya antes una tendencia bajista
 COMPRA, NO_VENDER, ECY_NO_VENDER = 60, 50, 5                    # los topes de la puntuación sin el suelo completo, y el ECY con el que la valoración vale 50
 AMPLITUD, AMPLITUD_CAIDA = 20, 10         # hundimiento: % de empresas del S&P 500 sobre su media de 50 sesiones, y % que tiene que haber caído el índice desde su máximo de 252 sesiones
 ESCALONES = ((85, 15),)                  # recuperación: % de empresas sobre su media de 50 sesiones, y sus puntos
@@ -81,7 +83,9 @@ NIVELES = ("burbuja", "muy cara", "cara", "intermedia", "barata", "muy barata")
 ALARMAS = ("paro", "inflacion", "curva")
 # Lo que decide, con el cierre del viernes. ecy y cape, números; paro, inflacion y curva, ¿encendida?; bajo, ¿el S&P 500 por debajo de su media de 40 semanas?; fase, una de FASES; fed, ¿da la Fed su señal? None: falta el dato
 DATOS = ("ecy", "cape", *ALARMAS, "bajo", "fase", "fed")
-FASES = ("normal", "correccion", "superada", "bajista", "suelo")      # normal: a menos de CORRECCION % del máximo. Al suelo solo se llega desde una tendencia bajista; a la corrección superada, desde una corrección
+# normal: a menos de CORRECCION % del máximo. Al suelo solo se llega desde una tendencia bajista; a la corrección superada, desde una corrección. suelo: lo da una de las dos señales; confirmado: las dos
+FASES = ("normal", "correccion", "superada", "bajista", "suelo", "confirmado")
+EN_SUELO = ("suelo", "confirmado")
 
 
 def _nivel(ecy, cape, curva):
@@ -106,7 +110,7 @@ NO_SE_VENDE = {"muy barata": "con la bolsa muy barata no se vende nunca", "barat
 
 def _peligro(d):
     """Punto 3, con todos los datos."""
-    k = hacen_falta(_nivel(d["ecy"], d["cape"], d["curva"]), d["fase"] == "suelo")
+    k = hacen_falta(_nivel(d["ecy"], d["cape"], d["curva"]), d["fase"] in EN_SUELO)
     return bool(d["bajo"]) and k is not None and sum(bool(d[x]) for x in ALARMAS) >= k
 
 
@@ -142,47 +146,73 @@ def peligro(d):
     return _unico(_peligro(x) for x in _abiertos(d))
 
 
-def fases(cierres, alarmas):
-    """La fase del S&P 500 semana a semana. cierres: los semanales, desde un máximo; alarmas: ¿había alguna encendida esa semana? True, False o None (no se sabe).
+def pocas(xs):
+    """¿Hay PANEL_ALARMAS encendidas como mucho? None si depende de alguna que no se sabe."""
+    si, no_se = xs.count(True), xs.count(None)
+    return False if si > PANEL_ALARMAS else True if si + no_se <= PANEL_ALARMAS else None
+
+
+def confirma_panel(p, i, minimo, alarmas, panel):
+    """¿Confirma el panel, la semana i, el suelo de una tendencia bajista con el cierre más bajo en la semana minimo? True, False o None (no se sabe).
+    Hacen falta: hundimiento y recuperación posterior a ese cierre (panel), el S&P 500 sobre su media de MEDIA semanas y PANEL_ALARMAS encendidas como mucho."""
+    if panel is None or i <= minimo or i + 1 < MEDIA or p[i] <= sum(p[i + 1 - MEDIA:i + 1]) / MEDIA:
+        return False
+    a = pocas(alarmas[i])
+    b = None if a is False else panel(i, minimo)
+    return False if a is False or b is False else None if a is None or b is None else True
+
+
+def fases(cierres, alarmas, panel=None):
+    """La fase del S&P 500 semana a semana. cierres: los semanales, desde un máximo; alarmas: las tres de cada semana, ¿encendida? True, False o None (no se sabe).
+    panel(i, m): la semana i, ¿hay hundimiento y recuperación posterior al cierre de la semana m? True, False o None.
     Devuelve, de cada semana, el conjunto de los estados en que puede estar: (fase, semana en que empezó, la del cierre más alto, la del más bajo de la caída, la del más alto de antes de la tendencia bajista).
-    Normalmente es uno solo. Son más si de una alarma que no se sabe depende que empezara una tendencia bajista: entonces se siguen los dos caminos.
+    Normalmente es uno solo. Son más si algo depende de un dato que no se sabe: entonces se siguen los dos caminos.
     cualquiera sin tendencia bajista → bajista: el cierre está CAIDA % o más por debajo del más alto (contado desde el último suelo), o CAIDA_ALARMA % con alguna alarma.
-    bajista → suelo: sube REBOTE % o más desde el más bajo de la tendencia bajista.
-    suelo → bajista: baja de ese cierre (el suelo era falso), o vuelve a caer como arriba. suelo → normal: recupera el más alto de antes de la caída, o pasan REBOTE_SEMANAS semanas desde el más bajo.
+    bajista → suelo: sube REBOTE % o más desde el más bajo de la tendencia bajista, o lo confirma el panel (confirma_panel). suelo → confirmado: después de ese cierre se ha dado también la otra señal.
+    Desde aquí, suelo vale también para confirmado. suelo → bajista: baja de ese cierre (el suelo era falso), o vuelve a caer como arriba. suelo → normal: recupera el más alto de antes de la caída, o pasan REBOTE_SEMANAS semanas desde el más bajo.
     normal → correccion: el cierre está CORRECCION % o más por debajo del más alto. correccion → superada: recupera la mitad de lo caído.
     superada → correccion: baja del cierre más bajo de la corrección. correccion o superada → normal: recupera el más alto."""
     p, e = [float(x) for x in cierres], 1e-9
     estados, salen = {("normal", 0, 0, None, None)}, []
     for i, x in enumerate(p):
         van = set()
-        for fase, desde, alto, minimo, previo in estados:
-            if fase in ("correccion", "superada") and x >= p[alto]:
-                fase, desde, minimo = "normal", i, None
-            if fase != "bajista" and x > p[alto]:
-                alto = i
-            if fase in ("bajista", "suelo") and x < p[minimo]:
-                fase, desde, minimo, alto = "bajista", desde if fase == "bajista" else i, i, previo
-            if fase == "bajista" and x >= p[minimo] * (1 + REBOTE / 100) - e:
-                fase, desde, alto = "suelo", i, max(range(minimo, i + 1), key=lambda k: p[k])
-            if fase == "suelo" and (i - minimo >= REBOTE_SEMANAS or x >= p[previo]):
-                fase, desde, minimo, previo = "normal", i, None, None
-            cae = 1 - x / p[alto]
-            if fase != "bajista":
-                nueva = ("bajista", i, alto, i, alto)
-                if cae >= CAIDA / 100 - e or cae >= CAIDA_ALARMA / 100 - e and alarmas[i]:
-                    van.add(nueva)
-                    continue
-                if cae >= CAIDA_ALARMA / 100 - e and alarmas[i] is None:
-                    van.add(nueva)
-            if fase == "normal" and cae >= CORRECCION / 100 - e:
-                fase, desde, minimo = "correccion", i, min(range(alto, i + 1), key=lambda k: p[k])
-            elif fase == "superada" and x < p[minimo]:
-                fase, desde, minimo = "correccion", i, i
-            elif fase == "correccion" and x < p[minimo]:
-                minimo = i
-            elif fase == "correccion" and x - p[minimo] >= (p[alto] - p[minimo]) / 2 - e:
-                fase, desde = "superada", i
-            van.add((fase, desde, alto, minimo, previo))
+        alguna_ = alguna(alarmas[i])
+        for estado in estados:
+            m = estado[3]
+            sube = lambda k: max(p[m:k + 1]) >= p[m] * (1 + REBOTE / 100) - e                       # ¿ya se había dado la subida la semana k?
+            # El panel solo se mira mientras puede cambiar algo: sin suelo todavía, o con uno que dio la subida. Si el suelo está sin confirmar y no hay subida, lo dio el panel
+            lo_da = confirma_panel(p, i, m, alarmas, panel) if x >= p[m or 0] and (estado[0] == "bajista" or estado[0] == "suelo" and sube(i - 1)) else False
+            for por_panel in (True, False) if lo_da is None else (lo_da,):
+                fase, desde, alto, minimo, previo = estado
+                if fase in ("correccion", "superada") and x >= p[alto]:
+                    fase, desde, minimo = "normal", i, None
+                if fase != "bajista" and x > p[alto]:
+                    alto = i
+                if fase in ("bajista", *EN_SUELO) and x < p[minimo]:
+                    fase, desde, minimo, alto = "bajista", desde if fase == "bajista" else i, i, previo
+                elif fase == "suelo" and (por_panel or sube(i) and not sube(i - 1)):
+                    fase = "confirmado"
+                if fase == "bajista" and (por_panel or x >= p[minimo] * (1 + REBOTE / 100) - e):
+                    fase, desde, alto = "confirmado" if por_panel and sube(i) else "suelo", i, max(range(minimo, i + 1), key=lambda k: p[k])
+                if fase in EN_SUELO and (i - minimo >= REBOTE_SEMANAS or x >= p[previo]):
+                    fase, desde, minimo, previo = "normal", i, None, None
+                cae = 1 - x / p[alto]
+                if fase != "bajista":
+                    nueva = ("bajista", i, alto, i, alto)
+                    if cae >= CAIDA / 100 - e or cae >= CAIDA_ALARMA / 100 - e and alguna_:
+                        van.add(nueva)
+                        continue
+                    if cae >= CAIDA_ALARMA / 100 - e and alguna_ is None:
+                        van.add(nueva)
+                if fase == "normal" and cae >= CORRECCION / 100 - e:
+                    fase, desde, minimo = "correccion", i, min(range(alto, i + 1), key=lambda k: p[k])
+                elif fase == "superada" and x < p[minimo]:
+                    fase, desde, minimo = "correccion", i, i
+                elif fase == "correccion" and x < p[minimo]:
+                    minimo = i
+                elif fase == "correccion" and x - p[minimo] >= (p[alto] - p[minimo]) / 2 - e:
+                    fase, desde = "superada", i
+                van.add((fase, desde, alto, minimo, previo))
         estados = van
         salen.append(van)
     return salen
@@ -256,8 +286,10 @@ REGLAS = [
         f"**Corrección:** el S&P 500 cierra una semana un {CORRECCION} % o más por debajo de su cierre semanal más alto, sin llegar a tendencia bajista. Está **superada** cuando ha recuperado la mitad de lo caído. "
         "Si después cierra una semana por debajo del cierre más bajo de la corrección, deja de estarlo. Se acaba al recuperar el máximo.",
         f"**Tendencia bajista:** empieza cuando el S&P 500 cierra una semana un {CAIDA} % o más por debajo de su cierre semanal más alto. Si está encendida alguna de las tres alarmas, basta con un {CAIDA_ALARMA} %. El cierre más alto se cuenta siempre desde el último suelo.",
-        f"**Suelo:** es el final de una tendencia bajista, y sin ella no puede haberlo. Empieza cuando el S&P 500 ha subido un {REBOTE} % o más desde el cierre semanal más bajo de esa tendencia bajista. Dura hasta que recupera el máximo de antes de la caída o hasta que pasan "
+        f"**Suelo:** es el final de una tendencia bajista, y sin ella no puede haberlo. Empieza con la primera de estas dos señales: el S&P 500 ha subido un {REBOTE} % o más desde el cierre semanal más bajo de esa tendencia bajista, o el panel lo confirma. Dura hasta que recupera el máximo de antes de la caída o hasta que pasan "
         "12 meses desde ese cierre más bajo. Si antes cierra una semana por debajo de él, el suelo era falso: vuelve la tendencia bajista.",
+        f"**El panel confirma el suelo** si, después de ese cierre más bajo, ha habido hundimiento y recuperación, el S&P 500 está por encima de su media de {MEDIA} semanas y hay como mucho una alarma encendida. **Hundimiento:** en los {HUND_SEMANAS // 4} últimos meses, algún día solo el {AMPLITUD} % de las "
+        f"empresas del S&P 500, o menos, estaban por encima de su media de 50 sesiones, con el índice un {AMPLITUD_CAIDA} % o más por debajo de su máximo de un año. **Recuperación:** en las {RECUP_SEMANAS} últimas semanas, y no más de seis meses después del hundimiento, algún día lo estaban el {ESCALONES[0][0]} % o más. Solo cuenta si es seguro: si falta algún día que podría cambiarlo, se sigue como si no lo confirmara.",
         f"**Señal de la Fed:** el banco central de EE. UU. está metiendo dinero de golpe, con la inflación baja. Su balance ha crecido un {FED} % o más en {FED_SEMANAS} semanas y la inflación interanual está por debajo del {FED_INFLA} %. Solo sirve para adelantar el primer tercio de una compra (punto 6); nunca hace vender.",
         "**Puntuación, de 0 a 100:** ya no decide nada; es solo información."]),
     ("1 · Cuándo se mira", [
@@ -291,10 +323,11 @@ REGLAS = [
         "Ejemplo: 60.000 € en la indexación y 30.000 € en ANTIFRÁGIL son 90.000 €. Un tercio son 30.000 €, así que sobran 30.000 € y el primer mes salen 7.500 €.",
         "Si la bolsa deja de estar muy cara, se para. Si vuelve a estarlo, sigue por donde iba; si entre medias ha estado barata o en burbuja, empieza de cero.",
         "Si ya se ha vendido por peligro y después no ha habido ni burbuja ni compra, no se baja más. El PIAS no se toca."]),
-    ("6 · Compra: se vuelve en 3 meses", [
+    ("6 · Compra: se vuelve en 2 o 3 meses", [
         "**Lo primero, que la bolsa se haya abaratado:** que haya estado barata o muy barata algún primer viernes desde la última vez que estuvo muy cara o en burbuja. Después depende de cómo esté el S&P 500:",
         f"**Con suelo,** todo ANTIFRÁGIL pasa a la indexación en {TRAMOS} meses: el primero, 1/3; el segundo, la mitad de lo que quede; el tercero, todo.",
-        "**Con tendencia alcista o con una corrección,** igual, si las tres alarmas están apagadas: no hay suelo que esperar. Con alguna encendida no se empieza a comprar, pero una compra ya empezada se termina.",
+        f"**Si el suelo lo dan las dos señales,** la subida del {REBOTE} % y el panel, bastan {RAPIDA} meses: el primero, la mitad; el segundo, todo lo que quede. Si ya se había comprado el primer tercio, ese mes va todo lo que quede.",
+        f"**Con tendencia alcista o con una corrección,** en {TRAMOS} meses, si las tres alarmas están apagadas: no hay suelo que esperar. Con alguna encendida no se empieza a comprar, pero una compra ya empezada se termina.",
         "**Con tendencia bajista,** se espera al suelo. Solo se adelanta el primer tercio, si ese día la bolsa está barata o muy barata y, además, las tres alarmas están apagadas o la Fed da su señal. Los otros dos esperan.",
         "Un mes de espera no hace perder nada: después se sigue por donde iba. Si salta el peligro, o si la bolsa vuelve a estar muy cara o en burbuja, la compra se corta y la próxima empieza de cero. Mientras siga barata y haya suelo, el peligro no puede cortarla.",
         "**Con la bolsa muy cara o en burbuja no se compra,** aunque una corrección esté superada.",
@@ -331,13 +364,13 @@ PASADO = [("1998", 13.2, -30.3, 8.8, -64.2), ("2003", 14.4, -30.0, 10.6, -51.1),
           ("2012", 14.1, -28.2, 15.3, -30.8), ("2015", 11.0, -25.8, 13.8, -30.8)]
 PASADO_NOTAS = [
     "Las cifras de la izquierda son siguiendo estas reglas; las de la derecha, sin vender nunca. En euros y hasta el 04-12-2026, con 10.000 € al empezar, todo en GESTIÓN ACTIVA y ANTIFRÁGIL, y las aportaciones de marzo y octubre. Sin PIAS.",
-    "**La ventaja sale de las grandes caídas.** De 2000 a 2002 el S&P 500 perdió un 41 % y estas reglas ganaron un 31 %; en 2008, −37 % y +6 %; en 2022, −14 % y +11 %.",
-    "**En las subidas largas se gana menos.** Quien empezó en 2009, 2012 o 2015 habría ganado más sin vender nunca. En 2023 y 2024, con la bolsa muy cara o en burbuja, el S&P 500 subió un 64 % y estas reglas ganaron un 33 %.",
+    "**La ventaja sale de las grandes caídas.** De 2000 a 2002 el S&P 500 perdió un 41 % y estas reglas ganaron un 28 %; en 2008, −37 % y +6 %; en 2022, −14 % y +7 %.",
+    "**En las subidas largas se gana menos.** Quien empezó en 2009, 2012 o 2015 habría ganado más sin vender nunca. En 2023 y 2024, con la bolsa muy cara o en burbuja, el S&P 500 subió un 64 % y estas reglas ganaron un 36 %.",
     "**En una caída rápida no protege.** La peor caída fue la de febrero y marzo de 2020: en cinco semanas no dio tiempo a nada. Solo estaba encendida la alarma de la curva de tipos y todo el dinero que se mueve estaba en la indexación.",
-    "**Pocos movimientos:** entre 25 y 36 desde 1998, sin contar las aportaciones, según lo reciente que sea el dato del ECY con el que se decide. Esta tabla usa el del último mes terminado, y son 25. La rentabilidad casi no cambia: de 12,9 a 13,0 % al año.",
+    "**Pocos movimientos:** entre 28 y 36 desde 1998, sin contar las aportaciones, según lo reciente que sea el dato del ECY con el que se decide. Esta tabla usa el del último mes terminado, y son 28. La rentabilidad casi no cambia: de 13,1 a 13,2 % al año.",
     "**No vender con la bolsa barata y con suelo** (punto 3, añadido el 26-12-2026) no cambia ninguna orden de esta tabla: desde 1929 nunca se ha dado un primer viernes de mes. Sí otros tres viernes, en mayo y junio de 2020. Sin esta regla, quien revisara el tercer viernes de cada mes habría vendido la mitad el 15-05-2020 y la habría vuelto a comprar de junio a agosto, de media un 13 % más cara.",
-    "**Con muchos más años,** de 1929 a 2026, solo el dinero que se mueve, en dólares y con datos aproximados: un 12,5 % al año siguiendo estas reglas, con una peor caída del −33 %; el S&P 500 sin vender nunca, un 9,6 % y un −83 %.",
-    "**El fondo cuenta.** La regla del dólar (punto 9) solo ha cambiado de fondo dos veces desde 1998. Acertó con lo comprado en 2003 y falló de 2014 a 2024. Con todo siempre al S&P 500 habría sido un 12,8, 13,7, 15,5, 14,9 y 13,2 % al año.",
+    "**Con muchos más años,** de 1929 a 2026, solo el dinero que se mueve, en dólares y con datos aproximados: un 12,8 % al año siguiendo estas reglas, con una peor caída del −33 %; el S&P 500 sin vender nunca, un 9,6 % y un −83 %.",
+    "**El fondo cuenta.** La regla del dólar (punto 9) solo ha cambiado de fondo dos veces desde 1998. Acertó con lo comprado en 2003 y falló de 2014 a 2024. Con todo siempre al S&P 500 habría sido un 12,8, 14,0, 15,3, 14,7 y 12,8 % al año.",
     "**Las reglas se eligieron mirando ese mismo pasado.** Lo normal es que en adelante rindan menos que en la tabla. No es una garantía.",
     "**Hay partes aproximadas:** Tercio, con un índice de pequeñas empresas baratas; Gamma Global, con letras; Global Allocation, con letras hasta 2018; GEAR, AQR y "
     "DBMFE, con índices equivalentes en los años sin datos reales; el ACWI, hasta 2008, mitad S&P 500 y mitad el resto de países desarrollados."]
@@ -394,8 +427,9 @@ def proxima_revision(hoy):
 # Solo lo que se ha ordenado: la web no sabe, ni apunta, qué tiene el autor (eso se escribe en el simulador y no sale de su navegador).
 # Los contadores, los meses que van dados: ventas (por peligro), sextos (burbuja), bajadas (muy cara) y compras. abaratada: ¿ha estado barata algún primer viernes desde la última vez muy cara o en
 # burbuja? dentro: ¿se dio la compra entera y no ha habido ninguna venta después?
-CUENTAS = {"ventas": 0, "sextos": 0, "bajadas": 0, "compras": 0, "abaratada": False, "dentro": False}
-# mes: la última revisión, con sus datos, lo que ordenó y los contadores de antes · debe: aportaciones que no se pudieron ordenar en su fecha por falta de datos (una por mes hasta ponerse al día)
+# rapida: ¿es la compra de RAPIDA meses?
+CUENTAS = {"ventas": 0, "sextos": 0, "bajadas": 0, "compras": 0, "rapida": False, "abaratada": False, "dentro": False}
+# mes: la última revisión, con sus datos, lo que ordenó (que; van, qué mes es; de, de cuántos) y los contadores de antes · debe: aportaciones que no se pudieron ordenar en su fecha por falta de datos (una por mes hasta ponerse al día)
 # historial: cada orden dada, [viernes en que se da, tipo, orden, fecha que le corresponde]. De ahí sale el REGISTRO DE ÓRDENES (registro.py)
 INICIO = {"semana": None, **CUENTAS, "debe": 0, "mes": None, "historial": []}
 _copia = lambda x: json.loads(json.dumps(x))
@@ -416,14 +450,14 @@ def rehacer(lib):
 
 def _al_dia(lib):
     """Una libreta de reglas anteriores: lo ya ordenado se queda como se dijo y las de hoy siguen desde ahí.
-    La 7 (hasta el 26-12-2026) apuntaba «suelo» en lugar de la fase y de la señal de la Fed. En la 6 y anteriores (antes del plan del 25-12-2026), los sextos dados con la bolsa muy cara
+    La 7 (hasta el 26-12-2026) apuntaba «suelo» en lugar de la fase y de la señal de la Fed, y todas las compras eran de TRAMOS meses. En la 6 y anteriores (antes del plan del 25-12-2026), los sextos dados con la bolsa muy cara
     son los mismos de la burbuja (entonces no se distinguían), y se siguen contando por donde iban."""
     if lib.get("version") == VERSION:
         return lib
     if lib.get("version") == 7:
-        ini = _copia(lib["estado"])
+        ini = {**_copia(INICIO), **_copia(lib["estado"])}
         if ini["mes"]:
-            ini["mes"]["datos"] = {k: ini["mes"]["datos"].get(k) for k in DATOS}
+            ini["mes"].update(datos={k: ini["mes"]["datos"].get(k) for k in DATOS}, de=TOPES.get(ini["mes"]["que"], 0), antes={**CUENTAS, **ini["mes"]["antes"]})
         return {"version": VERSION, "entradas": [], "inicio": ini, "estado": _copia(ini)}
     v, m = lib["estado"], lib["estado"]["mes"]
     paso = v.get("paso") or {}
@@ -431,7 +465,7 @@ def _al_dia(lib):
     if m:
         baja = m.get("paso") == "baja"
         ini["mes"] = {"mes": m["mes"], "viernes": m["viernes"], "datos": {**dict.fromkeys(DATOS), "ecy": m["ecy"]}, "nivel": "burbuja" if baja else None, "peligro": False, "que": "burbuja" if baja else None,
-                      "van": m["van"] if baja else 0, "entra": bool(m["entra"]), "aportacion": m["aportacion"], "antes": {**CUENTAS, "sextos": m["van"] - 1 if baja else ini["sextos"]}}
+                      "van": m["van"] if baja else 0, "de": SEXTOS if baja else 0, "entra": bool(m["entra"]), "aportacion": m["aportacion"], "antes": {**CUENTAS, "sextos": m["van"] - 1 if baja else ini["sextos"]}}
     return {"version": VERSION, "entradas": [], "inicio": ini, "estado": _copia(ini)}
 
 
@@ -485,47 +519,51 @@ def apuntar(lib, viernes, d):
     return lib
 
 
-TOPES = {"peligro": VENTAS, "burbuja": SEXTOS, "muy cara": BAJADAS, "compra": TRAMOS}         # en cuántos meses se hace cada cosa
+TOPES = {"peligro": VENTAS, "burbuja": SEXTOS, "muy cara": BAJADAS, "compra": TRAMOS}         # en cuántos meses se hace cada cosa; la compra, a veces en RAPIDA
 _TIPO = {"peligro": "peligro", "burbuja": "burbuja", "muy cara": "muycara", "compra": "compra"}        # como se apunta en el registro
 
 
-def _compra(d, barata, van):
-    """Con la bolsa ya abaratada, ¿toca comprar este mes? (punto 6). van: los meses que ya van ordenados."""
+def _compra(d, barata, van, de):
+    """Con la bolsa ya abaratada, ¿toca comprar este mes? (punto 6). van: los meses que ya van ordenados, de los que tiene la compra (de)."""
     apagadas = not any(d[x] for x in ALARMAS)
-    if d["fase"] == "suelo":
+    if d["fase"] in EN_SUELO:
         return True
     if d["fase"] == "bajista":                                               # solo el primer tercio
         return barata and not van and (apagadas or d["fed"])
-    return van < TRAMOS and (apagadas or van > 0)
+    return van < de and (apagadas or van > 0)
 
 
 def _decide(c, d):
-    """La revisión de un mes con todos los datos: ({que, van, entra}, contadores). Aquí está toda la regla (puntos 1 a 7). c: los contadores de antes.
-    que: «peligro», «burbuja», «muy cara», «compra» o None; van: qué mes es; si pasa de TOPES, ya estaba todo ordenado; entra: ¿la aportación va a la indexación?"""
+    """La revisión de un mes con todos los datos: ({que, van, de, entra}, contadores). Aquí está toda la regla (puntos 1 a 7). c: los contadores de antes.
+    que: «peligro», «burbuja», «muy cara», «compra» o None; van: qué mes es; de: de cuántos; si van pasa de ese número, ya estaba todo ordenado; entra: ¿la aportación va a la indexación?"""
     c, z = dict(c), _nivel(d["ecy"], d["cape"], d["curva"])
     barata, alta = z in ("barata", "muy barata"), z in ("burbuja", "muy cara")
     if barata:
         c.update(abaratada=True, bajadas=0)
     elif alta:
         c["abaratada"] = False
+    de_compra = RAPIDA if c["rapida"] else TRAMOS
     if _peligro(d):                                                          # 3
         que, van = "peligro", c["ventas"] + 1
-        c.update(ventas=van, sextos=0, compras=0, dentro=False)
+        c.update(ventas=van, sextos=0, compras=0, rapida=False, dentro=False)
     elif z == "burbuja":                                                     # 4
         que, van = "burbuja", c["sextos"] + 1
-        c.update(sextos=van, ventas=0, bajadas=0, compras=0, dentro=False)
+        c.update(sextos=van, ventas=0, bajadas=0, compras=0, rapida=False, dentro=False)
     elif z == "muy cara":                                                    # 5. Si ya se vendió por peligro, no se baja más
         que, van = (None, 0) if c["ventas"] else ("muy cara", c["bajadas"] + 1)
-        c.update(bajadas=van or c["bajadas"], compras=0, dentro=False)
-    elif c["abaratada"] and _compra(d, barata, c["compras"]):                 # 6
+        c.update(bajadas=van or c["bajadas"], compras=0, rapida=False, dentro=False)
+    elif c["abaratada"] and _compra(d, barata, c["compras"], de_compra):      # 6
         que, van = "compra", c["compras"] + 1
-        c.update(compras=van, ventas=0, sextos=0, dentro=c["dentro"] or van >= TRAMOS)
+        if d["fase"] == "confirmado" and van <= RAPIDA:                      # las dos señales: se acaba en RAPIDA meses, contando el que ya vaya
+            c["rapida"], de_compra = True, RAPIDA
+        c.update(compras=van, ventas=0, sextos=0, dentro=c["dentro"] or van >= de_compra)
     else:
         que, van = None, 0
-        if c["compras"] >= TRAMOS and d["fase"] == "bajista":                # la compra está hecha y la bolsa vuelve a caer: la próxima será otra
-            c["compras"] = 0
-    c.update({k: min(c[k], t + 1) for k, t in (("ventas", VENTAS), ("sextos", SEXTOS), ("bajadas", BAJADAS), ("compras", TRAMOS))})      # de «ya está todo» no se pasa
-    return {"que": que, "van": min(van, TOPES[que] + 1) if que else 0, "entra": que == "compra" or que is None and barata and c["dentro"]}, c
+        if c["compras"] >= de_compra and d["fase"] == "bajista":             # la compra está hecha y la bolsa vuelve a caer: la próxima será otra
+            c.update(compras=0, rapida=False)
+    topes = {**TOPES, "compra": de_compra}
+    c.update({k: min(c[k], topes[t] + 1) for k, t in (("ventas", "peligro"), ("sextos", "burbuja"), ("bajadas", "muy cara"), ("compras", "compra"))})      # de «ya está todo» no se pasa
+    return {"que": que, "van": min(van, topes[que] + 1) if que else 0, "de": topes[que] if que else 0, "entra": que == "compra" or que is None and barata and c["dentro"]}, c
 
 
 def _posibles(c, d):
@@ -568,12 +606,17 @@ def avanzar(est, viernes, d):
     est.update(c)
     m = est["mes"] = {"mes": mes, "viernes": f_, "datos": {k: d[k] for k in DATOS}, "nivel": nivel(d), "peligro": peligro(d), **r, "aportacion": None, "antes": antes}
     if hay_orden(m):
-        est["historial"].append([hoy, tipo(m), f"{TITULO[m['que']]}: {orden(m['que'], m['van'])}", f_])
+        est["historial"].append([hoy, tipo(m), f"{TITULO[m['que']]}: {orden(m['que'], m['van'], m['de'])}", f_])
     if est["debe"]:
         m["aportacion"], est["debe"] = "indexación" if r["entra"] else "ANTIFRÁGIL", est["debe"] - 1
         est["historial"].append([hoy, "aportacion", f"Aportación de {_A} €: " + ("a la indexación" if r["entra"] else "al bloque de ANTIFRÁGIL que menos pese"), f_])
     est["historial"] = est["historial"][-300:]
     return est
+
+
+def compra_hecha(c):
+    """¿Se han ordenado ya todos los meses de la compra? c: los contadores."""
+    return c["compras"] >= (RAPIDA if c["rapida"] else TRAMOS)
 
 
 def tipo(m):
@@ -583,7 +626,7 @@ def tipo(m):
 
 def hay_orden(m):
     """¿La revisión de ese mes ordenó mover algo entre la indexación y ANTIFRÁGIL?"""
-    return bool(m and m["que"] and m["van"] <= TOPES[m["que"]])
+    return bool(m and m["que"] and m["van"] <= m["de"])
 
 
 def sigue(est, d):
@@ -606,7 +649,7 @@ TITULO = {"peligro": "Peligro", "burbuja": "Burbuja", "muy cara": "Bolsa muy car
 NOMBRE_DATO = {"ecy": "el ECY de Shiller", "cape": "el CAPE de Shiller", "paro": "el paro (regla de Sahm)", "inflacion": "la inflación", "curva": "la curva de tipos",
                "bajo": f"la distancia del S&P 500 a su media de {MEDIA} semanas", "fase": "saber si hay corrección, tendencia bajista o suelo", "fed": "el balance de la Fed"}
 NOMBRE_ALARMA = {"paro": "el paro", "inflacion": "la inflación", "curva": "la curva de tipos"}
-FRASE_FASE = {"normal": "El S&P 500 está cerca de su máximo", "correccion": "El S&P 500 está en una corrección", "superada": "El S&P 500 ha superado una corrección", "bajista": "Hay tendencia bajista y todavía no hay suelo", "suelo": "Hay suelo", None: "No se sabe si hay corrección, tendencia bajista o suelo"}
+FRASE_FASE = {"confirmado": "Hay suelo, y lo dan las dos señales", "normal": "El S&P 500 está cerca de su máximo", "correccion": "El S&P 500 está en una corrección", "superada": "El S&P 500 ha superado una corrección", "bajista": "Hay tendencia bajista y todavía no hay suelo", "suelo": "Hay suelo", None: "No se sabe si hay corrección, tendencia bajista o suelo"}
 FRASE_NIVEL = {"burbuja": "La bolsa está en burbuja", **{z: f"La bolsa está {z}" for z in NIVELES[1:3]}, "intermedia": "La bolsa no está ni cara ni barata", **{z: f"La bolsa está {z}" for z in NIVELES[4:]}, None: "No se sabe cómo de cara está la bolsa"}
 _PARTE = {1: "todo", 2: "la mitad", 3: "un tercio", 4: "un cuarto", 5: "un quinto", 6: "un sexto"}
 
@@ -617,17 +660,18 @@ def y_(xs):
     return xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " y " + xs[-1] if xs else ""
 
 
-def orden(que, van):
-    """La orden de un mes, en una frase y sin el punto final."""
+def orden(que, van, de=None):
+    """La orden de un mes, en una frase y sin el punto final. de: en cuántos meses se hace; sin él, los de siempre."""
     if que == "peligro":
         return ("vende indexación por la mitad de lo que suman la indexación y ANTIFRÁGIL, y pásala a ANTIFRÁGIL; si tienes esa cantidad o menos, véndela toda, con el PIAS (1.º de 2)" if van == 1 else
                 "vende toda la indexación que te quede, con el PIAS, y pásala a ANTIFRÁGIL (2.º de 2)")
-    q = TOPES[que] + 1 - van
+    de = de or TOPES[que]
+    q = de + 1 - van
     if que == "burbuja":
         return (f"pasa {_PARTE[q]} de tus fondos de indexación a ANTIFRÁGIL" if q > 1 else "pasa toda la indexación que te quede, con el PIAS, a ANTIFRÁGIL") + f" (mes {van} de {SEXTOS})"
     if que == "muy cara":
         return f"pasa a ANTIFRÁGIL {_PARTE[q]} {'de ' if q > 1 else ''}lo que sobra en la indexación (mes {van} de {BAJADAS})"
-    return f"pasa {_PARTE[q]} {'de lo' if q == 2 else 'lo' if q == 1 else 'de'} {'que quede en ' if q < 3 else ''}ANTIFRÁGIL a la indexación (mes {van} de {TRAMOS})"
+    return f"pasa {_PARTE[q]} {'de lo' if q == 2 and van > 1 else 'lo' if q == 1 else 'de'} {'que quede en ' if van > 1 else ''}ANTIFRÁGIL a la indexación (mes {van} de {de})"
 
 
 def detalle(que, van):
@@ -670,17 +714,18 @@ def porque(m):
     if m["que"] == "muy cara":
         return "La bolsa está muy cara: se baja poco a poco, hasta dejar en la indexación un tercio." if van <= BAJADAS else f"La bolsa sigue muy cara y los {BAJADAS} meses ya se ordenaron: se queda el tercio."
     if m["que"] == "compra":
-        if van > TRAMOS:
+        if van > m["de"]:
             return f"La compra ya se ordenó entera. Si algo no se pasó por no llegar a {_MIN}, pásalo cuando llegue."
         sin = "La bolsa se ha abaratado y las tres alarmas están apagadas" if not encendidas(d) else "La compra ya está empezada y se termina, aunque haya alguna alarma encendida"
-        return {"suelo": "La bolsa se ha abaratado y hay suelo: se vuelve en 3 meses.",
+        return {"suelo": f"La bolsa se ha abaratado y hay suelo: se vuelve en {m['de']} meses.",
+                "confirmado": f"La bolsa se ha abaratado y el suelo lo dan las dos señales, la subida del {REBOTE} % y el panel: " + ("se vuelve en 2 meses, en vez de en 3." if m["de"] == RAPIDA else "se termina la compra."),
                 **dict.fromkeys(("normal", "correccion", "superada"), f"{sin}. No hay tendencia bajista, así que no hay suelo que esperar."),
                 "bajista": "La bolsa está barata y " + ("la Fed está metiendo dinero de golpe con la inflación baja" if encendidas(d) else "las tres alarmas están apagadas") + ": se adelanta el primer tercio, sin esperar al suelo."}.get(
                     d["fase"], "La bolsa se ha abaratado y se cumple lo que hace falta para comprar.")
     if z == "muy cara":
         return "La bolsa está muy cara, pero ya se vendió por peligro: no se baja más."
-    if 0 < a["compras"] < TRAMOS:
-        return f"La compra va por el mes {a['compras']} de {TRAMOS}. Este mes se espera: {_espera(d)}."
+    if a["compras"] and not compra_hecha(a):
+        return f"La compra va por el mes {a['compras']} de {RAPIDA if a['rapida'] else TRAMOS}. Este mes se espera: {_espera(d)}."
     if a["dentro"]:
         return "La compra ya se hizo entera: la indexación se queda como está."
     if z in ("barata", "muy barata"):
@@ -728,7 +773,7 @@ def entraria(est, d):
 
 def compraria(est, d):
     """¿Tocaría comprar con los datos de hoy? True, False, None (no se sabe) o «hecha» (toca, pero ya está todo ordenado)."""
-    return _unico(("hecha" if r["van"] > TRAMOS else True) if r["que"] == "compra" else False for _, (r, _) in _posibles({k: est[k] for k in CUENTAS}, d))
+    return _unico(("hecha" if r["van"] > r["de"] else True) if r["que"] == "compra" else False for _, (r, _) in _posibles({k: est[k] for k in CUENTAS}, d))
 
 
 def may(t):
@@ -746,7 +791,7 @@ def orden_del_mes(hoy, viernes, d, est):
 
     def luego(cuando):
         x = prevista(est, d, cuando)
-        r["luego"] = {"fecha": con_festivo(cuando), "se_sabe": x is not None, "orden": orden(x["que"], x["van"]) if hay_orden(x) else None, "porque": porque(x) if x else ""}
+        r["luego"] = {"fecha": con_festivo(cuando), "se_sabe": x is not None, "orden": orden(x["que"], x["van"], x["de"]) if hay_orden(x) else None, "porque": porque(x) if x else ""}
         return x
     if hecho:                                       # la revisión de este mes ya está hecha: la orden sale durante su semana; después está en el registro
         luego(prox)
@@ -754,15 +799,15 @@ def orden_del_mes(hoy, viernes, d, est):
         if not reciente or not hay_orden(m):
             r["porque"] += " Se decide una vez al mes, el primer viernes."
         if hay_orden(m) and reciente:
-            t = orden(m["que"], m["van"])
+            t = orden(m["que"], m["van"], m["de"])
             titular, _, resto = re.sub(r" \([^()]*de \d\)$", "", t).partition("; ")
-            r.update(estado=SI, clase="compra" if m["que"] == "compra" else "vende", titular=may(titular), detalle=(f"{may(resto)}. " if resto else "") + detalle(m["que"], m["van"]), paso=(m["van"], TOPES[m["que"]]),
+            r.update(estado=SI, clase="compra" if m["que"] == "compra" else "vende", titular=may(titular), detalle=(f"{may(resto)}. " if resto else "") + detalle(m["que"], m["van"]), paso=(m["van"], m["de"]),
                      texto=f"{may(t)}. {porque(m)} {detalle(m['que'], m['van'])} Tocaba el {f(m['viernes'])}.")
         elif hay_orden(m):
             si, por = sigue(est, d)
-            r["hecha"] = {"fecha": f(m["viernes"]), "orden": orden(m["que"], m["van"]), "sigue": si, "por": por}
-            r["paso"] = (m["van"], TOPES[m["que"]])
-            r["texto"] = (f"Nada nuevo. La de este mes salió con el cierre del {f(cierre(m['viernes']))}: {orden(m['que'], m['van'])}. Si no la hiciste, "
+            r["hecha"] = {"fecha": f(m["viernes"]), "orden": orden(m["que"], m["van"], m["de"]), "sigue": si, "por": por}
+            r["paso"] = (m["van"], m["de"])
+            r["texto"] = (f"Nada nuevo. La de este mes salió con el cierre del {f(cierre(m['viernes']))}: {orden(m['que'], m['van'], m['de'])}. Si no la hiciste, "
                           + (f"sigue en pie: {por}." if si else f"ya no la hagas: {por}." if si is False else f"no se puede saber si sigue en pie: {por}.") + f" La siguiente, el {con_festivo(prox)}.")
         else:
             r.update(titular="Este mes no hay nada que mover", texto=f"Este mes no hay orden nueva. {porque(m)} Se vuelve a mirar el {con_festivo(prox)}.")
@@ -777,7 +822,7 @@ def orden_del_mes(hoy, viernes, d, est):
     else:                                           # antes del primer viernes: lo que saldría con los datos de hoy
         x = luego(pv)
         r["texto"] = f"Se mira el {con_festivo(pv)}. " + ("Hoy falta un dato para saber qué saldría." if x is None else
-                                                          f"Con los datos de hoy saldría: {orden(x['que'], x['van'])}. {porque(x)}" if hay_orden(x) else f"Con los datos de hoy no se movería nada. {porque(x)}")
+                                                          f"Con los datos de hoy saldría: {orden(x['que'], x['van'], x['de'])}. {porque(x)}" if hay_orden(x) else f"Con los datos de hoy no se movería nada. {porque(x)}")
     return r
 
 

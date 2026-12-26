@@ -37,7 +37,14 @@ def explica_nivel(d):
 
 def fase(d):
     """La casilla del indicador, o None si falta un dato. Cerca del máximo («normal» en reglas.FASES) hay dos, según la media de 40 semanas; en las reglas es lo mismo."""
+    if d["fase"] in reglas.EN_SUELO:
+        return "suelo"
     return d["fase"] if d["fase"] != "normal" else None if d["bajo"] is None else "duda" if d["bajo"] else "alcista"
+
+
+def desgaste(d):
+    """Con tendencia alcista, las alarmas que avisan de que puede agotarse: la de la inflación y la de la curva de tipos (la del paro no sirve para esto). Solo informa."""
+    return [reglas.NOMBRE_ALARMA[k] for k in ("inflacion", "curva") if d[k]] if fase(d) == "alcista" else []
 
 
 def explica_fase(d, md):
@@ -51,7 +58,8 @@ def explica_fase(d, md):
     arriba = f"El S&P 500 está un {baja} % por debajo de su cierre semanal más alto, el del {dia(x['maximo'])}"
     if d["fase"] == "normal":
         media = "" if d["bajo"] is None else f" y por {'debajo' if d['bajo'] else 'encima'} de su media de {reglas.MEDIA} semanas"
-        return (arriba if x["caida"] < -.05 else "El S&P 500 está en su cierre semanal más alto") + f"{media}. Será una corrección si cae un {reglas.CORRECCION} %, y {bajista}."
+        return (arriba if x["caida"] < -.05 else "El S&P 500 está en su cierre semanal más alto") + f"{media}. Será una corrección si cae un {reglas.CORRECCION} %, y {bajista}." + (
+            f" Hay desgaste: {reglas._alarmas_en(desgaste(d))}. Desde 1950, el S&P 500 ha caído un 20 % antes de un año en el 25 % de las semanas así; con esas dos alarmas apagadas, en el 8 %. Solo informa: no compra ni vende." if desgaste(d) else "")
     abajo = f"su cierre semanal más bajo, el del {dia(x['minimo'])}"
     hasta = f"y {'este es el cierre más bajo hasta ahora' if x['subida'] < .05 else f'ha subido un {sube} % desde {abajo}'}"
     if d["fase"] == "correccion":
@@ -60,17 +68,26 @@ def explica_fase(d, md):
         return (f"Desde el {dia(x['desde'])}. El S&P 500 ha recuperado la mitad de lo caído, o más: ha subido un {sube} % desde {abajo}. Aún está un {baja} % por debajo de su cierre más alto, el del {dia(x['maximo'])}. "
                 "Se acaba cuando recupere ese máximo. Si baja de ese mínimo, vuelve a ser una corrección.")
     if d["fase"] == "bajista":
-        return f"Desde el {dia(x['desde'])}. {arriba}, {hasta}. Habrá suelo cuando suba un {reglas.REBOTE} % desde el más bajo."
-    ok = x.get("confirma")
-    return (f"Desde el {dia(x['desde'])}. El S&P 500 ha subido un {sube} % desde {abajo}. Vale hasta el {reglas.f(x['minimo'] + pd.Timedelta(weeks=reglas.REBOTE_SEMANAS))}, o hasta que recupere el máximo del {dia(x['maximo'])}. "
-            "Si cierra una semana por debajo de ese mínimo, vuelve la tendencia bajista. "
-            + ("No se sabe si el panel lo confirma: falta un dato." if ok is None else "El panel todavía no lo confirma" if ok is False else f"El panel lo confirmó el {dia(ok)}") + ("" if ok is None else " (solo es información)."))
+        return (f"Desde el {dia(x['desde'])}. {arriba}, {hasta}. Habrá suelo cuando suba un {reglas.REBOTE} % desde el más bajo, o antes si lo confirma el panel."
+                + (" Hoy no es seguro si el panel lo confirma, porque hay días dudosos: se sigue como si no." if x.get("duda") else ""))
+    ok, sube_15 = x.get("confirma"), (x.get("tope") or 0) >= reglas.REBOTE - 1e-9
+    panel = f"el panel, que lo confirmó el {dia(ok)}" if ok else ""
+    if d["fase"] == "confirmado":
+        lo_da = f"Lo dan las dos señales: la subida, un {sube} % desde {abajo}, y {panel or 'el panel'}."
+    elif sube_15:
+        lo_da = f"Lo da la subida: el S&P 500 ha subido un {sube} % desde {abajo}. El panel " + ("no es seguro que lo confirme, porque hay días dudosos: se sigue como si no." if x.get("duda") else "todavía no lo confirma.")
+    else:
+        lo_da = f"Lo da {panel or 'el panel'}. El S&P 500 ha subido un {sube} % desde {abajo}; la otra señal llega con un {reglas.REBOTE} %."
+    return (f"Desde el {dia(x['desde'])}. {lo_da} Vale hasta el {reglas.f(x['minimo'] + pd.Timedelta(weeks=reglas.REBOTE_SEMANAS))}, o hasta que recupere el máximo del {dia(x['maximo'])}. "
+            "Si cierra una semana por debajo de ese mínimo, vuelve la tendencia bajista.")
 
 
-def _fases(z, ok=None):
-    """El indicador: las seis casillas, con la de hoy marcada. Arriba, la corrección y cómo acaba; debajo, la tendencia bajista y cómo acaba. ok: ¿confirma el panel el suelo? None, no se sabe."""
-    nota = {None: "", False: "<small>sin confirmar</small>"}.get(ok, "<small>confirmado</small>") if z == "suelo" else ""
-    return ('<div class="tb-fas" role="img" aria-label="' + (f"Indicador: {FASES[z]}" if z else "Indicador: sin dato") + '">'
+def _fases(d):
+    """El indicador: las seis casillas, con la de hoy marcada. Arriba, la corrección y cómo acaba; debajo, la tendencia bajista y cómo acaba. En pequeño: si hay desgaste, o cuántas señales dan el suelo."""
+    z = fase(d)
+    pie = "con desgaste" if desgaste(d) else {"suelo": "con una señal", "confirmado": "con las dos señales"}.get(d["fase"], "")
+    nota = f"<small>{pie}</small>" if pie else ""
+    return ('<div class="tb-fas" role="img" aria-label="' + (f"Indicador: {FASES[z]}{', ' + pie if pie else ''}" if z else "Indicador: sin dato") + '">'
             + "".join(f'<span class="{k}{" aqui" if k == z else ""}">{x}{nota if k == z else ""}</span>' for k, x in FASES.items()) + '</div>')
 
 
@@ -92,7 +109,7 @@ def _sn(x):
 def tarjetas(d, md, est):
     """Las tres tarjetas. md: las medidas de hoy ({nombre: número o None})."""
     z = reglas.nivel(d)
-    k = reglas.hacen_falta(z, d["fase"] == "suelo") if z else None
+    k = reglas.hacen_falta(z, d["fase"] in reglas.EN_SUELO) if z else None
     por = lambda x, dec=1: f"un {_f(abs(x), dec)} % por {'encima' if x >= 0 else 'debajo'}"
     # 1. Cómo de cara
     h = ['<div class="tb-c"><h3>1. ¿Cómo de cara está la bolsa?</h3>', f'<p class="tb-r n{ESCALA.index(z)}">{NOMBRES[z].upper()}</p>' if z else '<p class="tb-r nd">SIN DATO</p>', _escala(z), f'<p>{_t(explica_nivel(d))}</p><ul class="tb-v">'
@@ -121,10 +138,10 @@ def tarjetas(d, md, est):
     alarmas = reglas.alguna(d[x] for x in reglas.ALARMAS)
     ls = [_linea(abar, "Se ha abaratado" if abar else "No se ha abaratado" if abar is False else "¿Se ha abaratado?", "está barata" if barata else "desde la última vez que estuvo muy cara o en burbuja", False)]
     apagadas = _linea(None if alarmas is None else not alarmas, "Las tres alarmas están apagadas" if alarmas is False else "Hay alguna alarma encendida" if alarmas else "¿Están apagadas las tres alarmas?", reglas.may(reglas.y_(si)) if si else "falta algún dato" if alarmas is None else "paro, inflación y curva de tipos", False)
-    if f_ == "suelo":
-        frase = "Hay suelo: se compra si la bolsa se ha abaratado."
+    if f_ in reglas.EN_SUELO:
+        frase = "Hay suelo: se compra si la bolsa se ha abaratado" + (f", en {reglas.RAPIDA} meses en vez de en {reglas.TRAMOS}, porque lo dan las dos señales." if f_ == "confirmado" else f", en {reglas.TRAMOS} meses.")
     elif f_ in ("normal", "correccion", "superada"):
-        empezada = bool(est) and 0 < est["compras"] < reglas.TRAMOS
+        empezada = bool(est) and est["compras"] > 0 and not reglas.compra_hecha(est)
         frase = "Sin tendencia bajista no hay suelo que esperar: se compra si la bolsa se ha abaratado y las tres alarmas están apagadas." + (" La compra ya está empezada: se termina aunque se encienda alguna." if empezada else "")
         ls.append(apagadas)
     elif f_ == "bajista":
@@ -133,7 +150,7 @@ def tarjetas(d, md, est):
         ls += [apagadas, _linea(d["fed"], "La Fed da su señal" if d["fed"] else "La Fed no da su señal" if d["fed"] is False else "¿Da la Fed su señal?", fed, False)]
     else:
         frase = "Falta un dato para saber si hay corrección, tendencia bajista o suelo."
-    h.append(f'<div class="tb-c"><h3>3. ¿Toca comprar?</h3><p class="tb-r {"s-bien" if compra else "nd" if compra is None else "s-no"}">{t}</p>{_fases(fase(d), (md.get("fase") or {}).get("confirma"))}<p>{_t(explica_fase(d, md))}</p><p>{_t(frase)}</p><ul class="tb-l">' + "".join(ls) + '</ul></div>')
+    h.append(f'<div class="tb-c"><h3>3. ¿Toca comprar?</h3><p class="tb-r {"s-bien" if compra else "nd" if compra is None else "s-no"}">{t}</p>{_fases(d)}<p>{_t(explica_fase(d, md))}</p><p>{_t(frase)}</p><ul class="tb-l">' + "".join(ls) + '</ul></div>')
     return '<div class="tb-tres">' + "".join(h) + '</div><p class="nota tb-nota">La web mira estas tres cosas el primer viernes de cada mes y da una sola orden, la de arriba. Lo que cambie entre medias no cuenta.</p>'
 
 

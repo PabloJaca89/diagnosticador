@@ -1,11 +1,12 @@
 """¿SE MIDEN BIEN LA CORRECCIÓN, LA TENDENCIA BAJISTA, EL SUELO Y LA SEÑAL DE LA FED? Sin consultas y con datos inventados. Uso: python pruebas/prueba_suelo.py [historias]
 
-1. La fase de cada semana (cerca del máximo, corrección, corrección superada, tendencia bajista o suelo) en los tres cálculos: reglas.py, verificacion.py y simulacion.py, que está escrito a partir de las INSTRUCCIONES. Con semanas en las que no se sabe
-   si había alguna alarma: las fases que salen tienen que ser justo las que se dan probando todos los sí y los no.
+1. La fase de cada semana (cerca del máximo, corrección, corrección superada, tendencia bajista, suelo, o suelo por las dos señales) en los tres cálculos: reglas.py, verificacion.py y simulacion.py, que está escrito a partir de las INSTRUCCIONES. Con semanas en las que no se sabe
+   qué alarmas había o qué decía el panel: las fases que salen tienen que ser justo las que se dan probando todos los sí y los no.
 2. Los límites, uno a uno, con la fase escrita aquí a mano.
-3. ¿Había alguna alarma encendida cada viernes de antes? Los dos cálculos de la web, frente a una cuenta hecha aquí con lo que se había publicado ese día; con meses que faltan.
+3. ¿Qué alarmas estaban encendidas cada viernes de antes? Los dos cálculos de la web, frente a una cuenta hecha aquí con lo que se había publicado ese día; con meses que faltan.
 4. La señal de la Fed: los dos cálculos, frente a una cuenta hecha aquí.
-5. Las pruebas sirven: con errores metidos a propósito, tienen que fallar.
+5. La web entera y el segundo cálculo entero, con las mismas series diarias inventadas: con días de amplitud que faltan y con otros que son de cálculo propio.
+6. Las pruebas sirven: con errores metidos a propósito, tienen que fallar.
 """
 import datetime as dt
 import itertools
@@ -38,57 +39,84 @@ def bolsa(S, n=260):
 
 
 def alarmas(S, n):
-    """¿Alguna alarma encendida cada semana?, a rachas."""
-    a, sale = False, []
+    """Las tres alarmas de cada semana, a rachas."""
+    a, sale = [False] * 3, []
     for _ in range(n):
-        a = not a if S.random() < .04 else a
-        sale.append(a)
+        a = [not x if S.random() < (.12 if x else .025) else x for x in a]
+        sale.append(tuple(a))
     return sale
+
+
+def recuperaciones(S, p):
+    """Lo que dice el panel cada semana: si hay hundimiento, la semana del último día de recuperación que cuenta (de las 8 últimas); si no, None. A rachas, y más cuando la bolsa ha caído y ya sube."""
+    sale, dia, hay = [], None, False
+    for k in range(len(p)):
+        cae = p[k] < .9 * max(p[max(0, k - 52):k + 1])
+        hay = S.random() < .97 if hay else cae and S.random() < .3
+        if hay and k and p[k] > p[k - 1] and S.random() < .12:
+            dia = k
+        sale.append(dia if hay and dia is not None and k - dia <= 7 else None)
+    return sale
+
+
+cuantas = lambda a: [sum(x) for x in a]
+panel_de = lambda r, sin=(): lambda k, m: None if k in sin else r[k] is not None and r[k] > m
 
 
 def fases(historias):
     mal, vistas, con_dudas = [], {}, 0
     for _, p, si, _ in LIMITES:
-        x = Z.fases(p, [k in si for k in range(len(p))])
+        x = Z.fases(p, [int(k in si) for k in range(len(p))])
         vistas.update({y: 1 for y in zip(x, x[1:])})
     for s in range(historias):
         S = random.Random(s)
         p = bolsa(S)
-        a = alarmas(S, len(p))
-        debe, uno = Z.fases(p, a), reglas.fases(p, a)
+        a, rec = alarmas(S, len(p)), recuperaciones(S, p)
+        debe, uno = Z.fases(p, cuantas(a), rec), reglas.fases(p, a, panel_de(rec))
         vistas.update({x: 1 for x in zip(debe, debe[1:])})
         if any(len(x) != 1 for x in uno) or [next(iter(x))[0] for x in uno] != debe:
             k = next(k for k, x in enumerate(uno) if {e[0] for e in x} != {debe[k]})
             mal.append(f"historia {s}, semana {k}: tendría que dar «{debe[k]}» y reglas.py da {sorted(e[0] for e in uno[k])}")
-        cifras = lambda e: (e[0], p[e[4] if e[0] in ("bajista", "suelo") else e[2]], None if e[3] is None else p[e[3]])
+        cifras = lambda e: (e[0], p[e[4] if e[0] in ("bajista", "suelo", "confirmado") else e[2]], None if e[3] is None else p[e[3]])
         for k in S.sample(range(len(p)), 25) + [len(p) - 1]:
-            dos = V.fase_de_la_bolsa(p[:k + 1], lambda q: a[q])
+            dos = V.fase_de_la_bolsa(p[:k + 1], lambda q: list(a[q]), panel_de(rec))
             if dos != {cifras(e) for e in uno[k]} or {x[0] for x in dos} != {debe[k]}:
                 mal.append(f"historia {s}, semana {k}: tendría que dar «{debe[k]}»; reglas.py da {[cifras(e) for e in uno[k]]} y verificacion.py {dos}")
-        # y si de algunas semanas no se sabe: donde importa, entre el 15 y el 20 % de caída
-        donde = [k for k in range(len(p)) if .15 <= 1 - p[k] / max(p[max(0, k - 100):k + 1]) < .2] or [0]
-        faltan = sorted(S.sample(donde, min(len(donde), 6)))
-        b = [None if k in faltan else x for k, x in enumerate(a)]
-        todas = [Z.fases(p, [dict(zip(faltan, xs)).get(k, x) for k, x in enumerate(a)]) for xs in itertools.product((True, False), repeat=len(faltan))]
+        # y si de algunas semanas no se sabe: donde importa. Las alarmas, con una caída de entre el 15 y el 20 % o cuando el panel puede hacer suelo; el panel, con tendencia bajista o con suelo
+        cae = [k for k in range(len(p)) if .15 <= 1 - p[k] / max(p[max(0, k - 100):k + 1]) < .2]
+        abajo = [k for k in range(39, len(p)) if debe[k] in ("bajista", "suelo", "confirmado") and p[k] > sum(p[k - 39:k + 1]) / 40]
+        si_panel = [k for k in abajo if rec[k] is not None]
+        faltan = sorted({(k, j) for k in S.sample(cae, min(len(cae), 2)) + S.sample(si_panel, min(len(si_panel), 2)) for j in S.sample(range(3), S.choice([1, 1, 2]))})[:5]
+        sin = S.sample(abajo, min(len(abajo), S.choice([0, 1, 2, 3])))
+        b = [tuple(None if (k, j) in faltan else x for j, x in enumerate(y)) for k, y in enumerate(a)]
+        todas = []
+        for xs in itertools.product((0, 1), repeat=len(faltan)):
+            n = [sum(x is True for x in y) + sum(z for (q, _), z in zip(faltan, xs) if q == k) for k, y in enumerate(b)]
+            for ys in itertools.product((False, True), repeat=len(sin)):
+                r = list(rec)
+                for k, y in zip(sin, ys):
+                    r[k] = k if y else None
+                todas.append(Z.fases(p, n, r))
         debe = [{x[k] for x in todas} for k in range(len(p))]
         con_dudas += any(len(x) > 1 for x in debe)
-        uno = [{e[0] for e in x} for x in reglas.fases(p, b)]
+        uno = [{e[0] for e in x} for x in reglas.fases(p, b, panel_de(rec, sin))]
         if uno != debe:
             k = next(k for k in range(len(p)) if uno[k] != debe[k])
-            mal.append(f"historia {s}, sin saber las semanas {faltan}, semana {k}: tendría que dar {debe[k]} y reglas.py da {uno[k]}")
+            mal.append(f"historia {s}, sin saber {faltan} ni el panel {sin}, semana {k}: tendría que dar {debe[k]} y reglas.py da {uno[k]}")
         for k in S.sample(range(len(p)), 8) + S.sample([k for k in range(len(p)) if len(debe[k]) > 1] or [0], 1):
-            dos = {x[0] for x in V.fase_de_la_bolsa(p[:k + 1], lambda q: b[q])}
+            dos = {x[0] for x in V.fase_de_la_bolsa(p[:k + 1], lambda q: list(b[q]), panel_de(rec, sin))}
             if dos != debe[k]:
-                mal.append(f"historia {s}, sin saber las semanas {faltan}, semana {k}: tendría que dar {debe[k]} y verificacion.py da {dos}")
+                mal.append(f"historia {s}, sin saber {faltan} ni el panel {sin}, semana {k}: tendría que dar {debe[k]} y verificacion.py da {dos}")
         if len(mal) > 3:
             break
     falta = {("normal", "correccion"), ("correccion", "superada"), ("superada", "correccion"), ("superada", "normal"), ("superada", "bajista"), ("correccion", "bajista"),
-             ("normal", "bajista"), ("bajista", "suelo"), ("suelo", "bajista"), ("suelo", "normal"), ("suelo", "correccion")} - set(vistas)
+             ("normal", "bajista"), ("bajista", "suelo"), ("suelo", "bajista"), ("suelo", "normal"), ("suelo", "correccion"), ("suelo", "confirmado"), ("bajista", "confirmado"),
+             ("confirmado", "bajista"), ("confirmado", "normal")} - set(vistas)
     return mal, [f"no se ha probado el paso de {x} a {y}" for x, y in falta] + ([] if con_dudas else ["no se ha probado ninguna fase dudosa"])
 
 
 # (qué se prueba, cierres semanales, semanas con alguna alarma encendida, fase de la última semana)
-N_, C_, U_, B_, S_ = "normal", "correccion", "superada", "bajista", "suelo"
+N_, C_, U_, B_, S_, D_ = "normal", "correccion", "superada", "bajista", "suelo", "confirmado"
 LIMITES = [
     ("cae justo un 20 %", [100, 80], (), B_), ("cae un 19,9 %", [100, 80.1], (), C_), ("cae justo un 15 % con alarma", [100, 85], (1,), B_), ("cae un 14,9 % con alarma", [100, 85.1], (1,), C_),
     ("cae un 15 % sin alarma", [100, 85], (), C_), ("cae un 15 % y la alarma fue la semana de antes", [100, 85], (0,), C_), ("la alarma se enciende con la caída ya hecha", [100, 85, 86, 85], (3,), B_),
@@ -113,27 +141,70 @@ LIMITES = [
 ]
 
 
+# El panel: (qué, cierres, {semana: cuántas alarmas}, {semana: la de la última recuperación que cuenta}, fase de la última semana). ANTES: 40 semanas para tener la media, con el máximo (100) en la última
+ANTES = [60.0] * 39 + [100.0]                                       # el mínimo, en la semana 41: su media ronda 61; con 79 o más se está siempre por encima
+PANEL = [
+    ("sube menos del 15 % y lo confirma el panel", [90, 79, 85], {}, {42: 42}, S_), ("sin recuperación", [90, 79, 85], {}, {}, B_), ("la recuperación fue la misma semana del mínimo", [90, 79, 85], {}, {42: 41}, B_),
+    ("con una alarma vale", [90, 79, 85], {42: 1}, {42: 42}, S_), ("con dos, no", [90, 79, 85], {42: 2}, {42: 42}, B_), ("con dos no, y a la semana siguiente, con una, sí", [90, 79, 85, 84], {42: 2, 43: 1}, {42: 42, 43: 42}, S_),
+    ("dicho una vez, vale aunque la recuperación caduque", [90, 79, 85, 84], {}, {42: 42}, S_), ("y aunque se enciendan las tres alarmas", [90, 79, 85, 84], {43: 3}, {42: 42}, S_),
+    ("pierde el mínimo: era falso, y el panel empieza de cero", [90, 79, 85, 78.9], {}, {42: 42, 43: 42}, B_), ("tras un suelo falso, hace falta otra recuperación", [90, 79, 85, 78.9, 80], {}, {42: 42, 43: 42, 44: 42}, B_),
+    ("y con otra, suelo", [90, 79, 85, 78.9, 80], {}, {42: 42, 44: 44}, S_), ("primero el 15 % y después el panel: las dos señales", [90, 79, 91, 90], {}, {43: 43}, D_), ("primero el panel y después el 15 %", [90, 79, 85, 91], {}, {42: 42}, D_),
+    ("las dos a la vez", [90, 79, 91], {}, {42: 42}, D_), ("solo el 15 %", [90, 79, 91], {}, {}, S_), ("el 15 % y el panel con dos alarmas: una señal", [90, 79, 91], {42: 2}, {42: 42}, S_), ("las dos, y retrocede sin perder el mínimo", [90, 79, 91, 80], {}, {42: 42}, D_),
+    ("las dos, y pierde el mínimo", [90, 79, 91, 78], {}, {42: 42}, B_), ("con el nuevo mínimo, las dos señales empiezan de cero", [90, 79, 91, 78, 90], {}, {42: 42}, S_), ("las dos, y recupera el máximo", [90, 79, 91, 100], {}, {42: 42}, N_),
+    ("las dos, 51 semanas después del mínimo", [90, 79, 91] + [95] * 50, {}, {42: 42}, D_), ("52 semanas después", [90, 79, 91] + [95] * 51, {}, {42: 42}, N_), ("otra caída del 20 % con las dos", [95, 60, 90, 72], {}, {42: 42}, B_),
+    ("el suelo del panel también acaba al año", [90, 79] + [85] * 52, {}, {42: 42}, N_), ("sin tendencia bajista, el panel no hace nada", [89, 85, 91], {}, {41: 41, 42: 42}, C_),
+]
+PANEL = [(q, ANTES + p, al, rec, d) for q, p, al, rec, d in PANEL]
+CASI = [100.0] * 2 + [79.0] * 30 + [80.0] * 6 + [70.0]              # con un último cierre de 80, la media de las 40 semanas es justo 80
+PANEL += [("por encima de la media de 40 semanas, justo", CASI + [80.01], {}, {39: 39}, S_), ("justo en la media", CASI + [80.0], {}, {39: 39}, B_), ("por debajo de la media", CASI + [79.99], {}, {39: 39}, B_),
+          ("con 39 semanas todavía no hay media", CASI[1:] + [80.01], {}, {38: 38}, B_)]
+
+
 def bordes():
     mal = []
+    for que, p, al, rec, debe in PANEL:
+        n, r = [al.get(k, 0) for k in range(len(p))], [rec.get(k) for k in range(len(p))]
+        for vuelta in (0, 1, 2):                                    # da igual cuál de las tres alarmas sea
+            a = [tuple((j + vuelta) % 3 < x for j in range(3)) for x in n]
+            tres = ({e[0] for e in reglas.fases(p, a, panel_de(r))[-1]}, {x[0] for x in V.fase_de_la_bolsa(p, lambda k: list(a[k]), panel_de(r))}, {Z.fases(p, n, r)[-1]})
+            if any(x != {debe} for x in tres):
+                mal.append(f"panel, {que}: tendría que ser «{debe}»; reglas.py, verificacion.py y simulacion.py dan {tres}")
+                break
     for que, p, si, debe in LIMITES:
-        a = [k in si for k in range(len(p))]
-        tres = ({e[0] for e in reglas.fases(p, a)[-1]}, {x[0] for x in V.fase_de_la_bolsa(p, lambda k: a[k])}, {Z.fases(p, a)[-1]})
+        a, n = [(k in si, False, False) for k in range(len(p))], [int(k in si) for k in range(len(p))]
+        tres = ({e[0] for e in reglas.fases(p, a)[-1]}, {x[0] for x in V.fase_de_la_bolsa(p, lambda k: list(a[k]))}, {Z.fases(p, n)[-1]})
         if any(x != {debe} for x in tres):
             mal.append(f"{que}: tendría que ser «{debe}»; reglas.py, verificacion.py y simulacion.py dan {tres}")
     # con la web: hacen falta 208 semanas de historia; y lo que dice de la fase
     sem = pd.date_range(end="2026-12-04", periods=240, freq="W-FRI")
     s = pd.Series([50.0] * 210 + [100.0, 98, 80, 79, 88, 91] + [92.0] * 24, sem)
-    r, corta = g.fase_del_sp(s, [False] * 240), g.fase_del_sp(s[-207:], [False] * 207)
-    if corta is not None or g.fase_del_sp(None, []) is not None or r != {"fase": S_, "desde": sem[215], "maximo": sem[210], "minimo": sem[213], "caida": r["caida"], "subida": r["subida"]} or abs(r["caida"] + 8) > 1e-9 or abs(r["subida"] - 100 * (92 / 79 - 1)) > 1e-9:
+    nada, duda_ = [(False,) * 3] * 240, [(None, False, False)]
+    r, corta = g.fase_del_sp(s, nada), g.fase_del_sp(s[-207:], nada[-207:])
+    sale = {"fase": S_, "desde": sem[215], "maximo": sem[210], "minimo": sem[213], "caida": r["caida"], "subida": r["subida"], "tope": r["subida"], "confirma": False, "duda": False}
+    if corta is not None or g.fase_del_sp(None, []) is not None or r != sale or abs(r["caida"] + 8) > 1e-9 or abs(r["subida"] - 100 * (92 / 79 - 1)) > 1e-9:
         mal.append(f"lo que dice la web de un suelo: {r}, {corta}")
-    r = g.fase_del_sp(s[:213], [False] * 212 + [None])                # un 20 %: da igual la alarma
+
+    def panel(k, m):
+        return k >= 214 and m == 213
+    panel.dudas = {(214, 213)}
+    r = g.fase_del_sp(s, nada, panel)
+    if r != {**sale, "fase": D_, "desde": sem[214], "confirma": sem[214], "duda": True}:
+        mal.append(f"lo que dice la web de un suelo por las dos señales: {r}")
+    panel.dudas = {(200, 150)}                                      # una duda de otra caída no cuenta
+    r = g.fase_del_sp(s[:215], nada[:215], panel)
+    if r["fase"] != S_ or r["confirma"] != sem[214] or r["duda"] or abs(r["tope"] - 100 * (88 / 79 - 1)) > 1e-9:
+        mal.append(f"lo que dice la web de un suelo del panel: {r}")
+    r = g.fase_del_sp(s, nada, lambda k, m: None)                   # sin poder mirar el panel, no se sabe si es suelo o si lo confirman las dos
+    if r["fase"] is not None:
+        mal.append(f"sin poder mirar el panel, la web dice {r}")
+    r = g.fase_del_sp(s[:213], nada[:212] + duda_)                  # un 20 %: da igual la alarma
     if r["fase"] != B_ or r["subida"] != 0 or r["minimo"] != sem[212]:
         mal.append(f"lo que dice la web de una tendencia bajista: {r}")
     s.iloc[212] = 84.0
-    r = g.fase_del_sp(s[:213], [False] * 212 + [None])
+    r = g.fase_del_sp(s[:213], nada[:212] + duda_)
     if r["fase"] is not None or r["caida"] is not None:
         mal.append(f"sin saber la alarma, la web dice {r}")
-    r = g.fase_del_sp(s[:213], [False] * 213)
+    r = g.fase_del_sp(s[:213], nada[:213])
     if r["fase"] != C_ or r["maximo"] != sem[210] or r["minimo"] != sem[212] or abs(r["caida"] + 16) > 1e-9 or r["subida"] != 0:
         mal.append(f"lo que dice la web de una corrección: {r}")
     return mal
@@ -147,8 +218,8 @@ def primer_viernes_despues(d, dia=1):
     return x
 
 
-def alarma_a_mano(v, sahm, ipc, letras, bono):
-    """¿Alguna alarma encendida ese viernes?, con lo publicado hasta entonces. sahm e ipc: {día 1 del mes: valor}; letras: {día: curva del día}; bono: {día 1 del mes: valor}."""
+def alarmas_a_mano(v, sahm, ipc, letras, bono):
+    """¿Encendidas ese viernes la del paro, la de la inflación y la de la curva?, con lo publicado hasta entonces. sahm e ipc: {día 1 del mes: valor}; letras: {día: curva del día}; bono: {día 1 del mes: valor}."""
     sab = [x for d, x in sorted(sahm.items()) if primer_viernes_despues(d) <= v]
     paro = sab[-1] >= .5 if sab else None
     pub = {d: x for d, x in ipc.items() if primer_viernes_despues(d, 10) <= v}
@@ -176,7 +247,7 @@ def alarma_a_mano(v, sahm, ipc, letras, bono):
         y = (bs[-1] - sum(xs) / len(xs)) / 100
         baja.append(bs[-1] - 100 * (360 / 91) * (1 - 1 / (1 + y * 91 / 365)) < 0)
     curva = None if None in baja else True in baja
-    return True if True in (paro, infla, curva) else None if None in (paro, infla, curva) else False
+    return paro, infla, curva
 
 
 def de_antes(historias):
@@ -206,9 +277,9 @@ def de_antes(historias):
         lista = lambda x: sorted(x.items())
         c = V.curva_por_meses(lista(letras), lista(bono))
         for k in S.sample(range(len(v)), 45):
-            debe, dos = alarma_a_mano(v[k], sahm, ipc, letras, bono), V.alarma_de_entonces(v[k], lista(sahm), lista(ipc), c)
-            vistas[debe] = vistas.get(debe, 0) + 1
-            if uno[k] is not debe or dos is not debe:
+            debe, dos = alarmas_a_mano(v[k], sahm, ipc, letras, bono), V.alarmas_de_entonces(v[k], lista(sahm), lista(ipc), c)
+            vistas.update({x: 1 for x in enumerate(debe)})
+            if uno[k] != debe or tuple(dos) != debe:
                 mal.append(f"alarmas {s}, {v[k]:%d-%m-%Y}: tendría que dar {debe}; la web da {uno[k]} y el segundo cálculo {dos}")
         if len(mal) > 3:
             break
@@ -216,11 +287,11 @@ def de_antes(historias):
     v, no = pd.DatetimeIndex(["2020-06-05"]), {dt.date(2016 + k // 12, k % 12 + 1, 1): 100 + k / 10 for k in range(60)}
     recta = serie({d: 1.0 for d in no})
     for x, margen, debe in ((.5, 0, True), (.49, 0, False), (.6, .13, None), (.4, .13, None), (.64, .13, True), (.36, .13, False)):
-        for ip, debe2 in ((serie(no), debe), (None, debe if debe else None)):
+        for ip in (serie(no), None):
             r = g.alarmas_por_semana(v, serie({d: x for d in no}), ip, recta, recta * 3, margen)
-            if r != [debe2]:
-                mal.append(f"paro en {x} con margen {margen}, {'con' if ip is not None else 'sin'} IPC: tendría que dar {debe2} y da {r}")
-    return mal, [f"no se ha probado una alarma que da {x}" for x in (True, False, None) if x not in vistas]
+            if r != [(debe, None if ip is None else False, False)]:
+                mal.append(f"paro en {x} con margen {margen}, {'con' if ip is not None else 'sin'} IPC: tendría que dar {debe} y da {r}")
+    return mal, [f"no se ha probado la alarma {k + 1} cuando da {x}" for k in range(3) for x in (True, False, None) if (k, x) not in vistas and (k, x) != (0, None)]       # el paro, None, justo encima
 
 
 def fed(historias):
@@ -253,29 +324,58 @@ def fed(historias):
     return mal
 
 
-def entera(historias):
-    """La fase de la web y la del segundo cálculo completo, con las mismas series inventadas: también cuando falta alguna."""
-    mal = []
+def entera(historias, vistas=None):
+    """La fase de la web y la del segundo cálculo completo, con las mismas series inventadas: también cuando falta alguna. La bolsa, día a día; la amplitud, según lo que haga."""
+    mal, vistas = [], {} if vistas is None else vistas
     for s in range(historias):
         S = random.Random(1000 + s)
         v = pd.date_range(end="2026-12-04", periods=260, freq="W-FRI")
         p = bolsa(S)
-        if s % 2:                                                   # la mitad de las veces acaba entre un 15 y un 20 % por debajo de su máximo: ahí manda la alarma de hoy
+        if s % 4 == 1:                                              # una de cada cuatro acaba entre un 15 y un 20 % por debajo de su máximo: ahí manda la alarma de hoy
             q = .83 * (max(p[-80:]) + 60) - 60
             p[-12:] = [p[-13] + (q - p[-13]) * k / 12 for k in range(1, 13)]
+        elif s % 4 > 1:                                             # y la mitad, con un desplome y una vuelta en los últimos meses: ahí manda el panel
+            larga, n, sube = S.choice([6, 45, 55]), S.randint(4, 24), S.uniform(1.06, 1.25)      # la caída, rápida o lenta, y un desplome al final; después, la vuelta
+            alto = max(p[-90:]) + 60
+            medio, bajo = alto * S.uniform(.84, .9), alto * S.uniform(.72, .79)
+            tira = [alto - (alto - medio) * k / larga for k in range(larga)] + [medio - (medio - bajo) * k / 3 for k in range(4)] + [bajo * (1 + (sube - 1) * min(1, k / 7)) * (1 + S.gauss(0, .004)) for k in range(1, n + 1)]
+            p[-len(tira):] = [x - 60 for x in tira]
         spy = pd.Series([x + 60 for x in p], v)
         if spy.pct_change().abs().max() > .15:
             continue
+        dias = pd.bdate_range(v[0], v[-1])
+        spy = spy.reindex(dias).interpolate()
+        cambia = (100 * (spy / spy.rolling(50).mean() - 1)).fillna(0)
+        m50 = (50 + 8 * cambia + pd.Series([S.gauss(0, 3) for _ in dias], dias)).clip(1, 99).round(2)       # las empresas sobre su media de 50 sesiones, según lo lejos que esté la bolsa de la suya
+        propias = {d for d in dias[-S.choice([0, 0, 60, 250]):] if S.random() < .7} if S.random() < .6 else set()
+        if s % 4 == 3:                                              # y con la recuperación de cálculo propio y cerca del 85 %: no es segura
+            for d in m50.index[-60:][m50.iloc[-60:] > 83]:
+                m50[d] = round(S.uniform(83.6, 86.4), 2)
+                propias.add(d)
+        if S.random() < .4:                                         # días que faltan
+            m50 = m50.drop(S.sample(list(dias[-200:]), S.choice([1, 4, 12])))
+        if S.random() < .05:
+            m50 = None
         mes = pd.date_range("2018-01-01", "2026-11-01", freq="MS")
         sahm, ipc = pd.Series([S.choice([0, .1, .6]) if k % 9 else 0.0 for k in range(len(mes))], mes), pd.Series([240 * 1.002 ** k for k in range(len(mes))], mes)
-        t10, bono = pd.Series([1.0 + S.gauss(0, .2) for _ in mes], mes), pd.Series(3.5, mes)
+        t10, bono = pd.Series([.6 + S.gauss(0, .1) for _ in mes], mes), pd.Series(3.5, mes)
+        if S.random() < .5:                                         # un año entero con la curva invertida: así puede haber dos alarmas
+            t10.iloc[S.randint(80, len(mes) - 1)] = -.3
         if S.random() < .2:
             ipc = ipc[:0]
         sahm[pd.Timestamp("2026-12-01")] = S.choice([.1, .6])       # el paro que acaba de salir: cuenta hoy, pero no las semanas de antes
+        if s % 8 == 1:                                              # caída del 17 % y la única alarma, la del paro de hoy: tendencia bajista solo si cuenta
+            sahm[:], t10[:] = 0.0, .6
+            sahm.iloc[-1] = .6
         a = g.alarmas_por_semana(v, sahm, ipc, t10, bono)
-        q = V.calcular(v[-1], spy=spy, fred={"SAHMREALTIME": sahm, "CPIAUCSL": ipc, "T10Y3M": t10}, gs10=bono)
-        a[-1] = reglas.alguna(q["decide"][k] for k in reglas.ALARMAS)
-        r = g.fase_del_sp(spy, a)
+        q = V.calcular(v[-1], spy=spy, fred={"SAHMREALTIME": sahm, "CPIAUCSL": ipc, "T10Y3M": t10}, gs10=bono, amplitud=m50, aproximados=propias)
+        a[-1] = tuple(q["decide"][k] for k in reglas.ALARMAS)
+        r = g.fase_del_sp(g.semanal(spy), a, g.panel_por_semana(m50, propias, spy, v))
+        vistas[r["fase"]] = vistas.get(r["fase"], 0) + 1
+        if r["duda"]:
+            vistas["duda"] = 1
+        if r["fase"] == "suelo" and r["tope"] < 15:
+            vistas["solo el panel"] = 1
         if q["dudosos"] or r["fase"] != q["decide"]["fase"] or any((r[k] is None) != (q[k] is None) or r[k] is not None and abs(r[k] - q[k]) > 1e-9 for k in ("caida", "subida")):
             mal.append(f"entera {s}: la web da {r} y el segundo cálculo {q['decide']['fase'], q['caida'], q['subida']}, {q['dudosos']}")
     return mal
@@ -287,9 +387,20 @@ AVERIAS = [
     ("con alarma, desde el 16 %", reglas, "CAIDA, CAIDA_ALARMA = 20, 15", "CAIDA, CAIDA_ALARMA = 20, 16"),
     ("el suelo, con el 14 %", reglas, "REBOTE, REBOTE_SEMANAS = 15, 52", "REBOTE, REBOTE_SEMANAS = 14, 52"),
     ("el suelo dura 51 semanas", reglas, "REBOTE, REBOTE_SEMANAS = 15, 52", "REBOTE, REBOTE_SEMANAS = 15, 51"),
-    ("el 15 % vale sin alarma", reglas, "cae >= CAIDA_ALARMA / 100 - e and alarmas[i]:", "cae >= CAIDA_ALARMA / 100 - e:"),
-    ("la alarma que no se sabe cuenta como que no", reglas, "- e and alarmas[i] is None:", "- e and False:"),
-    ("el suelo no se pierde nunca", reglas, 'if fase in ("bajista", "suelo") and x < p[minimo]:', 'if fase == "bajista" and x < p[minimo]:'),
+    ("el 15 % vale sin alarma", reglas, "cae >= CAIDA_ALARMA / 100 - e and alguna_:", "cae >= CAIDA_ALARMA / 100 - e:"),
+    ("la alarma que no se sabe cuenta como que no", reglas, "- e and alguna_ is None:", "- e and False:"),
+    ("el suelo no se pierde nunca", reglas, 'if fase in ("bajista", *EN_SUELO) and x < p[minimo]:', 'if fase == "bajista" and x < p[minimo]:'),
+    ("el panel vale con dos alarmas", reglas, "PANEL_ALARMAS = 1 ", "PANEL_ALARMAS = 2 "),
+    ("el panel no vale con ninguna alarma encendida", reglas, "PANEL_ALARMAS = 1 ", "PANEL_ALARMAS = 0 "),
+    ("la alarma que no se sabe no cuenta para el panel", reglas, "True if si + no_se <= PANEL_ALARMAS else None", "True"),
+    ("el panel vale por debajo de la media", reglas, "i + 1 < MEDIA or p[i] <= sum(p[i + 1 - MEDIA:i + 1]) / MEDIA:", "i + 1 < MEDIA:"),
+    ("el panel vale con media de menos semanas", reglas, "or i + 1 < MEDIA or p[i]", "or p[i]"),
+    ("el panel no hace suelo por sí solo", reglas, 'if fase == "bajista" and (por_panel or x >=', 'if fase == "bajista" and (x >='),
+    ("sin saber qué dice el panel, se da por que no", reglas, "for por_panel in (True, False) if lo_da is None else (lo_da,):", "for por_panel in (bool(lo_da),):"),
+    ("las dos señales, solo si es a la vez", reglas, 'elif fase == "suelo" and (por_panel or sube(i) and not sube(i - 1)):', "elif False:"),
+    ("la segunda señal, solo el panel", reglas, "(por_panel or sube(i) and not sube(i - 1)):", "por_panel:"),
+    ("la segunda señal, solo la subida", reglas, "(por_panel or sube(i) and not sube(i - 1)):", "(sube(i) and not sube(i - 1)):"),
+    ("las dos a la vez cuentan como una", reglas, '"confirmado" if por_panel and sube(i) else "suelo"', '"suelo"'),
     ("la segunda caída guarda el máximo de la primera", reglas, 'nueva = ("bajista", i, alto, i, alto)', 'nueva = ("bajista", i, alto, i, previo or alto)'),
     ("el suelo sigue aunque se recupere el máximo", reglas, " or x >= p[previo])", ")"),
     ("la caída se cuenta desde el máximo de antes del suelo", reglas, "max(range(minimo, i + 1), key=lambda k: p[k])", "previo"),
@@ -308,7 +419,7 @@ AVERIAS = [
     ("la curva que falta cuenta como que no", g, "curva[k] = np.nan if len(z) < 12", "curva[k] = 0.0 if len(z) < 12"),
     ("basta con 100 semanas de historia", g, "len(x) < FASE_SEMANAS", "len(x) < 100"),
     ("el balance de la Fed, aunque sea viejo", g, "(ULTIMO_VIERNES - b.index[-1]).days > 7", "False"),
-    ("segundo cálculo: el suelo, con el 14 %", V, "p[k] < 1.15 * p[m] - 1e-9", "p[k] < 1.14 * p[m] - 1e-9"),
+    ("segundo cálculo: el suelo, con el 14 %", V, "ya = p[k] >= 1.15 * p[m] - 1e-9", "ya = p[k] >= 1.14 * p[m] - 1e-9"),
     ("segundo cálculo: tendencia bajista desde el 21 %", V, "True if cae >= 20 - 1e-7", "True if cae >= 21 - 1e-7"),
     ("segundo cálculo: el suelo dura 53 semanas", V, "max(k, suelo + 52)", "max(k, suelo + 53)"),
     ("segundo cálculo: el suelo no se pierde", V, "and k <= acaba and p[k] < p[suelo]", "and False"),
@@ -317,7 +428,12 @@ AVERIAS = [
     ("segundo cálculo: el paro cuenta un mes tarde", V, "dt.timedelta(days=(4 - sig(d).weekday()) % 7) <= viernes", "dt.timedelta(days=(4 - sig(d).weekday()) % 7 + 28) <= viernes"),
     ("segundo cálculo: los precios, desde el día 1", V, "sig(d) + dt.timedelta(days=9) <= viernes", "sig(d) <= viernes"),
     ("segundo cálculo: el balance, en 5 semanas", V, "u - dt.timedelta(weeks=4)] - 1)", "u - dt.timedelta(weeks=5)] - 1)"),
-    ("segundo cálculo: la alarma de hoy no cuenta", V, "if k == len(px) - 1 else alarma_de_entonces", "if False else alarma_de_entonces"),
+    ("segundo cálculo: la alarma de hoy no cuenta", V, "if k == len(px) - 1 else alarmas_de_entonces", "if False else alarmas_de_entonces"),
+    ("segundo cálculo: el panel vale con dos alarmas", V, "encendidas(k).count(True) > 1:", "encendidas(k).count(True) > 2:"),
+    ("segundo cálculo: el panel vale por debajo de la media", V, "or 40 * p[k] <= sum(p[k - 39:k + 1])", ""),
+    ("segundo cálculo: las dos señales cuentan como una", V, 'True: ["confirmado"]', 'True: ["suelo"]'),
+    ("segundo cálculo: basta el panel para que sean dos", V, "dos = sube and alguna(", "dos = alguna("),
+    ("segundo cálculo: lo dudoso del panel se da por bueno", V, "hay is True and menos == 15", "hay is not False and _ == 15"),
 ]
 
 
@@ -358,7 +474,10 @@ if __name__ == "__main__":
     N = int(sys.argv[1]) if len(sys.argv) > 1 else 60
     m1, f1 = fases(N)
     m2, f2 = de_antes(max(12, N // 3))
-    mal = m1 + f1 + bordes() + m2 + f2 + fed(N * 3) + entera(N)
+    v3 = {}
+    m3 = entera(max(N, 60), v3)
+    f3 = [f"la web entera no ha pasado por: {x}" for x in (N_, C_, U_, B_, S_, D_, "duda", "solo el panel") if x not in v3]
+    mal = m1 + f1 + bordes() + m2 + f2 + fed(N * 3) + m3 + f3
     print(f"Fase de la bolsa: {N} historias y {len(LIMITES)} límites; alarmas de antes: {max(12, N // 3)}; Fed: {N * 3}; fallos: {len(mal)}")
     for x in mal[:8]:
         print("  ·", x[:700])

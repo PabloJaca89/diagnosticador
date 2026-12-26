@@ -5,6 +5,7 @@
 3. Si una orden del mes no se hizo, «¿sigue en pie?» dice lo mismo que el simulador, que se escribió aparte.
 4. Lo apuntado no cambia aunque cambien las reglas; repetir la actualización no lo repite; un registro dañado no se pisa.
 """
+import csv
 import datetime as dt
 import json
 import os
@@ -145,6 +146,18 @@ def fijo():
             est = reglas.avanzar(est, x, d._asdict())
     if sum(x["van"] for x in viejas) != sum(t != "aportacion" for _, t, _, _ in est["historial"]) or any(x["fecha"] > x["fin"] or x["fin"] >= "2026-12-04" for x in viejas):
         mal.append("la reconstrucción desde 1998 no sale")
+    # y si desde 2008 cada suelo lo hubieran dado las dos señales, las compras de entonces serían de 2 meses; las de antes, de 3
+    with tempfile.TemporaryDirectory() as t:
+        r = os.path.join(t, "senales.csv")
+        with open(registro.SENALES, encoding="utf-8") as g, open(r, "w", encoding="utf-8", newline="") as s:
+            f = csv.DictReader(g)
+            w = csv.DictWriter(s, f.fieldnames)
+            w.writeheader()
+            w.writerows({**x, "fase": "confirmado" if x["fase"] == "suelo" and x["viernes"] > "2008" else x["fase"]} for x in f)
+        de_dos = [(x["fecha"], x["fin"], x["orden"]) for x in registro.antes("2026-12-04", r) if x["tipo"] == "compra"]
+    c = lambda k, n: f"Compra: de ANTIFRÁGIL a la indexación ({k} de {n} meses)"
+    if de_dos != [("2002-12-06", "2003-02-07", c(3, 3)), ("2009-01-02", "2009-02-06", c(2, 2)), ("2009-04-03", "2009-05-01", c(2, 2)), ("2020-05-01", "2020-06-05", c(2, 2)), ("2022-07-01", "2022-09-02", c(2, 2)), ("2022-11-04", "2022-12-02", c(2, 2))]:
+        mal.append(f"las compras de 2 meses, en la reconstrucción: {de_dos}")
     return mal
 
 
@@ -158,7 +171,8 @@ AVERIAS = [
     ("una orden se manda más de una semana", reglas, '.days <= 7, prox', '.days <= 40, prox'),
     ("una orden no se apunta", reglas, "if hay_orden(m):\n        est[\"historial\"]", "if hay_orden(m) and m[\"que\"] != \"compra\":\n        est[\"historial\"]"),
     ("vuelve a apuntar las viejas", registro, "if (d == v or not ordenes) and", "if"),
-    ("la reconstrucción pierde los meses de una serie", registro, 'u["fin"], u["van"] = d, u["van"] + 1', 'u["fin"] = d'),
+    ("la reconstrucción pierde los meses de una serie", registro, 'u.update(fin=d, van=u["van"] + 1, de=_de(o))', 'u.update(fin=d, de=_de(o))'),
+    ("la reconstrucción dice que todas las compras son de 3 meses", registro, 'x["van"], x["de"])', 'x["van"], 3)'),
 ]
 
 

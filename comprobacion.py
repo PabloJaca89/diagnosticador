@@ -73,7 +73,7 @@ S = pd.DataFrame(index=W)
 # Salidas de fondos (Fed Z.1): umbral 20 mil M$ de dic-2018 actualizado con el IPC, vigente desde la publicación (+72 días)
 fq = dg.fred("BOGZ1FA653064100Q").add(dg.fred("BOGZ1FA563064100Q"), fill_value=0) / 4 / 1000
 fq.index = fq.index + pd.offsets.QuarterEnd(0)
-ipc_m = dg.fred("CPIAUCSL")
+ipc_d = ipc_m = dg.fred("CPIAUCSL")                          # cada serie se pide una sola vez
 ipc = ipc_m.resample("QE").mean()
 um = (20 * ipc / float(ipc[ipc.index <= "2018-12-31"].iloc[-1])).reindex(fq.index).ffill()
 sal = pd.Series(np.nan, index=W)
@@ -98,7 +98,7 @@ S["credito_giro"] = [x[1] for x in comp]
 S["vix_contango"] = [x[2] for x in comp]
 S["confirmacion"] = (clo > clo.rolling(40).mean()).values
 # Liquidez favorable
-a = dg.fred("WALCL").resample("W-FRI").last()
+a = walcl_w = dg.fred("WALCL").resample("W-FRI").last()
 b = dg.fred("WTREGEN").resample("W-FRI").last()
 c = dg.fred("RRPONTSYD").resample("W-FRI").last() * 1000
 liq = pd.concat([a, b, c], axis=1).ffill().dropna()
@@ -116,7 +116,8 @@ def amplitud(w):
 _am = [amplitud(w) for w in W]
 S["hundimiento"], S["recuperacion"] = [x[0] for x in _am], [x[1] for x in _am]
 # Peligro, con las funciones de la web y lo que se sabía cada viernes: Sahm en tiempo real, ~38 días después del inicio del mes; IPC, ~48 días; Shiller, un mes de retraso
-sahm = dg.fred("SAHMREALTIME").dropna()
+sahm_d = dg.fred("SAHMREALTIME").dropna()
+sahm = sahm_d.copy()
 sahm.index = pd.to_datetime(sahm.index) + pd.Timedelta(days=38)
 sahm_w = sahm.resample("W-FRI").last().ffill().reindex(W, method="ffill")
 ipc_m = ipc_m.dropna().resample("MS").last().interpolate(limit_area="inside")
@@ -127,8 +128,7 @@ nivel_w = ((ipc_m / ipc_m.shift(12) - 1) * 100).rename(lambda x: x + pd.Timedelt
 infla_w = infla.resample("W-FRI").last().ffill().reindex(W, method="ffill").astype(bool)
 curva_d, m40 = dg.fred("T10Y3M"), clo.rolling(reglas.MEDIA).mean()
 sh_sale = sh.index + pd.offsets.MonthEnd(0) + pd.Timedelta(days=31)
-fase_w = dict(zip(clo.index, (reglas._unico(e_[0] for e_ in x) for x in reglas.fases(clo, dg.alarmas_por_semana(clo.index, dg.fred("SAHMREALTIME"), dg.fred("CPIAUCSL"), curva_d, sh["GS10"])))))
-walcl_w = dg.fred("WALCL").resample("W-FRI").last()
+fase_w = dict(zip(clo.index, (reglas._unico(e_[0] for e_ in x) for x in reglas.fases(clo, dg.alarmas_por_semana(clo.index, sahm_d, ipc_d, curva_d, sh["GS10"]), dg.panel_por_semana(am, propias, spy_clo, clo.index)))))
 fed_w = (walcl_w / walcl_w.shift(reglas.FED_SEMANAS) - 1) * 100
 def lo_que_decide(w):
     """reglas.DATOS, con lo que se sabía ese viernes."""

@@ -115,26 +115,35 @@ def alarmas(d):
     return int(d.paro) + int(d.inflacion) + int(d.curva)
 
 
-def fases(cierres, alarma):
-    """«Qué es cada cosa»: la fase de cada semana: «normal» (a menos de un 10 % del máximo), «correccion», «superada», «bajista» o «suelo». cierres: los semanales; alarma: ¿había alguna de las tres encendida?"""
+def fases(cierres, alarma, recupera=None):
+    """«Qué es cada cosa»: la fase de cada semana: «normal» (a menos de un 10 % del máximo), «correccion», «superada», «bajista», «suelo» o «confirmado» (suelo por las dos señales). cierres: los semanales; alarma: cuántas de las tres había encendidas cada semana.
+    recupera: si esa semana hay hundimiento, la semana (número) del último día de recuperación que cuenta; si no, None."""
+    recupera = recupera or [None] * len(cierres)
     sale, fase = [], "normal"
     cuenta, caida, techo = [], [], None         # cierres desde el último suelo; desde que empezó la tendencia bajista; y el máximo de antes de ella
+    senales = set()                             # las que se han dado desde el cierre más bajo: la subida del 15 % («sube») y el panel
     corr = []                                   # cierres desde el máximo de antes de la corrección
-    for c, a in zip(cierres, alarma):
+    for t, (c, a, r) in enumerate(zip(cierres, alarma, recupera)):
         cuenta.append(c)
         if fase in ("bajista", "suelo"):
             caida.append(c)
-        if fase == "suelo" and c < min(caida[:-1]):                         # cierra por debajo del mínimo: el suelo era falso
-            fase = "bajista"
-        if fase == "bajista" and round(c / min(caida) - 1, 9) >= 0.15:      # ha subido un 15 % desde el cierre más bajo
-            fase, cuenta = "suelo", caida[caida.index(min(caida)):]
-        if fase == "suelo" and (c >= techo or len(caida) - 1 - caida.index(min(caida)) >= 52):       # ha recuperado el máximo, o han pasado 12 meses desde el mínimo
-            fase = "normal"
+            bajo = caida.index(min(caida))                                  # el cierre más bajo, y cuántas semanas hace
+            hace = len(caida) - 1 - bajo
+            if hace == 0 and c < min(caida[:-1]):                           # cierra por debajo del mínimo: si había suelo, era falso, y las dos señales empiezan de cero
+                fase, senales = "bajista", set()
+            if round(c / caida[bajo] - 1, 9) >= 0.15:                       # ha subido un 15 %
+                senales.add("sube")
+            if r is not None and r > t - hace and a <= 1 and t >= 39 and c > sum(cierres[t - 39:t + 1]) / 40:       # lo confirma el panel
+                senales.add("panel")
+            if fase == "bajista" and senales:
+                fase, cuenta = "suelo", caida[bajo:]
+            if fase == "suelo" and (c >= techo or hace >= 52):              # ha recuperado el máximo, o han pasado 12 meses desde el mínimo
+                fase = "normal"
         baja = round(1 - c / max(cuenta), 9)
         if fase != "bajista" and (baja >= 0.20 or baja >= 0.15 and a):
-            fase, techo, caida = "bajista", max(cuenta), [c]
+            fase, techo, caida, senales = "bajista", max(cuenta), [c], set()
         if fase in ("bajista", "suelo"):
-            sale.append(fase)
+            sale.append("confirmado" if fase == "suelo" and len(senales) == 2 else fase)
             continue
         # sin tendencia bajista: ¿hay una corrección?
         if fase != "normal":
@@ -151,18 +160,22 @@ def fases(cierres, alarma):
     return sale
 
 
+def hay_suelo(d):
+    return d.fase in ("suelo", "confirmado")
+
+
 def peligro(d):
     """Punto 3: la bolsa bajo su media de 40 semanas y las alarmas que hacen falta: una con la bolsa cara, muy cara o en burbuja; dos con la intermedia, o con la barata sin suelo;
     con la barata y con suelo, o con la muy barata, nunca."""
     n = nivel(d.ecy, d.cape, d.curva)
-    if n == "muy barata" or n == "barata" and d.fase == "suelo":
+    if n == "muy barata" or n == "barata" and hay_suelo(d):
         return False
     return bool(d.bajo) and alarmas(d) >= (2 if n in ("intermedia", "barata") else 1)
 
 
 def puede_comprar(d, barata, compras):
-    """Punto 6, con la bolsa ya abaratada: ¿toca comprar este mes? compras: los meses que ya van ordenados."""
-    if d.fase == "suelo":
+    """Punto 6, con la bolsa ya abaratada: ¿toca comprar este mes? compras: por dónde va (0, sin empezar; 1, va un tercio; 2, falta una sola orden; 3, hecha)."""
+    if hay_suelo(d):
         return True
     if d.fase == "bajista":                                 # con tendencia bajista, solo el primer tercio
         return barata and compras == 0 and (alarmas(d) == 0 or bool(d.fed))
@@ -187,8 +200,9 @@ def simular(viernes, dias, rend, capital=10000.0, indexacion=0.0, dentro=None, *
     dos en proporción y nada se cambia de uno a otro. Las órdenes no dependen de ello. Sin fondo, todo es el mismo.
     pias: parte del capital que está en el PIAS; mensual: su aportación fija, que entra siempre (el primer viernes de cada mes, antes de mirar nada)."""
     c = Cartera(capital, indexacion, pias)
-    ventas = sextos = bajadas = compras = 0                 # órdenes dadas: de peligro (2), de burbuja (6), de bolsa muy cara (4) y de compra (3)
-    todo_dentro = False                                     # ¿se han dado las tres órdenes de compra sin ninguna venta después?
+    ventas = sextos = bajadas = 0                           # órdenes dadas: de peligro (2), de burbuja (6) y de bolsa muy cara (4)
+    compras = 0                                             # por dónde va la compra: con 1 se ha pasado un tercio; con 2, queda lo de una sola orden; con 3, todo
+    todo_dentro = False                                     # ¿se han dado todas las órdenes de compra sin ninguna venta después?
     hechos, serie, flujos = [], [], [(viernes[0], capital)]
     acwi = 0.0                                              # la parte de la indexación que está en el ACWI
 
@@ -226,7 +240,7 @@ def simular(viernes, dias, rend, capital=10000.0, indexacion=0.0, dentro=None, *
                     bajadas += 1
             elif abaratada and puede_comprar(d, barata, compras):                           # 6. Compra
                 que, ventas, sextos = "compra", 0, 0
-                compras += 1
+                compras += 2 if d.fase == "confirmado" and compras < 2 else 1       # con las dos señales, en 2 meses: la mitad y el resto; o el resto, si ya iba un tercio
                 todo_dentro = todo_dentro or compras >= 3
             elif compras >= 3 and d.fase == "bajista":      # la compra está terminada y hay otra tendencia bajista: la próxima será otra
                 compras = 0

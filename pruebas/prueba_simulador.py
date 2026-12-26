@@ -47,6 +47,7 @@ _NO, _B4, _B120 = {"mes": "no"}, dict(ga=5000, tendencia=5000, neutral=5000, oro
 D = P.d
 BURBUJA, MUY, INTER = D(1.0, 38), D(1.0, 28), D(2.0, 28)
 BARATA, COMPRA = D(3.0, 25, "inflacion"), D(3.0, 25, "suelo")                    # con una alarma y sin suelo se espera; con suelo se compra
+LAS_DOS = D(3.0, 25, "confirmado")                                                # suelo con las dos señales: en 2 meses
 PEL = D(1.0, 38, "bajo", "paro")
 F, MZ, AB, MY = "2027-02-05", "2027-03-05", "2027-04-02", "2027-05-07"
 CASOS = [
@@ -88,6 +89,14 @@ CASOS = [
     ("compra: un tercio", [(F, COMPRA)], "2027-02-06", dict(index=9000, **_B120), _NO, [("Pasa 40.000 € de ANTIFRÁGIL a la indexación", 40000)], ""),
     ("compra, segundo mes: la mitad de lo que queda, y la aportación también", [(F, COMPRA), (MZ, COMPRA)], "2027-03-06", dict(**_B4), _NO, [("Aportación de 1.000 €, a la indexación", 1000), ("Pasa 10.000 € de ANTIFRÁGIL", 10000)], ""),
     ("compra, tercer mes: todo", [(F, COMPRA), (MZ, COMPRA), (AB, COMPRA)], "2027-04-03", dict(**_B4), _NO, [("Pasa todo lo que tienes en ANTIFRÁGIL a la indexación", 20000, dict(index=20000))], ""),
+    ("compra con las dos señales: la mitad", [(F, LAS_DOS)], "2027-02-06", dict(index=9000, **_B120), _NO, [("Pasa 60.000 € de ANTIFRÁGIL a la indexación", 60000)], ""),
+    ("compra con las dos señales, segundo mes: todo", [(F, LAS_DOS), (MZ, LAS_DOS)], "2027-03-06", dict(**_B4), _NO,
+     [("Aportación de 1.000 €, a la indexación", 1000), ("Pasa todo lo que tienes en ANTIFRÁGIL a la indexación", 20000)], ""),
+    ("ya iba un tercio y llega la otra señal: todo", [("2027-01-01", COMPRA), (F, LAS_DOS)], "2027-02-06", dict(**_B4), _NO, [("Pasa todo lo que tienes en ANTIFRÁGIL a la indexación", 20000)], ""),
+    ("ya iban dos tercios y llega la otra señal: el tercer mes, todo", [("2026-12-04", COMPRA), ("2027-01-01", COMPRA), (F, LAS_DOS)], "2027-02-06", dict(**_B4), _NO, [("Pasa todo lo que tienes en ANTIFRÁGIL a la indexación", 20000)], ""),
+    ("la compra de 2 meses ya está hecha: solo lo que quedara", [(F, LAS_DOS), (MZ, LAS_DOS), (AB, LAS_DOS)], "2027-04-03", dict(index=20000, oro=5000), _NO, [("Pasa todo lo que tienes en ANTIFRÁGIL a la indexación", 5000)], ""),
+    ("y si no queda nada, nada", [(F, LAS_DOS), (MZ, LAS_DOS), (AB, LAS_DOS)], "2027-04-03", dict(index=20000), _NO, [], "No tienes nada en ANTIFRÁGIL"),
+    ("la compra de 2 meses se hace tarde y sigue", [(F, LAS_DOS), ("2027-02-19", LAS_DOS)], "2027-02-20", dict(**_B4), _NO, [("Pasa 10.000 €", 10000)], ""),
     ("barata, sin suelo y sin alarmas: el primer tercio", [(F, D(3.0, 25))], "2027-02-06", dict(**_B4), _NO, [("Pasa 6.667 € de ANTIFRÁGIL", 20000 / 3)], ""),
     ("y el segundo espera al suelo", [(F, D(3.0, 25)), (MZ, D(3.0, 25))], "2027-03-06", dict(**_B4), _NO, [("Aportación de 1.000 €, a Global Allocation", 1000)], "Este mes se espera: hay tendencia bajista y todavía no hay suelo"),
     ("barata, sin suelo y con una alarma, pero la Fed da su señal: el primer tercio", [(F, D(3.0, 25, "paro", "fed"))], "2027-02-06", dict(**_B4), _NO, [("Pasa 6.667 € de ANTIFRÁGIL", 20000 / 3)], ""),
@@ -171,6 +180,8 @@ AVERIAS = [
     ("muy cara: se vende aunque no sobre", "if(sobra<=0){", "if(false){"),
     ("compra de una vez", "imp=van>=de?tengo:tengo/(de+1-van);", "imp=tengo;"),
     ("compra: siempre 1/3 de lo que queda", "imp=van>=de?tengo:tengo/(de+1-van);", "imp=tengo/de;"),
+    ("la compra, siempre en 3 meses", "orden(m.que,m.van,m.de,m.porque)", "orden(m.que,m.van,m.que==='compra'?3:m.de,m.porque)"),
+    ("la compra, siempre en 2 meses", "orden(m.que,m.van,m.de,m.porque)", "orden(m.que,m.van,m.que==='compra'?2:m.de,m.porque)"),
     ("la aportación entra después de la orden", "else if(m.entra)mov(", "else if(!m.entra)mov("),
     ("aportación al bloque que más pesa", "return c(q)<c(p)?q:p;", "return c(q)>c(p)?q:p;"),
     ("tope de Tercio al revés", "if(comprar)x.index+=sob*(1-C);else entra", "if(!comprar)x.index+=sob*(1-C);else entra"),

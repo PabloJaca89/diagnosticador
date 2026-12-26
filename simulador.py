@@ -15,7 +15,7 @@ def datos(hoy, viernes, d, dolar, est, toca):
     hoy, v = pd.Timestamp(hoy).normalize(), f"{pd.Timestamp(viernes):%Y-%m-%d}"
     f = lambda x: f"{pd.Timestamp(x):%Y-%m-%d}"
     base = {"hoy": f(hoy), "v": v, "falta": [f"{a}: {c}" for a, b, c in toca if b == reglas.FALTA], "min": reglas.MINIMO, "aporte": reglas.APORTACION, "tercio": reglas.FIJO, "tope": reglas.TOPE_TERCIO,
-            "topes": reglas.TOPES, "queda": reglas.QUEDA, "fondo": {"caro": reglas.FONDO_ACWI, "barato": reglas.FONDO_SP}.get(dolar)}
+            "queda": reglas.QUEDA, "fondo": {"caro": reglas.FONDO_ACWI, "barato": reglas.FONDO_SP}.get(dolar)}
     if est is None or base["falta"]:
         return {**base, "falta": base["falta"] or ["No se han podido preparar las órdenes de hoy."]}
     m, pv = est["mes"], reglas.primer_viernes(hoy.year, hoy.month)
@@ -26,11 +26,11 @@ def datos(hoy, viernes, d, dolar, est, toca):
     if m:
         tarde = hecho and m["viernes"] < v                                                                # se hace tarde: solo si las reglas lo darían también hoy
         vale, por = reglas.sigue(est, d) if tarde and m["que"] else (True, "")
-        mes = {"previsto": not hecho, "fecha": m["viernes"], "cierre": f(reglas.cierre(m["viernes"])), "que": m["que"], "van": m["van"], "aportacion": m["aportacion"], "entra": reglas.entraria(est, d) if tarde else m["entra"],
+        mes = {"previsto": not hecho, "fecha": m["viernes"], "cierre": f(reglas.cierre(m["viernes"])), "que": m["que"], "van": m["van"], "de": m["de"], "aportacion": m["aportacion"], "entra": reglas.entraria(est, d) if tarde else m["entra"],
                "vale": vale, "por": por, "porque": reglas.porque(m)}
     z, p, si = reglas.nivel(d), reglas.peligro(d), reglas.encendidas(d)
     num = lambda x, k: "sin dato" if x is None else reglas.n(x, k)
-    aunque = f" ({reglas.NO_SE_VENDE[z]})" if z and si and reglas.hacen_falta(z, d["fase"] == "suelo") is None else ""
+    aunque = f" ({reglas.NO_SE_VENDE[z]})" if z and si and reglas.hacen_falta(z, d["fase"] in reglas.EN_SUELO) is None else ""
     return {**base, "mes": mes, "prox": f(prox), "prox_apor": f(reglas.proxima_aportacion(hoy, despues=hecho)),
             "mercado": f"Datos del cierre del {reglas.f(reglas.cierre(v))}. {reglas.FRASE_NIVEL[z]} (ECY {num(d['ecy'], 2)}; CAPE {num(d['cape'], 1)}). {'Hay peligro' if p else 'No hay peligro' if p is False else 'No se sabe si hay peligro'}{aunque}: "
                        f"{'alarmas encendidas, ' + reglas.y_(si) if si else 'ninguna alarma encendida'}. {reglas.FRASE_FASE[d['fase']]}."
@@ -90,7 +90,7 @@ var SIM=(function(){
     else{var b=B.reduce(function(p,q){return c(q)<c(p)?q:p;});mov('Aportación de '+eur(M.aporte)+', a '+NOM[b],'Es el bloque de ANTIFRÁGIL que menos pesa.',M.aporte,function(){x[b]+=M.aporte;});}}
    if(!m.que)avisos.push(m.porque);
    else if(m.vale!==true)avisos.push('La orden del '+f(m.fecha)+(m.vale===false?' ya no se hace: ':' no se hace hoy: ')+m.por+'.');
-   else orden(m.que,m.van,m.porque);
+   else orden(m.que,m.van,m.de,m.porque);
    // 10. Tope de Tercio
    var sob=x.tercio-0.01*M.tercio*total();
    if(total()>0&&x.tercio>=0.01*M.tope*total()){
@@ -99,8 +99,8 @@ var SIM=(function(){
    if(!movs.length&&m.previsto)avisos.push('El '+f(m.fecha)+', con los datos de hoy, no tendrías que mover nada.');
   }
   function poco(imp){avisos.push('Lo que tocaría este mes son '+eur(imp)+'. No llega a '+eur(M.min)+': no se mueve nada.');}
-  function orden(que,van,porque){
-   var fondos=x.index,hay=x.index+x.pias,mueve=hay+anti(),de=M.topes[que],mes=van<=de?' Mes '+van+' de '+de+'.':'',imp,pias=x.pias>0?', con el PIAS,':'';
+  function orden(que,van,de,porque){
+   var fondos=x.index,hay=x.index+x.pias,mueve=hay+anti(),mes=van<=de?' Mes '+van+' de '+de+'.':'',imp,pias=x.pias>0?', con el PIAS,':'';
    if(que==='peligro'){                                            // 3
     if(van>de){avisos.push(porque);return;}
     if(hay<=0){avisos.push(porque+' No tienes indexación que vender.');return;}

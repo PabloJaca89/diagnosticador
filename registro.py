@@ -7,6 +7,7 @@ import csv
 import html
 import json
 import os
+import re
 
 import pandas as pd
 
@@ -72,6 +73,12 @@ def del_dia(x):
             "bajo": x["bajo40"] == "1", "fase": x["fase"], "fed": x["fed"] == "1"}
 
 
+def _de(o):
+    """En cuántos meses se hace la orden: lo dice su texto, «(mes 1 de 3)»."""
+    x = re.search(r"\(mes \d de (\d)\)", o)
+    return int(x[1]) if x else None
+
+
 def antes(hasta, ruta=SENALES):
     """Las que habrían salido con las reglas de hoy, hasta el viernes «hasta» (sin incluirlo). Los meses de una misma serie, juntos. Sin las aportaciones."""
     with open(ruta, encoding="utf-8") as g:
@@ -85,17 +92,16 @@ def antes(hasta, ruta=SENALES):
                 continue
             u = next((y for y in reversed(out) if y["tipo"] == t), None)
             if u and t in SERIES and "(mes 1 " not in o:
-                u["fin"], u["van"] = d, u["van"] + 1
+                u.update(fin=d, van=u["van"] + 1, de=_de(o))
             else:
-                out.append({"tipo": t, "orden": o, "fecha": d, "fin": d, "van": 1, "ecy": d_["ecy"], "cape": d_["cape"]})
+                out.append({"tipo": t, "orden": o, "fecha": d, "fin": d, "van": 1, "de": _de(o), "ecy": d_["ecy"], "cape": d_["cape"]})
     for x in out:
         if x["tipo"] in SERIES:
-            x["orden"] = "{} ({} de {} meses)".format(SERIES[x["tipo"]][0], x["van"], SERIES[x["tipo"]][1])
+            x["orden"] = "{} ({} de {} meses)".format(SERIES[x["tipo"]], x["van"], x["de"])
     return out
 
 
-SERIES = {"burbuja": ("Burbuja: de la indexación a ANTIFRÁGIL", reglas.SEXTOS), "muycara": ("Bolsa muy cara: de la indexación a ANTIFRÁGIL, hasta dejar un tercio", reglas.BAJADAS),
-          "compra": ("Compra: de ANTIFRÁGIL a la indexación", reglas.TRAMOS)}
+SERIES = {"burbuja": "Burbuja: de la indexación a ANTIFRÁGIL", "muycara": "Bolsa muy cara: de la indexación a ANTIFRÁGIL, hasta dejar un tercio", "compra": "Compra: de ANTIFRÁGIL a la indexación"}
 
 
 def _pct(x):

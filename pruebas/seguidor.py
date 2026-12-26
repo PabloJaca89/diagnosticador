@@ -80,9 +80,9 @@ class Seguidor(Z.Cartera):
                 assert PARTE[q.group(1) or q.group(2)] == 5 - int(q.group(3)), c
                 assert fin.endswith(" Sobra lo que pase de un tercio de lo que suman la indexación y ANTIFRÁGIL; si no pasa, nada. El PIAS no se toca." + MIN), c
                 self._vende("muy cara", (self.indexacion() - suman / 3) / PARTE[q.group(1) or q.group(2)], False)
-            elif q := re.match(r"Pasa (?:(un tercio) de ANTIFRÁGIL|(la mitad) de lo que quede en ANTIFRÁGIL|(todo) lo que quede en ANTIFRÁGIL) a la indexación \(mes ([1-3]) de 3\)\. (?:La bolsa |La compra ya está empezada )", c):
+            elif q := re.match(r"Pasa (?:(un tercio|la mitad) de ANTIFRÁGIL|(la mitad) de lo que quede en ANTIFRÁGIL|(todo) lo que quede en ANTIFRÁGIL) a la indexación \(mes ([1-3]) de ([23])\)\. (?:La bolsa |La compra ya está empezada )", c):
                 n = PARTE[q.group(1) or q.group(2) or q.group(3)]
-                assert n == 4 - int(q.group(4)) and fin.endswith(" Si no tienes nada en ANTIFRÁGIL, nada." + MIN), c
+                assert n == int(q.group(5)) + 1 - int(q.group(4)) and bool(q.group(1)) == (q.group(4) == "1") and fin.endswith(" Si no tienes nada en ANTIFRÁGIL, nada." + MIN), c
                 comprar = True
                 self._compra(self.anti() / n)
             else:

@@ -41,7 +41,7 @@ def construir(hoy, d, md, fecha_ecy, cape_t, toca, est):
     if m and m["que"] == "burbuja" and reglas.hay_orden(m):
         D.append((f"¿Y si la parte de este mes no llega a {n(reglas.MINIMO, 0)} €?", "Este mes no se mueve nada. Ejemplo con 4.800 €: el primer mes, un sexto son 800 €, nada; el segundo, un quinto son 960 €, nada; el tercero, un cuarto son 1.200 €, y ya se mueven."))
     if d["bajo"] and p is False:
-        k = reglas.hacen_falta(z, d["fase"] == "suelo") if z else None
+        k = reglas.hacen_falta(z, d["fase"] in reglas.EN_SUELO) if z else None
         D.append(("El S&P 500 está por debajo de su media de 40 semanas: ¿por qué no hay peligro?", f"Porque {reglas.NO_SE_VENDE[z]}" + (
                   ", aunque haya alarmas encendidas: es justo lo que hace falta para comprar. Si un primer viernes ya no está barata o ya no hay suelo, el peligro vuelve a contar." if z == "barata" else ".") if z and k is None else
                   f"Porque eso solo no basta: {'hace falta también una alarma encendida' if k == 1 else 'hacen falta también dos alarmas encendidas'} (paro, inflación o curva de tipos), y hoy {'no hay ninguna' if not si else 'solo está la de ' + si[0]}.".replace("la de el ", "la del ")))
@@ -49,8 +49,8 @@ def construir(hoy, d, md, fecha_ecy, cape_t, toca, est):
         D.append(("Hoy hay peligro: ¿vendo ya?", no))
     if d["fase"] == "bajista" and m and m["que"] != "peligro":
         D.append(("Hay tendencia bajista: ¿vendo?", "No por eso. Solo dice que un suelo ya es posible. Vender depende del peligro (punto 3) y de lo cara que esté la bolsa (puntos 4 y 5): desde 1929, vender en cuanto empieza una tendencia bajista habría dado peor resultado."))
-    if d["fase"] in ("suelo", "superada") and compra is False and z and not (est and est["abaratada"]):
-        D.append(("Hay suelo: ¿por qué no toca comprar?" if d["fase"] == "suelo" else "La corrección está superada: ¿por qué no toca comprar?", "Porque la bolsa no se ha abaratado desde la última vez que estuvo muy cara o en burbuja. Hacen falta las dos cosas." + (" Desde 1929, comprar tras una corrección superada con la bolsa muy cara o en burbuja salió bien en 1998 y mal en 1999, 2000 y 2022." if d["fase"] == "superada" and z in ("burbuja", "muy cara") else "")))
+    if d["fase"] in (*reglas.EN_SUELO, "superada") and compra is False and z and not (est and est["abaratada"]):
+        D.append(("Hay suelo: ¿por qué no toca comprar?" if d["fase"] in reglas.EN_SUELO else "La corrección está superada: ¿por qué no toca comprar?", "Porque la bolsa no se ha abaratado desde la última vez que estuvo muy cara o en burbuja. Hacen falta las dos cosas." + (" Desde 1929, comprar tras una corrección superada con la bolsa muy cara o en burbuja salió bien en 1998 y mal en 1999, 2000 y 2022." if d["fase"] == "superada" and z in ("burbuja", "muy cara") else "")))
     if compra is True and m and m["que"] != "compra":
         D.append(("Hoy se cumple lo que hace falta para comprar: ¿empiezo ya?", no))
     for nombre, v, cerca, umbrales in (("ECY", d["ecy"], .2, (reglas.ECY_MUY_CARA, reglas.ECY_BARATA, reglas.ECY_MUY_BARATA)), ("CAPE", d["cape"], 1, (reglas.CAPE_CARA, reglas.CAPE_MUY_CARA))):

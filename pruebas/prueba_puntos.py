@@ -61,8 +61,8 @@ def caidas(px):
     return [None if k < 251 else p <= 0.9 * max(x for _, x in px[k - 251:k + 1]) + 1e-9 for k, (_, p) in enumerate(px)]
 
 
-def dia_a_dia(m50, cae, viernes):
-    """(¿hundimiento?, puntos de la recuperación), contado sesión a sesión con todos los datos. m50: [(día, valor)]; cae: lo de caidas(), de los mismos días."""
+def dia_a_dia(m50, cae, viernes, desde=dt.date(1900, 1, 1)):
+    """(¿hundimiento?, puntos de la recuperación), contado sesión a sesión con todos los datos. m50: [(día, valor)]; cae: lo de caidas(), de los mismos días. desde: solo cuentan las recuperaciones de después de ese día."""
     ult, puntos = None, []
     hund = False
     for k, (d, m) in enumerate(m50):
@@ -71,7 +71,7 @@ def dia_a_dia(m50, cae, viernes):
         if m <= 20 and cae[k]:
             ult, puntos = k, []
             hund = hund or d > viernes - dt.timedelta(weeks=26)
-        elif ult is not None and k - ult <= 130 and d > viernes - dt.timedelta(weeks=8):
+        elif ult is not None and k - ult <= 130 and d > viernes - dt.timedelta(weeks=8) and d > desde:
             puntos.append(15 if m >= 85 else 0)
     return hund, max(puntos or [0])
 
@@ -106,17 +106,26 @@ def amplitud(historias):
             vistos.add(debe)
             if (a["hundimiento"], a["recuperacion"], a["techo"]) != (*debe, debe[1]) or b != (debe[0], (debe[1], debe[1])):
                 mal.append(f"historia {s}, {w}: tendría que dar {debe}; la web da {a} y el segundo cálculo {b}")
+            # el panel, que confirma un suelo: la recuperación tiene que ser de después del viernes del cierre más bajo, y solo cuenta si es seguro
+            m = w - dt.timedelta(weeks=S.randint(1, 10))
+            debe = dia_a_dia(m50, cae, w, m) == (True, 15)
+            x = g.panel_por_semana(ser(m50), set(), ser(px), [pd.Timestamp(m), pd.Timestamp(w)])
+            a, b = (x(1, 0), bool(x.dudas)), V.hundimiento_y_recuperacion(m50, set(), px, w, m)
+            vistos.add(("panel", debe))
+            if a != (debe, False) or (b[0] is True and b[1][0] == 15) != debe:
+                mal.append(f"historia {s}, panel del {w} con el mínimo el {m}: tendría que dar {debe}; la web da {a} y el segundo cálculo {b}")
             # con tres días que faltan o son aproximados entre los últimos: lo que salga probando sus valores posibles
             u = [k for k, (d, _) in enumerate(m50) if d <= w]
             tres = sorted(S.sample(u[-(12 if S.random() < .5 else 175):], 3))
             propios = {m50[k][0] for k in tres if S.random() < .5}
             op = [[m50[k][1] + z for z in (-1.5, 0, 1.5)] + [q for q in (20, 85) if abs(q - m50[k][1]) <= 1.5] if m50[k][0] in propios else [0, 20, 50, 85, 100] for k in tres]
-            res = set()
+            res, confirma = set(), set()
             for xs in itertools.product(*op):
                 otra = list(m50)
                 for k, x in zip(tres, xs):
                     otra[k] = (m50[k][0], x)
                 res.add(dia_a_dia(otra, cae, w))
+                confirma.add(dia_a_dia(otra, cae, w, m) == (True, 15))
             quedan = [(d, x) for k, (d, x) in enumerate(m50) if k not in tres or d in propios]
             hs, rs = {x[0] for x in res}, {x[1] for x in res}
             debe = (hs.pop() if len(hs) == 1 else None, min(rs), max(rs))
@@ -124,6 +133,11 @@ def amplitud(historias):
             vistos.add((debe[0] is None, debe[1] != debe[2]))
             if (a["hundimiento"], a["techo"]) != (debe[0], debe[2]) or a["recuperacion"] != (debe[1] if debe[1] == debe[2] else None) or b != (debe[0], debe[1:]):
                 mal.append(f"historia {s}, {w}, con días dudosos {[str(m50[k][0]) for k in tres]}: tendría que dar {debe}; la web da {a} y el segundo cálculo {b}")
+            x = g.panel_por_semana(ser(quedan), {pd.Timestamp(x) for x in propios}, ser(px), [pd.Timestamp(m), pd.Timestamp(w)])
+            a, b = x(1, 0), V.hundimiento_y_recuperacion(quedan, propios, px, w, m)
+            vistos.add(("panel dudoso", len(confirma) > 1))
+            if a != (confirma == {True}) or (b[0] is True and b[1][0] == 15) != a or len(confirma) > 1 and not x.dudas or confirma == {True} and x.dudas:
+                mal.append(f"historia {s}, panel del {w} con el mínimo el {m} y días dudosos {[str(m50[k][0]) for k in tres]}: puede ser {confirma}; la web da {a} (dudas: {x.dudas}) y el segundo cálculo {b}")
             if len(mal) > 3:
                 return mal, n, vistos
     return mal, n, vistos
@@ -214,6 +228,10 @@ AVERIAS = [
     ("el cálculo propio se da por exacto", g, 'AMPLITUD_MARGEN if f in propias else 0.0', '0.0'),
     ("la caída, desde el máximo de 200 sesiones", g, 'c.rolling(252).max()', 'c.rolling(200).max()'),
     ("la capitulación, con el ECY de hoy todas las semanas", g, 'ecy_m if q == 0 else ecy_m[sale <= w]', 'ecy_m'),
+    ("el panel cuenta una recuperación anterior al mínimo", g, "semanas[i], semanas[m])", "semanas[i])"),
+    ("lo dudoso del panel se da por bueno", g, 'bool(a["hundimiento"] and a["recuperacion"] == reglas.ESCALONES[0][1])', 'bool(a["hundimiento"] is not False and a["techo"])'),
+    ("lo dudoso del panel no se apunta", g, "mira.dudas.add((i, m))", "pass"),
+    ("segundo cálculo: el panel cuenta una recuperación anterior al mínimo", V, "and (desde is None or px[z[0]][0] > desde)]", "]"),
     ("segundo cálculo: sin tope", V, "59 if v == 50 else 49)", "100)"),
     ("segundo cálculo: basta el hundimiento y la confirmación", V, "if h and c and x == 15:", "if h and c:"),
     ("segundo cálculo: lo que falta es que no", V, "{s.get(HUNDIMIENTO)} if s.get(HUNDIMIENTO) is not None else {True, False}", "{bool(s.get(HUNDIMIENTO))}"),
@@ -266,7 +284,7 @@ if __name__ == "__main__":
     m2, n2, vistos = amplitud(N)
     m3, cta = capitulacion(max(12, N // 8))
     mal = m1 + m2 + m3 + bordes()
-    falta = {(h, r) for h in (True, False) for r in (0, 15)} | {(True, True), (True, False), (False, True)}
+    falta = {(h, r) for h in (True, False) for r in (0, 15)} | {(True, True), (True, False), (False, True)} | {(x, y) for x in ("panel", "panel dudoso") for y in (True, False)}
     mal += [f"no se ha probado {x}" for x in falta - vistos if x != (False, 15)] + ([] if min(cta) else ["la capitulación no se ha probado en los dos sentidos"])
     print(f"Puntuación: {n1} combinaciones; amplitud: {n2} viernes de {N} historias; capitulación: {sum(cta)}; fallos: {len(mal)}")
     for x in mal[:8]:
