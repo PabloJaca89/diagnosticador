@@ -25,7 +25,8 @@ RAIZ = os.path.dirname(AQUI)
 HUN, REC, TEN, CAP = "Hundimiento de la bolsa", "Recuperación tras el hundimiento", "Tendencia (S&P 500 sobre su media de 40 semanas)", "Capitulación a largo"
 # Un suelo con la forma de los de verdad: (semanas antes del viernes con el que se decide, ese día y los siguientes: % de empresas sobre su media de 50 sesiones, precio del S&P 500 entre el real)
 suelo = lambda m, ahora=1.0, hace=10, rec=5: {"suelo": ((hace + 1, 35, .9), (hace, 12, .79), (hace - 2, 45, .85), (rec + 1, 65, (.85 + ahora) / 2), (rec, m, ahora), (rec - 1, 60, ahora))}
-BAJO_SU_MEDIA = {"suelo": ((11, 35, .78), (10, 12, .60), (8, 45, .66), (6, 65, .74), (4, 70, .80))}      # como en mayo de 2020: ha subido más de un 15 % desde su mínimo y sigue por debajo de su media
+# Como en mayo de 2020: ha subido más de un 15 % desde su mínimo y sigue por debajo de su media. El precio ya no cambia en el último mes de Shiller: si no, el bono que casa con ese CAPE daría un salto imposible
+BAJO_SU_MEDIA = {"suelo": ((15, 35, .78), (14, 12, .60), (12, 45, .66), (10, 65, .74), (9, 70, .80))}
 C40 = suelo(88)                                             # suelo completo (hundimiento, recuperación y tendencia); y, además, el S&P 500 ha subido más de un 15 % desde su mínimo
 PV = {"dia": "2026-12-04"}
 NADA = {"sahm": 0.1}                                         # ninguna alarma
