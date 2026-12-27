@@ -76,7 +76,7 @@ QUÉ ES CADA COSA
   · Ejemplo: 60.000 € en la indexación y 20.000 € en ANTIFRÁGIL son 80.000 €. El primer mes se venden 40.000 € y el segundo, los 20.000 € que quedan.
   · Por qué no se vende con la bolsa barata y con suelo: eso es justo lo que hace falta para comprar (punto 6). Ejemplo: el 15-05-2020 la bolsa estaba barata y el S&P 500 ya había subido un 24 % desde su cierre semanal más bajo, pero seguía por debajo de su media y había dos alarmas encendidas, la del paro y la de la curva de tipos. Vender habría sido un error: un año después estaba un 46 % más arriba.
 4 · BURBUJA: SE SALE DEL TODO, EN 6 MESES
-  · Un sexto cada mes. Como se calcula sobre lo que queda, el primer mes es 1/6 de los fondos de indexación; el segundo, 1/5; el tercero, 1/4; el cuarto, 1/3; el quinto, la mitad; y el sexto, todo, con el PIAS.
+  · Un sexto cada mes. Como se calcula sobre lo que queda, el primer mes es 1/6 de los fondos de indexación; el segundo, 1/5; el tercero, 1/4; el cuarto, 1/3; el quinto, la mitad; y el sexto, todo, con el PIAS. Así sale cada mes el mismo dinero, si los precios no cambian. Ejemplo: con 60.000 € en los fondos, 10.000 € cada mes.
   · Si la bolsa deja de estar en burbuja, se para. Si vuelve a estarlo, sigue por donde iba. Si entre medias ha habido una venta por peligro o una compra, empieza de cero.
 5 · BOLSA MUY CARA: SE BAJA HASTA UN TERCIO, EN 4 MESES
   · En la indexación se queda un tercio del dinero que se mueve. Lo que pasa de ese tercio es lo que sobra, y sale en 4 meses: el primero, 1/4 de lo que sobra; el segundo, 1/3 de lo que siga sobrando; el tercero, la mitad; y el cuarto, todo.
@@ -149,9 +149,9 @@ GAMMA DE LOS CREADORES DE MERCADO (mil M$ por cada 1 % que se mueve el S&P 500; 
 DIX (SqueezeMetrics, 24-12-2026) 45,2 %
 Blackout de recompras (estimado empresa por empresa): Hoy (27-12-2026) está en blackout el 42 % del S&P 500 por capitalización; mayoría en blackout del 30-12-2026 al 05-02-2027. Estimado con 500 de 503 empresas.
 REGISTRO DE ACIERTOS EN VIVO (lo que decía la web cada día frente a lo que hizo después el S&P 500 con dividendos): 5 cierres registrados desde el 17-12-2026. Los primeros resultados, a partir del 17-01-2027.
-ÚLTIMA COMPROBACIÓN HISTÓRICA DE LAS SEÑALES: hecha el sábado 26-12-2026 a las 18:31 (hora peninsular), con datos hasta el cierre del viernes 18-12-2026: todo en orden: ninguna señal que suma puntos ha dejado de funcionar. Detalle: https://pablojaca89.github.io/diagnosticador/comprobacion.html
+ÚLTIMA COMPROBACIÓN HISTÓRICA DE LAS SEÑALES: hecha el domingo 27-12-2026 a las 12:39 (hora peninsular), con datos hasta el cierre del viernes 18-12-2026: todo en orden: ninguna señal que suma puntos ha dejado de funcionar. Detalle: https://pablojaca89.github.io/diagnosticador/comprobacion.html
 DETECTOR DE FALLOS: 4 sin descargar · 1 de la copia guardada · 1 del respaldo de Yahoo Finance. Ratio put/call (Cboe): NO SE HA PODIDO DESCARGAR hoy; Futuros: Gas natural Europa (TTF) en ICE (curva incompleta): NO SE HA PODIDO DESCARGAR hoy; Futuros: Gas natural Europa (TTF): NO SE HA PODIDO DESCARGAR hoy; Expectativas de la Fed (Kalshi): NO SE HA PODIDO DESCARGAR hoy; Fechas de resultados (Nasdaq): Se usa la COPIA GUARDADA; Precios de 39 fondos (Yahoo Finance en lugar de Tiingo): Se usa el RESPALDO (Yahoo Finance).
-PROGRAMA COMPROBADO EL 26-12-2026.
+PROGRAMA COMPROBADO EL 27-12-2026.
 CUPO QUE QUEDA EN LAS FUENTES (estimación propia): Tiingo, 1 GB de datos al mes: queda AGOTADO (lo dice la propia fuente); FRED, 120 consultas por minuto: como mucho 69 en un minuto hoy (132 en el día): queda 43 %; BLS, 25 consultas al día: 0 hoy: queda 100 %.
 
 PANORAMA POR BLOQUES (lecturas descriptivas; no cambian ninguna regla)
