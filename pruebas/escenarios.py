@@ -566,8 +566,8 @@ def revisa_permanente(plano, txt):
     partes = [int(a) / int(b) for a, b in re.findall(r", (\d+)/(\d+)[;.]", next((x for x in trozo.splitlines() if "multiplicando esa suma" in x), ""))]
     if len(partes) != len(ajusta) or any(abs(a - b / sum(ajusta)) > 1e-9 for a, b in zip(partes, ajusta)):
         mal.append(f"PERMANENTE: las partes del ajuste de enero son {partes}")
-    ej = [int(x.replace(".", "")) for x in re.findall(r"\d{1,3}(?:\.\d{3})+", next((x for x in trozo.splitlines() if "Ejemplo:" in x), ""))]
-    if len(ej) != 9:
+    ej = [int(x.replace(".", "")) for x in re.findall(r"\d{1,3}(?:\.\d{3})+|\b\d{3}\b", next((x for x in trozo.splitlines() if "Ejemplo:" in x), ""))]
+    if len(ej) != 10:
         mal.append(f"PERMANENTE: no se entiende el ejemplo: {ej}")
     else:
         total, inv, hay_inv, vende_inv, amu, hay_amu, vende_amu, dbmfe, hay_dbmfe, compra = ej
