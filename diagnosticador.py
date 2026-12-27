@@ -4659,6 +4659,7 @@ def main():
                **{k_: (_hoy(DECIDEN[k_]) if k_ != "bajo" or D[k_] is None else "") + _expl[DECIDEN[k_]]["det"] for k_ in ("bajo", "paro", "inflacion", "curva", "fed")}}
     with parte("Las tres preguntas", H, '<p class="nota"><b>Las tres tarjetas (cómo de cara está la bolsa, peligro y compra):</b> hoy no se pueden enseñar (ver el detector de fallos).</p>'):
         H.append(tablero.tarjetas(D, MD, ESTADO, MAS))
+    _tabla_p = lambda filas_, puntos: ('<table class="p-tabla"><tr><th>Señal</th>' + ('<th>Puntos</th>' if puntos else '') + '<th>Hoy</th></tr>' + "".join(x["html"] for x in filas_) + '</table>')
     # Lo que decide sale solo en las tarjetas, con su explicación al pulsar cada línea (petición del autor, 27-12-2026). Aquí, el dólar y lo que ha cambiado
     with parte("Panel de señales", H):
         H.append('<div class="panel-s">' + _tabla_p([x for x in F_CONTEXTO if x["nombre"] == "Dólar (DXY)"], False)
@@ -4683,7 +4684,6 @@ def main():
         AVISOS.append(("Dudas de hoy", f"no se pudieron preparar: {str(ex)[:80]}", "NO SE PUDIERON PREPARAR"))
     with parte("INSTRUCCIONES"):
         H[0] = H[0].replace("<!--INSTRUCCIONES-->", reglas.instrucciones_html() + dudas_html)
-    _tabla_p = lambda filas_, puntos: ('<table class="p-tabla"><tr><th>Señal</th>' + ('<th>Puntos</th>' if puntos else '') + '<th>Hoy</th></tr>' + "".join(x["html"] for x in filas_) + '</table>')
     with parte("Puntuación, panel", H):
         H.append(f'<details class="instr punt" id="puntuacion"><summary>PUNTUACIÓN: {punt} de 100 (solo información: no decide nada)</summary><div class="panel-s"><div class="p-punt"><div class="p-punt-n {col_pt}">{punt}<span>/100</span></div>'
                  f'<div><b>Puntuación</b>{i("puntuacion")}<br><span class="nota">{e(TRAMO_PUNT(punt))}</span>'
