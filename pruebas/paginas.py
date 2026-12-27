@@ -43,7 +43,7 @@ def revisa(pg, ruta, ancho, toca, orden=None):
         mal.append("no se ve «Qué toca ahora»")
     junto = lambda t: re.sub(r"\s+", " ", t)
     if orden:                                                              # la del mes, en el recuadro grande; las demás, en la tabla de debajo
-        mal += [f"en el recuadro no se lee «{z}»" for z in (orden["titular"], orden["porque"], orden["detalle"], *((orden["hecha"]["orden"], orden["hecha"]["fecha"]) if orden["hecha"] else ()), *((orden["luego"]["fecha"],) if orden["luego"] else ()))
+        mal += [f"en el recuadro no se lee «{z}»" for z in (orden["titular"], orden["porque"], orden["detalle"], orden["aclara"], (orden["luego"] or {}).get("aclara", ""), *((orden["hecha"]["orden"], orden["hecha"]["fecha"]) if orden["hecha"] else ()), *((orden["luego"]["fecha"],) if orden["luego"] else ()))
                 if junto(z).strip().lower() not in x["recuadro"].lower()]
         if not 0 < x["titular"] < 800:
             mal.append(f"la orden del mes no se ve al abrir la página ({x['titular']:.0f} px)")

@@ -169,7 +169,7 @@ def orden(o, toca, ojo=""):
         h.append(f'<p class="tb-p">{_t(o["porque"])}</p>')
     if o["clase"] in ("vende", "compra"):
         van, de = o["paso"]
-        h.append(f'<p class="tb-m">Mes {van} de {de}</p>{_pasos(o["paso"])}<p class="tb-d">{_t(o["detalle"])} <a href="#sim" class="tb-sim">Calcúlalo en euros con el simulador</a></p>')
+        h.append(f'<p class="tb-m">Mes {van} de {de}</p>{_pasos(o["paso"])}<p class="tb-d">{_t(o["detalle"])} <a href="#sim" class="tb-sim">Calcúlalo en euros con el simulador</a></p>' + (f'<p class="tb-d nota">{_t(o["aclara"])}</p>' if o["aclara"] else ""))
     cajas = []
     if o["hecha"]:
         x = o["hecha"]
@@ -177,7 +177,7 @@ def orden(o, toca, ojo=""):
                      + f'{_t(x["por"])}.</p></div>')
     if o["luego"]:
         x = o["luego"]
-        cajas.append(f'<div><h4>Próxima revisión: {_t(x["fecha"])}</h4><p>' + ("Hoy falta un dato para saber qué saldría." if not x["se_sabe"] else f'Si los datos siguen como hoy, tocará esto: {_t(x["orden"])}.' if x["orden"] else f'Si los datos siguen como hoy, no habrá que mover nada. {_t(x["porque"])}') + '</p></div>')
+        cajas.append(f'<div><h4>Próxima revisión: {_t(x["fecha"])}</h4><p>' + ("Hoy falta un dato para saber qué saldría." if not x["se_sabe"] else f'Si los datos siguen como hoy, tocará esto: {_t(x["orden"])}.' if x["orden"] else f'Si los datos siguen como hoy, no habrá que mover nada. {_t(x["porque"])}') + '</p>' + (f'<p class="nota">{_t(x["aclara"])}</p>' if x.get("aclara") else "") + '</div>')
     if cajas:
         h.append(f'<div class="tb-dos">{"".join(cajas)}</div>')
     CLS = {reglas.SI: "si", reglas.NO: "no", reglas.MIRA: "mira", reglas.FALTA: "falta"}

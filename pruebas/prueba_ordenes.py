@@ -238,18 +238,18 @@ CASOS = [
     ("sin el CAPE, con el ECY por debajo de 1,5, tampoco: podría ser burbuja o solo muy cara", [(F, d(1.0, None))], _O, "NO SE PUEDE DECIDIR HOY. Falta el CAPE de Shiller."),
     ("sin el CAPE, pero con la curva invertida, sí: es burbuja en cualquier caso", [(F, d(1.0, None, "curva"))], _O, "SÍ. Pasa un sexto de tus fondos"),
     ("el dato vuelve el último viernes del mes y el sábado ya es del siguiente", [(A, d(None, 38)), ("2027-04-30", d(*BU))], _O, "SÍ. Pasa un sexto de tus fondos"),
-    ("burbuja, segundo mes", [(F, d(*BU)), (M, d(*BU))], _O, "SÍ. Pasa un quinto de tus fondos de indexación a ANTIFRÁGIL (mes 2 de 6)."),
+    ("burbuja, segundo mes", [(F, d(*BU)), (M, d(*BU))], _O, "SÍ. Pasa un quinto de lo que te quede en tus fondos de indexación a ANTIFRÁGIL (mes 2 de 6)."),
     ("burbuja, sexto mes: todo, con el PIAS", [("2027-01-08", d(*IN))] + [(x, d(*BU)) for x in (F, M, A, Y, J, "2027-07-02")], _O, "SÍ. Pasa toda la indexación que te quede, con el PIAS, a ANTIFRÁGIL (mes 6 de 6)."),
     ("burbuja, séptimo mes: ya está todo ordenado", [(x, d(*BU)) for x in (F, M, A, Y, J, "2027-07-02", "2027-08-06")], _O, "NO. Este mes no hay orden nueva. La bolsa sigue en burbuja y los 6 meses ya se ordenaron. Si algo no se pasó"),
     ("si deja de haber burbuja, se para", [(F, d(*BU)), (M, d(*CA))], _O, "NO. Este mes no hay orden nueva. La bolsa está cara y no se ha abaratado desde la última vez que estuvo muy cara. Todo se queda como está. Se vuelve a mirar el 02-04-2027."),
-    ("y si vuelve, sigue por donde iba", [(F, d(*BU)), (M, d(*CA)), (A, d(*BU))], _O, "SÍ. Pasa un quinto de tus fondos de indexación a ANTIFRÁGIL (mes 2 de 6)."),
+    ("y si vuelve, sigue por donde iba", [(F, d(*BU)), (M, d(*CA)), (A, d(*BU))], _O, "SÍ. Pasa un quinto de lo que te quede en tus fondos de indexación a ANTIFRÁGIL (mes 2 de 6)."),
     ("si entre medias hubo peligro, empieza de cero", [(F, d(*BU)), (M, d(*BU, "bajo", "paro")), (A, d(*BU))], _O, "SÍ. Pasa un sexto de tus fondos"),
     ("el ECY bajo sin nada que lo confirme no es burbuja: se baja a un tercio", [(F, d(1.0, 25))], _O,
      "SÍ. Pasa a ANTIFRÁGIL un cuarto de lo que sobra en la indexación (mes 1 de 4). La bolsa está muy cara: se baja poco a poco, hasta dejar en la indexación un tercio. Sobra lo que pase de un tercio de lo que suman la indexación y ANTIFRÁGIL; si no pasa, nada."),
     ("con la curva invertida sí lo es", [(F, d(1.0, 25, "curva"))], _O, "SÍ. Pasa un sexto de tus fondos"),
     ("un CAPE de 35 es muy cara aunque el ECY no sea bajo", [(F, d(2.0, 35))], _O, "SÍ. Pasa a ANTIFRÁGIL un cuarto"),
     ("con 34,9, no", [(F, d(2.0, 34.9))], _O, "NO. Este mes no hay orden nueva. La bolsa está cara"),
-    ("muy cara, cuarto mes", [(x, d(*MC)) for x in (F, M, A, Y)], _O, "SÍ. Pasa a ANTIFRÁGIL todo lo que sobra en la indexación (mes 4 de 4)."),
+    ("muy cara, cuarto mes", [(x, d(*MC)) for x in (F, M, A, Y)], _O, "SÍ. Pasa a ANTIFRÁGIL todo lo que siga sobrando en la indexación (mes 4 de 4)."),
     ("muy cara, quinto mes: se queda el tercio", [(x, d(*MC)) for x in (F, M, A, Y, J)], _O, "NO. Este mes no hay orden nueva. La bolsa sigue muy cara y los 4 meses ya se ordenaron: se queda el tercio."),
     ("de burbuja a muy cara: se baja hasta un tercio", [(F, d(*BU)), (M, d(*MC))], _O, "SÍ. Pasa a ANTIFRÁGIL un cuarto"),
     ("muy cara después de una venta por peligro: no se baja más", [(F, d(*MC, "bajo", "paro")), (M, d(*MC))], _O, "NO. Este mes no hay orden nueva. La bolsa está muy cara, pero ya se vendió por peligro: no se baja más."),
@@ -349,7 +349,7 @@ CASOS = [
     ("si se pone muy cara, la compra se deja", [(F, d(*BA, "suelo")), (M, d(*MC, "suelo"))], _O, "SÍ. Pasa a ANTIFRÁGIL un cuarto"),
     ("con una burbuja entre medias, la compra siguiente empieza de cero", [(F, d(*BA, "suelo")), (M, d(*BU)), (A, d(*BA, "suelo"))], _O, _C),
     ("con una burbuja entre medias, la bajada a un tercio empieza de cero", [(F, d(*MC)), (M, d(*BU)), (A, d(*MC))], _O, "SÍ. Pasa a ANTIFRÁGIL un cuarto de lo que sobra"),
-    ("si deja de estar muy cara y vuelve a estarlo, la bajada sigue por donde iba", [(F, d(*MC)), (M, d(*CA)), (A, d(*MC))], _O, "SÍ. Pasa a ANTIFRÁGIL un tercio de lo que sobra en la indexación (mes 2 de 4)."),
+    ("si deja de estar muy cara y vuelve a estarlo, la bajada sigue por donde iba", [(F, d(*MC)), (M, d(*CA)), (A, d(*MC))], _O, "SÍ. Pasa a ANTIFRÁGIL un tercio de lo que siga sobrando en la indexación (mes 2 de 4)."),
     ("y si entre medias se abarató, empieza de cero", [(F, d(*MC)), (M, d(*BA, "paro")), (A, d(*MC))], _O, "SÍ. Pasa a ANTIFRÁGIL un cuarto de lo que sobra"),
     ("una venta por peligro después de una compra vuelve a ser la primera", [(F, d(*IN, "bajo", "paro", "curva")), (M, d(*BA, "suelo")), (A, d(*IN, "bajo", "paro", "curva"))], _O, _V1),
     ("aportación con la bolsa intermedia", [(M, d(*IN))], _P, "SÍ. Al bloque de ANTIFRÁGIL que menos pese."),
@@ -468,7 +468,7 @@ def _al_dia(g, VIEJA):
             mal.append("la libreta antigua, puesta al día y guardada, no se lee igual")
         l3 = g.apuntar(l2, dt.date(2027, 1, 1), d(0.96, 38.7))
         x = web(g, l3["estado"], dt.date(2027, 1, 1), d(0.96, 38.7))[0]
-        if x[1] != "SÍ" or not x[2].startswith("Pasa un quinto de tus fondos de indexación a ANTIFRÁGIL (mes 2 de 6)."):
+        if x[1] != "SÍ" or not x[2].startswith("Pasa un quinto de lo que te quede en tus fondos de indexación a ANTIFRÁGIL (mes 2 de 6)."):
             mal.append(f"con la libreta antigua, en enero dice «{x[1]}. {x[2]}»")
     return mal
 
@@ -609,6 +609,28 @@ def festivos(g):
     return mal
 
 
+def aclaraciones(g):
+    """«Un quinto de lo que quede» se explica con un ejemplo, y sus cuentas tienen que salir: solo en los meses de en medio, y con la misma fracción que dice la orden."""
+    mal, partes = [], {"un sexto": 6, "un quinto": 5, "un cuarto": 4, "un tercio": 3, "la mitad": 2}
+    for que, de in (("burbuja", 6), ("muy cara", 4), ("compra", 3), ("compra", 2), ("peligro", 2)):
+        for van in range(1, de + 1):
+            o, t, quien = g.orden(que, van, de), g.aclara(que, van, de), f"{que}, mes {van} de {de}"
+            medio = que != "peligro" and 1 < van < de
+            if bool(t) != medio:
+                mal.append(f"aclaración de {quien}: {'falta' if medio else 'sobra'}")
+            if que != "peligro" and van > 1 and not re.search(r"lo que (?:te )?quede|que te quede|lo que siga sobrando", o):
+                mal.append(f"la orden de {quien} no dice que la parte es de lo que queda: «{o}»")
+            if not t or not medio:
+                continue
+            c = [int(x.replace(".", "")) for x in re.findall(r"([\d.]+) €", t)]
+            p = [partes[x.lower()] for x in re.findall(r"un sexto|un quinto|un cuarto|un tercio|la mitad", t, re.I)]
+            if len(c) != 4 or p != [de + 1 - van, de, de + 1 - van] or next(k for k in partes if k in o) != next(k for k, x in partes.items() if x == p[0]):
+                mal.append(f"aclaración de {quien}: «{t}»")
+            elif c[2] != c[0] - c[1] or c[3] * p[0] != c[2] or c[3] * de != c[0] or c[1] != c[3] * (van - 1):
+                mal.append(f"aclaración de {quien}: las cuentas no salen: «{t}»")
+    return mal
+
+
 def textos():
     """La compra nunca se hace de una vez, y ya no existen el aviso de venta, la compra fuerte ni la vuelta: ningún texto de la web puede decirlo."""
     mal, aqui = [], os.path.dirname(AQUI)
@@ -623,7 +645,7 @@ def textos():
 
 def todo(g, historias=60, corto=False):
     """Todas las comprobaciones: (cuentas, fallos). corto: para en el primer fallo."""
-    cta, mal = collections.Counter(), casos(g) + pasado(g) + festivos(g)            # lo rápido, primero
+    cta, mal = collections.Counter(), casos(g) + aclaraciones(g) + pasado(g) + festivos(g)            # lo rápido, primero
     if corto and mal:
         return cta, mal
     lote = [(*desde(ini), ini, 1.0) for ini in ((1998, 2003, 2009, 2012, 2015) if not corto else (1998,))]
@@ -657,6 +679,8 @@ def todo(g, historias=60, corto=False):
 
 # Errores metidos a propósito: (qué, texto del programa, texto cambiado). Todos tienen que ser detectados.
 AVERIAS = [
+    ("el ejemplo de lo que queda no cuadra", "10000 * (van - 1)", "10000 * van"),
+    ("la orden no dice que la parte es de lo que queda", "'tus' if van == 1 else 'lo que te quede en tus'", "'tus'"),
     ("la inflación salta con 3 puntos", 'INFLA, INFLA_MESES, INFLA_MIN = 2.5, 6, 3', 'INFLA, INFLA_MESES, INFLA_MIN = 3.0, 6, 3'),
     ("la inflación salta por debajo del 3 %", 'bool(sube >= INFLA and nivel_i > INFLA_MIN)', 'bool(sube >= INFLA)'),
     ("sin el dato de inflación, no hay alarma", 'return None if sube is None or nivel_i is None else', 'return False if sube is None or nivel_i is None else'),

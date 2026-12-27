@@ -72,13 +72,13 @@ SITUACIONES = {
     "alarmas_arriba": {**PV, **PARO, **INFLA, **CURVA, **SUBE, "espera": {"peligro": False, "datos": {"bajo": False}}, "orden": SEXTO},      # las tres encendidas, pero el S&P 500 está por encima de su media
     # --- burbuja y bolsa muy cara
     "burbuja": {**PV, **NADA, "espera": {"tramo": "burbuja", "peligro": False}, "orden": SEXTO},
-    "burbuja_quinto": {**PV, **NADA, "cuentas": {"sextos": 4}, "espera": {"tramo": "burbuja"}, "orden": "Pasa la mitad de tus fondos de indexación a ANTIFRÁGIL (mes 5 de 6)"},
+    "burbuja_quinto": {**PV, **NADA, "cuentas": {"sextos": 4}, "espera": {"tramo": "burbuja"}, "orden": "Pasa la mitad de lo que te quede en tus fondos de indexación a ANTIFRÁGIL (mes 5 de 6)"},
     "burbuja_ultimo": {**PV, **NADA, "cuentas": {"sextos": 5}, "espera": {"tramo": "burbuja"}, "orden": "Pasa toda la indexación que te quede, con el PIAS, a ANTIFRÁGIL (mes 6 de 6)"},
     "burbuja_terminada": {**PV, **NADA, "cuentas": {"sextos": 6}, "espera": {"tramo": "burbuja"}, "sin_orden": True},
     "burbuja_curva": {**PV, **NADA, **MUY_CARA, "curva": (8, -0.5), **SUBE, "espera": {"tramo": "burbuja", "peligro": False}, "orden": SEXTO},      # el CAPE no llega a 30, pero lo confirma la curva
     "muy_cara": {**PV, **NADA, **MUY_CARA, "espera": {"tramo": "muy cara", "ecy": 1.2}, "orden": SOBRA},
     "muy_cara_cape": {**PV, **NADA, "ecy": 2.8, "cape": 38, "espera": {"tramo": "muy cara", "ecy": 2.8}, "orden": SOBRA},      # con el CAPE en 35 o más, muy cara diga lo que diga el ECY
-    "muy_cara_ultimo": {**PV, **NADA, **MUY_CARA, "cuentas": {"bajadas": 3}, "espera": {"tramo": "muy cara"}, "orden": "Pasa a ANTIFRÁGIL todo lo que sobra en la indexación (mes 4 de 4)"},
+    "muy_cara_ultimo": {**PV, **NADA, **MUY_CARA, "cuentas": {"bajadas": 3}, "espera": {"tramo": "muy cara"}, "orden": "Pasa a ANTIFRÁGIL todo lo que siga sobrando en la indexación (mes 4 de 4)"},
     "muy_cara_vendida": {**PV, **NADA, **MUY_CARA, "cuentas": {"ventas": 1}, "espera": {"tramo": "muy cara"}, "sin_orden": True},
     "cara": {**PV, **NADA, **CARA, "espera": {"tramo": "cara"}, "sin_orden": True},
     "intermedia": {**PV, **NADA, **INTERMEDIA, "espera": {"tramo": "intermedia"}, "sin_orden": True},

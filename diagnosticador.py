@@ -4431,11 +4431,11 @@ def main():
                   + (f" Mediana del CAPE mundial desde 1980: {fmt(cm['mediana'], 1)}" + (f"; máximo {fmt(cm['alto'][0], 1)} ({_mes_en(cm['alto'][1])}); mínimo {fmt(cm['bajo'][0], 1)} ({_mes_en(cm['bajo'][1])})"
                      if cm.get("alto") and cm.get("bajo") else "") + "." if cm is not None else "")
                   + (f" En esa misma ventana, el CAPE del S&P 500 está en el percentil {fmt(em['pct_sp_1980'], 0)}." if em is not None and em.get("pct_sp_1980") is not None else ""))]
-        card_v = (f'<div class="ind" id="ind-5"><div class="t"><b>Valoración</b>{i("ind_val")}</div><div class="v"><span class="etq {COL_NIVEL.get(NIVEL, "gris")}">{e("BOLSA " + tablero.NOMBRES[NIVEL].upper() if NIVEL else "SIN DATO")}</span></div>'
+        card_v = (f'<div class="ind" id="ind-5"><div class="t"><b>Valoración</b>{i("ind_val")}</div><div class="v"><span class="etq {COL_NIVEL.get(NIVEL, "gris")}">{e(("BOLSA EN " if NIVEL == "burbuja" else "BOLSA ") + tablero.NOMBRES[NIVEL].upper() if NIVEL else "SIN DATO")}</span></div>'
                   + (f'<div class="medidor">{svg_medidor(ecy, 0, 7, [(reglas.ECY_MUY_CARA, ROJO), (reglas.ECY_BARATA, AMBAR), (7, VERDE)], marcas=[reglas.ECY_MUY_CARA, reglas.ECY_BARATA], izq="muy cara", der="barata")}</div>'
                      if ecy is not None else "")
                   + '<table class="val"><tr><th></th><th>EE. UU. (decide)</th><th>Mundo (consulta)</th></tr>' + "".join(f"<tr><td>{a_}</td><td>{b_}</td><td>{c_}</td></tr>" for a_, b_, c_ in filas_v) + '</table>'
-                  '<div class="ev">La valoración explica buena parte de la rentabilidad a 10 años, pero no el momento (Campbell y Shiller, 1998): por eso se sale poco a poco y no se compra hasta que hay suelo.</div>'
+                  '<div class="ev">La valoración explica buena parte de la rentabilidad a 10 años, pero no el momento (Campbell y Shiller, 1998): por eso se sale poco a poco, y para comprar no basta con que esté barata.</div>'
                   '<details><summary>Cómo se calcula</summary><table>' + "".join(f"<tr><td>{e(a_)}</td><td>{e(b_)}</td></tr>" for a_, b_ in det_v) + '</table></details></div>')
 
     filas_p, punt, punt_max, falta_c = [], 0, 100, "toda la puntuación"
