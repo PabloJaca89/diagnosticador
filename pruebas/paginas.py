@@ -200,6 +200,9 @@ def toda_la_historia(pg, D):
     return mal
 
 
+PRESTADA = ({"DBMFE", "DBMF"}, "2025-04-28")        # DBMFE lleva la historia de DBMF antes de esa fecha: entre los dos solo cuenta lo de después (27-12-2026)
+
+
 def correlaciones(pg, ruta):
     """La tabla de correlaciones dice lo mismo que se calcula aquí con lo que dibuja la gráfica, en cada periodo y moneda, y cabe en su sitio."""
     pg.goto("file://" + os.path.abspath(ruta))
@@ -224,7 +227,11 @@ def correlaciones(pg, ruta):
             if len(celdas) != esperadas * (esperadas - 1):
                 mal.append(f"correlaciones {mon} {per}: {len(celdas)} casillas para {esperadas} activos")
             for a, b, x in celdas:
-                r = _pearson(corta[a], corta[b])
+                va, vb = corta[a], corta[b]
+                if {a, b} == PRESTADA[0]:
+                    n = sum(f >= PRESTADA[1] for f in D["f"][:fin][-(int(per) + 1):])
+                    va, vb = va[-n:], vb[-n:]
+                r = _pearson(va, vb)
                 v = None if x == "—" else float(x.replace("−", "-").replace(",", "."))
                 fino = min(y for t in (a, b) for y in corta[t] if y is not None) > 20      # con cifras muy pequeñas pesa el redondeo de la gráfica
                 if (r is None) != (v is None) or r is not None and (abs(r - v) > (0.012 if fino else 0.05) or abs(v) > 1):
