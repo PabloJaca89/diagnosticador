@@ -558,7 +558,7 @@ def revisa_permanente(plano, txt):
     trozo = txt.partition("INSTRUCCIONES DE LA PERMANENTE")[2].partition("PARA NO MEZCLAR LAS DOS")[0]
     en_txt = {a: int(b) for a, b in re.findall(r"\(([A-Z]{2}[A-Z0-9]{10})\), (\d+) %$", trozo, re.M)}
     caja = plano.partition("INSTRUCCIONES DE LA PERMANENTE")[2]
-    en_pag = {a: int(b) for a, b in re.findall(r"\(([A-Z]{2}[A-Z0-9]{10})\)(\d+) %", caja.partition("Pesos a ")[0])}
+    en_pag = {b: int(a) for a, b in re.findall(r"(\d+) % · [^·]*?\(([A-Z]{2}[A-Z0-9]{10})\)", caja.partition("Pesos a ")[0])}
     for donde, x in (("el texto", en_txt), ("la página", en_pag)):
         if x != PERMANENTE:
             mal.append(f"PERMANENTE: en {donde} salen {x}")

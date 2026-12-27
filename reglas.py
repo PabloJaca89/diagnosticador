@@ -434,10 +434,9 @@ PERMANENTE_REGLAS = [
 
 
 def permanente_html():
-    filas = "".join(f"<tr><td>{_html(b)}</td><td>{_html(p)}</td><td><b>{q} %</b></td></tr>" for b, p, q, _ in PERMANENTE)
     s = [f"<h4>{_html(t)}</h4><ul>" + "".join(f"<li>{_html(p)}</li>" for p in puntos) + "</ul>" for t, puntos in PERMANENTE_REGLAS]
-    s.insert(1, f'<h4>Qué lleva</h4><table><tr><th>Bloque</th><th>Producto</th><th>Peso</th></tr>{filas}</table>'
-                f'<p class="nota">Por bloques: indexación, {_por_bloque("Indexación")} %; ANTIFRÁGIL, {_por_bloque("ANTIFRÁGIL")} %; GESTIÓN ACTIVA, {_por_bloque("GESTIÓN ACTIVA")} %.</p>')
+    bloques = dict.fromkeys(x[0] for x in PERMANENTE)          # en lista y no en tabla: en el móvil la columna del peso se quedaba fuera de la vista
+    s.insert(1, "<h4>Qué lleva</h4>" + "".join(f"<p><b>{b}: {_por_bloque(b)} %</b></p><ul>" + "".join(f"<li><b>{x[2]} %</b> · {_html(x[1])}</li>" for x in PERMANENTE if x[0] == b) + "</ul>" for b in bloques))
     return ('<details class="instr" id="permanente"><summary>INSTRUCCIONES DE LA PERMANENTE: pesos fijos, sin señales</summary>' + "".join(s)
             + f'<p class="nota">Pesos a {FECHA_PERMANENTE}.</p></details>')
 
