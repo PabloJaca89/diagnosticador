@@ -259,6 +259,7 @@ CASOS = [
     ("con la barata, dos", [(F, d(*BA, "bajo", "inflacion", "curva"))], _O, _V1),
     ("con la muy barata, ni tres", [(F, d(*MB, "bajo", "paro", "inflacion", "curva"))], _O, "NO. Este mes no hay orden nueva. La bolsa está muy barata, pero hay tendencia bajista, todavía no hay suelo y están encendidas las alarmas del paro, la inflación y la curva de tipos. Se espera."),
     ("segundo mes con peligro, aunque no sea seguido", [(F, d(*CA, "bajo", "paro")), (M, d(*CA)), (A, d(*CA, "bajo", "paro"))], _O, "SÍ. Vende toda la indexación que te quede y pásala a ANTIFRÁGIL (2.º de 2)."),
+    ("peligro, burbuja y otra vez peligro: las ventas por peligro empiezan de cero", [(F, d(*CA, "bajo", "paro")), (M, d(*BU)), (A, d(*BU, "bajo", "paro"))], _O, _V1),
     ("tercer mes con peligro: ya no queda nada que ordenar", [(x, d(*CA, "bajo", "paro")) for x in (F, M, A)], _O, "NO. Este mes no hay orden nueva. Hay peligro: el S&P 500 está por debajo de su media de 40 semanas y está encendida la alarma del paro. Las dos ventas ya se ordenaron"),
     ("peligro a mitad de mes: no cuenta", [(F, d(*CA)), ("2027-02-12", d(*CA, "bajo", "paro"))], _O, "NO. Este mes no hay orden nueva. La bolsa está cara"),
     ("que el S&P 500 vuelva a estar sobre su media no hace volver", [(F, d(*CA, "bajo", "paro")), (M, d(*CA))], _O, "NO. Este mes no hay orden nueva. La bolsa está cara y no se ha abaratado"),
