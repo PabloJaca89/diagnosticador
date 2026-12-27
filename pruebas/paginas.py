@@ -281,7 +281,7 @@ def registro(pg, ruta, toca):
 
 GUARDADO = """async () => ({local: Object.keys(localStorage).filter(k => k !== 'tema'), sesion: Object.keys(sessionStorage), galletas: document.cookie,
   bases: (indexedDB.databases ? (await indexedDB.databases()).map(d => d.name) : []), caches: (self.caches ? await caches.keys() : []), url: location.href})"""
-LLENO = {"index": "20.000", "pias": "4.000", "tercio": "30000", "gamma": "4.000,50", "ga": "9000", "tendencia": "8.000", "neutral": "12.000", "oro": "0"}
+LLENO = {"index": "20.000", "tercio": "30000", "gamma": "4.000,50", "ga": "9000", "tendencia": "8.000", "neutral": "12.000", "oro": "0"}
 
 
 def simulador(pg, ruta, toca, vuelta):
@@ -321,7 +321,7 @@ def simulador(pg, ruta, toca, vuelta):
             contestado.append(i)
     pg.click("#sim-ver")
     r = re.sub(r"\s+", " ", pg.inner_text("#sim-r"))
-    if pg.inner_text("#sim-e").strip() or not all(x in r for x in ("Qué te toca ahora", "Cómo queda", "87.001 €", "Próxima revisión mensual")) or re.search("undefined|NaN|null|Infinity", r):
+    if pg.inner_text("#sim-e").strip() or not all(x in r for x in ("Qué te toca ahora", "Cómo queda", "83.001 €", "Próxima revisión mensual")) or re.search("undefined|NaN|null|Infinity", r):
         return mal + [f"el simulador no da un resultado completo ({contestado}): {pg.inner_text('#sim-e')} {r[:200]}"]
     y = pg.evaluate(VE)
     if y["ancho"] > y["ventana"] + 1 or pg.evaluate("[...document.querySelectorAll('#sim *')].some(x => x.getBoundingClientRect().right > document.querySelector('#sim').getBoundingClientRect().right + 1)"):

@@ -10,7 +10,7 @@ from collections import namedtuple
 # Lo que se sabe cada viernes: ECY, CAPE, las tres alarmas (¿encendida?), ¿S&P 500 por debajo de su media de 40 semanas?, la fase («normal», «correccion», «superada», «bajista» o «suelo») y ¿da la Fed su señal?
 Dia = namedtuple("Dia", "ecy cape paro inflacion curva bajo fase fed")
 BLOQUES = ("ga", "tendencia", "neutral", "oro")          # los 4 de ANTIFRÁGIL, al 25 %
-MINIMO, APORTE, COSTE = 1001.0, 1000.0, 0.001
+MINIMO, APORTE, COSTE = 1001.0, 500.0, 0.001
 
 
 def primer_viernes_de(anio, mes):
@@ -34,10 +34,10 @@ def dolar(cierres, umbral=0.05):
 
 
 class Cartera:
-    """Los fondos de indexación, el PIAS (también es indexación), Tercio, Gamma Global y los 4 bloques de ANTIFRÁGIL."""
-    def __init__(self, capital, indexacion=0.0, pias=0.0):
-        self.x = {"index": capital * indexacion, "pias": capital * pias, "tercio": capital * 0.15, "gamma": capital * 0.05}
-        resto = capital * (0.80 - indexacion - pias)
+    """La ADAPTATIVA: los fondos de indexación, Tercio, Gamma Global y los 4 bloques de ANTIFRÁGIL."""
+    def __init__(self, capital, indexacion=0.0):
+        self.x = {"index": capital * indexacion, "tercio": capital * 0.15, "gamma": capital * 0.05}
+        resto = capital * (0.80 - indexacion)
         for b in BLOQUES:
             self.x[b] = resto / 4
 
@@ -49,7 +49,7 @@ class Cartera:
 
     def crece(self, r):
         for k in self.x:
-            self.x[k] *= 1 + (r.get("pias", r["index"]) if k == "pias" else r[k])        # sin datos del PIAS: como los fondos
+            self.x[k] *= 1 + r[k]
 
     # ---- punto 8: reparto dentro de ANTIFRÁGIL. Si dos bloques pesan lo mismo (vacíos, después de una compra fuerte), el orden de siempre
     def _de_menos_a_mas(self):
@@ -89,12 +89,12 @@ class Cartera:
         self.entra_en_anti(dinero * (1 - COSTE))
 
     def indexacion(self):
-        return self.x["index"] + self.x["pias"]
+        return self.x["index"]
 
     def toda_a_anti(self):
-        """Lo que queda en los fondos y, con ello, el PIAS entero."""
+        """Todo lo que queda en los fondos de indexación."""
         m = self.indexacion()
-        self.x["index"] = self.x["pias"] = 0.0
+        self.x["index"] = 0.0
         self.entra_en_anti(m * (1 - COSTE))
         return m
 
@@ -193,13 +193,12 @@ def se_ha_abaratado(dias, antes=False):
     return antes
 
 
-def simular(viernes, dias, rend, capital=10000.0, indexacion=0.0, dentro=None, *, abaratada=False, fondo=None, pias=0.0, mensual=0.0):
+def simular(viernes, dias, rend, capital=10000.0, indexacion=0.0, dentro=None, *, abaratada=False, fondo=None):
     """viernes: fechas; dias: lo que se sabe cada viernes (Dia); rend[k]: rentabilidades de cada pieza por fecha (dict pieza -> valor). dentro(t, cartera, hecho): para mirar cada semana.
     abaratada: antes de empezar, ¿había estado barata desde la última vez muy cara o en burbuja?
     fondo: «caro» o «barato» cada viernes (punto 9); entonces la indexación son dos fondos: rend trae «index» (S&P 500) y «acwi», lo que entra va al que toca, lo que sale se toma de los
-    dos en proporción y nada se cambia de uno a otro. Las órdenes no dependen de ello. Sin fondo, todo es el mismo.
-    pias: parte del capital que está en el PIAS; mensual: su aportación fija, que entra siempre (el primer viernes de cada mes, antes de mirar nada)."""
-    c = Cartera(capital, indexacion, pias)
+    dos en proporción y nada se cambia de uno a otro. Las órdenes no dependen de ello. Sin fondo, todo es el mismo."""
+    c = Cartera(capital, indexacion)
     ventas = sextos = bajadas = 0                           # órdenes dadas: de peligro (2), de burbuja (6) y de bolsa muy cara (4)
     compras = 0                                             # por dónde va la compra: con 1 se ha pasado un tercio; con 2, queda lo de una sola orden; con 3, todo
     todo_dentro = False                                     # ¿se han dado todas las órdenes de compra sin ninguna venta después?
@@ -214,9 +213,6 @@ def simular(viernes, dias, rend, capital=10000.0, indexacion=0.0, dentro=None, *
                 acwi *= 1 + rend[t]["acwi"]
             c.crece(r)
         antes = c.x["index"]
-        if mensual and primer_viernes(v):
-            c.x["pias"] += mensual
-            flujos.append((v, mensual))
         h = []                                              # lo que se hace hoy: (qué, importe)
         if primer_viernes(v):                               # 1. Un solo día al mes, y solo lo primero que se cumpla
             d = dias[t]
@@ -253,21 +249,21 @@ def simular(viernes, dias, rend, capital=10000.0, indexacion=0.0, dentro=None, *
                     c.al_bloque_menor(APORTE)
                     h.append(("aportación a ANTIFRÁGIL", APORTE))
                 flujos.append((v, APORTE))
-            fondos, hay, mueve = c.x["index"], c.indexacion(), c.indexacion() + c.anti()
+            hay, mueve = c.indexacion(), c.indexacion() + c.anti()
             if que == "peligro" and ventas <= 2 and hay >= MINIMO:
-                m = min(fondos, mueve / 2)
+                m = mueve / 2
                 if ventas == 2 or hay <= mueve / 2:
-                    h.append(("peligro", c.toda_a_anti()))                     # el PIAS sale entero, con lo último
+                    h.append(("peligro", c.toda_a_anti()))
                 elif m >= MINIMO:
                     c.index_a_anti(m)
                     h.append(("peligro", m))
             elif que == "burbuja":
-                m = hay if sextos >= 6 else fondos / (7 - sextos)
+                m = hay if sextos >= 6 else hay / (7 - sextos)
                 if m >= MINIMO:
                     c.toda_a_anti() if sextos >= 6 else c.index_a_anti(m)
                     h.append(("burbuja", m))
             elif que == "muy cara" and bajadas <= 4:
-                m = min(fondos, (hay - mueve / 3) / (5 - bajadas))
+                m = (hay - mueve / 3) / (5 - bajadas)
                 if m >= MINIMO:
                     c.index_a_anti(m)
                     h.append(("muy cara", m))
@@ -276,16 +272,15 @@ def simular(viernes, dias, rend, capital=10000.0, indexacion=0.0, dentro=None, *
                 if m >= MINIMO:
                     c.anti_a_index(m)
                     h.append(("compra", m))
-            # ---- 10. Tope de Tercio
-            if c.x["tercio"] >= 0.20 * c.total():
-                m = c.x["tercio"] - 0.15 * c.total()
-                if m >= MINIMO:
-                    c.x["tercio"] -= m
-                    if que == "compra":
-                        c.x["index"] += m * (1 - COSTE)
-                    else:
-                        c.entra_en_anti(m * (1 - COSTE))
-                    h.append(("tope de Tercio", m))
+            # ---- 10. Tope de Tercio: solo lo que pasa del 20 %
+            m = c.x["tercio"] - 0.20 * c.total()
+            if m >= MINIMO:
+                c.x["tercio"] -= m
+                if que == "compra":
+                    c.x["index"] += m * (1 - COSTE)
+                else:
+                    c.entra_en_anti(m * (1 - COSTE))
+                h.append(("tope de Tercio", m))
         if fondo and c.x["index"] > antes:                  # 9. Solo el dinero que entra
             acwi += c.x["index"] - antes if fondo[t] == "caro" else 0.0
         elif fondo and antes > 0:

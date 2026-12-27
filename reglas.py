@@ -14,12 +14,11 @@ import itertools
 import json
 import os
 import re
-from fractions import Fraction
 
 import pandas as pd
 from dateutil.easter import easter
 
-FECHA_REGLAS = "26-12-2026"
+FECHA_REGLAS = "27-12-2026"
 
 # ---------------------------------------------------------------- umbrales
 ECY_BARATA, ECY_MUY_CARA, ECY_MUY_BARATA = 2.5, 1.5, 5         # por encima de 2,5, barata; por debajo de 1,5, muy cara; por encima de 5, muy barata
@@ -37,8 +36,8 @@ VENTAS, SEXTOS, BAJADAS, TRAMOS = 2, 6, 4, 3                    # meses de la ve
 RAPIDA = 2                                                      # meses de la compra si el suelo lo dan las dos señales
 QUEDA = 3                                                       # con la bolsa muy cara se queda en la indexación 1/3 del dinero que se mueve
 MINIMO = 1001
-APORTACION, MESES = 1000, (3, 10)
-FIJO, FIJO_GAMMA, TOPE_TERCIO = 15, 5, 20                       # % del total: Tercio, Gamma Global y tope de Tercio
+APORTACION, MESES = 500, (3, 10)
+FIJO, FIJO_GAMMA, TOPE_TERCIO = 15, 5, 20                       # % de la ADAPTATIVA: Tercio y Gamma Global al empezar, y tope de Tercio (solo se vende lo que pase de él)
 DOLAR = 0.05                                                    # distancia a la media de 10 años
 
 # LA PUNTUACIÓN (0 a 100) YA NO DECIDE NADA (25-12-2026): solo informa. El suelo completo del panel, tampoco: lo que cuenta es confirma_panel, que pide además que haya antes una tendencia bajista
@@ -267,18 +266,22 @@ def _txt(t):
 # ---------------------------------------------------------------- textos de las reglas
 _B, _MC, _MB = u(ECY_BARATA), u(ECY_MUY_CARA), u(ECY_MUY_BARATA)
 _A, _MIN = n(APORTACION, 0), f"{n(MINIMO, 0)} €"
+PIAS = ("**PIAS:** el seguro de ahorro forma parte de la cartera, pero no de ninguna de las dos estrategias. No cuenta en sus porcentajes, no recibe su dinero y ninguna orden lo toca: el autor decide aparte, "
+        "cuando quiera, qué hace con él. Su papel es el de un refugio, aunque no es liquidez: está invertido y puede bajar.")
 REGLAS = [
     ("La idea, en cuatro frases", [
         "**Con la bolsa cara,** el dinero sale poco a poco de la indexación y espera en ANTIFRÁGIL.",
         "**Mientras la bolsa cae,** sigue en ANTIFRÁGIL.",
         "**Cuando se ha abaratado y la caída ha hecho suelo,** vuelve poco a poco a la indexación.",
-        "**La web lo calcula todo y da una sola orden al mes.** No hay que combinar nada."]),
+        "**La web lo calcula todo y da una sola orden al mes.** No hay que combinar nada.",
+        "Estas instrucciones son de la estrategia **ADAPTATIVA**. La otra, la **PERMANENTE**, tiene las suyas justo debajo."]),
     ("Qué es cada cosa", [
         "**BETA:** la indexación y la GESTIÓN ACTIVA, juntas. Cuando una orden dice «indexación», no toca la GESTIÓN ACTIVA.",
-        "**Indexación:** los fondos del S&P 500 y del ACWI y el seguro PIAS. El PIAS se vende entero y siempre el último.",
+        "**Indexación:** los fondos del S&P 500 y del ACWI.",
         f"**ANTIFRÁGIL:** {COMPOSICION}.",
-        f"**GESTIÓN ACTIVA:** la otra parte de BETA, con dos fondos que casi no se tocan (punto 10): {TERCIO}, {FIJO} % del total al empezar, y {GAMMA}, {FIJO_GAMMA} %.",
-        "**El dinero que se mueve:** la indexación y ANTIFRÁGIL, juntos. Las fracciones de las reglas se calculan sobre ese dinero, no sobre toda la cartera.",
+        f"**GESTIÓN ACTIVA:** la otra parte de BETA, con dos fondos que casi no se tocan (punto 10): {TERCIO}, {FIJO} % de la ADAPTATIVA al empezar, y {GAMMA}, {FIJO_GAMMA} %.",
+        PIAS,
+        "**El dinero que se mueve:** la indexación y ANTIFRÁGIL, juntos. Las fracciones de las reglas se calculan sobre ese dinero, no sobre toda la ADAPTATIVA.",
         "**CAPE:** cuántas veces se paga el beneficio medio de los últimos 10 años de las empresas de EE. UU. (dato de Shiller, llevado al precio del último viernes). Cuanto más alto, más cara está la bolsa.",
         "**ECY:** lo que ofrece la bolsa de EE. UU. por encima del bono a 10 años, según el CAPE y descontando la inflación. Cuanto más bajo, más cara está la bolsa comparada con los bonos.",
         f"**Las tres alarmas,** las mismas para vender y para comprar. **Paro:** la regla de Sahm está en {u(SAHM)} o más. **Inflación:** la interanual de EE. UU. pasa del {INFLA_MIN} % y está {u(INFLA)} puntos o más por encima de la de "
@@ -311,19 +314,19 @@ REGLAS = [
         "con la bolsa **en burbuja, muy cara o cara,** basta una;",
         "con la bolsa **intermedia,** o **barata pero sin suelo,** hacen falta dos;",
         "con la bolsa **barata y con suelo,** o **muy barata,** no se vende nunca.",
-        "**El primer mes con peligro,** vende indexación por la mitad del dinero que se mueve y pásala a ANTIFRÁGIL. Si en la indexación tienes esa mitad o menos, véndela toda, con el PIAS.",
-        "**El siguiente mes con peligro,** aunque no sea seguido, vende el resto, con el PIAS.",
+        "**El primer mes con peligro,** vende indexación por la mitad del dinero que se mueve y pásala a ANTIFRÁGIL. Si en la indexación tienes esa mitad o menos, véndela toda.",
+        "**El siguiente mes con peligro,** aunque no sea seguido, vende el resto.",
         "Ejemplo: 60.000 € en la indexación y 20.000 € en ANTIFRÁGIL son 80.000 €. El primer mes se venden 40.000 € y el segundo, los 20.000 € que quedan.",
         "**Por qué no se vende con la bolsa barata y con suelo:** eso es justo lo que hace falta para comprar (punto 6). Ejemplo: el 15-05-2020 la bolsa estaba barata y el S&P 500 ya había subido un 24 % desde su cierre semanal más bajo, "
         "pero seguía por debajo de su media y había dos alarmas encendidas, la del paro y la de la curva de tipos. Vender habría sido un error: un año después estaba un 46 % más arriba."]),
     ("4 · Burbuja: se sale del todo, en 6 meses", [
-        f"**Un sexto cada mes.** Como se calcula sobre lo que queda, el primer mes es 1/{SEXTOS} de los fondos de indexación; el segundo, 1/5; el tercero, 1/4; el cuarto, 1/3; el quinto, la mitad; y el sexto, todo, con el PIAS. Así sale cada mes el mismo dinero, si los precios no cambian. Ejemplo: con 60.000 € en los fondos, 10.000 € cada mes.",
+        f"**Un sexto cada mes.** Como se calcula sobre lo que queda, el primer mes es 1/{SEXTOS} de los fondos de indexación; el segundo, 1/5; el tercero, 1/4; el cuarto, 1/3; el quinto, la mitad; y el sexto, todo. Así sale cada mes el mismo dinero, si los precios no cambian. Ejemplo: con 60.000 € en los fondos, 10.000 € cada mes.",
         "Si la bolsa deja de estar en burbuja, se para. Si vuelve a estarlo, sigue por donde iba. Si entre medias ha habido una venta por peligro o una compra, empieza de cero."]),
     ("5 · Bolsa muy cara: se baja hasta un tercio, en 4 meses", [
         f"**En la indexación se queda un tercio del dinero que se mueve.** Lo que pasa de ese tercio es lo que sobra, y sale en {BAJADAS} meses: el primero, 1/4 de lo que sobra; el segundo, 1/3 de lo que siga sobrando; el tercero, la mitad; y el cuarto, todo.",
         "Ejemplo: 60.000 € en la indexación y 30.000 € en ANTIFRÁGIL son 90.000 €. Un tercio son 30.000 €, así que sobran 30.000 € y el primer mes salen 7.500 €.",
         "Si la bolsa deja de estar muy cara, se para. Si vuelve a estarlo, sigue por donde iba; si entre medias ha estado barata o en burbuja, empieza de cero.",
-        "Si ya se ha vendido por peligro y después no ha habido ni burbuja ni compra, no se baja más. El PIAS no se toca."]),
+        "Si ya se ha vendido por peligro y después no ha habido ni burbuja ni compra, no se baja más."]),
     ("6 · Compra: se vuelve en 2 o 3 meses", [
         "**Lo primero, que la bolsa se haya abaratado:** que haya estado barata o muy barata algún primer viernes desde la última vez que estuvo muy cara o en burbuja. Después depende de cómo esté el S&P 500:",
         f"**Con suelo,** todo ANTIFRÁGIL pasa a la indexación en {TRAMOS} meses: el primero, 1/3; el segundo, la mitad de lo que quede; el tercero, todo.",
@@ -335,11 +338,10 @@ REGLAS = [
         "Hecha una compra entera, no empieza otra hasta que pase un primer viernes con tendencia bajista.",
         "Lo que se vendió por peligro o por burbuja vuelve también así: no hay otra manera de volver."]),
     ("7 · Aportaciones", [
-        f"**{_A} €** el primer viernes de {_MES[MESES[0]]} y **{_A} €** el primer viernes de {_MES[MESES[1]]}.",
+        f"**{_A} €** el primer viernes de {_MES[MESES[0]]} y **{_A} €** el primer viernes de {_MES[MESES[1]]}. Esos días entran otros {_A} € en la PERMANENTE, que van por sus propias INSTRUCCIONES.",
         "**A la indexación,** el mes en que toca comprar. También si la bolsa está barata, no hay peligro y la compra ya se hizo entera.",
         "**En los demás casos,** enteros al bloque de ANTIFRÁGIL que menos pese.",
-        "Primero entra la aportación y después se calcula la orden del mes.",
-        "**Excepción:** la aportación mensual del PIAS es fija y sigue entrando en la indexación en cualquier situación."]),
+        "Primero entra la aportación y después se calcula la orden del mes."]),
     ("8 · Reparto dentro de ANTIFRÁGIL", [
         "**Lo que entra de golpe** completa primero los bloques por debajo del 25 %, empezando por el que menos pese; lo que sobre, a partes iguales.",
         "**Lo que sale** se toma primero de lo que sobra en los bloques por encima del 25 %, empezando por el que más pese; si hace falta más, de todos en "
@@ -351,85 +353,82 @@ REGLAS = [
         f"**Dólar caro** (último cierre de mes del DXY un {n(100 * DOLAR, 0)} % o más por encima de su media de 10 años): al ACWI, {FONDO_ACWI}.",
         f"**Dólar barato** (un {n(100 * DOLAR, 0)} % o más por debajo): al S&P 500, {FONDO_SP}.",
         "Entre medias, sigue como estaba. Solo cuenta para el dinero que entra; lo ya invertido no se cambia de fondo. Los dos están en MyInvestor.",
-        "**Al vender indexación,** si hay dinero en los dos fondos, se saca de los dos en proporción. Ejemplo: con 6.000 € en uno y 4.000 € en el otro, vender 1.000 € son 600 € y 400 €.",
-        "Lo que entra por estas reglas va siempre a un fondo, no al PIAS."]),
+        "**Al vender indexación,** si hay dinero en los dos fondos, se saca de los dos en proporción. Ejemplo: con 6.000 € en uno y 4.000 € en el otro, vender 1.000 € son 600 € y 400 €."]),
     ("10 · GESTIÓN ACTIVA: Tercio y Gamma Global", [
         f"El {FIJO} % de Tercio y el {FIJO_GAMMA} % de Gamma Global son el tamaño inicial: no reciben aportaciones y no se mueven con las órdenes de cada mes. Gamma Global no se toca.",
-        f"**Tope de Tercio:** solo se vende si llega al {TOPE_TERCIO} % del total, y entonces hasta el {FIJO} %, de una vez: a la indexación si ese mes toca comprar; si no, a ANTIFRÁGIL. Si baja del {FIJO} %, no se hace nada: ni se vende ni se completa."]),
+        f"**Tope de Tercio:** solo se vende si pasa del {TOPE_TERCIO} % de la ADAPTATIVA, y solo lo que pase de ese {TOPE_TERCIO} %: a la indexación si ese mes toca comprar; si no, a ANTIFRÁGIL. Ejemplo: con 22.000 € en Tercio y 100.000 € en toda la ADAPTATIVA, se venden 2.000 €. Si baja del {FIJO} %, no se hace nada: no se completa."]),
     ("11 · Siempre", [
         f"Ningún movimiento de menos de {_MIN}: ese mes no se mueve nada y al siguiente sale una parte mayor. Cuenta el total, no cada fondo. Las aportaciones no tienen mínimo.",
         "Si falta un dato que decide, no se mueve nada hasta tenerlo."]),
 ]
 
-PASADO = [("1998", 13.2, -30.3, 8.8, -64.2), ("2003", 14.4, -30.0, 10.6, -51.1), ("2009", 14.9, -29.2, 15.6, -30.8),
-          ("2012", 14.1, -28.2, 15.3, -30.8), ("2015", 11.0, -25.8, 13.8, -30.8)]
+PASADO = [("1998", 13.1, -30.2, 8.8, -64.2), ("2003", 14.3, -30.0, 10.6, -51.1), ("2009", 14.9, -29.3, 15.6, -30.8),
+          ("2012", 14.1, -28.6, 15.3, -30.8), ("2015", 10.9, -26.8, 13.8, -30.8)]
 PASADO_NOTAS = [
-    "Las cifras de la izquierda son siguiendo estas reglas; las de la derecha, sin vender nunca. En euros y hasta el 04-12-2026, con 10.000 € al empezar, todo en GESTIÓN ACTIVA y ANTIFRÁGIL, y las aportaciones de marzo y octubre. Sin PIAS.",
-    "**La ventaja sale de las grandes caídas.** De 2000 a 2002 el S&P 500 perdió un 41 % y estas reglas ganaron un 28 %; en 2008, −37 % y +6 %; en 2022, −14 % y +7 %.",
+    "Las cifras de la izquierda son siguiendo estas reglas; las de la derecha, sin vender nunca. En euros y hasta el 04-12-2026, con 10.000 € al empezar, todo en GESTIÓN ACTIVA y ANTIFRÁGIL, y con 500 € en marzo y 500 € en octubre. Sin PIAS ni PERMANENTE.",
+    "**La ventaja sale de las grandes caídas.** De 2000 a 2002 el S&P 500 perdió un 41 % y estas reglas ganaron un 27 %; en 2008, −37 % y +5 %; en 2022, −14 % y +7 %.",
     "**En las subidas largas se gana menos.** Quien empezó en 2009, 2012 o 2015 habría ganado más sin vender nunca. En 2023 y 2024, con la bolsa muy cara o en burbuja, el S&P 500 subió un 64 % y estas reglas ganaron un 36 %.",
     "**En una caída rápida no protege.** La peor caída fue la de febrero y marzo de 2020: en cinco semanas no dio tiempo a nada. Solo estaba encendida la alarma de la curva de tipos y todo el dinero que se mueve estaba en la indexación.",
-    "**Pocos movimientos:** entre 28 y 36 desde 1998, sin contar las aportaciones, según lo reciente que sea el dato del ECY con el que se decide. Esta tabla usa el del último mes terminado, y son 28. La rentabilidad casi no cambia: de 13,1 a 13,2 % al año.",
+    "**Pocos movimientos:** 27 desde 1998, sin contar las aportaciones. Esta tabla decide con el ECY del último mes terminado. Con un ECY más reciente, y con las aportaciones de 1.000 € de antes, llegaban a 36 y la rentabilidad casi no cambiaba: de 13,1 a 13,2 % al año.",
     "**No vender con la bolsa barata y con suelo** (punto 3, añadido el 26-12-2026) no cambia ninguna orden de esta tabla: desde 1929 nunca se ha dado un primer viernes de mes. Sí otros tres viernes, en mayo y junio de 2020. Sin esta regla, quien revisara el tercer viernes de cada mes habría vendido la mitad el 15-05-2020 y la habría vuelto a comprar de junio a agosto, de media un 13 % más cara.",
     "**Con muchos más años,** de 1929 a 2026, solo el dinero que se mueve, en dólares y con datos aproximados: un 12,8 % al año siguiendo estas reglas, con una peor caída del −33 %; el S&P 500 sin vender nunca, un 9,6 % y un −83 %.",
-    "**El fondo cuenta.** La regla del dólar (punto 9) solo ha cambiado de fondo dos veces desde 1998. Acertó con lo comprado en 2003 y falló de 2014 a 2024. Con todo siempre al S&P 500 habría sido un 12,8, 14,0, 15,3, 14,7 y 12,8 % al año.",
+    "**El fondo cuenta.** La regla del dólar (punto 9) solo ha cambiado de fondo dos veces desde 1998. Acertó con lo comprado en 2003 y falló de 2014 a 2024. Con todo siempre al S&P 500 habría sido un 12,7, 13,8, 15,2, 14,6 y 12,7 % al año.",
     "**Las reglas se eligieron mirando ese mismo pasado.** Lo normal es que en adelante rindan menos que en la tabla. No es una garantía.",
     "**Hay partes aproximadas:** Tercio, con un índice de pequeñas empresas baratas; Gamma Global, con letras; Global Allocation, con letras hasta 2018; GEAR, AQR y "
     "DBMFE, con índices equivalentes en los años sin datos reales; el ACWI, hasta 2008, mitad S&P 500 y mitad el resto de países desarrollados."]
 
 # ---------------------------------------------------------------- la estrategia PERMANENTE
 # La otra estrategia del autor (27-12-2026): pesos fijos, sin señales. Aquí solo está escrita: la web no da órdenes sobre ella y nada de lo de arriba depende de ella.
-# (bloque, producto, % de la PERMANENTE, ¿es un fondo que se puede traspasar?). Los pesos de Tercio y Gamma Global son los mismos de la ADAPTATIVA.
+# (bloque, producto, % de la PERMANENTE). Los pesos de Tercio y Gamma Global al empezar son los mismos de la ADAPTATIVA.
 FECHA_PERMANENTE = "27-12-2026"
 PERMANENTE = [
-    ("Indexación", "Invesco S&P 500 EUR Hedged, ETF con el dólar cubierto (IE00BRKWGL70)", 20, False),
-    ("Indexación", "Amundi Prime All Country World, ETF de bolsa mundial, sin cubrir (IE0003XJA0J9)", 20, False),
-    ("ANTIFRÁGIL", "DBMFE, ETF que sigue tendencias, sin cubrir (LU2951555403)", 10, False),
-    ("ANTIFRÁGIL", "Oro físico en euros, ETC (IE00B4ND3602)", 10, False),
-    ("ANTIFRÁGIL", "Global Allocation R FI (ES0116848005)", 10, True),
-    ("ANTIFRÁGIL", "Jupiter Merian GEAR, EUR cubierto (IE00BLP5S460)", 5, True),
-    ("ANTIFRÁGIL", "AQR Style Premia UCITS, EUR (LU1662506093)", 5, True),
-    ("GESTIÓN ACTIVA", TERCIO, FIJO, True),
-    ("GESTIÓN ACTIVA", GAMMA, FIJO_GAMMA, True)]
-_AJUSTA = [x for x in PERMANENTE if x[0] != "GESTIÓN ACTIVA"]
-_SUMA = sum(x[2] for x in _AJUSTA)
-
-
-def _parte(peso):
-    """Qué parte de lo que se ajusta es un peso: 20 de 80, 1/4."""
-    a = Fraction(peso, _SUMA)
-    return f"{a.numerator}/{a.denominator}"
-
-
-def _ejemplo(total=40000):
-    """El ejemplo del ajuste de enero, calculado con los pesos: lo que se ajusta suma «total» y solo se han movido los tres primeros."""
-    toca = [total * x[2] / _SUMA for x in _AJUSTA]
-    hay = [toca[0] + 1500, toca[1] + 500, toca[2] - 2000]
-    return (f"Ejemplo: sin Tercio ni Gamma Global hay {n(total, 0)} €. Al Invesco le toca {_parte(_AJUSTA[0][2])}, {n(toca[0], 0)} €; si tiene {n(hay[0], 0)}, se venden {n(hay[0] - toca[0], 0)}. "
-            f"Al Amundi, otros {n(toca[1], 0)} €; si tiene {n(hay[1], 0)}, se venden {n(hay[1] - toca[1], 0)}. A DBMFE le toca {_parte(_AJUSTA[2][2])}, {n(toca[2], 0)} €; si tiene {n(hay[2], 0)}, se compran {n(toca[2] - hay[2], 0)}.")
-
-
+    ("Indexación", "Invesco S&P 500 EUR Hedged, ETF con el dólar cubierto (IE00BRKWGL70)", 20),
+    ("Indexación", "Amundi Prime All Country World, ETF de bolsa mundial, sin cubrir (IE0003XJA0J9)", 20),
+    ("ANTIFRÁGIL", "DBMFE, ETF que sigue tendencias, sin cubrir (LU2951555403)", 10),
+    ("ANTIFRÁGIL", "Oro físico en euros, ETC (IE00B4ND3602)", 10),
+    ("ANTIFRÁGIL", "Global Allocation R FI (ES0116848005)", 10),
+    ("ANTIFRÁGIL", "Jupiter Merian GEAR, EUR cubierto (IE00BLP5S460)", 5),
+    ("ANTIFRÁGIL", "AQR Style Premia UCITS, EUR (LU1662506093)", 5),
+    ("GESTIÓN ACTIVA", TERCIO, FIJO),
+    ("GESTIÓN ACTIVA", GAMMA, FIJO_GAMMA)]
 _por_bloque = lambda b: sum(x[2] for x in PERMANENTE if x[0] == b)
+
+
+def mas_atrasado(vale):
+    """A qué producto va la aportación: el que menos vale para el peso que tiene. vale: {producto: euros}. Devuelve (producto, {producto: euros por cada punto de peso})."""
+    por = {p: vale[p] / q for _, p, q in PERMANENTE if p in vale}
+    return min(por, key=por.get), por
+
+
+def _ejemplo():
+    """El ejemplo de la aportación, calculado con los pesos."""
+    vale = dict(zip((PERMANENTE[0][1], PERMANENTE[2][1], PERMANENTE[5][1]), (5200, 2100, 1200)))
+    a, por = mas_atrasado(vale)
+    corto = lambda p: p.split(",")[0].split(" (")[0]
+    return ("Ejemplo con tres productos: " + "; ".join(f"{corto(p)}, {n(v, 0)} € entre {next(q for _, x, q in PERMANENTE if x == p)} son {n(por[p], 0)}" for p, v in vale.items())
+            + f". El número más bajo es el de {corto(a)}: la aportación va ahí.")
+
+
 PERMANENTE_REGLAS = [
     ("La idea", [
-        "**Son dos estrategias separadas.** La **ADAPTATIVA** es la que sigue las señales de esta web: las demás INSTRUCCIONES, la orden del mes y el simulador hablan solo de ella. La **PERMANENTE** tiene siempre los mismos pesos y no mira ninguna señal.",
+        "**Son dos estrategias separadas.** La **ADAPTATIVA** es la que sigue las señales de esta web: las demás INSTRUCCIONES, la orden del mes y el simulador hablan solo de ella. La **PERMANENTE** empieza con unos pesos, no mira ninguna señal y nunca vende.",
         "**Ninguna orden de esta web toca la PERMANENTE:** ni peligro, ni burbuja, ni bolsa muy cara, ni compra.",
         "Para qué sirve: si las señales fallaran, la mitad del dinero no dependería de ellas.",
         "Se empieza con mitad y mitad. Después no se pasa dinero de una a otra para igualarlas."]),
-    ("Cómo se ajusta: una vez al año, en enero", [
-        "**1.** El primer viernes de enero, apunta lo que vale cada producto de la PERMANENTE. El primer ajuste es en el enero siguiente a montarla.",
-        "**2.** Aparta Tercio y Gamma Global: no se ajustan. Suma todo lo demás.",
-        "**3.** Calcula lo que le toca a cada uno, multiplicando esa suma por su parte: " + "; ".join(f"{x[1].split(',')[0].split(' (')[0]}, {_parte(x[2])}" for x in _AJUSTA) + ".",
-        "**4.** Vende lo que le sobre a cada uno. Entre fondos de la misma entidad, usa el traspaso en vez de vender. Los ETF y el oro no se pueden traspasar.",
-        "**5.** Con ese dinero, compra lo que le falte a los demás.",
+    ("Cómo se mantiene: se aporta a lo que se ha quedado atrás y nunca se vende", [
+        f"**{_A} € el primer viernes de {_MES[MESES[0]]} y {_A} € el primer viernes de {_MES[MESES[1]]}.** Cada vez:",
+        "**1.** Apunta lo que vale cada producto de la PERMANENTE.",
+        "**2.** Divide lo que vale cada uno entre su peso.",
+        f"**3.** Los {_A} € van enteros al que dé el número más bajo: es el que se ha quedado más atrás.",
         _ejemplo(),
-        "Si lo que hay que mover en un producto no llega al mínimo de la entidad, se deja como está hasta el enero siguiente."]),
+        "Si la aportación no llega al mínimo que pide la entidad para ese producto, va al siguiente número más bajo.",
+        "**No se vende nada para cuadrar pesos,** tampoco Tercio: su tope del " + str(TOPE_TERCIO) + " % es solo de la ADAPTATIVA."]),
     ("El resto del año", [
-        "**No se hace nada,** suba o baje la bolsa.",
-        f"**Tercio y Gamma Global:** igual que en la ADAPTATIVA. Gamma Global no se toca. Tercio solo se vende si en enero llega al {TOPE_TERCIO} % de la PERMANENTE, y entonces hasta el {FIJO} %; ese dinero se suma al del paso 2.",
-        "**Dinero nuevo:** las aportaciones de marzo y octubre van a la ADAPTATIVA (punto 7). Si algún día metes dinero en la PERMANENTE, va a lo que más lejos esté de su peso."]),
-    ("Para no mezclar las dos", [
+        "**No se hace nada,** suba o baje la bolsa."]),
+    ("Para no mezclar", [
         "**En el simulador, escribe solo lo que tengas en la ADAPTATIVA.**",
-        "Hay productos que están en las dos: cuenta en cada una solo lo suyo. De Tercio, en cada una su parte."]),
+        "Hay productos que están en las dos: cuenta en cada una solo lo suyo. De Tercio, en cada una su parte.",
+        PIAS]),
 ]
 
 
@@ -437,13 +436,13 @@ def permanente_html():
     s = [f"<h4>{_html(t)}</h4><ul>" + "".join(f"<li>{_html(p)}</li>" for p in puntos) + "</ul>" for t, puntos in PERMANENTE_REGLAS]
     bloques = dict.fromkeys(x[0] for x in PERMANENTE)          # en lista y no en tabla: en el móvil la columna del peso se quedaba fuera de la vista
     s.insert(1, "<h4>Qué lleva</h4>" + "".join(f"<p><b>{b}: {_por_bloque(b)} %</b></p><ul>" + "".join(f"<li><b>{x[2]} %</b> · {_html(x[1])}</li>" for x in PERMANENTE if x[0] == b) + "</ul>" for b in bloques))
-    return ('<details class="instr" id="permanente"><summary>INSTRUCCIONES DE LA PERMANENTE: pesos fijos, sin señales</summary>' + "".join(s)
+    return ('<details class="instr" id="permanente"><summary>INSTRUCCIONES DE LA PERMANENTE: sin señales y sin ventas</summary>' + "".join(s)
             + f'<p class="nota">Pesos a {FECHA_PERMANENTE}.</p></details>')
 
 
 def permanente_txt():
     r = [f"INSTRUCCIONES DE LA PERMANENTE (pesos a {FECHA_PERMANENTE}; no depende de las señales ni de las órdenes de esta web)"]
-    r += [f"  · {b}: {p}, {q} %" for b, p, q, _ in PERMANENTE]
+    r += [f"  · {b}: {p}, {q} %" for b, p, q in PERMANENTE]
     for t, puntos in PERMANENTE_REGLAS:
         r.append(t.upper())
         r += [f"  · {_txt(p)}" for p in puntos]
@@ -458,12 +457,12 @@ def instrucciones_html():
              + "".join(f"<tr><td>{a}</td><td><b>{n(b, 1)} %</b></td><td>{n(c, 1)} %</td><td>{n(d, 1)} %</td><td>{n(e_, 1)} %</td></tr>"
                        for a, b, c, d, e_ in PASADO) + "</table>")
     s.append("<ul>" + "".join(f"<li>{_html(p)}</li>" for p in PASADO_NOTAS) + "</ul>")
-    return ('<details class="instr"><summary>INSTRUCCIONES</summary>' + "".join(s)
+    return ('<details class="instr"><summary>INSTRUCCIONES DE LA ADAPTATIVA: la que sigue las señales</summary>' + "".join(s)
             + f'<p class="nota">Reglas a {FECHA_REGLAS}.</p></details>')
 
 
 def instrucciones_txt():
-    r = [f"INSTRUCCIONES (reglas a {FECHA_REGLAS})"]
+    r = [f"INSTRUCCIONES DE LA ADAPTATIVA (reglas a {FECHA_REGLAS})"]
     for tit, puntos in REGLAS:
         r.append(tit.upper())
         r += [f"  · {_txt(p)}" for p in puntos]
@@ -738,12 +737,12 @@ def y_(xs):
 def orden(que, van, de=None):
     """La orden de un mes, en una frase y sin el punto final. de: en cuántos meses se hace; sin él, los de siempre."""
     if que == "peligro":
-        return ("vende indexación por la mitad de lo que suman la indexación y ANTIFRÁGIL, y pásala a ANTIFRÁGIL; si tienes esa cantidad o menos, véndela toda, con el PIAS (1.º de 2)" if van == 1 else
-                "vende toda la indexación que te quede, con el PIAS, y pásala a ANTIFRÁGIL (2.º de 2)")
+        return ("vende indexación por la mitad de lo que suman la indexación y ANTIFRÁGIL, y pásala a ANTIFRÁGIL; si tienes esa cantidad o menos, véndela toda (1.º de 2)" if van == 1 else
+                "vende toda la indexación que te quede y pásala a ANTIFRÁGIL (2.º de 2)")
     de = de or TOPES[que]
     q = de + 1 - van
     if que == "burbuja":
-        return (f"pasa {_PARTE[q]} de {'tus' if van == 1 else 'lo que te quede en tus'} fondos de indexación a ANTIFRÁGIL" if q > 1 else "pasa toda la indexación que te quede, con el PIAS, a ANTIFRÁGIL") + f" (mes {van} de {SEXTOS})"
+        return (f"pasa {_PARTE[q]} de {'tus' if van == 1 else 'lo que te quede en tus'} fondos de indexación a ANTIFRÁGIL" if q > 1 else "pasa toda la indexación que te quede a ANTIFRÁGIL") + f" (mes {van} de {SEXTOS})"
     if que == "muy cara":
         return f"pasa a ANTIFRÁGIL {_PARTE[q]} {'de ' if q > 1 else ''}lo que {'sobra' if van == 1 else 'siga sobrando'} en la indexación (mes {van} de {BAJADAS})"
     return f"pasa {_PARTE[q]} {'de lo' if q == 2 and van > 1 else 'lo' if q == 1 else 'de'} {'que quede en ' if van > 1 else ''}ANTIFRÁGIL a la indexación (mes {van} de {de})"
@@ -766,9 +765,9 @@ def detalle(que, van):
     if que == "peligro":
         return "Si no tienes indexación, nada." + minimo
     if que == "burbuja":
-        return ("El PIAS no se toca: se vende entero el último mes. " if van < SEXTOS else "") + "Si no tienes indexación, nada." + minimo
+        return "Si no tienes indexación, nada." + minimo
     if que == "muy cara":
-        return "Sobra lo que pase de un tercio de lo que suman la indexación y ANTIFRÁGIL; si no pasa, nada. El PIAS no se toca." + minimo
+        return "Sobra lo que pase de un tercio de lo que suman la indexación y ANTIFRÁGIL; si no pasa, nada." + minimo
     return "Si no tienes nada en ANTIFRÁGIL, nada." + minimo
 
 
@@ -925,7 +924,7 @@ def que_toca(hoy, viernes, d, est, dolar, capitulacion=False):
     if hecho:
         fo.append((_APOR, SI, f"{may(apor(m['aportacion']))}. Tocaba el {f(m['viernes'])}.") if m["aportacion"] and reciente else (_APOR, NO, prox_a(True)))
         if reciente:
-            fo.append((_TOPE, MIRA, f"Si pesa el {TOPE_TERCIO} % o más del total, véndelo hasta el {FIJO} %, {'a la indexación' if m['que'] == 'compra' else 'a ANTIFRÁGIL'}."))
+            fo.append((_TOPE, MIRA, f"Si pesa más del {TOPE_TERCIO} % de la ADAPTATIVA, vende solo lo que pase de ese {TOPE_TERCIO} % y pásalo {'a la indexación' if m['que'] == 'compra' else 'a ANTIFRÁGIL'}. Si no llega a {_MIN}, este mes nada."))
     elif hoy > pv:
         toca = hoy.month in MESES or est["debe"]
         fo.append((_APOR, FALTA, o["porque"]) if toca else (_APOR, NO, prox_a()))

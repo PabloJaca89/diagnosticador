@@ -22,7 +22,7 @@ import reglas  # noqa
 import registro  # noqa
 import simulador  # noqa
 
-FILA = {"peligro1": "Orden del mes", "peligro2": "Orden del mes", "burbuja": "Orden del mes", "muycara": "Orden del mes", "compra": "Orden del mes", "aportacion": "Aportación de 1.000 €"}
+FILA = {"peligro1": "Orden del mes", "peligro2": "Orden del mes", "burbuja": "Orden del mes", "muycara": "Orden del mes", "compra": "Orden del mes", "aportacion": "Aportación de 500 €"}
 TIENE = dict(index=300000, tercio=50000, gamma=0, ga=100000, tendencia=100000, neutral=100000, oro=100000)
 
 
@@ -92,8 +92,8 @@ def fijo():
         est = reglas.avanzar(est, v, d)
         reg = registro.anotar(reg, est["historial"], v, d["ecy"], d["cape"], 0)
     dice = [(a, o, v, m) for a, o, _, _, _, v, m in registro.filas(reg, est, "2027-03-12", BU, None)]
-    if dice != [("2027-03-05", "Aportación de 1.000 €: al bloque de ANTIFRÁGIL que menos pese", True, "es dinero nuevo; hoy iría a ANTIFRÁGIL"),
-                ("2027-03-05", "Peligro: vende indexación por la mitad de lo que suman la indexación y ANTIFRÁGIL, y pásala a ANTIFRÁGIL; si tienes esa cantidad o menos, véndela toda, con el PIAS (1.º de 2)", False,
+    if dice != [("2027-03-05", "Aportación de 500 €: al bloque de ANTIFRÁGIL que menos pese", True, "es dinero nuevo; hoy iría a ANTIFRÁGIL"),
+                ("2027-03-05", "Peligro: vende indexación por la mitad de lo que suman la indexación y ANTIFRÁGIL, y pásala a ANTIFRÁGIL; si tienes esa cantidad o menos, véndela toda (1.º de 2)", False,
                  "ahora la bolsa está en burbuja"),
                 ("2027-02-05", "Burbuja: pasa un sexto de tus fondos de indexación a ANTIFRÁGIL (mes 1 de 6)", False, "vale lo de la última revisión")]:
         mal.append(f"situación contada: {dice}")

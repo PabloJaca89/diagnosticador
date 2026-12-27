@@ -274,7 +274,8 @@ queda a 1,5 puntos o menos del 20 o del 85 %, ese día no se da por seguro. Hast
         [("BLS: calendario del IPC", "https://www.bls.gov/schedule/news_release/cpi.htm"), ("BLS: calendario del informe de empleo", "https://www.bls.gov/schedule/news_release/empsit.htm")]),
     "Estrategia": ("Lo que toca en la estrategia", """
 <ul><li><b>Revisión del mes:</b> el primer viernes. Se decide con el cierre de ese día, o con el del jueves si es festivo, y la orden sale en la web al día siguiente.</li>
-<li><b>Aportación:</b> el primer viernes de marzo y el de octubre. La web dice ese día adónde va el dinero.</li></ul>""", []),
+<li><b>Aportación:</b> el primer viernes de marzo y el de octubre. La web dice ese día adónde va el dinero.</li>
+<li><b>PERMANENTE:</b> su aportación, esos mismos días. Adónde va lo dicen sus INSTRUCCIONES.</li></ul>""", []),
     "Fiscal": ("Fechas fiscales", """
 <ul><li><b>31 de marzo:</b> cierre del año fiscal en Japón (repatriación y rebalanceo de inversores japoneses).</li>
 <li><b>15 de abril:</b> pago de impuestos en EE. UU. (salida de liquidez).</li>
@@ -3081,7 +3082,8 @@ def calendario(dias=120):
             festivo = reglas.con_festivo(v)[10:]
             ev.append((v.date(), "Revisión del mes: con el cierre de ese día sale la orden, si la hay" if not festivo else f"Revisión del mes{festivo}", "Estrategia"))
             if v.month in reglas.MESES:
-                ev.append((v.date(), f"Aportación de {reglas._MES[v.month]}: la orden dirá si va a la indexación o a ANTIFRÁGIL", "Estrategia"))
+                ev.append((v.date(), f"Aportación de {reglas._MES[v.month]} a la ADAPTATIVA: la orden dirá si va a la indexación o a ANTIFRÁGIL", "Estrategia"))
+                ev.append((v.date(), "Aportación a la PERMANENTE: al producto que se ha quedado más atrás", "Estrategia"))
     # Blackout de recompras estimado empresa por empresa (recompras.py, petición del autor, 13-12-2026)
     bk = None
     with parte("Blackout de recompras en el calendario"):
