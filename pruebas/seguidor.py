@@ -70,14 +70,14 @@ class Seguidor(Z.Cartera):
             elif c.startswith("Vende toda la indexación que te quede, con el PIAS, y pásala a ANTIFRÁGIL (2.º de 2). Hay peligro: "):
                 assert fin.endswith(NADA + MIN), c
                 self._vende("peligro", 0, True)
-            elif q := re.match(r"Pasa (un sexto|un quinto|un cuarto|un tercio|la mitad) de tus fondos de indexación a ANTIFRÁGIL \(mes ([1-5]) de 6\)\. La bolsa está en burbuja: ", c):
-                assert PARTE[q.group(1)] == 7 - int(q.group(2)) and fin.endswith(" El PIAS no se toca: se vende entero el último mes." + NADA + MIN), c
+            elif q := re.match(r"Pasa (un sexto|un quinto|un cuarto|un tercio|la mitad) de (tus|lo que te quede en tus) fondos de indexación a ANTIFRÁGIL \(mes ([1-5]) de 6\)\. La bolsa está en burbuja: ", c):
+                assert PARTE[q.group(1)] == 7 - int(q.group(3)) and (q.group(2) == "tus") == (q.group(3) == "1") and fin.endswith(" El PIAS no se toca: se vende entero el último mes." + NADA + MIN), c
                 self._vende("burbuja", self.x["index"] / PARTE[q.group(1)], False)
             elif c.startswith("Pasa toda la indexación que te quede, con el PIAS, a ANTIFRÁGIL (mes 6 de 6). La bolsa está en burbuja: "):
                 assert fin.endswith("poco a poco." + NADA + MIN), c
                 self._vende("burbuja", 0, True)
-            elif q := re.match(r"Pasa a ANTIFRÁGIL (?:(un cuarto|un tercio|la mitad) de|(todo)) lo que sobra en la indexación \(mes ([1-4]) de 4\)\. La bolsa está muy cara: ", c):
-                assert PARTE[q.group(1) or q.group(2)] == 5 - int(q.group(3)), c
+            elif q := re.match(r"Pasa a ANTIFRÁGIL (?:(un cuarto|un tercio|la mitad) de|(todo)) lo que (sobra|siga sobrando) en la indexación \(mes ([1-4]) de 4\)\. La bolsa está muy cara: ", c):
+                assert PARTE[q.group(1) or q.group(2)] == 5 - int(q.group(4)) and (q.group(3) == "sobra") == (q.group(4) == "1"), c
                 assert fin.endswith(" Sobra lo que pase de un tercio de lo que suman la indexación y ANTIFRÁGIL; si no pasa, nada. El PIAS no se toca." + MIN), c
                 self._vende("muy cara", (self.indexacion() - suman / 3) / PARTE[q.group(1) or q.group(2)], False)
             elif q := re.match(r"Pasa (?:(un tercio|la mitad) de ANTIFRÁGIL|(la mitad) de lo que quede en ANTIFRÁGIL|(todo) lo que quede en ANTIFRÁGIL) a la indexación \(mes ([1-3]) de ([23])\)\. (?:La bolsa |La compra ya está empezada )", c):

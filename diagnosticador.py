@@ -61,7 +61,7 @@ De 1970 a 1997, con datos aproximados, el S&amp;P 500 ganó de media un 18,5 % e
 <p>Dos señales con cierres de mes: precio por encima de la media de sus 10 últimos cierres (Faber) y rentabilidad de 12 meses mayor que la de la liquidez (Moskowitz, Ooi y Pedersen).
 Las dos, posición completa; una, la mitad; ninguna, a liquidez. Se revisa una vez al mes.</p>
 <p><b>Comprobación (mismos motores, 2004–2026):</b> 6,6 % anual con una caída máxima del −12 %, frente al 8,4 % y −32 % de no usarla. 2008: −3 % frente a −31 %; 2009–2019: +65 % frente a
-+168 %. Protege en las caídas y cuesta rentabilidad en las subidas largas. En euros no se ha comprobado. Global Allocation (GLOBAL) no entró en esa comprobación: sale solo como consulta.</p>""",
++168 %. Protege en las caídas y cuesta rentabilidad en las subidas largas. En euros no se ha comprobado. Global Allocation (GloAllo) no entró en esa comprobación: sale solo como consulta.</p>""",
         [("Faber (2007): A Quantitative Approach to Tactical Asset Allocation", "https://papers.ssrn.com/abstract=962461"),
          ("Moskowitz, Ooi y Pedersen (2012): Time series momentum", "https://papers.ssrn.com/abstract=2089463")]),
     "ind_val": ("Valoración", """
@@ -87,7 +87,7 @@ Las dos, posición completa; una, la mitad; ninguna, a liquidez. Se revisa una v
 <li><b>Cerca de 0:</b> van cada uno por su lado.</li>
 <li><b>Cerca de −1:</b> cuando uno sube, el otro suele bajar.</li></ul>
 <p>No dice cuál gana más ni cuánto se mueve cada uno, y cambia con el tiempo: no asegura que en la próxima caída se comporten igual. Con pocas semanas puede salir una correlación por casualidad; la web dice hasta qué cifra.</p>
-<p class="nota">Correlación de Pearson de las variaciones semanales, con dividendos, de cierre de viernes a cierre de viernes; la semana en curso no cuenta. Hacen falta 20 semanas en común. No sale la liquidez, que casi no varía, ni FXE en euros. Los fondos (TERCIO, GEAR, AQR, GAMMA y GLOBAL) publican su valor a su propia hora, DBMFE y ORO cierran en Europa y los demás son cierres de EE. UU.: su correlación con ellos puede salir algo más baja de lo que es.</p>""", []),
+<p class="nota">Correlación de Pearson de las variaciones semanales, con dividendos, de cierre de viernes a cierre de viernes; la semana en curso no cuenta. Hacen falta 20 semanas en común. No sale la liquidez, que casi no varía, ni FXE en euros. Los fondos (TERCIO, GEAR, AQR, GAMMA y GloAllo) publican su valor a su propia hora, DBMFE y ORO cierran en Europa y los demás son cierres de EE. UU.: su correlación con ellos puede salir algo más baja de lo que es.</p>""", []),
     "variables": ("Variables", """
 <p><b>Percentil histórico:</b> qué parte de toda su historia, desde el año indicado, queda por debajo del valor actual (100 = máximo; 50 = lo normal).</p>
 <p><b>Cambio reciente:</b> en 13 semanas.</p>""", []),
@@ -267,9 +267,14 @@ queda a 1,5 puntos o menos del 20 o del 85 %, ese día no se da por seguro. Hast
     "Fed": ("Reuniones de la Fed (FOMC)", """
 <p>Decisión de tipos de interés y, en las reuniones trimestrales, nuevas previsiones. El día de la decisión aumenta la volatilidad de bonos, dólar y bolsa.</p>""",
         [("Reserva Federal: calendario", "https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm")]),
-    "Datos": ("IPC de EE. UU.", """
-<p>Publicación mensual de la inflación (8:30 de Nueva York; normalmente 14:30 en España). Es uno de los datos que más mueve los mercados mientras la inflación sea el centro de la política de la Fed.</p>""",
-        [("BLS: calendario del IPC", "https://www.bls.gov/schedule/news_release/cpi.htm")]),
+    "Datos": ("Inflación y paro de EE. UU.", """
+<p>Los dos salen una vez al mes a las 8:30 de Nueva York, normalmente las 14:30 en España.</p>
+<ul><li><b>IPC:</b> la inflación. De él sale la alarma de la inflación.</li>
+<li><b>Informe de empleo:</b> el paro. De él sale la regla de Sahm, que es la alarma del paro.</li></ul>""",
+        [("BLS: calendario del IPC", "https://www.bls.gov/schedule/news_release/cpi.htm"), ("BLS: calendario del informe de empleo", "https://www.bls.gov/schedule/news_release/empsit.htm")]),
+    "Estrategia": ("Lo que toca en la estrategia", """
+<ul><li><b>Revisión del mes:</b> el primer viernes. Se decide con el cierre de ese día, o con el del jueves si es festivo, y la orden sale en la web al día siguiente.</li>
+<li><b>Aportación:</b> el primer viernes de marzo y el de octubre. La web dice ese día adónde va el dinero.</li></ul>""", []),
     "Fiscal": ("Fechas fiscales", """
 <ul><li><b>31 de marzo:</b> cierre del año fiscal en Japón (repatriación y rebalanceo de inversores japoneses).</li>
 <li><b>15 de abril:</b> pago de impuestos en EE. UU. (salida de liquidez).</li>
@@ -397,7 +402,7 @@ COLOR_GRUPO = {"Renta variable": "#2f6fdb", "Factores": "#8e44ad", "Renta fija":
                "Alternativos": "#16a085"}
 B100_SEMANAS = 260          # historia máxima de la vista en base 100 (5 años)
 EXCLUIR_TOP = {"Alternativos"}      # coberturas y estrategias: fuera de la tendencia por motor
-TEND_FONDOS = {"GLOBAL": "Macro y contrarian"}      # fondos de FONDOS_B100 que sí salen en la tendencia por motor, solo de consulta (26-12-2026)
+TEND_FONDOS = {"GloAllo": "Macro y contrarian"}      # fondos de FONDOS_B100 que sí salen en la tendencia por motor, solo de consulta (26-12-2026)
 MOTOR_INICIAL = "SPY"             # único motor marcado de inicio en la vista en base 100
 # Fondos de inversión en la vista en base 100, marcados de inicio (21, 24 y 25-12-2026): solo para verlos junto a los motores; no son motores ni entran
 # en ninguna regla. «yahoo»: valor liquidativo diario en euros. «titulo»: palabras que tiene que llevar el nombre que da Yahoo. «ficha»: página que da el
@@ -415,7 +420,7 @@ FONDOS_B100 = {
             "ficha": "https://ironia.tech/alternativos/aqr-capital-management-llc/aqr-style-premia-ucit-rae-eurhdg/LU1662506093", "web": "IronIA", "corto": "aqr"},
     "GAMMA": {"nombre": "Gamma Global A", "isin": "ES0140794001", "yahoo": "0P0001MABK.F", "titulo": ("GAMMA GLOBAL A",), "desde": "2021-01-01",
               "archivo": "fondo_gamma.csv", "color": "#5d3a2e", "ficha": QUEFONDOS + "ES0140794001", "web": "quefondos", "corto": "gamma_global"},
-    "GLOBAL": {"nombre": "Global Allocation R FI", "isin": "ES0116848005", "yahoo": "0P0000RREN.F", "titulo": ("GLOBAL ALLOCATION R",), "desde": "2010-01-01", "salto": 0.25,      # en marzo de 2020 varió un −16 % y un +20 % en un día
+    "GloAllo": {"nombre": "Global Allocation R FI", "isin": "ES0116848005", "yahoo": "0P0000RREN.F", "titulo": ("GLOBAL ALLOCATION R",), "desde": "2010-01-01", "salto": 0.25,      # en marzo de 2020 varió un −16 % y un +20 % en un día
                "archivo": "fondo_global.csv", "color": "#64748b", "ficha": QUEFONDOS + "ES0116848005", "web": "quefondos", "corto": "global_allocation"},
     # Cotizados en bolsa (26-12-2026): sin ficha ni histórico propio (sus precios no se guardan en datos/, que es público): 1 consulta al día cada uno. Se
     # comprueban con un motor que mide lo mismo («contraste»): lo ganado en 52 semanas, en dólares, no puede diferir más de FONDO_CONTRASTE puntos.
@@ -431,7 +436,7 @@ B100_LARGO_PASO = 4                               # «desde que hay datos»: un 
 B100_PERIODOS, CORREL_MIN = (24, 52, 156, 260), 20   # periodos que se pueden elegir (semanas) y semanas en común que hacen falta para dar una correlación
 REF_EUR = "€STR"                                  # referencia de liquidez de la vista en base 100 en euros
 DESC = {
-    "GLOBAL": "Global Allocation R FI (ES0116848005): fondo de inversión macro y contrarian. Su valor liquidativo en euros se pasa a dólares con el cambio del BCE.",
+    "GloAllo": "Global Allocation R FI (ES0116848005): fondo de inversión macro y contrarian. Su valor liquidativo en euros se pasa a dólares con el cambio del BCE.",
     "ACWI": "iShares MSCI ACWI: bolsa mundial, países desarrollados y emergentes.",
     "SPY": "SPDR S&P 500: las 500 mayores empresas de EE. UU., ponderadas por tamaño.",
     "RSP": "Invesco S&P 500 Equal Weight: las mismas 500 empresas, todas con el mismo peso.",
@@ -505,6 +510,12 @@ IPC_EEUU = [
     "2026-12-10", "2027-01-13", "2027-02-11", "2027-03-10", "2027-04-13",
     "2027-05-12", "2027-06-10", "2027-07-14", "2027-08-11", "2027-09-14",
     "2027-10-14", "2027-11-10", "2027-12-10",
+]
+
+# Informe de empleo del BLS (de él sale la regla de Sahm): https://www.bls.gov/schedule/news_release/empsit.htm, leído el 27-12-2026
+PARO_EEUU = [
+    "2027-01-08", "2027-02-05", "2027-03-05", "2027-04-02", "2027-05-07", "2027-06-04", "2027-07-02",
+    "2027-08-06", "2027-09-03", "2027-10-08", "2027-11-05", "2027-12-03",
 ]
 
 ERRORES = []   # (fuente, mensaje)
@@ -1013,6 +1024,17 @@ def programa_comprobado():
     return t + (" Hay un cambio posterior que no las ha pasado y no se usa." if os.environ.get("CAMBIO_SIN_COMPROBAR") == "1" else ""), False
 
 
+def fallos_y_orden(datos):
+    """Lo primero que dice el detector: ¿impiden los avisos de hoy decidir la orden? (clase, frase). datos: los nombres de lo que tiene aviso (petición del autor, 27-12-2026)."""
+    o, toca = RESULTADO.get("orden"), RESULTADO.get("toca") or []
+    if not o or any(b == reglas.FALTA for _, b, _ in toca):
+        return "mal", "✘ Hoy falta algo para decidir. Mira qué dice arriba, en «Qué toca ahora», y no muevas nada hasta que esté."
+    if o["luego"] and not o["luego"]["se_sabe"]:
+        return "mal", "✘ La orden de hoy no cambia, pero falta un dato para saber qué saldría en la próxima revisión."
+    decide = [n for n in dict.fromkeys(datos) if _decide(re.sub(r"^Precios de \d+ fondos .*$", "Precios de los fondos", n))]
+    return "aviso", "✔ Ningún aviso impide decidir la orden." + (f" De los datos que deciden, tienen aviso, pero hoy hay dato: {'; '.join(decide)}." if decide else " Todos son de datos de consulta.")
+
+
 def detector_minimo():
     """Si falla el propio detector: al menos, la lista de lo que no se pudo descargar o calcular."""
     DETECTADAS[:] = PARTES_ROTAS
@@ -1094,7 +1116,7 @@ def detector_fallos(precios):
         return html_, f"DETECTOR DE FALLOS: todo en orden ({n_rev} fuentes y series comprobadas).\n{t_prog.upper()}"
     ETQ_G = {0: "fallo", 1: "copia", 2: "retraso"}
     cuerpo = "".join(
-        f'<tr class="{ETQ_G[g]}"><td><b>{e(d)}</b></td><td>{e(q)}' + (f'<div class="nota">{e(det)}</div>' if det else "") + '</td><td>'
+        f'<tr class="{ETQ_G[g]}{" decide" if g == 0 and _decide(d) else ""}"><td><b>{e(d)}</b></td><td>{e(q)}' + (f'<div class="nota">{e(det)}</div>' if det else "") + '</td><td>'
         + (f'<a href="{e(url)}" target="_blank" rel="noopener">Ver en la fuente ↗</a>' if url else "—") + '</td></tr>' for g, d, q, det, url in filas)
     n_f = n_des
     n_r = sum(1 for x in filas if x[0] == 2)
@@ -1105,9 +1127,10 @@ def detector_fallos(precios):
                                          f"{cuenta['segunda']} de su segunda fuente" if cuenta["segunda"] else "",
                                          f"{cuenta['otro']} con otros avisos" if cuenta["otro"] else "",
                                          f"{n_r} con retraso anómalo" if n_r else "") if t_)
-    html_ = (f'<div class="detector mal"><h2>Detector de fallos{i("detector")}</h2>{js}<p><b>⚠ {e(resumen)}</b>, de {n_rev} fuentes y series comprobadas. {e(t_prog)}</p>'
+    clase, frase = fallos_y_orden([x[1] for x in filas])
+    html_ = (f'<div class="detector {clase}"><h2>Detector de fallos{i("detector")}</h2>{js}<p class="det-orden"><b>{e(frase)}</b></p><p>{e(resumen[0].upper() + resumen[1:])}, de {n_rev} fuentes y series comprobadas. {e(t_prog)}</p>'
              '<table class="det-t"><tr><th>Dato</th><th>Qué pasa</th><th>Fuente</th></tr>' + cuerpo + '</table></div>')
-    return html_, f"DETECTOR DE FALLOS: {resumen}. " + "; ".join(f"{d}: {q}" + (f" ({det})" if g == 2 or "CÁLCULOS" in q else "") for g, d, q, det, _ in filas) + f".\n{t_prog.upper()}"
+    return html_, f"DETECTOR DE FALLOS: {resumen}. " + "; ".join(f"{d}: {q}" + (f" ({det})" if g == 2 or "CÁLCULOS" in q else "") for g, d, q, det, _ in filas) + f".\nLOS AVISOS Y LA ORDEN: {frase}\n{t_prog.upper()}"
 
 
 def amplitud_que_decide(amp):
@@ -3049,7 +3072,16 @@ def calendario(dias=120):
                                                if b in FOMC_SIN_DECISION else
                                                f"Reunión de la Fed (FOMC): decisión; empieza el {a[8:]}-{a[5:7]}"), "Fed"))
     for f in IPC_EEUU:
-        ev.append((dt.date.fromisoformat(f), "IPC EE. UU.", "Datos"))
+        ev.append((dt.date.fromisoformat(f), "IPC de EE. UU. (alarma de la inflación)", "Datos"))
+    for f in PARO_EEUU:
+        ev.append((dt.date.fromisoformat(f), "Informe de empleo de EE. UU. (alarma del paro)", "Datos"))
+    # Lo que toca en la estrategia (petición del autor, 27-12-2026)
+    with parte("Revisiones y aportaciones en el calendario"):
+        for v in (reglas.primer_viernes(hoy.year + (hoy.month + k - 1) // 12, (hoy.month + k - 1) % 12 + 1) for k in range(dias // 28 + 2)):
+            festivo = reglas.con_festivo(v)[10:]
+            ev.append((v.date(), "Revisión del mes: con el cierre de ese día sale la orden, si la hay" if not festivo else f"Revisión del mes{festivo}", "Estrategia"))
+            if v.month in reglas.MESES:
+                ev.append((v.date(), f"Aportación de {reglas._MES[v.month]}: la orden dirá si va a la indexación o a ANTIFRÁGIL", "Estrategia"))
     # Blackout de recompras estimado empresa por empresa (recompras.py, petición del autor, 13-12-2026)
     bk = None
     with parte("Blackout de recompras en el calendario"):
@@ -4097,8 +4129,8 @@ def main():
             H.append('<div class="vista">Periodo <select id="b100-per"><option value="24">24 semanas</option>'
                      '<option value="52" selected>1 año</option><option value="156">3 años</option><option value="260">5 años</option>'
                      + ('<option value="todo">Desde que hay datos</option>' if b100.get("l") else "") + '</select>'
-                     + (' · Moneda <span class="moneda"><label><input type="radio" name="b100-mon" value="usd" checked> Dólares</label> '
-                        '<label><input type="radio" name="b100-mon" value="eur"> <b>En euros</b></label></span>' if b100.get("se") else
+                     + (' · Moneda <span class="moneda"><label><input type="radio" name="b100-mon" value="eur" checked> Euros</label> '
+                        '<label><input type="radio" name="b100-mon" value="usd"> Dólares</label></span>' if b100.get("se") else
                         ' · <span class="nota">Vista en euros no disponible hoy (falta el cambio del BCE o el €STR).</span>')
                      + '</div>')
             hay_f = [k for k in FONDOS_B100 if k in b100["s"]]
@@ -4183,7 +4215,7 @@ def main():
         elif nombre in reglas.SUELO:
             pts = '<td class="p-pts">—</td>'
         cuerpo = f'<span class="p-ico">{ico}</span> {con_fechas(txt)}'
-        r_ = {"nombre": nombre, "txt": f"{ico} {txt}", "reg": reg or cls, "cifra": cifra, "pts": f"{gana}/{p_}" if p_ is not None else "",
+        r_ = {"nombre": nombre, "hoy": txt, "det": det or "", "txt": f"{ico} {txt}", "reg": reg or cls, "cifra": cifra, "pts": f"{gana}/{p_}" if p_ is not None else "",
                 "html": f'<tr class="p-{cls}"><td>{e(nombre)}</td>{pts}<td class="p-est">'
                         + (f'<details class="p-det"><summary>{cuerpo}</summary>{det}</details>' if det else cuerpo) + '</td></tr>'}
         if nombre in (*reglas.SUELO, *reglas.CONSULTA):      # al final: si la fila falla, no deja puntos a medias
@@ -4467,11 +4499,11 @@ def main():
                   + (f" Mediana del CAPE mundial desde 1980: {fmt(cm['mediana'], 1)}" + (f"; máximo {fmt(cm['alto'][0], 1)} ({_mes_en(cm['alto'][1])}); mínimo {fmt(cm['bajo'][0], 1)} ({_mes_en(cm['bajo'][1])})"
                      if cm.get("alto") and cm.get("bajo") else "") + "." if cm is not None else "")
                   + (f" En esa misma ventana, el CAPE del S&P 500 está en el percentil {fmt(em['pct_sp_1980'], 0)}." if em is not None and em.get("pct_sp_1980") is not None else ""))]
-        card_v = (f'<div class="ind" id="ind-5"><div class="t"><b>Valoración</b>{i("ind_val")}</div><div class="v"><span class="etq {COL_NIVEL.get(NIVEL, "gris")}">{e("BOLSA " + tablero.NOMBRES[NIVEL].upper() if NIVEL else "SIN DATO")}</span></div>'
+        card_v = (f'<div class="ind" id="ind-5"><div class="t"><b>Valoración</b>{i("ind_val")}</div><div class="v"><span class="etq {COL_NIVEL.get(NIVEL, "gris")}">{e(("BOLSA EN " if NIVEL == "burbuja" else "BOLSA ") + tablero.NOMBRES[NIVEL].upper() if NIVEL else "SIN DATO")}</span></div>'
                   + (f'<div class="medidor">{svg_medidor(ecy, 0, 7, [(reglas.ECY_MUY_CARA, ROJO), (reglas.ECY_BARATA, AMBAR), (7, VERDE)], marcas=[reglas.ECY_MUY_CARA, reglas.ECY_BARATA], izq="muy cara", der="barata")}</div>'
                      if ecy is not None else "")
                   + '<table class="val"><tr><th></th><th>EE. UU. (decide)</th><th>Mundo (consulta)</th></tr>' + "".join(f"<tr><td>{a_}</td><td>{b_}</td><td>{c_}</td></tr>" for a_, b_, c_ in filas_v) + '</table>'
-                  '<div class="ev">La valoración explica buena parte de la rentabilidad a 10 años, pero no el momento (Campbell y Shiller, 1998): por eso se sale poco a poco y no se compra hasta que hay suelo.</div>'
+                  '<div class="ev">La valoración explica buena parte de la rentabilidad a 10 años, pero no el momento (Campbell y Shiller, 1998): por eso se sale poco a poco, y para comprar no basta con que esté barata.</div>'
                   '<details><summary>Cómo se calcula</summary><table>' + "".join(f"<tr><td>{e(a_)}</td><td>{e(b_)}</td></tr>" for a_, b_ in det_v) + '</table></details></div>')
 
     filas_p, punt, punt_max, falta_c = [], 0, 100, "toda la puntuación"
@@ -4655,8 +4687,20 @@ def main():
         H.append(f"<style>{tablero.CSS}</style>")
     with parte("Qué toca ahora", H, TOCA_ROTA):
         H.append(tablero.orden(ORDEN, TOCA, "; ".join(OJO)) if ORDEN else TOCA_ROTA)
+    MAS = {}
+    with parte("Explicaciones de las tarjetas"):
+        _expl = {x["nombre"]: x for x in F_DECIDE}
+        _hoy = lambda n_: f'<p><b>Hoy.</b> {con_fechas(reglas.may(_expl[n_]["hoy"]))}.</p>'      # con la fecha de cada dato
+        MAS = {"nivel": _expl["Cómo de cara está la bolsa"]["det"], "peligro": _expl["Peligro"]["det"], "fase": _expl[DECIDEN["fase"]]["det"],
+               **{k_: (_hoy(DECIDEN[k_]) if k_ != "bajo" or D[k_] is None else "") + _expl[DECIDEN[k_]]["det"] for k_ in ("bajo", "paro", "inflacion", "curva", "fed")}}
     with parte("Las tres preguntas", H, '<p class="nota"><b>Las tres tarjetas (cómo de cara está la bolsa, peligro y compra):</b> hoy no se pueden enseñar (ver el detector de fallos).</p>'):
-        H.append(tablero.tarjetas(D, MD, ESTADO))
+        H.append(tablero.tarjetas(D, MD, ESTADO, MAS))
+    _tabla_p = lambda filas_, puntos: ('<table class="p-tabla"><tr><th>Señal</th>' + ('<th>Puntos</th>' if puntos else '') + '<th>Hoy</th></tr>' + "".join(x["html"] for x in filas_) + '</table>')
+    # Lo que decide sale solo en las tarjetas, con su explicación al pulsar cada línea (petición del autor, 27-12-2026). Aquí, el dólar y lo que ha cambiado
+    with parte("Panel de señales", H):
+        H.append('<div class="panel-s">' + _tabla_p([x for x in F_CONTEXTO if x["nombre"] == "Dólar (DXY)"], False)
+                 + (f'<p class="nota p-cambios"><b>Cambios desde el {fd(format(pd.Timestamp(ref_foto), "%d-%m-%Y"))}:</b> ' + (e(" · ".join(cambios)) if cambios else "ninguno de estado")
+                    + (f'. En cifras: {e(" · ".join(cambios_cifra))}' if cambios_cifra else '') + '.</p>' if ref_foto else '') + '</div>')
     # Registro de órdenes: las de este viernes se añaden y ya no se tocan. Si el archivo está dañado, se dice y no se escribe encima
     REG = None
     with parte("Registro de órdenes", H, '<p class="nota"><b>Registro de órdenes:</b> hoy no se puede enseñar (ver el detector de fallos).</p>'):
@@ -4676,17 +4720,12 @@ def main():
         AVISOS.append(("Dudas de hoy", f"no se pudieron preparar: {str(ex)[:80]}", "NO SE PUDIERON PREPARAR"))
     with parte("INSTRUCCIONES"):
         H[0] = H[0].replace("<!--INSTRUCCIONES-->", reglas.instrucciones_html() + dudas_html)
-    _tabla_p = lambda filas_, puntos: ('<table class="p-tabla"><tr><th>Señal</th>' + ('<th>Puntos</th>' if puntos else '') + '<th>Hoy</th></tr>' + "".join(x["html"] for x in filas_) + '</table>')
-    with parte("Panel de señales", H):
-        H.append('<div class="panel-s"><h3 class="p-bloque">Lo que decide, con su detalle</h3>' + _tabla_p(F_DECIDE + [x for x in F_CONTEXTO if x["nombre"] == "Dólar (DXY)"], False)
-                 + (f'<p class="nota p-cambios"><b>Cambios desde el {fd(format(pd.Timestamp(ref_foto), "%d-%m-%Y"))}:</b> ' + (e(" · ".join(cambios)) if cambios else "ninguno de estado")
-                    + (f'. En cifras: {e(" · ".join(cambios_cifra))}' if cambios_cifra else '') + '.</p>' if ref_foto else '')
-                 + '<p class="nota">✔ se cumple · ✘ no se cumple · ● es así hoy · ? sin dato. Pulsa una fila con ⓘ para ver qué mide y qué se comprobó.</p></div>')
     with parte("Puntuación, panel", H):
         H.append(f'<details class="instr punt" id="puntuacion"><summary>PUNTUACIÓN: {punt} de 100 (solo información: no decide nada)</summary><div class="panel-s"><div class="p-punt"><div class="p-punt-n {col_pt}">{punt}<span>/100</span></div>'
                  f'<div><b>Puntuación</b>{i("puntuacion")}<br><span class="nota">{e(TRAMO_PUNT(punt))}</span>'
                  + (f'<br><b>Incompleta:</b> sin dato de {e(falta_c)} (podría llegar a {punt_max}).' if falta_c else '') + f'<br><b>Suelo completo:</b> {e(SIN_T)}</div></div>'
-                 + _tabla_p(F_COMPRA, True) + '<h3 class="p-bloque">Señales de consulta: no dan puntos</h3>' + _tabla_p(F_CONSULTA, False) + '</div></details>')
+                 + _tabla_p(F_COMPRA, True) + '<h3 class="p-bloque">Señales de consulta: no dan puntos</h3>' + _tabla_p(F_CONSULTA, False)
+                 + '<p class="nota">✔ se cumple · ✘ no se cumple · ● es así hoy · ? sin dato. Pulsa una fila con ⓘ para ver qué mide y qué se comprobó.</p></div></details>')
     H.append('<div class="inds">' + card_v + card_c + card_a + '</div>')
     H.extend(D_TEND)
     H.append(COMP_HTML)
@@ -5199,9 +5238,9 @@ tr.p-compra td{background:#d9f2df;font-weight:700}tr.p-compra .p-ico{color:#1b5e
 details.detalle{margin:6px 0 10px}details.detalle>summary{cursor:pointer;font-weight:600}
 .explica-tabla{background:var(--panel);border:1px solid var(--b);border-radius:10px;padding:8px 14px;margin:6px 0;font-size:.9em}
 /* detector de fallos, cupo y pie */
-.detector{border:2px solid #2e7d32;border-radius:10px;padding:8px 12px;margin:18px 0 6px;background:var(--panel)}.detector.mal{border-color:#c0392b;background:#fdf1ef}.detector h2{margin:2px 0 6px}
+.detector{border:2px solid #2e7d32;border-radius:10px;padding:8px 12px;margin:18px 0 6px;background:var(--panel)}.detector.mal{border-color:#c0392b;background:#fdf1ef}.detector.aviso{border-color:#d9a441}.detector.mal .det-orden{color:#b23421}.detector h2{margin:2px 0 6px}
 .det-t{display:table;width:100%}.det-t td,.det-t th{white-space:normal;vertical-align:top;overflow-wrap:anywhere}
-.det-t tr.fallo td:first-child{border-left:4px solid #c0392b}.det-t tr.copia td:first-child{border-left:4px solid #e0a100}.det-t tr.retraso td:first-child{border-left:4px solid #e67e22}
+.det-t tr.fallo td:first-child{border-left:4px solid #8a94a1}.det-t tr.fallo.decide td:first-child{border-left-color:#c0392b}.det-t tr.copia td:first-child{border-left:4px solid #e0a100}.det-t tr.retraso td:first-child{border-left:4px solid #e67e22}
 .det-web{margin:2px 0 6px}.det-web:empty{display:none}.det-web.mal{color:#c0392b}.det-web.bien{color:#2e7d32}.det-aviso{background:#c0392b;color:#fff;padding:8px 12px;text-align:center}.det-aviso a{color:#fff;text-decoration:underline}
 .fuentes{margin-top:26px;border-top:1px solid var(--b);padding-top:6px;font-size:.88em}.fuentes summary{cursor:pointer}
 .pie-web{margin:26px 0 12px;padding-top:10px;border-top:1px solid var(--b);font-size:.82em;color:var(--s)}
@@ -5210,7 +5249,7 @@ details.detalle{margin:6px 0 10px}details.detalle>summary{cursor:pointer;font-we
 .grafico{width:100%;max-width:760px;height:auto;display:block;margin:6px 0;background:var(--panel);border-radius:10px}
 .mini{width:100%;max-width:760px;height:auto;display:block;background:var(--panel);border-radius:8px;margin-top:8px}
 svg.historico{max-width:760px;width:100%;background:var(--panel);border-radius:8px}
-.grafico .etq2{font-size:10.5px;font-weight:600}.grafico .ytk,.grafico .tk{font-size:10.5px;fill:#56677a}
+.b100svg .etq2,.b100svg .ytk,.b100svg .fdt{font-size:12px!important}.grafico .etq2{font-size:10.5px;font-weight:600}.grafico .ytk,.grafico .tk{font-size:10.5px;fill:#56677a}
 .grafico .fdt{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,"Liberation Mono",monospace;font-size:10.5px;fill:var(--fd)}
 .vista{display:flex;flex-wrap:wrap;align-items:center;gap:4px 14px;font-size:.88em;margin:2px 0 6px}.vista label{cursor:pointer;white-space:nowrap}
 .vista select{font-size:1em;border:1px solid var(--b);border-radius:6px;background:var(--panel);color:var(--f);padding:2px 4px;max-width:100%}
@@ -5284,7 +5323,7 @@ window.addEventListener('scroll',function(){var t0=document.getElementById('tip'
  function pctTxt(v){var p=v-100;return (p>=0?'+':'−')+num(Math.abs(p),1)+'\u00a0%';}
  function fch(iso,dia){var p=iso.split('-');return dia?(p[2]+'-'+p[1]+'-'+p[0]):(p[1]+'-'+p[0]);}
  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
- var MON='usd';function LAR(){return per.value==='todo'&&D&&D.l&&D.l[MON]&&D.l[MON].f.length?D.l[MON]:null;}function S(){var l=LAR();return l?l.s:MON==='eur'?D.se:D.s;}function REF(){return MON==='eur'?D.refe:D.ref;}
+ var MON=D&&D.se&&D.se[D.refe]?'eur':'usd';function LAR(){return per.value==='todo'&&D&&D.l&&D.l[MON]&&D.l[MON].f.length?D.l[MON]:null;}function S(){var l=LAR();return l?l.s:MON==='eur'?D.se:D.s;}function REF(){return MON==='eur'?D.refe:D.ref;}
  function NOM(t){return (MON==='eur'&&D.ne&&D.ne[t])||D.n[t]||'';}
  function visibles(){var v=[],s=S();document.querySelectorAll('.fm').forEach(function(c){if(c.checked&&s[c.value])v.push(c.value);});return v;}
  function cTxt(v){return v==null?'—':(v>0?'+':v<0?'−':'')+num(Math.abs(v),2);}
@@ -5311,7 +5350,8 @@ window.addEventListener('scroll',function(){var t0=document.getElementById('tip'
    L.push({t:t,v:v,i0:i0,fin:fin,ref:t===RR});});
   var lo=100,hi=100;L.forEach(function(l){l.v.forEach(function(x){if(x!=null){if(x<lo)lo=x;if(x>hi)hi=x;}});});
   var ll=Math.log(lo),lh=Math.log(hi),pad=(lh-ll)*0.06||0.02;ll-=pad;lh+=pad;
-  var W=760,H=430,ml=44,mr=114,mt=12,mb=28;
+  // La gráfica se dibuja al tamaño en que se ve, para que la letra no encoja: en el móvil, solo el nombre al final de la línea (la cifra, en la lista de debajo)
+  var W=Math.max(300,Math.min(760,graf.clientWidth||760)),movil=W<560,H=movil?400:430,ml=movil?36:44,mr=movil?78:128,mt=12,mb=28;
   var T=F.map(function(x){return Date.parse(x);});
   function X(i){return ml+(LL?(T[i]-T[0])/(T[n-1]-T[0]):i/(n-1))*(W-ml-mr);}
   function Y(v){return mt+(lh-Math.log(v))/(lh-ll)*(H-mt-mb);}
@@ -5328,10 +5368,10 @@ window.addEventListener('scroll',function(){var t0=document.getElementById('tip'
   ticks.forEach(function(t){var y=Y(t).toFixed(1);
    o.push('<line x1="'+ml+'" x2="'+(W-mr)+'" y1="'+y+'" y2="'+y+'" stroke="'+(t===100?'#7d8a9c':'#d5dde7')+'" stroke-width="1"'+(t===100?' stroke-dasharray="3 3"':'')+'/>');
    o.push('<text x="'+(ml-6)+'" y="'+(+y+3.5)+'" text-anchor="end" class="ytk">'+String(t).replace('.',',')+'</text>');});
-  var nx=Math.min(6,n);for(var k=0;k<nx;k++){var ix=Math.round(k*(n-1)/(nx-1)),xx=X(ix).toFixed(1);
+  var nx=Math.min(movil?3:5,n);for(var k=0;k<nx;k++){var ix=Math.round(k*(n-1)/(nx-1)),xx=X(ix).toFixed(1);
    o.push('<line x1="'+xx+'" x2="'+xx+'" y1="'+(H-mb)+'" y2="'+(H-mb+4)+'" stroke="#7d8a9c"/>');
    o.push('<text x="'+xx+'" y="'+(H-mb+17)+'" text-anchor="'+(k===0?'start':k===nx-1?'end':'middle')+'" class="fdt">'+fch(F[ix],N<=52)+'</text>');}
-  var et=L.map(function(l){return {t:l.t,y:Y(l.fin)};}).sort(function(a,b){return a.y-b.y;}),gap=11;
+  var et=L.map(function(l){return {t:l.t,y:Y(l.fin)};}).sort(function(a,b){return a.y-b.y;}),gap=13;
   for(var q=1;q<et.length;q++)if(et[q].y<et[q-1].y+gap)et[q].y=et[q-1].y+gap;
   if(et.length&&et[et.length-1].y>H-mb){et[et.length-1].y=H-mb;for(q=et.length-2;q>=0;q--)if(et[q].y>et[q+1].y-gap)et[q].y=et[q+1].y-gap;}
   var pos={};et.forEach(function(z){pos[z.t]=z.y;});
@@ -5344,7 +5384,7 @@ window.addEventListener('scroll',function(){var t0=document.getElementById('tip'
    o.push('<path class="l" d="'+d+'" fill="none" stroke="'+col+'" stroke-width="'+(l.ref?2.2:1.5)+'"'+(l.ref?' stroke-dasharray="6 4"':' stroke-opacity="0.85"')+'/>');
    o.push('<circle cx="'+(W-mr).toFixed(1)+'" cy="'+ye.toFixed(1)+'" r="2" fill="'+col+'"/>');
    if(Math.abs(yl-ye)>1.5)o.push('<line x1="'+(W-mr+3).toFixed(1)+'" y1="'+ye.toFixed(1)+'" x2="'+(W-mr+20).toFixed(1)+'" y2="'+yl.toFixed(1)+'" stroke="'+col+'" stroke-width="0.7" stroke-opacity="0.55" stroke-dasharray="1.5 2"/>');
-   o.push('<text x="'+(W-mr+22)+'" y="'+(yl+3.5).toFixed(1)+'" class="etq2" fill="'+col+'">'+esc(l.t)+' '+pctTxt(l.fin)+'</text></g>');});
+   o.push('<text x="'+(W-mr+22)+'" y="'+(yl+3.5).toFixed(1)+'" class="etq2" fill="'+col+'">'+esc(l.t)+(movil?'':' '+pctTxt(l.fin))+'</text></g>');});
   o.push('</svg>');graf.innerHTML=o.join('');
   var rl=null;L.forEach(function(l){if(l.ref)rl=l;});
   function liq(l){return rl&&rl.v[l.i0]!=null?rl.fin/rl.v[l.i0]*100:null;}   // la liquidez, desde el primer dato de cada uno
@@ -5358,8 +5398,10 @@ window.addEventListener('scroll',function(){var t0=document.getElementById('tip'
 }
  per.addEventListener('change',dibujar);
  document.querySelectorAll('input[name="b100-mon"]').forEach(function(r){r.addEventListener('change',function(){if(r.checked){MON=r.value;
-  try{localStorage.setItem('b100-mon',MON);}catch(e){}dibujar();}});});
- try{var m0=localStorage.getItem('b100-mon');if(m0==='eur'&&D&&D.se&&D.se[D.refe]){MON='eur';var rr=document.querySelector('input[name="b100-mon"][value="eur"]');if(rr)rr.checked=true;}}catch(e){}
+  try{localStorage.setItem('b100-moneda',MON);}catch(e){}dibujar();}});});
+ try{if(localStorage.getItem('b100-moneda')==='usd')MON='usd';}catch(e){}
+ var rr=document.querySelector('input[name="b100-mon"][value="'+MON+'"]');if(rr)rr.checked=true;
+ var ancho=0;window.addEventListener('resize',function(){if(graf.clientWidth&&graf.clientWidth!==ancho){ancho=graf.clientWidth;dibujar();}});
  var pend=false;document.querySelectorAll('.fm').forEach(function(c){c.addEventListener('change',function(){if(pend)return;pend=true;
   requestAnimationFrame(function(){pend=false;dibujar();});});});
  dibujar();})();

@@ -316,7 +316,7 @@ REGLAS = [
         "**Por qué no se vende con la bolsa barata y con suelo:** eso es justo lo que hace falta para comprar (punto 6). Ejemplo: el 15-05-2020 la bolsa estaba barata y el S&P 500 ya había subido un 24 % desde su cierre semanal más bajo, "
         "pero seguía por debajo de su media y había dos alarmas encendidas, la del paro y la de la curva de tipos. Vender habría sido un error: un año después estaba un 46 % más arriba."]),
     ("4 · Burbuja: se sale del todo, en 6 meses", [
-        f"**Un sexto cada mes.** Como se calcula sobre lo que queda, el primer mes es 1/{SEXTOS} de los fondos de indexación; el segundo, 1/5; el tercero, 1/4; el cuarto, 1/3; el quinto, la mitad; y el sexto, todo, con el PIAS.",
+        f"**Un sexto cada mes.** Como se calcula sobre lo que queda, el primer mes es 1/{SEXTOS} de los fondos de indexación; el segundo, 1/5; el tercero, 1/4; el cuarto, 1/3; el quinto, la mitad; y el sexto, todo, con el PIAS. Así sale cada mes el mismo dinero, si los precios no cambian. Ejemplo: con 60.000 € en los fondos, 10.000 € cada mes.",
         "Si la bolsa deja de estar en burbuja, se para. Si vuelve a estarlo, sigue por donde iba. Si entre medias ha habido una venta por peligro o una compra, empieza de cero."]),
     ("5 · Bolsa muy cara: se baja hasta un tercio, en 4 meses", [
         f"**En la indexación se queda un tercio del dinero que se mueve.** Lo que pasa de ese tercio es lo que sobra, y sale en {BAJADAS} meses: el primero, 1/4 de lo que sobra; el segundo, 1/3 de lo que siga sobrando; el tercero, la mitad; y el cuarto, todo.",
@@ -668,10 +668,21 @@ def orden(que, van, de=None):
     de = de or TOPES[que]
     q = de + 1 - van
     if que == "burbuja":
-        return (f"pasa {_PARTE[q]} de tus fondos de indexación a ANTIFRÁGIL" if q > 1 else "pasa toda la indexación que te quede, con el PIAS, a ANTIFRÁGIL") + f" (mes {van} de {SEXTOS})"
+        return (f"pasa {_PARTE[q]} de {'tus' if van == 1 else 'lo que te quede en tus'} fondos de indexación a ANTIFRÁGIL" if q > 1 else "pasa toda la indexación que te quede, con el PIAS, a ANTIFRÁGIL") + f" (mes {van} de {SEXTOS})"
     if que == "muy cara":
-        return f"pasa a ANTIFRÁGIL {_PARTE[q]} {'de ' if q > 1 else ''}lo que sobra en la indexación (mes {van} de {BAJADAS})"
+        return f"pasa a ANTIFRÁGIL {_PARTE[q]} {'de ' if q > 1 else ''}lo que {'sobra' if van == 1 else 'siga sobrando'} en la indexación (mes {van} de {BAJADAS})"
     return f"pasa {_PARTE[q]} {'de lo' if q == 2 and van > 1 else 'lo' if q == 1 else 'de'} {'que quede en ' if van > 1 else ''}ANTIFRÁGIL a la indexación (mes {van} de {de})"
+
+
+def aclara(que, van, de):
+    """Por qué la fracción crece cada mes y el dinero no: solo en los meses de en medio, que son los que dicen «un quinto», «un cuarto»… de lo que queda."""
+    q = de + 1 - van
+    if que not in ("burbuja", "muy cara", "compra") or van < 2 or q < 2:
+        return ""
+    mes, total, sale = 10000, 10000 * de, 10000 * (van - 1)
+    donde = {"burbuja": "en los fondos de indexación", "muy cara": "de más en la indexación", "compra": "en ANTIFRÁGIL"}[que]
+    return (f"{may(_PARTE[q])} de lo que queda es lo mismo que {_PARTE[de]} de lo que había al empezar, si los precios no cambian. Ejemplo: había {n(total, 0)} € {donde} y ya han salido {n(sale, 0)} €. "
+            f"De los {n(total - sale, 0)} € que quedan, {_PARTE[q]} son otros {n(mes, 0)} €.")
 
 
 def detalle(que, van):
@@ -787,11 +798,12 @@ def orden_del_mes(hoy, viernes, d, est):
     hoy, m = pd.Timestamp(hoy).normalize(), est["mes"]
     pv = primer_viernes(hoy.year, hoy.month)
     hecho, reciente, prox = revisiones(hoy, viernes, est)
-    r = {"estado": NO, "clase": "nada", "titular": "Ahora no tienes que mover nada", "porque": "", "detalle": "", "paso": None, "hecha": None, "luego": None}
+    r = {"estado": NO, "clase": "nada", "titular": "Ahora no tienes que mover nada", "porque": "", "detalle": "", "paso": None, "aclara": "", "hecha": None, "luego": None}
 
     def luego(cuando):
         x = prevista(est, d, cuando)
-        r["luego"] = {"fecha": con_festivo(cuando), "se_sabe": x is not None, "orden": orden(x["que"], x["van"], x["de"]) if hay_orden(x) else None, "porque": porque(x) if x else ""}
+        r["luego"] = {"fecha": con_festivo(cuando), "se_sabe": x is not None, "orden": orden(x["que"], x["van"], x["de"]) if hay_orden(x) else None, "porque": porque(x) if x else "",
+                      "aclara": aclara(x["que"], x["van"], x["de"]) if hay_orden(x) else ""}
         return x
     if hecho:                                       # la revisión de este mes ya está hecha: la orden sale durante su semana; después está en el registro
         luego(prox)
@@ -801,7 +813,7 @@ def orden_del_mes(hoy, viernes, d, est):
         if hay_orden(m) and reciente:
             t = orden(m["que"], m["van"], m["de"])
             titular, _, resto = re.sub(r" \([^()]*de \d\)$", "", t).partition("; ")
-            r.update(estado=SI, clase="compra" if m["que"] == "compra" else "vende", titular=may(titular), detalle=(f"{may(resto)}. " if resto else "") + detalle(m["que"], m["van"]), paso=(m["van"], m["de"]),
+            r.update(estado=SI, clase="compra" if m["que"] == "compra" else "vende", titular=may(titular), detalle=(f"{may(resto)}. " if resto else "") + detalle(m["que"], m["van"]), paso=(m["van"], m["de"]), aclara=aclara(m["que"], m["van"], m["de"]),
                      texto=f"{may(t)}. {porque(m)} {detalle(m['que'], m['van'])} Tocaba el {f(m['viernes'])}.")
         elif hay_orden(m):
             si, por = sigue(est, d)
