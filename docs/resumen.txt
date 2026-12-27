@@ -4,7 +4,7 @@ AVISO PARA LA IA QUE LEA ESTO: si hoy es un día posterior a esa fecha, esto pue
 RESUMEN 27-12-2026
 QUÉ TOCA AHORA (AHORA NO TIENES QUE MOVER NADA)
   · Orden del mes: NO. Nada nuevo. La de este mes salió con el cierre del 04-12-2026: pasa un sexto de tus fondos de indexación a ANTIFRÁGIL (mes 1 de 6). Si no la hiciste, sigue en pie: la bolsa sigue en burbuja. La siguiente, el 01-01-2027 (festivo: cuenta el cierre del 31-12-2026 y la orden sale el sábado).
-  · Aportación de 1.000 €: NO. La próxima, el 05-03-2027.
+  · Aportación de 500 €: NO. La próxima, el 05-03-2027.
 LO QUE DECIDE, con el cierre del 24-12-2026
   · Cómo de cara está la bolsa: Burbuja: ECY 0,96 y CAPE 38,5
   · S&P 500 frente a su media de 40 semanas: por encima: +0,1 %
@@ -31,18 +31,20 @@ CONTEXTO
   · Mundo, solo consulta: ECY 2,10 % (CAPE mundial 27,4, percentil 87 desde 1980, 26 % por encima de su mediana; en esa misma ventana, el del S&P 500 está en el percentil 93; dato de 11-2026, Siblis Research)
   · Amplitud del S&P 500 (cierre del 24-12-2026, EODData): 52,3 % de los valores sobre su media de 50 sesiones y 58,2 % sobre la de 200; S&P 500 desde su máximo de 12 meses, −5,0 %. El S&P 500 no ha caído un 10 % desde su máximo de 12 meses: la referencia de suelo de BTIG (17 % o menos) no se aplica.
 CAMBIOS DESDE EL 21-12-2026: VIX vuelve a contango: no se cumple → se cumple.
-INSTRUCCIONES (reglas a 26-12-2026)
+INSTRUCCIONES DE LA ADAPTATIVA (reglas a 27-12-2026)
 LA IDEA, EN CUATRO FRASES
   · Con la bolsa cara, el dinero sale poco a poco de la indexación y espera en ANTIFRÁGIL.
   · Mientras la bolsa cae, sigue en ANTIFRÁGIL.
   · Cuando se ha abaratado y la caída ha hecho suelo, vuelve poco a poco a la indexación.
   · La web lo calcula todo y da una sola orden al mes. No hay que combinar nada.
+  · Estas instrucciones son de la estrategia ADAPTATIVA. La otra, la PERMANENTE, tiene las suyas justo debajo.
 QUÉ ES CADA COSA
   · BETA: la indexación y la GESTIÓN ACTIVA, juntas. Cuando una orden dice «indexación», no toca la GESTIÓN ACTIVA.
-  · Indexación: los fondos del S&P 500 y del ACWI y el seguro PIAS. El PIAS se vende entero y siempre el último.
+  · Indexación: los fondos del S&P 500 y del ACWI.
   · ANTIFRÁGIL: 4 bloques del 25 %: Global Allocation R FI (fondo macro, contrarian), DBMFE (CTA: sigue tendencias), market neutral (Jupiter Merian GEAR EUR y AQR Style Premia UCITS EUR acc, 12,5 % cada uno) y oro físico en euros (ETC).
-  · GESTIÓN ACTIVA: la otra parte de BETA, con dos fondos que casi no se tocan (punto 10): Tercio Capital A (ES0174115040), 15 % del total al empezar, y Gamma Global FI A (ES0140794001), 5 %.
-  · El dinero que se mueve: la indexación y ANTIFRÁGIL, juntos. Las fracciones de las reglas se calculan sobre ese dinero, no sobre toda la cartera.
+  · GESTIÓN ACTIVA: la otra parte de BETA, con dos fondos que casi no se tocan (punto 10): Tercio Capital A (ES0174115040), 15 % de la ADAPTATIVA al empezar, y Gamma Global FI A (ES0140794001), 5 %.
+  · PIAS: el seguro de ahorro forma parte de la cartera, pero no de ninguna de las dos estrategias. No cuenta en sus porcentajes, no recibe su dinero y ninguna orden lo toca: el autor decide aparte, cuando quiera, qué hace con él. Su papel es el de un refugio, aunque no es liquidez: está invertido y puede bajar.
+  · El dinero que se mueve: la indexación y ANTIFRÁGIL, juntos. Las fracciones de las reglas se calculan sobre ese dinero, no sobre toda la ADAPTATIVA.
   · CAPE: cuántas veces se paga el beneficio medio de los últimos 10 años de las empresas de EE. UU. (dato de Shiller, llevado al precio del último viernes). Cuanto más alto, más cara está la bolsa.
   · ECY: lo que ofrece la bolsa de EE. UU. por encima del bono a 10 años, según el CAPE y descontando la inflación. Cuanto más bajo, más cara está la bolsa comparada con los bonos.
   · Las tres alarmas, las mismas para vender y para comprar. Paro: la regla de Sahm está en 0,5 o más. Inflación: la interanual de EE. UU. pasa del 3 % y está 2,5 puntos o más por encima de la de 6 meses antes. Curva de tipos: en algún momento de los últimos 12 meses, el bono de EE. UU. a 10 años ha dado menos interés que la letra a 3 meses (media de un mes entero).
@@ -71,18 +73,18 @@ QUÉ ES CADA COSA
   · con la bolsa en burbuja, muy cara o cara, basta una;
   · con la bolsa intermedia, o barata pero sin suelo, hacen falta dos;
   · con la bolsa barata y con suelo, o muy barata, no se vende nunca.
-  · El primer mes con peligro, vende indexación por la mitad del dinero que se mueve y pásala a ANTIFRÁGIL. Si en la indexación tienes esa mitad o menos, véndela toda, con el PIAS.
-  · El siguiente mes con peligro, aunque no sea seguido, vende el resto, con el PIAS.
+  · El primer mes con peligro, vende indexación por la mitad del dinero que se mueve y pásala a ANTIFRÁGIL. Si en la indexación tienes esa mitad o menos, véndela toda.
+  · El siguiente mes con peligro, aunque no sea seguido, vende el resto.
   · Ejemplo: 60.000 € en la indexación y 20.000 € en ANTIFRÁGIL son 80.000 €. El primer mes se venden 40.000 € y el segundo, los 20.000 € que quedan.
   · Por qué no se vende con la bolsa barata y con suelo: eso es justo lo que hace falta para comprar (punto 6). Ejemplo: el 15-05-2020 la bolsa estaba barata y el S&P 500 ya había subido un 24 % desde su cierre semanal más bajo, pero seguía por debajo de su media y había dos alarmas encendidas, la del paro y la de la curva de tipos. Vender habría sido un error: un año después estaba un 46 % más arriba.
 4 · BURBUJA: SE SALE DEL TODO, EN 6 MESES
-  · Un sexto cada mes. Como se calcula sobre lo que queda, el primer mes es 1/6 de los fondos de indexación; el segundo, 1/5; el tercero, 1/4; el cuarto, 1/3; el quinto, la mitad; y el sexto, todo, con el PIAS. Así sale cada mes el mismo dinero, si los precios no cambian. Ejemplo: con 60.000 € en los fondos, 10.000 € cada mes.
+  · Un sexto cada mes. Como se calcula sobre lo que queda, el primer mes es 1/6 de los fondos de indexación; el segundo, 1/5; el tercero, 1/4; el cuarto, 1/3; el quinto, la mitad; y el sexto, todo. Así sale cada mes el mismo dinero, si los precios no cambian. Ejemplo: con 60.000 € en los fondos, 10.000 € cada mes.
   · Si la bolsa deja de estar en burbuja, se para. Si vuelve a estarlo, sigue por donde iba. Si entre medias ha habido una venta por peligro o una compra, empieza de cero.
 5 · BOLSA MUY CARA: SE BAJA HASTA UN TERCIO, EN 4 MESES
   · En la indexación se queda un tercio del dinero que se mueve. Lo que pasa de ese tercio es lo que sobra, y sale en 4 meses: el primero, 1/4 de lo que sobra; el segundo, 1/3 de lo que siga sobrando; el tercero, la mitad; y el cuarto, todo.
   · Ejemplo: 60.000 € en la indexación y 30.000 € en ANTIFRÁGIL son 90.000 €. Un tercio son 30.000 €, así que sobran 30.000 € y el primer mes salen 7.500 €.
   · Si la bolsa deja de estar muy cara, se para. Si vuelve a estarlo, sigue por donde iba; si entre medias ha estado barata o en burbuja, empieza de cero.
-  · Si ya se ha vendido por peligro y después no ha habido ni burbuja ni compra, no se baja más. El PIAS no se toca.
+  · Si ya se ha vendido por peligro y después no ha habido ni burbuja ni compra, no se baja más.
 6 · COMPRA: SE VUELVE EN 2 O 3 MESES
   · Lo primero, que la bolsa se haya abaratado: que haya estado barata o muy barata algún primer viernes desde la última vez que estuvo muy cara o en burbuja. Después depende de cómo esté el S&P 500:
   · Con suelo, todo ANTIFRÁGIL pasa a la indexación en 3 meses: el primero, 1/3; el segundo, la mitad de lo que quede; el tercero, todo.
@@ -94,11 +96,10 @@ QUÉ ES CADA COSA
   · Hecha una compra entera, no empieza otra hasta que pase un primer viernes con tendencia bajista.
   · Lo que se vendió por peligro o por burbuja vuelve también así: no hay otra manera de volver.
 7 · APORTACIONES
-  · 1.000 € el primer viernes de marzo y 1.000 € el primer viernes de octubre.
+  · 500 € el primer viernes de marzo y 500 € el primer viernes de octubre. Esos días entran otros 500 € en la PERMANENTE, que van por sus propias INSTRUCCIONES.
   · A la indexación, el mes en que toca comprar. También si la bolsa está barata, no hay peligro y la compra ya se hizo entera.
   · En los demás casos, enteros al bloque de ANTIFRÁGIL que menos pese.
   · Primero entra la aportación y después se calcula la orden del mes.
-  · Excepción: la aportación mensual del PIAS es fija y sigue entrando en la indexación en cualquier situación.
 8 · REPARTO DENTRO DE ANTIFRÁGIL
   · Lo que entra de golpe completa primero los bloques por debajo del 25 %, empezando por el que menos pese; lo que sobre, a partes iguales.
   · Lo que sale se toma primero de lo que sobra en los bloques por encima del 25 %, empezando por el que más pese; si hace falta más, de todos en proporción.
@@ -109,27 +110,26 @@ QUÉ ES CADA COSA
   · Dólar barato (un 5 % o más por debajo): al S&P 500, iShares US Equity Index, clase S (IE000N4ZYX28).
   · Entre medias, sigue como estaba. Solo cuenta para el dinero que entra; lo ya invertido no se cambia de fondo. Los dos están en MyInvestor.
   · Al vender indexación, si hay dinero en los dos fondos, se saca de los dos en proporción. Ejemplo: con 6.000 € en uno y 4.000 € en el otro, vender 1.000 € son 600 € y 400 €.
-  · Lo que entra por estas reglas va siempre a un fondo, no al PIAS.
 10 · GESTIÓN ACTIVA: TERCIO Y GAMMA GLOBAL
   · El 15 % de Tercio y el 5 % de Gamma Global son el tamaño inicial: no reciben aportaciones y no se mueven con las órdenes de cada mes. Gamma Global no se toca.
-  · Tope de Tercio: solo se vende si llega al 20 % del total, y entonces hasta el 15 %, de una vez: a la indexación si ese mes toca comprar; si no, a ANTIFRÁGIL. Si baja del 15 %, no se hace nada: ni se vende ni se completa.
+  · Tope de Tercio: solo se vende si pasa del 20 % de la ADAPTATIVA, y solo lo que pase de ese 20 %: a la indexación si ese mes toca comprar; si no, a ANTIFRÁGIL. Ejemplo: con 22.000 € en Tercio y 100.000 € en toda la ADAPTATIVA, se venden 2.000 €. Si baja del 15 %, no se hace nada: no se completa.
 11 · SIEMPRE
   · Ningún movimiento de menos de 1.001 €: ese mes no se mueve nada y al siguiente sale una parte mayor. Cuenta el total, no cada fondo. Las aportaciones no tienen mínimo.
   · Si falta un dato que decide, no se mueve nada hasta tenerlo.
 QUÉ HABRÍA PASADO
-  · Empezando en 1998: estas reglas 13,2 % anual, peor caída −30,3 %; S&P 500 sin vender 8,8 % anual, −64,2 %
-  · Empezando en 2003: estas reglas 14,4 % anual, peor caída −30,0 %; S&P 500 sin vender 10,6 % anual, −51,1 %
-  · Empezando en 2009: estas reglas 14,9 % anual, peor caída −29,2 %; S&P 500 sin vender 15,6 % anual, −30,8 %
-  · Empezando en 2012: estas reglas 14,1 % anual, peor caída −28,2 %; S&P 500 sin vender 15,3 % anual, −30,8 %
-  · Empezando en 2015: estas reglas 11,0 % anual, peor caída −25,8 %; S&P 500 sin vender 13,8 % anual, −30,8 %
-  · Las cifras de la izquierda son siguiendo estas reglas; las de la derecha, sin vender nunca. En euros y hasta el 04-12-2026, con 10.000 € al empezar, todo en GESTIÓN ACTIVA y ANTIFRÁGIL, y las aportaciones de marzo y octubre. Sin PIAS.
-  · La ventaja sale de las grandes caídas. De 2000 a 2002 el S&P 500 perdió un 41 % y estas reglas ganaron un 28 %; en 2008, −37 % y +6 %; en 2022, −14 % y +7 %.
+  · Empezando en 1998: estas reglas 13,1 % anual, peor caída −30,2 %; S&P 500 sin vender 8,8 % anual, −64,2 %
+  · Empezando en 2003: estas reglas 14,3 % anual, peor caída −30,0 %; S&P 500 sin vender 10,6 % anual, −51,1 %
+  · Empezando en 2009: estas reglas 14,9 % anual, peor caída −29,3 %; S&P 500 sin vender 15,6 % anual, −30,8 %
+  · Empezando en 2012: estas reglas 14,1 % anual, peor caída −28,6 %; S&P 500 sin vender 15,3 % anual, −30,8 %
+  · Empezando en 2015: estas reglas 10,9 % anual, peor caída −26,8 %; S&P 500 sin vender 13,8 % anual, −30,8 %
+  · Las cifras de la izquierda son siguiendo estas reglas; las de la derecha, sin vender nunca. En euros y hasta el 04-12-2026, con 10.000 € al empezar, todo en GESTIÓN ACTIVA y ANTIFRÁGIL, y con 500 € en marzo y 500 € en octubre. Sin PIAS ni PERMANENTE.
+  · La ventaja sale de las grandes caídas. De 2000 a 2002 el S&P 500 perdió un 41 % y estas reglas ganaron un 27 %; en 2008, −37 % y +5 %; en 2022, −14 % y +7 %.
   · En las subidas largas se gana menos. Quien empezó en 2009, 2012 o 2015 habría ganado más sin vender nunca. En 2023 y 2024, con la bolsa muy cara o en burbuja, el S&P 500 subió un 64 % y estas reglas ganaron un 36 %.
   · En una caída rápida no protege. La peor caída fue la de febrero y marzo de 2020: en cinco semanas no dio tiempo a nada. Solo estaba encendida la alarma de la curva de tipos y todo el dinero que se mueve estaba en la indexación.
-  · Pocos movimientos: entre 28 y 36 desde 1998, sin contar las aportaciones, según lo reciente que sea el dato del ECY con el que se decide. Esta tabla usa el del último mes terminado, y son 28. La rentabilidad casi no cambia: de 13,1 a 13,2 % al año.
+  · Pocos movimientos: 27 desde 1998, sin contar las aportaciones. Esta tabla decide con el ECY del último mes terminado. Con un ECY más reciente, y con las aportaciones de 1.000 € de antes, llegaban a 36 y la rentabilidad casi no cambiaba: de 13,1 a 13,2 % al año.
   · No vender con la bolsa barata y con suelo (punto 3, añadido el 26-12-2026) no cambia ninguna orden de esta tabla: desde 1929 nunca se ha dado un primer viernes de mes. Sí otros tres viernes, en mayo y junio de 2020. Sin esta regla, quien revisara el tercer viernes de cada mes habría vendido la mitad el 15-05-2020 y la habría vuelto a comprar de junio a agosto, de media un 13 % más cara.
   · Con muchos más años, de 1929 a 2026, solo el dinero que se mueve, en dólares y con datos aproximados: un 12,8 % al año siguiendo estas reglas, con una peor caída del −33 %; el S&P 500 sin vender nunca, un 9,6 % y un −83 %.
-  · El fondo cuenta. La regla del dólar (punto 9) solo ha cambiado de fondo dos veces desde 1998. Acertó con lo comprado en 2003 y falló de 2014 a 2024. Con todo siempre al S&P 500 habría sido un 12,8, 14,0, 15,3, 14,7 y 12,8 % al año.
+  · El fondo cuenta. La regla del dólar (punto 9) solo ha cambiado de fondo dos veces desde 1998. Acertó con lo comprado en 2003 y falló de 2014 a 2024. Con todo siempre al S&P 500 habría sido un 12,7, 13,8, 15,2, 14,6 y 12,7 % al año.
   · Las reglas se eligieron mirando ese mismo pasado. Lo normal es que en adelante rindan menos que en la tabla. No es una garantía.
   · Hay partes aproximadas: Tercio, con un índice de pequeñas empresas baratas; Gamma Global, con letras; Global Allocation, con letras hasta 2018; GEAR, AQR y DBMFE, con índices equivalentes en los años sin datos reales; el ACWI, hasta 2008, mitad S&P 500 y mitad el resto de países desarrollados.
 INSTRUCCIONES DE LA PERMANENTE (pesos a 27-12-2026; no depende de las señales ni de las órdenes de esta web)
@@ -138,30 +138,27 @@ INSTRUCCIONES DE LA PERMANENTE (pesos a 27-12-2026; no depende de las señales n
   · ANTIFRÁGIL: DBMFE, ETF que sigue tendencias, sin cubrir (LU2951555403), 10 %
   · ANTIFRÁGIL: Oro físico en euros, ETC (IE00B4ND3602), 10 %
   · ANTIFRÁGIL: Global Allocation R FI (ES0116848005), 10 %
-  · ANTIFRÁGIL: Jupiter Merian GEAR, EUR cubierto (IE00BLP5S460), 5 %
+  · ANTIFRÁGIL: Jupiter Merian GEAR, EUR cubierto (IE00BLP5S460), 10 %
   · ANTIFRÁGIL: AQR Style Premia UCITS, EUR (LU1662506093), 5 %
   · GESTIÓN ACTIVA: Tercio Capital A (ES0174115040), 15 %
-  · GESTIÓN ACTIVA: Gamma Global FI A (ES0140794001), 5 %
 LA IDEA
-  · Son dos estrategias separadas. La ADAPTATIVA es la que sigue las señales de esta web: las demás INSTRUCCIONES, la orden del mes y el simulador hablan solo de ella. La PERMANENTE tiene siempre los mismos pesos y no mira ninguna señal.
+  · Son dos estrategias separadas. La ADAPTATIVA es la que sigue las señales de esta web: las demás INSTRUCCIONES, la orden del mes y el simulador hablan solo de ella. La PERMANENTE empieza con unos pesos, no mira ninguna señal y nunca vende.
   · Ninguna orden de esta web toca la PERMANENTE: ni peligro, ni burbuja, ni bolsa muy cara, ni compra.
   · Para qué sirve: si las señales fallaran, la mitad del dinero no dependería de ellas.
   · Se empieza con mitad y mitad. Después no se pasa dinero de una a otra para igualarlas.
-CÓMO SE AJUSTA: UNA VEZ AL AÑO, EN ENERO
-  · 1. El primer viernes de enero, apunta lo que vale cada producto de la PERMANENTE. El primer ajuste es en el enero siguiente a montarla.
-  · 2. Aparta Tercio y Gamma Global: no se ajustan. Suma todo lo demás.
-  · 3. Calcula lo que le toca a cada uno, multiplicando esa suma por su parte: Invesco S&P 500 EUR Hedged, 1/4; Amundi Prime All Country World, 1/4; DBMFE, 1/8; Oro físico en euros, 1/8; Global Allocation R FI, 1/8; Jupiter Merian GEAR, 1/16; AQR Style Premia UCITS, 1/16.
-  · 4. Vende lo que le sobre a cada uno. Entre fondos de la misma entidad, usa el traspaso en vez de vender. Los ETF y el oro no se pueden traspasar.
-  · 5. Con ese dinero, compra lo que le falte a los demás.
-  · Ejemplo: sin Tercio ni Gamma Global hay 40.000 €. Al Invesco le toca 1/4, 10.000 €; si tiene 11.500, se venden 1.500. Al Amundi, otros 10.000 €; si tiene 10.500, se venden 500. A DBMFE le toca 1/8, 5.000 €; si tiene 3.000, se compran 2.000.
-  · Si lo que hay que mover en un producto no llega al mínimo de la entidad, se deja como está hasta el enero siguiente.
+CÓMO SE MANTIENE: SE APORTA A LO QUE MENOS HA RENDIDO Y NUNCA SE VENDE
+  · 500 € el primer viernes de marzo y 500 € el primer viernes de octubre. Cada vez:
+  · 1. Mira cuánto ha rendido cada producto de la PERMANENTE en los últimos 12 meses, en euros y todos hasta la misma fecha.
+  · 2. Los 500 € van enteros al que menos haya rendido, aunque sea el mismo de la vez anterior.
+  · Ejemplo con tres productos: Invesco S&P 500 EUR Hedged, +12 %; DBMFE, −3 %; Jupiter Merian GEAR, +5 %. El que menos ha rendido es DBMFE: la aportación va ahí.
+  · Si la aportación no llega al mínimo que pide la entidad para ese producto, va al siguiente que menos haya rendido.
+  · No se vende nada para cuadrar pesos, tampoco Tercio: su tope del 20 % es solo de la ADAPTATIVA.
 EL RESTO DEL AÑO
   · No se hace nada, suba o baje la bolsa.
-  · Tercio y Gamma Global: igual que en la ADAPTATIVA. Gamma Global no se toca. Tercio solo se vende si en enero llega al 20 % de la PERMANENTE, y entonces hasta el 15 %; ese dinero se suma al del paso 2.
-  · Dinero nuevo: las aportaciones de marzo y octubre van a la ADAPTATIVA (punto 7). Si algún día metes dinero en la PERMANENTE, va a lo que más lejos esté de su peso.
-PARA NO MEZCLAR LAS DOS
+PARA NO MEZCLAR
   · En el simulador, escribe solo lo que tengas en la ADAPTATIVA.
-  · Hay productos que están en las dos: cuenta en cada una solo lo suyo. De Tercio, en cada una su parte.
+  · Hay productos que están en las dos: cuenta en cada una solo lo suyo. De Tercio, en cada una su parte. Gamma Global está solo en la ADAPTATIVA.
+  · PIAS: el seguro de ahorro forma parte de la cartera, pero no de ninguna de las dos estrategias. No cuenta en sus porcentajes, no recibe su dinero y ninguna orden lo toca: el autor decide aparte, cuando quiera, qué hace con él. Su papel es el de un refugio, aunque no es liquidez: está invertido y puede bajar.
 DUDAS DE HOY
   · No hice la orden de este mes, o la de otros meses: ¿llego tarde? Mira si la de este mes sigue en pie: lo dice «Qué toca ahora». Si sigue, hazla. Las de meses anteriores no se recuperan: cada orden es una parte de lo que te queda, así que las siguientes salen mayores y el final es el mismo.
   · ¿Y si la parte de este mes no llega a 1.001 €? Este mes no se mueve nada. Ejemplo con 4.800 €: el primer mes, un sexto son 800 €, nada; el segundo, un quinto son 960 €, nada; el tercero, un cuarto son 1.200 €, y ya se mueven.
