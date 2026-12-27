@@ -1,12 +1,13 @@
 {
- "version": 7,
+ "version": 8,
  "entradas": [],
  "inicio": {
-  "semana": "2026-12-18",
+  "semana": "2026-12-25",
   "ventas": 0,
   "sextos": 1,
   "bajadas": 0,
   "compras": 0,
+  "rapida": false,
   "abaratada": false,
   "dentro": false,
   "debe": 0,
@@ -20,7 +21,8 @@
     "inflacion": null,
     "curva": null,
     "bajo": null,
-    "suelo": null
+    "fase": null,
+    "fed": null
    },
    "nivel": "burbuja",
    "peligro": false,
@@ -33,9 +35,11 @@
     "sextos": 0,
     "bajadas": 0,
     "compras": 0,
+    "rapida": false,
     "abaratada": false,
     "dentro": false
-   }
+   },
+   "de": 6
   },
   "historial": [
    [
@@ -47,11 +51,12 @@
   ]
  },
  "estado": {
-  "semana": "2026-12-18",
+  "semana": "2026-12-25",
   "ventas": 0,
   "sextos": 1,
   "bajadas": 0,
   "compras": 0,
+  "rapida": false,
   "abaratada": false,
   "dentro": false,
   "debe": 0,
@@ -65,7 +70,8 @@
     "inflacion": null,
     "curva": null,
     "bajo": null,
-    "suelo": null
+    "fase": null,
+    "fed": null
    },
    "nivel": "burbuja",
    "peligro": false,
@@ -78,9 +84,11 @@
     "sextos": 0,
     "bajadas": 0,
     "compras": 0,
+    "rapida": false,
     "abaratada": false,
     "dentro": false
-   }
+   },
+   "de": 6
   },
   "historial": [
    [
