@@ -1,7 +1,7 @@
 """¿SE VE BIEN LA PÁGINA? Abre en un navegador, en tamaño de móvil y de ordenador, todas las páginas de salida/ (las deja pruebas/escenarios.py; «hoy.html» es la que se va a publicar).
 
 En cada una: sin errores del navegador, sin textos que se salgan de la pantalla, cada pestaña enseña lo suyo, la orden del mes y las demás del día están a la vista y enteras, y las tres tarjetas también,
-los botones de información abren, el simulador funciona, baja su PDF y no guarda ni envía nada, y nada de lo prohibido (que salga en buscadores, el nombre del autor). Uso: python pruebas/paginas.py [página…]
+cada marca de las tarjetas dice lo que es y su explicación se abre al pulsarla, la gráfica en base 100 sale en euros y con la letra legible, los botones de información abren, el simulador funciona, baja su PDF y no guarda ni envía nada, y nada de lo prohibido (que salga en buscadores, el nombre del autor). Uso: python pruebas/paginas.py [página…]
 """
 import glob
 import json
@@ -94,6 +94,70 @@ def revisa(pg, ruta, ancho, toca, orden=None):
             mal.append("el botón de información no abre nada")
     pg.remove_listener("pageerror", a1), pg.remove_listener("console", a2)
     return mal + [f"error del navegador: {x}" for x in sorted(set(errores))]
+
+
+MARCAS = {"bien": ("✓", "bien"), "alarma": ("!", "ALARMA"), "bajo": ("✘", ""), "si": ("✓", ""), "no": ("✘", ""), "nd": ("?", "sin dato")}
+
+
+def tarjetas(pg, ruta, caso):
+    """Las marcas (petición del autor, 27-12-2026): una alarma apagada, ✓ «bien»; encendida, «ALARMA»; el S&P 500 bajo su media, ✘; sin dato, «?». Y cada línea de «¿Hay peligro?» se abre al pulsarla."""
+    pg.goto("file://" + os.path.abspath(ruta))
+    if "hoy no se pueden enseñar" in pg.inner_text("body") or not pg.query_selector(".tb-c"):
+        return []
+    mal = []
+    for li in pg.query_selector_all(".tb-l > li"):
+        clase, que, letra = li.get_attribute("class"), li.query_selector("b").text_content(), li.query_selector("i").text_content()
+        palabra = li.query_selector("em").text_content() if li.query_selector("em") else ""
+        if MARCAS.get(clase) != (letra, palabra):
+            mal.append(f"«{que}» sale con {letra!r} {palabra!r}")
+        buenas = ({"bajo", "nd"} if que.startswith("S&P 500 bajo") else {"bien"} if que.startswith("S&P 500 sobre") else {"bien", "alarma", "nd"} if que.startswith("Alarma d") else
+                  {"no"} if que.startswith(("No se ha", "Hay alguna", "La Fed no")) else {"nd"} if que.startswith("¿") else {"si"})
+        if clase not in buenas:
+            mal.append(f"«{que}» lleva la marca de «{clase}»")
+        if palabra == "ALARMA" and "0 de 3" in pg.inner_text(".tb-pie"):
+            mal.append("una alarma sale encendida y la cuenta dice 0 de 3")
+    if (caso or "").startswith("errores"):
+        return mal
+    lineas = pg.query_selector_all(".tb-c:nth-child(2) .tb-l > li")
+    if len(lineas) != 4:
+        mal.append(f"«¿Hay peligro?» tiene {len(lineas)} líneas y son 4")
+    for li in lineas:
+        que = li.query_selector("b").text_content()
+        s = li.query_selector("summary")
+        if s:
+            s.click()
+        if not s or len(li.query_selector(".tb-mas").inner_text()) < (60 if "nd" not in li.get_attribute("class") else 20):
+            mal.append(f"al pulsar «{que}» no sale su explicación")
+    for t in ("Qué miden y qué se ha comprobado", "Qué se ha comprobado", "Qué es cada situación y qué se ha comprobado"):
+        if not any(x.text_content() == t for x in pg.query_selector_all(".tb-plega > summary")):
+            mal.append(f"falta «{t}»")
+    if "Fed" not in " ".join(x.text_content() for x in pg.query_selector_all(".tb-c:nth-child(3) summary")):
+        mal.append("no sale la señal de la Fed")
+    if "Dólar (DXY)" not in pg.text_content(".panel-s"):
+        mal.append("no sale el dólar debajo de las tarjetas")
+    y = pg.evaluate(VE)
+    if y["cortado"] or y["ancho"] > y["ventana"] + 1:
+        mal.append("una explicación se sale de su tarjeta")
+    return mal
+
+
+def base100(pg, ruta):
+    """De entrada, en euros (si los hay), y la letra de la gráfica se lee: 11 px o más tal como se ve, sin salirse."""
+    pg.goto("file://" + os.path.abspath(ruta))
+    if not pg.query_selector(".b100-graf svg"):
+        return []
+    mal = []
+    if pg.query_selector('input[name="b100-mon"]') and not (pg.is_checked('input[name="b100-mon"][value="eur"]') and pg.is_visible("#b100-nota-eur") and not pg.is_visible("#b100-nota-usd") and "en euros" in pg.inner_text(".b100-rank")):
+        mal.append("la gráfica en base 100 no sale en euros de entrada")
+    pg.evaluate("document.querySelectorAll('.fm').forEach(c => { c.checked = true; c.dispatchEvent(new Event('change')); })")
+    pg.wait_for_timeout(80)
+    letra, fuera = pg.evaluate("""() => { const s = document.querySelector('.b100-graf svg'), R = s.getBoundingClientRect(), k = R.width / s.viewBox.baseVal.width, t = [...s.querySelectorAll('text')];
+      return [Math.min(...t.map(x => parseFloat(getComputedStyle(x).fontSize) * k)), t.filter(x => { const r = x.getBoundingClientRect(); return r.right > R.right + 1 || r.left < R.left - 1; }).map(x => x.textContent)]; }""")
+    if letra < 11:
+        mal.append(f"la letra de la gráfica en base 100 se ve a {letra:.1f} px")
+    if fuera:
+        mal.append(f"nombres cortados en la gráfica en base 100: {fuera[:4]}")
+    return mal
 
 
 def _pearson(a, b):
@@ -317,6 +381,8 @@ if __name__ == "__main__":
             for ancho in (390, 1100):
                 try:
                     mal += [f"a {ancho} px: {x}" for x in revisa(pg, ruta, ancho, toca, orden)]
+                    mal += [f"a {ancho} px: {x}" for x in tarjetas(pg, ruta, hizo.get("caso"))]
+                    mal += [f"a {ancho} px: {x}" for x in base100(pg, ruta)]
                     mal += [f"a {ancho} px: {x}" for x in correlaciones(pg, ruta)]
                     mal += [f"a {ancho} px: {x}" for x in registro(pg, ruta, toca)]
                     mal += [f"a {ancho} px, simulador: {x}" for x in simulador(pg, ruta, toca, ancho > 1000)]

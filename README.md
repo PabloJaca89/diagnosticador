@@ -94,7 +94,7 @@ python archivo.py abrir      # deja los datos en privado/
 Si se cambia una clave en Tiingo o FRED, basta con actualizar el secreto en GitHub: la copia del mes siguiente se cierra con la nueva. No cambiar las dos a la vez.
 
 ## Revisión anual (enero)
-1. `diagnosticador.py`: fechas de la Fed (`FOMC`, hasta 01-2028) y del IPC (`IPC_EEUU`, hasta 12-2027).
+1. `diagnosticador.py`: fechas de la Fed (`FOMC`, hasta 01-2028), del IPC (`IPC_EEUU`, hasta 12-2027) y del informe de empleo (`PARO_EEUU`, hasta 12-2027; bls.gov/schedule).
 2. `requirements.txt`, versión de Python y de las acciones de GitHub: subirlas y probar antes en una rama.
 3. Detector de fallos: fuentes que lleven tiempo caídas. Arreglarlas, cambiarlas o quitarlas.
 4. `reglas.py`: fechas y cifras de «Qué habría pasado».

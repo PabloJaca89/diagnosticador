@@ -174,7 +174,7 @@ SENAL = {"salidas": "Salidas de fondos (Fed)", "estres_extremo": "Estrés de cr�
 
 
 FONDOS = {"GEAR": ("0P00013398.F", "IE00BLP5S460", "Jupiter Merian Glb Eq Abs Rt L € H Acc", "2011-11-24", 1.0, .00018), "AQR": ("0P0001BD9S.F", "LU1662506093", "AQR Style Premia UCITS RAE EUR", "2017-10-19", 100.0, .0002),
-          "GAMMA": ("0P0001MABK.F", "ES0140794001", "Gamma Global A FI", "2021-04-23", 10.0, .00024), "GLOBAL": ("0P0000RREN.F", "ES0116848005", "Global Allocation R FI", "2018-01-03", 10.0, .00026),
+          "GAMMA": ("0P0001MABK.F", "ES0140794001", "Gamma Global A FI", "2021-04-23", 10.0, .00024), "GloAllo": ("0P0000RREN.F", "ES0116848005", "Global Allocation R FI", "2018-01-03", 10.0, .00026),
           "DBMFE": ("DBMFE.PA", "LU2951555403", "iMGP DBi Managed Futures R EUR ETF", "2025-04-28", 95.0, .0008), "ORO": ("IGLN.L", "IE00B4ND3602", "iShares Physical Gold ETC", "2011-04-08", 29.0, .0002)}
 EN_DOLARES = ("ORO",)                                                   # los demás, en euros
 
@@ -184,7 +184,7 @@ def valores(k, hasta):
     import math
     import pandas as pd
     _, _, _, ini, v0, m = FONDOS[k]
-    sube = lambda d: 1.2 if k == "GLOBAL" and d >= pd.Timestamp("2020-03-18") else 1        # Global Allocation subió de verdad un 20 % ese día: no es un error
+    sube = lambda d: 1.2 if k == "GloAllo" and d >= pd.Timestamp("2020-03-18") else 1        # Global Allocation subió de verdad un 20 % ese día: no es un error
     return [(d, sube(d) * v0 * math.exp(m * n + .03 * math.sin(n / 37 + len(k)) - .03 * math.sin(len(k)))) for n, d in enumerate(pd.bdate_range(ini, hasta))]
 
 
@@ -205,7 +205,7 @@ def fuentes_simuladas(modo, hasta):
                     nombre = "Jupiter Merian World Equity L EUR Acc"
                 if modo == "mal" and f == "GAMMA":
                     px[-400:] = [x * 1.5 for x in px[-400:]]
-                c = json.dumps({"chart": {"result": [{"meta": {"currency": "USD" if (f in EN_DOLARES) != (modo == "mal" and f in ("GLOBAL", "ORO")) else "EUR", "longName": nombre}, "timestamp": [int(d.timestamp()) + 43200 for d, _ in v], "indicators": {"quote": [{"close": px}]}}]}})
+                c = json.dumps({"chart": {"result": [{"meta": {"currency": "USD" if (f in EN_DOLARES) != (modo == "mal" and f in ("GloAllo", "ORO")) else "EUR", "longName": nombre}, "timestamp": [int(d.timestamp()) + 43200 for d, _ in v], "indicators": {"quote": [{"close": px}]}}]}})
             else:
                 d, x = v[-2]
                 x *= 1.02 if modo == "mal" and f == "AQR" else 1
@@ -252,13 +252,13 @@ def revisa_toda_correlacion(D, hasta):
 
 def revisa_tendencia(modo, idx, hasta):
     """La fila de Global Allocation en «Tendencia por motor»: sus dos cifras en euros, contadas aparte. Con un dato que no es de fiar, no sale."""
-    m = re.search(r'<tr>(?:(?!</tr>).)*>GLOBAL</span></b></td>(.*?)</tr>', idx, re.S)
+    m = re.search(r'<tr>(?:(?!</tr>).)*>GloAllo</span></b></td>(.*?)</tr>', idx, re.S)
     if modo == "mal":
         return ["la tabla de tendencia usa Global Allocation, que no es de fiar"] if m else []
     if not m:
         return ["la tabla de tendencia no tiene Global Allocation"]
     meses = {}
-    for v, x in sorted(viernes_de("GLOBAL", hasta).items()):
+    for v, x in sorted(viernes_de("GloAllo", hasta).items()):
         if (v.year, v.month) < (hasta.year, hasta.month) or (hasta + datetime.timedelta(days=1)).month != hasta.month:
             meses[(v.year, v.month)] = x
     c = list(meses.values())
@@ -574,6 +574,16 @@ def revisa(g, caso, espera, fecha):
     from prueba_ordenes import bolsa_cerrada                          # ningún «cierre del…» puede ser de un día sin bolsa: el 26-12-2026 decía «cierre del 25-12-2026»
     dias, cerrados = {datetime.date(int(c), int(b), int(a)) for a, b, c in re.findall(r"cierre del (?:viernes )?(\d\d)-(\d\d)-(\d{4})", re.sub(r"<[^>]+>", "", idx) + txt)}, bolsa_cerrada()
     mal += [f"habla del cierre del {x:%d-%m-%Y}, y ese día no hubo bolsa" for x in sorted(dias) if x.weekday() > 4 or x in cerrados]
+    # El detector de fallos solo va en rojo si los avisos impiden decidir (petición del autor, 27-12-2026)
+    m = re.search(r'<div class="detector (\w+)">.*?(?=<table|</div>)', idx, re.S)
+    impide = any(b == reglas.FALTA for _, b, _ in R["toca"]) or not o or bool(o["luego"]) and not o["luego"]["se_sabe"]
+    if not m or not (C.get("rompe") and "detector_fallos" in C["rompe"]) and (m.group(1) == "mal") != impide or m.group(1) == "aviso" and "Ningún aviso impide decidir la orden" not in m.group(0):
+        mal.append(f"el detector sale en «{m and m.group(1)}» y los avisos {'sí' if impide else 'no'} impiden decidir la orden")
+    # El calendario lleva la revisión de cada primer viernes de los 120 días siguientes
+    for y_, m_ in {((g.HOY + datetime.timedelta(days=x)).year, (g.HOY + datetime.timedelta(days=x)).month) for x in range(120)}:
+        v = next(x for x in (datetime.date(y_, m_, 1 + k) for k in range(7)) if x.weekday() == 4)
+        if not C.get("rompe") and 0 <= (v - g.HOY.date()).days <= 120 and not re.search(rf"{v:%d-%m-%Y}[^\n]{{0,20}}Revisión del mes", re.sub(r"<[^>]+>", " ", idx)):
+            mal.append(f"el calendario no lleva la revisión del {v:%d-%m-%Y}")
     if re.search(r"\bnan\b|\bNone\b|\bNaT\b", re.sub(r"<(script|style)\b.*?</\1>", " ", idx, flags=re.S)):
         mal.append("la página enseña un dato vacío (nan o None)")
     return mal
