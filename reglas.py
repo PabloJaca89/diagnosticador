@@ -14,6 +14,7 @@ import itertools
 import json
 import os
 import re
+from fractions import Fraction
 
 import pandas as pd
 from dateutil.easter import easter
@@ -374,6 +375,81 @@ PASADO_NOTAS = [
     "**Las reglas se eligieron mirando ese mismo pasado.** Lo normal es que en adelante rindan menos que en la tabla. No es una garantía.",
     "**Hay partes aproximadas:** Tercio, con un índice de pequeñas empresas baratas; Gamma Global, con letras; Global Allocation, con letras hasta 2018; GEAR, AQR y "
     "DBMFE, con índices equivalentes en los años sin datos reales; el ACWI, hasta 2008, mitad S&P 500 y mitad el resto de países desarrollados."]
+
+# ---------------------------------------------------------------- la estrategia PERMANENTE
+# La otra estrategia del autor (27-12-2026): pesos fijos, sin señales. Aquí solo está escrita: la web no da órdenes sobre ella y nada de lo de arriba depende de ella.
+# (bloque, producto, % de la PERMANENTE, ¿es un fondo que se puede traspasar?). Los pesos de Tercio y Gamma Global son los mismos de la ADAPTATIVA.
+FECHA_PERMANENTE = "27-12-2026"
+PERMANENTE = [
+    ("Indexación", "Invesco S&P 500 EUR Hedged, ETF con el dólar cubierto (IE00BRKWGL70)", 20, False),
+    ("Indexación", "Amundi Prime All Country World, ETF de bolsa mundial, sin cubrir (IE0003XJA0J9)", 20, False),
+    ("ANTIFRÁGIL", "DBMFE, ETF que sigue tendencias, sin cubrir (LU2951555403)", 10, False),
+    ("ANTIFRÁGIL", "Oro físico en euros, ETC (IE00B4ND3602)", 10, False),
+    ("ANTIFRÁGIL", "Global Allocation R FI (ES0116848005)", 10, True),
+    ("ANTIFRÁGIL", "Jupiter Merian GEAR, EUR cubierto (IE00BLP5S460)", 5, True),
+    ("ANTIFRÁGIL", "AQR Style Premia UCITS, EUR (LU1662506093)", 5, True),
+    ("GESTIÓN ACTIVA", TERCIO, FIJO, True),
+    ("GESTIÓN ACTIVA", GAMMA, FIJO_GAMMA, True)]
+_AJUSTA = [x for x in PERMANENTE if x[0] != "GESTIÓN ACTIVA"]
+_SUMA = sum(x[2] for x in _AJUSTA)
+
+
+def _parte(peso):
+    """Qué parte de lo que se ajusta es un peso: 20 de 80, 1/4."""
+    a = Fraction(peso, _SUMA)
+    return f"{a.numerator}/{a.denominator}"
+
+
+def _ejemplo(total=40000):
+    """El ejemplo del ajuste de enero, calculado con los pesos: lo que se ajusta suma «total» y solo se han movido los tres primeros."""
+    toca = [total * x[2] / _SUMA for x in _AJUSTA]
+    hay = [toca[0] + 1500, toca[1] + 500, toca[2] - 2000]
+    return (f"Ejemplo: sin Tercio ni Gamma Global hay {n(total, 0)} €. Al Invesco le toca {_parte(_AJUSTA[0][2])}, {n(toca[0], 0)} €; si tiene {n(hay[0], 0)}, se venden {n(hay[0] - toca[0], 0)}. "
+            f"Al Amundi, otros {n(toca[1], 0)} €; si tiene {n(hay[1], 0)}, se venden {n(hay[1] - toca[1], 0)}. A DBMFE le toca {_parte(_AJUSTA[2][2])}, {n(toca[2], 0)} €; si tiene {n(hay[2], 0)}, se compran {n(toca[2] - hay[2], 0)}.")
+
+
+_por_bloque = lambda b: sum(x[2] for x in PERMANENTE if x[0] == b)
+PERMANENTE_REGLAS = [
+    ("La idea", [
+        "**Son dos estrategias separadas.** La **ADAPTATIVA** es la que sigue las señales de esta web: las demás INSTRUCCIONES, la orden del mes y el simulador hablan solo de ella. La **PERMANENTE** tiene siempre los mismos pesos y no mira ninguna señal.",
+        "**Ninguna orden de esta web toca la PERMANENTE:** ni peligro, ni burbuja, ni bolsa muy cara, ni compra.",
+        "Para qué sirve: si las señales fallaran, la mitad del dinero no dependería de ellas.",
+        "Se empieza con mitad y mitad. Después no se pasa dinero de una a otra para igualarlas."]),
+    ("Cómo se ajusta: una vez al año, en enero", [
+        "**1.** El primer viernes de enero, apunta lo que vale cada producto de la PERMANENTE. El primer ajuste es en el enero siguiente a montarla.",
+        "**2.** Aparta Tercio y Gamma Global: no se ajustan. Suma todo lo demás.",
+        "**3.** Calcula lo que le toca a cada uno, multiplicando esa suma por su parte: " + "; ".join(f"{x[1].split(',')[0].split(' (')[0]}, {_parte(x[2])}" for x in _AJUSTA) + ".",
+        "**4.** Vende lo que le sobre a cada uno. Entre fondos de la misma entidad, usa el traspaso en vez de vender. Los ETF y el oro no se pueden traspasar.",
+        "**5.** Con ese dinero, compra lo que le falte a los demás.",
+        _ejemplo(),
+        "Si lo que hay que mover en un producto no llega al mínimo de la entidad, se deja como está hasta el enero siguiente."]),
+    ("El resto del año", [
+        "**No se hace nada,** suba o baje la bolsa.",
+        f"**Tercio y Gamma Global:** igual que en la ADAPTATIVA. Gamma Global no se toca. Tercio solo se vende si en enero llega al {TOPE_TERCIO} % de la PERMANENTE, y entonces hasta el {FIJO} %; ese dinero se suma al del paso 2.",
+        "**Dinero nuevo:** las aportaciones de marzo y octubre van a la ADAPTATIVA (punto 7). Si algún día metes dinero en la PERMANENTE, va a lo que más lejos esté de su peso."]),
+    ("Para no mezclar las dos", [
+        "**En el simulador, escribe solo lo que tengas en la ADAPTATIVA.**",
+        "Hay productos que están en las dos: cuenta en cada una solo lo suyo. De Tercio, en cada una su parte."]),
+]
+
+
+def permanente_html():
+    filas = "".join(f"<tr><td>{_html(b)}</td><td>{_html(p)}</td><td><b>{q} %</b></td></tr>" for b, p, q, _ in PERMANENTE)
+    s = [f"<h4>{_html(t)}</h4><ul>" + "".join(f"<li>{_html(p)}</li>" for p in puntos) + "</ul>" for t, puntos in PERMANENTE_REGLAS]
+    s.insert(1, f'<h4>Qué lleva</h4><table><tr><th>Bloque</th><th>Producto</th><th>Peso</th></tr>{filas}</table>'
+                f'<p class="nota">Por bloques: indexación, {_por_bloque("Indexación")} %; ANTIFRÁGIL, {_por_bloque("ANTIFRÁGIL")} %; GESTIÓN ACTIVA, {_por_bloque("GESTIÓN ACTIVA")} %.</p>')
+    return ('<details class="instr" id="permanente"><summary>INSTRUCCIONES DE LA PERMANENTE: pesos fijos, sin señales</summary>' + "".join(s)
+            + f'<p class="nota">Pesos a {FECHA_PERMANENTE}.</p></details>')
+
+
+def permanente_txt():
+    r = [f"INSTRUCCIONES DE LA PERMANENTE (pesos a {FECHA_PERMANENTE}; no depende de las señales ni de las órdenes de esta web)"]
+    r += [f"  · {b}: {p}, {q} %" for b, p, q, _ in PERMANENTE]
+    for t, puntos in PERMANENTE_REGLAS:
+        r.append(t.upper())
+        r += [f"  · {_txt(p)}" for p in puntos]
+    return r
+
 
 def instrucciones_html():
     s = []

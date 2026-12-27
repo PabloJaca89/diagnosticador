@@ -4719,7 +4719,9 @@ def main():
         dudas_html, dudas_pregs = "", []
         AVISOS.append(("Dudas de hoy", f"no se pudieron preparar: {str(ex)[:80]}", "NO SE PUDIERON PREPARAR"))
     with parte("INSTRUCCIONES"):
-        H[0] = H[0].replace("<!--INSTRUCCIONES-->", reglas.instrucciones_html() + dudas_html)
+        H[0] = H[0].replace("<!--INSTRUCCIONES-->", reglas.instrucciones_html() + "<!--PERMANENTE-->" + dudas_html)
+    with parte("INSTRUCCIONES de la permanente"):
+        H[0] = H[0].replace("<!--PERMANENTE-->", reglas.permanente_html())
     with parte("Puntuación, panel", H):
         H.append(f'<details class="instr punt" id="puntuacion"><summary>PUNTUACIÓN: {punt} de 100 (solo información: no decide nada)</summary><div class="panel-s"><div class="p-punt"><div class="p-punt-n {col_pt}">{punt}<span>/100</span></div>'
                  f'<div><b>Puntuación</b>{i("puntuacion")}<br><span class="nota">{e(TRAMO_PUNT(punt))}</span>'
@@ -5039,6 +5041,8 @@ def main():
             R.append(f"CAMBIOS DESDE EL {pd.Timestamp(ref_foto):%d-%m-%Y}: " + (" · ".join(cambios) if cambios else "ninguno de estado") + (". En cifras: " + " · ".join(cambios_cifra) if cambios_cifra else "") + ".")
     with parte("Resumen en texto, instrucciones", R, f"  · {SIN_CALCULO}"):
         R += reglas.instrucciones_txt()
+    with parte("Resumen en texto, permanente", R, f"  · {SIN_CALCULO}"):
+        R += reglas.permanente_txt()
     with parte("Resumen en texto, dudas", R, f"  · {SIN_CALCULO}"):
         if dudas_pregs:
             R += ["DUDAS DE HOY"] + [f"  · {p_} {r_}" for p_, r_ in dudas_pregs]

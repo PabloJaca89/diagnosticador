@@ -546,6 +546,36 @@ def prepara(caso):
     return g, C.get("espera", {}), fecha
 
 
+# La PERMANENTE (27-12-2026): {ISIN: %}, escrito aquí aparte de reglas.py
+PERMANENTE = {"IE00BRKWGL70": 20, "IE0003XJA0J9": 20, "LU2951555403": 10, "IE00B4ND3602": 10, "ES0116848005": 10, "IE00BLP5S460": 5, "LU1662506093": 5, "ES0174115040": 15, "ES0140794001": 5}
+
+
+def revisa_permanente(plano, txt):
+    """Las instrucciones de la PERMANENTE salen enteras en la página y en el texto, con cada producto y su peso; las partes del ajuste de enero y su ejemplo se vuelven a calcular aquí."""
+    mal = []
+    if sum(PERMANENTE.values()) != 100:
+        mal.append("PERMANENTE: los pesos no suman 100")
+    trozo = txt.partition("INSTRUCCIONES DE LA PERMANENTE")[2].partition("PARA NO MEZCLAR LAS DOS")[0]
+    en_txt = {a: int(b) for a, b in re.findall(r"\(([A-Z]{2}[A-Z0-9]{10})\), (\d+) %$", trozo, re.M)}
+    caja = plano.partition("INSTRUCCIONES DE LA PERMANENTE")[2]
+    en_pag = {a: int(b) for a, b in re.findall(r"\(([A-Z]{2}[A-Z0-9]{10})\)(\d+) %", caja.partition("Pesos a ")[0])}
+    for donde, x in (("el texto", en_txt), ("la página", en_pag)):
+        if x != PERMANENTE:
+            mal.append(f"PERMANENTE: en {donde} salen {x}")
+    ajusta = [v for k, v in PERMANENTE.items() if k not in ("ES0174115040", "ES0140794001")]      # Tercio y Gamma Global no se ajustan
+    partes = [int(a) / int(b) for a, b in re.findall(r", (\d+)/(\d+)[;.]", next((x for x in trozo.splitlines() if "multiplicando esa suma" in x), ""))]
+    if len(partes) != len(ajusta) or any(abs(a - b / sum(ajusta)) > 1e-9 for a, b in zip(partes, ajusta)):
+        mal.append(f"PERMANENTE: las partes del ajuste de enero son {partes}")
+    ej = [int(x.replace(".", "")) for x in re.findall(r"\d{1,3}(?:\.\d{3})+", next((x for x in trozo.splitlines() if "Ejemplo:" in x), ""))]
+    if len(ej) != 9:
+        mal.append(f"PERMANENTE: no se entiende el ejemplo: {ej}")
+    else:
+        total, inv, hay_inv, vende_inv, amu, hay_amu, vende_amu, dbmfe, hay_dbmfe, compra = ej
+        if [inv, amu, dbmfe] != [total * v / sum(ajusta) for v in ajusta[:3]] or (vende_inv, vende_amu, compra) != (hay_inv - inv, hay_amu - amu, dbmfe - hay_dbmfe) or vende_inv + vende_amu != compra:
+            mal.append(f"PERMANENTE: el ejemplo no cuadra: {ej}")
+    return mal
+
+
 def revisa(g, caso, espera, fecha):
     """Lo que ha decidido la web, frente a lo que se espera y frente a las reglas aplicadas aparte. Devuelve los fallos."""
     import reglas
@@ -561,6 +591,8 @@ def revisa(g, caso, espera, fecha):
         en_pagina = [c] if a != "Orden del mes" or not o else [x for x in (o["titular"], o["porque"], o["detalle"], *((o["hecha"]["orden"], o["hecha"]["fecha"]) if o["hecha"] else ())) if x]
         if any(sin_nbsp(x) not in plano for x in en_pagina) or f"{a}: {b}" not in txt or c not in txt:
             mal.append(f"la orden «{a}: {b}» no está entera en la página o en el texto")
+    if "pagina" not in espera:
+        mal += revisa_permanente(plano, txt)
     if espera.get("sin_ordenes"):
         if any(b != reglas.FALTA for _, b, _ in R["toca"]):
             mal.append(f"tendría que decir que no se puede decidir y dice {R['toca']}")
