@@ -551,7 +551,7 @@ PERMANENTE = {"IE00BRKWGL70": 20, "IE0003XJA0J9": 20, "LU2951555403": 10, "IE00B
 
 
 def revisa_permanente(plano, txt):
-    """Las instrucciones de la PERMANENTE salen enteras en la página y en el texto, con cada producto y su peso; el ejemplo de la aportación se vuelve a calcular aquí. El PIAS, fuera de las órdenes."""
+    """Las instrucciones de la PERMANENTE salen enteras en la página y en el texto, con cada producto y su peso; el ejemplo de la aportación se comprueba aquí. El PIAS, fuera de las órdenes."""
     mal = []
     if sum(PERMANENTE.values()) != 100:
         mal.append("PERMANENTE: los pesos no suman 100")
@@ -562,13 +562,12 @@ def revisa_permanente(plano, txt):
     for donde, x in (("el texto", en_txt), ("la página", en_pag)):
         if x != PERMANENTE:
             mal.append(f"PERMANENTE: en {donde} salen {x}")
-    lin = next((x for x in trozo.splitlines() if "Ejemplo" in x), "")                    # euros entre su peso; gana el más bajo
-    ej = [(p.strip(), int(v.replace(".", "")), int(q), int(r)) for p, v, q, r in re.findall(r"(?:: |; )([^;:]+?), ([\d.]+) € entre (\d+) son (\d+)", lin)]
-    if len(ej) != 3 or any(v / q != r for _, v, q, r in ej) or f"El número más bajo es el de {min(ej, key=lambda x: x[3])[0]}:" not in lin or any(
-            not re.search(re.escape(p) + r"[^·\n]*, " + str(q) + " %", trozo) for p, _, q, _ in ej):
+    lin = next((x for x in trozo.splitlines() if "Ejemplo" in x), "")                    # gana el que menos ha rendido
+    ej = [(p.strip(), int(r.replace("−", "-"))) for p, r in re.findall(r"(?:: |; )([^;:]+?), ([+−]\d+) %", lin)]
+    if len(ej) != 3 or f"El que menos ha rendido es {min(ej, key=lambda x: x[1])[0]}:" not in lin or any(not re.search(re.escape(p) + r"[^·\n]*, \d+ %", trozo.partition("LA IDEA")[0]) for p, _ in ej):
         mal.append(f"PERMANENTE: el ejemplo no cuadra: {ej}")
     for donde, x in (("el texto", txt), ("la página", plano)):
-        if "500 € el primer viernes de marzo y 500 € el primer viernes de octubre. Cada vez:" not in x or "No se vende nada para cuadrar pesos" not in x or "no de ninguna de las dos estrategias" not in x:
+        if "500 € el primer viernes de marzo y 500 € el primer viernes de octubre. Cada vez:" not in x or "No se vende nada para cuadrar pesos" not in x or "en los últimos 12 meses, en euros y todos hasta la misma fecha" not in x or "no de ninguna de las dos estrategias" not in x:
             mal.append(f"PERMANENTE: {donde} no dice cuándo se aporta, que no se vende o que el PIAS va aparte")
     if re.search("con el PIAS|el PIAS no se toca|El PIAS se vende", plano):          # desde el 27-12-2026 ninguna orden toca el PIAS
         mal.append("la página sigue metiendo el PIAS en las órdenes")

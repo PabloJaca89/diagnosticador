@@ -394,34 +394,18 @@ PERMANENTE = [
 _por_bloque = lambda b: sum(x[2] for x in PERMANENTE if x[0] == b)
 
 
-def mas_atrasado(vale):
-    """A qué producto va la aportación: el que menos vale para el peso que tiene. vale: {producto: euros}. Devuelve (producto, {producto: euros por cada punto de peso})."""
-    por = {p: vale[p] / q for _, p, q in PERMANENTE if p in vale}
-    return min(por, key=por.get), por
-
-
-def _ejemplo():
-    """El ejemplo de la aportación, calculado con los pesos."""
-    vale = dict(zip((PERMANENTE[0][1], PERMANENTE[2][1], PERMANENTE[5][1]), (5200, 2100, 1200)))
-    a, por = mas_atrasado(vale)
-    corto = lambda p: p.split(",")[0].split(" (")[0]
-    return ("Ejemplo con tres productos: " + "; ".join(f"{corto(p)}, {n(v, 0)} € entre {next(q for _, x, q in PERMANENTE if x == p)} son {n(por[p], 0)}" for p, v in vale.items())
-            + f". El número más bajo es el de {corto(a)}: la aportación va ahí.")
-
-
 PERMANENTE_REGLAS = [
     ("La idea", [
         "**Son dos estrategias separadas.** La **ADAPTATIVA** es la que sigue las señales de esta web: las demás INSTRUCCIONES, la orden del mes y el simulador hablan solo de ella. La **PERMANENTE** empieza con unos pesos, no mira ninguna señal y nunca vende.",
         "**Ninguna orden de esta web toca la PERMANENTE:** ni peligro, ni burbuja, ni bolsa muy cara, ni compra.",
         "Para qué sirve: si las señales fallaran, la mitad del dinero no dependería de ellas.",
         "Se empieza con mitad y mitad. Después no se pasa dinero de una a otra para igualarlas."]),
-    ("Cómo se mantiene: se aporta a lo que se ha quedado atrás y nunca se vende", [
+    ("Cómo se mantiene: se aporta a lo que menos ha rendido y nunca se vende", [
         f"**{_A} € el primer viernes de {_MES[MESES[0]]} y {_A} € el primer viernes de {_MES[MESES[1]]}.** Cada vez:",
-        "**1.** Apunta lo que vale cada producto de la PERMANENTE.",
-        "**2.** Divide lo que vale cada uno entre su peso.",
-        f"**3.** Los {_A} € van enteros al que dé el número más bajo: es el que se ha quedado más atrás.",
-        _ejemplo(),
-        "Si la aportación no llega al mínimo que pide la entidad para ese producto, va al siguiente número más bajo.",
+        "**1.** Mira cuánto ha rendido cada producto de la PERMANENTE en los últimos 12 meses, en euros y todos hasta la misma fecha.",
+        f"**2.** Los {_A} € van enteros al que menos haya rendido, aunque sea el mismo de la vez anterior.",
+        "Ejemplo con tres productos: Invesco S&P 500 EUR Hedged, +12 %; DBMFE, −3 %; Jupiter Merian GEAR, +5 %. El que menos ha rendido es DBMFE: la aportación va ahí.",
+        "Si la aportación no llega al mínimo que pide la entidad para ese producto, va al siguiente que menos haya rendido.",
         "**No se vende nada para cuadrar pesos,** tampoco Tercio: su tope del " + str(TOPE_TERCIO) + " % es solo de la ADAPTATIVA."]),
     ("El resto del año", [
         "**No se hace nada,** suba o baje la bolsa."]),

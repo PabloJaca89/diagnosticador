@@ -3083,7 +3083,7 @@ def calendario(dias=120):
             ev.append((v.date(), "Revisión del mes: con el cierre de ese día sale la orden, si la hay" if not festivo else f"Revisión del mes{festivo}", "Estrategia"))
             if v.month in reglas.MESES:
                 ev.append((v.date(), f"Aportación de {reglas._MES[v.month]} a la ADAPTATIVA: la orden dirá si va a la indexación o a ANTIFRÁGIL", "Estrategia"))
-                ev.append((v.date(), "Aportación a la PERMANENTE: al producto que se ha quedado más atrás", "Estrategia"))
+                ev.append((v.date(), "Aportación a la PERMANENTE: al producto que menos haya rendido en los últimos 12 meses", "Estrategia"))
     # Blackout de recompras estimado empresa por empresa (recompras.py, petición del autor, 13-12-2026)
     bk = None
     with parte("Blackout de recompras en el calendario"):
