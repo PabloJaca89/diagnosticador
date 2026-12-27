@@ -420,7 +420,7 @@ FONDOS_B100 = {
     # Cotizados en bolsa (26-12-2026): sin ficha ni histórico propio (sus precios no se guardan en datos/, que es público): 1 consulta al día cada uno. Se
     # comprueban con un motor que mide lo mismo («contraste»): lo ganado en 52 semanas, en dólares, no puede diferir más de FONDO_CONTRASTE puntos.
     "DBMFE": {"nombre": "iMGP DBi Managed Futures R EUR", "clase": "ETF", "isin": "LU2951555403", "yahoo": "DBMFE.PA", "titulo": ("DBI MANAGED FUTURES",), "desde": "2025-03-01",
-              "min": 300, "contraste": "DBMF", "color": "#16a34a", "ficha": "https://finance.yahoo.com/quote/DBMFE.PA", "corto": "dbmfe"},
+              "min": 300, "contraste": "DBMF", "antes": "DBMF", "color": "#16a34a", "ficha": "https://finance.yahoo.com/quote/DBMFE.PA", "corto": "dbmfe"},
     # El mismo producto cotiza en euros (EGLN en Londres, PPFB en Xetra), pero Yahoo mezcla dólares y euros en EGLN hasta 2016 y PPFB empieza en 2021: se usa su cotización en dólares
     "ORO": {"nombre": "iShares Physical Gold", "clase": "ETC", "isin": "IE00B4ND3602", "yahoo": "IGLN.L", "titulo": ("ISHARES PHYSICAL GOLD",), "desde": "2011-01-01", "divisa": "USD",
             "contraste": "GLD", "color": "#e0a100", "ficha": "https://finance.yahoo.com/quote/IGLN.L", "corto": "oro"},
@@ -2608,13 +2608,17 @@ def texto_mundial(cm, em):
 FONDO_INFO = {k: {} for k in FONDOS_B100}
 
 
-def correlaciones(precios, periodos=None):
-    """{periodo: {"n": {motor: semanas con dato}, "m": {motor: {otro: correlación}}}} entre las variaciones de cada semana cerrada (sin redondear antes)."""
+def correlaciones(precios, periodos=None, propias=None):
+    """{periodo: {"n": {motor: semanas con dato}, "m": {motor: {otro: correlación}}}} entre las variaciones de cada semana cerrada (sin redondear antes).
+    propias, {fondo: (motor, su serie sin unir)}: con el motor que le presta la historia, un fondo solo se compara desde que tiene datos propios."""
     d = pd.DataFrame(precios).pct_change(fill_method=None)
     out = {}
     for k, n in (periodos or {str(n): n for n in B100_PERIODOS}).items():
         x = d.iloc[-n:]
         c = x.corr(min_periods=CORREL_MIN)
+        for a, (b, s) in (propias or {}).items():
+            if a in x and b in x:
+                c.loc[a, b] = c.loc[b, a] = s.pct_change(fill_method=None).reindex(x.index).corr(x[b], min_periods=CORREL_MIN)
         out[k] = {"n": {t: int(x[t].notna().sum()) for t in x}, "m": {a: {b: round(float(c.loc[a, b]), 2) + 0.0 for b in list(x)[j + 1:] if pd.notna(c.loc[a, b])} for j, a in enumerate(x)}}      # cada pareja, una vez
     return out
 
@@ -2751,6 +2755,25 @@ def fondo_en(clave, s, fx, mon):
     if en_usd == (mon == "usd"):
         return s
     return en_dolares(s, 1 / fx if en_usd else fx)
+
+
+def une_antes(clave, w, motor):
+    """Un fondo reciente, por semanas, con la historia anterior del motor de su misma estrategia («antes»), los dos en la misma moneda (27-12-2026).
+    Se encadena en la primera semana del fondo: de ahí en adelante, solo sus datos."""
+    if w is None or motor is None or "antes" not in FONDOS_B100[clave]:
+        return w
+    j, m = w.first_valid_index(), motor.reindex(w.index)
+    if j is None or pd.isna(m[j]) or not m[m.index < j].notna().any():
+        return w
+    FONDO_INFO[clave]["antes"] = True
+    return w.where(w.index >= j, m * (w[j] / m[j]))
+
+
+def texto_antes(clave, propio, mon):
+    """«antes del 28-04-2025, DBMF pasado a euros», si hoy se ha podido unir."""
+    if not FONDO_INFO[clave].get("antes") or propio is None:
+        return ""
+    return f"antes del {propio.index[0]:%d-%m-%Y}, {FONDOS_B100[clave]['antes']}" + (" pasado a euros" if mon == "eur" else "")
 
 
 def en_dolares(vl, fx):
@@ -3667,6 +3690,8 @@ def main():
                 fechas_b[-1] = f"{PROV[REFERENCIA][0]:%Y-%m-%d}"
             # Fondos (FONDOS_B100): valor liquidativo en euros pasado a dólares con el cambio del BCE (como los motores, en dólares)
             fx_d = eur_d.get("usd") if isinstance(eur_d, dict) else None
+            propias = {"usd": {}, "eur": {}}        # los fondos sin unir a la historia de otro
+            solo = lambda q: {k: (FONDOS_B100[k]["antes"], s_) for k, s_ in q.items() if "antes" in FONDOS_B100[k] and s_ is not None}
             for k, s_ in fondos.items():
                 with parte(f"{k} en la base 100"):
                     if s_ is not None and fx_d is not None and len(s_) and len(fx_d):
@@ -3679,6 +3704,8 @@ def main():
                                 continue
                         w_ = semanas_fondo(en_usd, idx, con_prov)
                         if w_ is not None:
+                            propias["usd"][k] = w_
+                            w_ = une_antes(k, w_, crudo.get(FONDOS_B100[k].get("antes")))
                             crudo[k], ser[k] = w_, base100(w_)
             # Misma vista en euros (botón «En euros», 21-12-2026): cada precio en dólares dividido por el cambio euro-dólar del BCE de ese
             # día (o el último publicado); los fondos, en su euro original; referencia: liquidez en euros (€STR, antes EONIA) en vez de las letras.
@@ -3705,6 +3732,8 @@ def main():
                         if k in ser:
                             w_ = semanas_fondo(fondo_en(k, s_, fx_d, "eur"), idx, con_prov)
                             if w_ is not None:
+                                propias["eur"][k] = w_
+                                w_ = une_antes(k, w_, crudo_e.get(FONDOS_B100[k].get("antes")))
                                 crudo_e[k], ser_e[k] = w_, base100(w_)
                     if caja_eur is not None and len(caja_eur):
                         c_ = caja_eur.reindex(caja_eur.index.union(pd.DatetimeIndex(fechas_r))).ffill().reindex(pd.DatetimeIndex(fechas_r))
@@ -3715,16 +3744,17 @@ def main():
                             ser_e[REF_EUR] = [None if pd.isna(a) else float(a) for a in c_.values]
             if REF_EUR not in ser_e:
                 ser_e = {}               # sin la referencia en euros, el botón no se ofrece
+            con_antes = lambda k, mon: "".join(f"; {x}" for x in [texto_antes(k, fondos.get(k), mon)] if x)
             b100 = {"f": fechas_b, "s": ser, "ref": REFERENCIA, "prov": con_prov, "se": ser_e, "refe": REF_EUR,
                     "c": {**{m["t"]: COLOR_GRUPO.get(GRUPO.get(m["t"], ""), "#555") for m in motores}, **{k: F["color"] for k, F in FONDOS_B100.items()}},
                     "n": {**{m["t"]: m["nombre"] for m in motores}, REFERENCIA: "Letras del Tesoro",
-                          **{k: f"{F['nombre']} ({F.get('clase', 'fondo')}; {dato_fondo(F, 'usd')})" for k, F in FONDOS_B100.items()},
+                          **{k: f"{F['nombre']} ({F.get('clase', 'fondo')}; {dato_fondo(F, 'usd')}{con_antes(k, 'usd')})" for k, F in FONDOS_B100.items()},
                           REF_EUR: "Liquidez en euros (€STR; antes de 10-2019, EONIA)"},
-                    "ne": {k: f"{F['nombre']} ({F.get('clase', 'fondo')}; {dato_fondo(F, 'eur')})" for k, F in FONDOS_B100.items()}}
+                    "ne": {k: f"{F['nombre']} ({F.get('clase', 'fondo')}; {dato_fondo(F, 'eur')}{con_antes(k, 'eur')})" for k, F in FONDOS_B100.items()}}
             # Correlación entre los que se marquen: solo semanas cerradas; sin la liquidez, y en euros sin FXE (es el euro medido en euros: no varía)
             with parte("Correlaciones de la base 100"):
                 cerradas = lambda q, fuera: {t: x[x.index <= ULTIMO_VIERNES] for t, x in q.items() if t not in fuera}
-                b100["k"] = {"usd": correlaciones(cerradas(crudo, (REFERENCIA,))), "eur": correlaciones(cerradas(crudo_e, ("FXE",))) if ser_e else {},
+                b100["k"] = {"usd": correlaciones(cerradas(crudo, (REFERENCIA,)), propias=solo(propias["usd"])), "eur": correlaciones(cerradas(crudo_e, ("FXE",)), propias=solo(propias["eur"])) if ser_e else {},
                              "hasta": f"{ULTIMO_VIERNES:%Y-%m-%d}", "min": CORREL_MIN}
             # «Desde que hay datos» (24-12-2026): desde el primer dato del fondo con más historia, si pasa de los 5 años de la vista normal
             with parte("Base 100 desde que hay datos"):
@@ -3739,11 +3769,12 @@ def main():
                     fx_l.index = todo_i
                     l_usd = {t: extendida(t).reindex(todo_i) for t in ser if t not in FONDOS_B100}
                     l_eur = {t: s_ / fx_l for t, s_ in l_usd.items() if t in ser_e}
+                    propias_l = {"usd": {}, "eur": {}}
                     for k in FONDOS_B100:
-                        if k in ser:
-                            l_usd[k] = semanas_fondo(fondo_en(k, fondos[k], fx_d, "usd"), todo_i, con_prov)
-                        if k in ser_e:
-                            l_eur[k] = semanas_fondo(fondo_en(k, fondos[k], fx_d, "eur"), todo_i, con_prov)
+                        for mon, q, hay in (("usd", l_usd, ser), ("eur", l_eur, ser_e)):
+                            if k in hay:
+                                propias_l[mon][k] = semanas_fondo(fondo_en(k, fondos[k], fx_d, mon), todo_i, con_prov)
+                                q[k] = une_antes(k, propias_l[mon][k], q.get(FONDOS_B100[k].get("antes")))
                     if ser_e:
                         l_eur[REF_EUR] = caja_eur.reindex(caja_eur.index.union(pd.DatetimeIndex(fechas_l))).ffill().reindex(pd.DatetimeIndex(fechas_l)).set_axis(todo_i)
                     quita = lambda q: {t: s_ for t, s_ in q.items() if s_ is not None and s_.notna().any()}
@@ -3754,7 +3785,7 @@ def main():
                     with parte("Correlaciones de toda la historia"):
                         for mon, q, sin in (("usd", l_usd, (REFERENCIA,)), ("eur", l_eur, (REF_EUR, "FXE"))):
                             if (b100.get("k") or {}).get(mon):
-                                b100["k"][mon].update(correlaciones(cerradas(quita(q), sin), {"todo": len(todo_i)}))
+                                b100["k"][mon].update(correlaciones(cerradas(quita(q), sin), {"todo": len(todo_i)}, solo(propias_l[mon])))
     if p_.fallo:
         b100 = None
 
@@ -4072,6 +4103,11 @@ def main():
                      + '</div>')
             hay_f = [k for k in FONDOS_B100 if k in b100["s"]]
             empiezan = "Sus datos empiezan: " + "; ".join(f"{k}, {fondos[k].index[0]:%d-%m-%Y}" for k in hay_f) + "." if hay_f else ""
+            for k in hay_f:
+                if FONDO_INFO[k].get("antes"):
+                    m_ = FONDOS_B100[k]["antes"]
+                    empiezan += (f" {k}: antes de esa fecha se usa {m_}, el fondo cotizado en EE. UU. de la misma gestora y estrategia, con datos desde el {W[m_].index[0]:%d-%m-%Y}; en la vista "
+                                 f"en euros, pasado a euros con el cambio del BCE. Es una aproximación, porque no son el mismo producto. La correlación entre los dos, solo con los datos propios de {k}.")
             H.append('<p class="nota" id="b100-nota-usd">Cuánto vale hoy lo que valía 100 al inicio del periodo (dividendos incluidos, en dólares). '
                      'Línea negra discontinua: letras del Tesoro (BIL). Escala logarítmica. Marca o desmarca motores o grupos enteros. '
                      + (f'<b>{e(" · ".join(hay_f))}</b>: productos concretos, no motores, pasados a dólares para compararlos. ' if hay_f else "")
@@ -4088,7 +4124,7 @@ def main():
                 f'<label data-tip="{e(m["t"] + " · " + DESC.get(m["t"], ""))}"><input type="checkbox" class="fm" value="{m["t"]}" '
                 f'data-g="{e(GRUPO.get(m["t"], ""))}"{" checked" if m["t"] == MOTOR_INICIAL else ""}> {e(m["t"])}</label>' for m in motores)
                      + "".join(f'<label class="fondo" data-tip="{e(F["nombre"])} ({F["isin"]}) · {F.get("clase", "fondo de inversión")}, no es un motor: {dato_fondo(F, "usd")} '
-                               f'(fuente: {e(FONDO_INFO[k].get("fuente", "Yahoo Finance"))}; {e(FONDO_INFO[k].get("comprobado", "segunda fuente"))}). El cambio de moneda, con el del BCE. Datos desde el {fondos[k].index[0]:%d-%m-%Y}."><input type="checkbox" class="fm" value="{k}" checked> '
+                               f'(fuente: {e(FONDO_INFO[k].get("fuente", "Yahoo Finance"))}; {e(FONDO_INFO[k].get("comprobado", "segunda fuente"))}). El cambio de moneda, con el del BCE. Datos desde el {fondos[k].index[0]:%d-%m-%Y}{e(con_antes(k, "usd"))}."><input type="checkbox" class="fm" value="{k}" checked> '
                                f'<span class="chip" style="background:{F["color"]}"></span><b>{k}</b></label>' for k, F in FONDOS_B100.items() if k in hay_f)
                      + '</div>')
             for k in FONDOS_B100:

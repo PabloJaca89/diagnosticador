@@ -228,12 +228,51 @@ def viernes_de(k, hasta):
     return s
 
 
+def correla(p, q):
+    """Correlación de las variaciones de dos listas del mismo largo, sin los huecos."""
+    v = [(p[n] / p[n - 1] - 1, q[n] / q[n - 1] - 1) for n in range(1, len(p)) if None not in (p[n - 1], p[n], q[n - 1], q[n])]
+    mu, mw = sum(x for x, _ in v) / len(v), sum(y for _, y in v) / len(v)
+    return sum((x - mu) * (y - mw) for x, y in v) / (sum((x - mu) ** 2 for x, _ in v) * sum((y - mw) ** 2 for _, y in v)) ** .5
+
+
+def revisa_antes(D):
+    """DBMFE, antes de tener datos: lo que ganó DBMF, en cada moneda, sin salto al unirlos. Y sus correlaciones, contadas con lo dibujado (5 años, semana a semana)."""
+    mal, propio = [], FONDOS["DBMFE"][3]
+    for vista, F, S in (("5 años, dólares", D["f"], D["s"]), ("5 años, euros", D["f"], D["se"]), ("toda, dólares", D["l"]["usd"]["f"], D["l"]["usd"]["s"]), ("toda, euros", D["l"]["eur"]["f"], D["l"]["eur"]["s"])):
+        a, b = S.get("DBMFE"), S.get("DBMF")
+        if a is None or b is None:
+            mal.append(f"{vista}: falta DBMFE o DBMF")
+            continue
+        if [x is None for x in a].index(False) != [x is None for x in b].index(False):
+            mal.append(f"{vista}: DBMFE no empieza cuando DBMF")
+            continue
+        q = [(f, x / y) for f, x, y in zip(F, a, b) if None not in (x, y)]
+        fin = next(n for n, (f, _) in enumerate(q) if f >= propio)
+        if fin < 5 or any(abs(c / q[0][1] - 1) > 2e-3 for _, c in q[:fin + vista.startswith("5")]):      # semana a semana, también en la de unión, la primera con datos propios
+            mal.append(f"{vista}: antes de {propio}, DBMFE no gana lo mismo que DBMF")
+        if all(abs(c / q[0][1] - 1) < 2e-3 for _, c in q[fin:]):
+            mal.append(f"{vista}: desde {propio}, DBMFE no usa sus propios datos")
+    if mal:
+        return mal
+    cerradas = [n for n, f in enumerate(D["f"]) if f <= D["k"]["hasta"]]
+    for mon, S in (("usd", D["s"]), ("eur", D["se"])):
+        m = D["k"][mon]["260"]["m"]
+        for otro in ("SPY", "GEAR", "ORO", "DBMF"):
+            a, b = [S["DBMFE"][n] for n in cerradas], [S[otro][n] for n in cerradas]
+            if otro == "DBMF":                                                  # con quien le presta la historia, solo desde que tiene datos propios
+                a = [x if D["f"][n] >= propio else None for x, n in zip(a, cerradas)]
+            c, r = m.get("DBMFE", {}).get(otro, m.get(otro, {}).get("DBMFE")), correla(a, b)
+            if c is None or abs(c - r) > .02:
+                mal.append(f"correlación de DBMFE y {otro} en 5 años ({mon}): la web dice {c} y sale {r:.2f}")
+    return mal
+
+
 def revisa_toda_correlacion(D, hasta):
     """La correlación de toda la historia, en euros, de cada pareja de fondos inventados: contada aparte, con todas las semanas en que hay datos de los dos."""
     mal, q = [], ((D.get("k") or {}).get("eur") or {}).get("todo")
     if not q or "todo" not in D["k"]["usd"]:
         return ["no están las correlaciones de toda la historia"]
-    en_euros = [f for f in FONDOS if f not in EN_DOLARES]
+    en_euros = [f for f in FONDOS if f not in EN_DOLARES and f != "DBMFE"]      # DBMFE lleva antes la historia de DBMF: revisa_antes
     for i, a in enumerate(en_euros):
         for b in en_euros[i + 1:]:
             x, y = viernes_de(a, hasta), viernes_de(b, hasta)
@@ -285,7 +324,10 @@ def revisa_fondos(modo, idx, hasta):
             if k in EN_DOLARES:                                        # se compara en la moneda en que cotiza
                 F, E = (D["f"], U) if vista == "5 años" else (D["l"]["usd"]["f"], U)
             q = [(f, x) for f, x in zip(F, E[k]) if x is not None]
-            if vista == "toda" and abs((datetime.date.fromisoformat(q[0][0]) - datetime.date.fromisoformat(FONDOS[k][3])).days) > 7:
+            if k == "DBMFE":                                           # antes, DBMF: lo mira revisa_antes. Aquí, solo lo suyo
+                q = [(f, x) for f, x in q if f >= FONDOS[k][3]]
+                q = [(f, x / q[0][1] * 100) for f, x in q]
+            if vista == "toda" and k != "DBMFE" and abs((datetime.date.fromisoformat(q[0][0]) - datetime.date.fromisoformat(FONDOS[k][3])).days) > 7:
                 mal.append(f"{k} empieza el {q[0][0]} y tiene datos desde el {FONDOS[k][3]}")
             for f, x in q[:-1]:                                        # la última puede ser la semana en curso
                 if f in v and q[0][0] in v and abs(x / (v[f] / v[q[0][0]] * 100) - 1) > 2e-3:
@@ -299,7 +341,7 @@ def revisa_fondos(modo, idx, hasta):
         a, b = (D["s"][k][i] / D["s"][k][j]) / (D["se"][k][i] / D["se"][k][j]), (D["s"]["SPY"][i] / D["s"]["SPY"][j]) / (D["se"]["SPY"][i] / D["se"]["SPY"][j])
         if abs(a / b - 1) > 2e-3:
             mal.append(f"{k}: el paso a dólares ({a:.4f}) no es el de los motores ({b:.4f})")
-    return mal + revisa_toda_correlacion(D, hasta.date() if isinstance(hasta, datetime.datetime) else hasta)
+    return mal + revisa_antes(D) + revisa_toda_correlacion(D, hasta.date() if isinstance(hasta, datetime.datetime) else hasta)
 
 
 def prepara(caso):
