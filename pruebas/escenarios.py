@@ -36,7 +36,7 @@ NADA = {"sahm": 0.1}                                         # ninguna alarma
 PARO, INFLA, CURVA, BAJA, SUBE = {"sahm": 0.6}, {"infla": 3.0}, {"curva": (2, -0.2)}, {"spy": 0.8}, {"spy": 1.1}      # las tres alarmas, y el S&P 500 por debajo o por encima de su media de 40 semanas
 BARATA, INTERMEDIA, CARA, MUY_CARA = {"ecy": 2.8, "cape": 27}, {"ecy": 1.8, "cape": 27.5}, {"ecy": 1.8, "cape": 32}, {"ecy": 1.2, "cape": 27.5}      # con los datos de ese día, burbuja: ECY 0,75 y CAPE 38
 SIN_SHILLER = "shiller,ecy_github,ecy_propio"
-VENDE1, VENDE2 = "Vende indexación por la mitad de lo que suman la indexación y ANTIFRÁGIL", "Vende toda la indexación que te quede, con el PIAS, y pásala a ANTIFRÁGIL (2.º de 2)"
+VENDE1, VENDE2 = "Vende indexación por la mitad de lo que suman la indexación y ANTIFRÁGIL", "Vende toda la indexación que te quede y pásala a ANTIFRÁGIL (2.º de 2)"
 SEXTO, COMPRA1 = "Pasa un sexto de tus fondos de indexación a ANTIFRÁGIL (mes 1 de 6)", "Pasa un tercio de ANTIFRÁGIL a la indexación (mes 1 de 3)"
 MITAD, RESTO = "Pasa la mitad de ANTIFRÁGIL a la indexación (mes 1 de 2)", "Pasa todo lo que quede en ANTIFRÁGIL a la indexación (mes 2 de 2)"
 SOBRA = "Pasa a ANTIFRÁGIL un cuarto de lo que sobra en la indexación (mes 1 de 4)"
@@ -73,7 +73,7 @@ SITUACIONES = {
     # --- burbuja y bolsa muy cara
     "burbuja": {**PV, **NADA, "espera": {"tramo": "burbuja", "peligro": False}, "orden": SEXTO},
     "burbuja_quinto": {**PV, **NADA, "cuentas": {"sextos": 4}, "espera": {"tramo": "burbuja"}, "orden": "Pasa la mitad de lo que te quede en tus fondos de indexación a ANTIFRÁGIL (mes 5 de 6)"},
-    "burbuja_ultimo": {**PV, **NADA, "cuentas": {"sextos": 5}, "espera": {"tramo": "burbuja"}, "orden": "Pasa toda la indexación que te quede, con el PIAS, a ANTIFRÁGIL (mes 6 de 6)"},
+    "burbuja_ultimo": {**PV, **NADA, "cuentas": {"sextos": 5}, "espera": {"tramo": "burbuja"}, "orden": "Pasa toda la indexación que te quede a ANTIFRÁGIL (mes 6 de 6)"},
     "burbuja_terminada": {**PV, **NADA, "cuentas": {"sextos": 6}, "espera": {"tramo": "burbuja"}, "sin_orden": True},
     "burbuja_curva": {**PV, **NADA, **MUY_CARA, "curva": (8, -0.5), **SUBE, "espera": {"tramo": "burbuja", "peligro": False}, "orden": SEXTO},      # el CAPE no llega a 30, pero lo confirma la curva
     "muy_cara": {**PV, **NADA, **MUY_CARA, "espera": {"tramo": "muy cara", "ecy": 1.2}, "orden": SOBRA},
@@ -546,6 +546,34 @@ def prepara(caso):
     return g, C.get("espera", {}), fecha
 
 
+# La PERMANENTE (27-12-2026): {ISIN: %}, escrito aquí aparte de reglas.py
+PERMANENTE = {"IE00BRKWGL70": 20, "IE0003XJA0J9": 20, "LU2951555403": 10, "IE00B4ND3602": 10, "ES0116848005": 10, "IE00BLP5S460": 10, "LU1662506093": 5, "ES0174115040": 15}
+
+
+def revisa_permanente(plano, txt):
+    """Las instrucciones de la PERMANENTE salen enteras en la página y en el texto, con cada producto y su peso; el ejemplo de la aportación se comprueba aquí. El PIAS, fuera de las órdenes."""
+    mal = []
+    if sum(PERMANENTE.values()) != 100:
+        mal.append("PERMANENTE: los pesos no suman 100")
+    trozo = txt.partition("INSTRUCCIONES DE LA PERMANENTE")[2].partition("PARA NO MEZCLAR LAS DOS")[0]
+    en_txt = {a: int(b) for a, b in re.findall(r"\(([A-Z]{2}[A-Z0-9]{10})\), (\d+) %$", trozo, re.M)}
+    caja = plano.partition("INSTRUCCIONES DE LA PERMANENTE")[2]
+    en_pag = {b: int(a) for a, b in re.findall(r"(\d+) % · [^·]*?\(([A-Z]{2}[A-Z0-9]{10})\)", caja.partition("Pesos a ")[0])}
+    for donde, x in (("el texto", en_txt), ("la página", en_pag)):
+        if x != PERMANENTE:
+            mal.append(f"PERMANENTE: en {donde} salen {x}")
+    lin = next((x for x in trozo.splitlines() if "Ejemplo" in x), "")                    # gana el que menos ha rendido
+    ej = [(p.strip(), int(r.replace("−", "-"))) for p, r in re.findall(r"(?:: |; )([^;:]+?), ([+−]\d+) %", lin)]
+    if len(ej) != 3 or f"El que menos ha rendido es {min(ej, key=lambda x: x[1])[0]}:" not in lin or any(not re.search(re.escape(p) + r"[^·\n]*, \d+ %", trozo.partition("LA IDEA")[0]) for p, _ in ej):
+        mal.append(f"PERMANENTE: el ejemplo no cuadra: {ej}")
+    for donde, x in (("el texto", txt), ("la página", plano)):
+        if "500 € el primer viernes de marzo y 500 € el primer viernes de octubre. Cada vez:" not in x or "No se vende nada para cuadrar pesos" not in x or "en los últimos 12 meses, en euros y todos hasta la misma fecha" not in x or "no de ninguna de las dos estrategias" not in x:
+            mal.append(f"PERMANENTE: {donde} no dice cuándo se aporta, que no se vende o que el PIAS va aparte")
+    if re.search("con el PIAS|el PIAS no se toca|El PIAS se vende", plano):          # desde el 27-12-2026 ninguna orden toca el PIAS
+        mal.append("la página sigue metiendo el PIAS en las órdenes")
+    return mal
+
+
 def revisa(g, caso, espera, fecha):
     """Lo que ha decidido la web, frente a lo que se espera y frente a las reglas aplicadas aparte. Devuelve los fallos."""
     import reglas
@@ -561,6 +589,8 @@ def revisa(g, caso, espera, fecha):
         en_pagina = [c] if a != "Orden del mes" or not o else [x for x in (o["titular"], o["porque"], o["detalle"], *((o["hecha"]["orden"], o["hecha"]["fecha"]) if o["hecha"] else ())) if x]
         if any(sin_nbsp(x) not in plano for x in en_pagina) or f"{a}: {b}" not in txt or c not in txt:
             mal.append(f"la orden «{a}: {b}» no está entera en la página o en el texto")
+    if "pagina" not in espera:
+        mal += revisa_permanente(plano, txt)
     if espera.get("sin_ordenes"):
         if any(b != reglas.FALTA for _, b, _ in R["toca"]):
             mal.append(f"tendría que decir que no se puede decidir y dice {R['toca']}")
@@ -626,6 +656,8 @@ def revisa(g, caso, espera, fecha):
         v = next(x for x in (datetime.date(y_, m_, 1 + k) for k in range(7)) if x.weekday() == 4)
         if not C.get("rompe") and 0 <= (v - g.HOY.date()).days <= 120 and not re.search(rf"{v:%d-%m-%Y}[^\n]{{0,20}}Revisión del mes", re.sub(r"<[^>]+>", " ", idx)):
             mal.append(f"el calendario no lleva la revisión del {v:%d-%m-%Y}")
+        if not C.get("rompe") and m_ in (3, 10) and 0 <= (v - g.HOY.date()).days <= 120 and "Aportación a la PERMANENTE" not in idx:
+            mal.append(f"el calendario no lleva la aportación a la PERMANENTE del {v:%d-%m-%Y}")
     if re.search(r"\bnan\b|\bNone\b|\bNaT\b", re.sub(r"<(script|style)\b.*?</\1>", " ", idx, flags=re.S)):
         mal.append("la página enseña un dato vacío (nan o None)")
     return mal

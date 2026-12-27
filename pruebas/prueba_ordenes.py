@@ -82,18 +82,16 @@ def web(g, est, v, d, dolar="caro", dias=1):
     return g.que_toca(v + dt.timedelta(days=dias), v, d if isinstance(d, dict) else d._asdict(), est, dolar)
 
 
-def seguir(g, v, dias, capital, semilla, viva=1.0, cada=None, r=None, pias=0.0, abaratada=False):
-    """El seguidor contra la simulación. pias: la parte que está en el PIAS (y un 1 % de ella más, cada mes).
+def seguir(g, v, dias, capital, semilla, viva=1.0, cada=None, r=None, abaratada=False):
+    """El seguidor contra la simulación.
     Devuelve (órdenes cumplidas, diferencias, qué se hizo cada día). cada(t, estado antes): para probar otras cosas.
     r: las rentabilidades de cada viernes; si no se dan, inventadas. abaratada: ¿había estado barata antes de empezar?"""
-    r, s = r or rentas(len(v), semilla, viva), seguidor.Seguidor(capital, pias=pias)
+    r, s = r or rentas(len(v), semilla, viva), seguidor.Seguidor(capital)
     caja = {"est": {**g.libreta_nueva()["estado"], "abaratada": abaratada}, "n": 0, "mal": [], "hecho": []}
 
     def dentro(t, c, h):
         if t:
             s.crece(r[t])
-        if pias and Z.primer_viernes(v[t]):
-            s.x["pias"] += capital * pias / 100
         antes = caja["est"]
         est = caja["est"] = g.avanzar(antes, v[t], dias[t]._asdict())
         try:
@@ -108,7 +106,7 @@ def seguir(g, v, dias, capital, semilla, viva=1.0, cada=None, r=None, pias=0.0, 
         if cada:
             cada(t, antes)
 
-    Z.simular(v, dias, r, capital, 0.0, dentro, abaratada=abaratada, pias=pias, mensual=capital * pias / 100)
+    Z.simular(v, dias, r, capital, 0.0, dentro, abaratada=abaratada)
     return caja["n"], caja["mal"], caja["hecho"]
 
 
@@ -223,14 +221,14 @@ def d(ecy, cape, *si):
 
 F, M, A, Y, J = "2027-02-05", "2027-03-05", "2027-04-02", "2027-05-07", "2027-06-04"         # primeros viernes
 BU, MC, CA, IN, BA, MB = (1.0, 38), (2.0, 36), (2.0, 32), (2.0, 25), (3.0, 25), (5.5, 20)         # burbuja, muy cara, cara, intermedia, barata y muy barata
-_O, _P, _V1 = "Orden del mes", "Aportación de 1.000 €", "SÍ. Vende indexación por la mitad de lo que suman"
+_O, _P, _V1 = "Orden del mes", "Aportación de 500 €", "SÍ. Vende indexación por la mitad de lo que suman"
 _C = "SÍ. Pasa un tercio de ANTIFRÁGIL a la indexación (mes 1 de 3)."
 _M, _T = "SÍ. Pasa la mitad de ANTIFRÁGIL a la indexación (mes 1 de 2).", "SÍ. Pasa todo lo que quede en ANTIFRÁGIL a la indexación (mes 2 de 2)."
 C3 = [(F, d(*BA, "suelo")), (M, d(*BA, "suelo")), (A, d(*BA, "suelo"))]                       # una compra entera
 # (qué es, [(viernes, lo que se sabe)], fila, lo que tiene que decir el último sábado)
 CASOS = [
     ("un dato que faltó el primer viernes y vuelve el siguiente", [(F, d(*BU, "bajo", "paro?")), ("2027-02-12", d(*BU))], _O,
-     "SÍ. Pasa un sexto de tus fondos de indexación a ANTIFRÁGIL (mes 1 de 6). La bolsa está en burbuja: se sale del todo, poco a poco. El PIAS no se toca: se vende entero el último mes. Si no tienes indexación, nada. Si no llega a 1.001 €, este mes nada. Tocaba el 12-02-2027."),
+     "SÍ. Pasa un sexto de tus fondos de indexación a ANTIFRÁGIL (mes 1 de 6). La bolsa está en burbuja: se sale del todo, poco a poco. Si no tienes indexación, nada. Si no llega a 1.001 €, este mes nada. Tocaba el 12-02-2027."),
     ("lo mismo, pero al volver el dato hay peligro", [(F, d(*BU, "bajo", "paro?")), ("2027-02-12", d(*BU, "bajo", "paro"))], _O, _V1),
     ("mientras falta el dato", [(F, d(*BU, "bajo", "paro?"))], _O, "NO SE PUEDE DECIDIR HOY. Falta el paro (regla de Sahm). No muevas nada: se decide el primer viernes en que esté."),
     ("si el dato que falta no cambia nada, se decide", [(F, d(*BU, "paro?"))], _O, "SÍ. Pasa un sexto de tus fondos"),
@@ -239,7 +237,7 @@ CASOS = [
     ("sin el CAPE, pero con la curva invertida, sí: es burbuja en cualquier caso", [(F, d(1.0, None, "curva"))], _O, "SÍ. Pasa un sexto de tus fondos"),
     ("el dato vuelve el último viernes del mes y el sábado ya es del siguiente", [(A, d(None, 38)), ("2027-04-30", d(*BU))], _O, "SÍ. Pasa un sexto de tus fondos"),
     ("burbuja, segundo mes", [(F, d(*BU)), (M, d(*BU))], _O, "SÍ. Pasa un quinto de lo que te quede en tus fondos de indexación a ANTIFRÁGIL (mes 2 de 6)."),
-    ("burbuja, sexto mes: todo, con el PIAS", [("2027-01-08", d(*IN))] + [(x, d(*BU)) for x in (F, M, A, Y, J, "2027-07-02")], _O, "SÍ. Pasa toda la indexación que te quede, con el PIAS, a ANTIFRÁGIL (mes 6 de 6)."),
+    ("burbuja, sexto mes: todo", [("2027-01-08", d(*IN))] + [(x, d(*BU)) for x in (F, M, A, Y, J, "2027-07-02")], _O, "SÍ. Pasa toda la indexación que te quede a ANTIFRÁGIL (mes 6 de 6)."),
     ("burbuja, séptimo mes: ya está todo ordenado", [(x, d(*BU)) for x in (F, M, A, Y, J, "2027-07-02", "2027-08-06")], _O, "NO. Este mes no hay orden nueva. La bolsa sigue en burbuja y los 6 meses ya se ordenaron. Si algo no se pasó"),
     ("si deja de haber burbuja, se para", [(F, d(*BU)), (M, d(*CA))], _O, "NO. Este mes no hay orden nueva. La bolsa está cara y no se ha abaratado desde la última vez que estuvo muy cara. Todo se queda como está. Se vuelve a mirar el 02-04-2027."),
     ("y si vuelve, sigue por donde iba", [(F, d(*BU)), (M, d(*CA)), (A, d(*BU))], _O, "SÍ. Pasa un quinto de lo que te quede en tus fondos de indexación a ANTIFRÁGIL (mes 2 de 6)."),
@@ -254,13 +252,14 @@ CASOS = [
     ("de burbuja a muy cara: se baja hasta un tercio", [(F, d(*BU)), (M, d(*MC))], _O, "SÍ. Pasa a ANTIFRÁGIL un cuarto"),
     ("muy cara después de una venta por peligro: no se baja más", [(F, d(*MC, "bajo", "paro")), (M, d(*MC))], _O, "NO. Este mes no hay orden nueva. La bolsa está muy cara, pero ya se vendió por peligro: no se baja más."),
     ("con la bolsa cara basta una alarma", [(F, d(*CA, "bajo", "inflacion"))], _O,
-     "SÍ. Vende indexación por la mitad de lo que suman la indexación y ANTIFRÁGIL, y pásala a ANTIFRÁGIL; si tienes esa cantidad o menos, véndela toda, con el PIAS (1.º de 2). Hay peligro: el S&P 500 está por debajo de su media de 40 semanas y está encendida la alarma de la inflación. Si no tienes"),
+     "SÍ. Vende indexación por la mitad de lo que suman la indexación y ANTIFRÁGIL, y pásala a ANTIFRÁGIL; si tienes esa cantidad o menos, véndela toda (1.º de 2). Hay peligro: el S&P 500 está por debajo de su media de 40 semanas y está encendida la alarma de la inflación. Si no tienes"),
     ("sin estar bajo su media, no hay peligro", [(F, d(*CA, "paro", "inflacion", "curva"))], _O, "NO. Este mes no hay orden nueva. La bolsa está cara"),
     ("con la intermedia una no basta", [(F, d(*IN, "bajo", "paro"))], _O, "NO. Este mes no hay orden nueva. La bolsa no está ni cara ni barata y no se ha abaratado"),
-    ("dos, sí", [(F, d(*IN, "bajo", "paro", "curva"))], _O, "SÍ. Vende indexación por la mitad de lo que suman la indexación y ANTIFRÁGIL, y pásala a ANTIFRÁGIL; si tienes esa cantidad o menos, véndela toda, con el PIAS (1.º de 2). Hay peligro: el S&P 500 está por debajo de su media de 40 semanas y están encendidas las alarmas del paro y la curva de tipos."),
+    ("dos, sí", [(F, d(*IN, "bajo", "paro", "curva"))], _O, "SÍ. Vende indexación por la mitad de lo que suman la indexación y ANTIFRÁGIL, y pásala a ANTIFRÁGIL; si tienes esa cantidad o menos, véndela toda (1.º de 2). Hay peligro: el S&P 500 está por debajo de su media de 40 semanas y están encendidas las alarmas del paro y la curva de tipos."),
     ("con la barata, dos", [(F, d(*BA, "bajo", "inflacion", "curva"))], _O, _V1),
     ("con la muy barata, ni tres", [(F, d(*MB, "bajo", "paro", "inflacion", "curva"))], _O, "NO. Este mes no hay orden nueva. La bolsa está muy barata, pero hay tendencia bajista, todavía no hay suelo y están encendidas las alarmas del paro, la inflación y la curva de tipos. Se espera."),
-    ("segundo mes con peligro, aunque no sea seguido", [(F, d(*CA, "bajo", "paro")), (M, d(*CA)), (A, d(*CA, "bajo", "paro"))], _O, "SÍ. Vende toda la indexación que te quede, con el PIAS, y pásala a ANTIFRÁGIL (2.º de 2)."),
+    ("segundo mes con peligro, aunque no sea seguido", [(F, d(*CA, "bajo", "paro")), (M, d(*CA)), (A, d(*CA, "bajo", "paro"))], _O, "SÍ. Vende toda la indexación que te quede y pásala a ANTIFRÁGIL (2.º de 2)."),
+    ("peligro, burbuja y otra vez peligro: las ventas por peligro empiezan de cero", [(F, d(*CA, "bajo", "paro")), (M, d(*BU)), (A, d(*BU, "bajo", "paro"))], _O, _V1),
     ("tercer mes con peligro: ya no queda nada que ordenar", [(x, d(*CA, "bajo", "paro")) for x in (F, M, A)], _O, "NO. Este mes no hay orden nueva. Hay peligro: el S&P 500 está por debajo de su media de 40 semanas y está encendida la alarma del paro. Las dos ventas ya se ordenaron"),
     ("peligro a mitad de mes: no cuenta", [(F, d(*CA)), ("2027-02-12", d(*CA, "bajo", "paro"))], _O, "NO. Este mes no hay orden nueva. La bolsa está cara"),
     ("que el S&P 500 vuelva a estar sobre su media no hace volver", [(F, d(*CA, "bajo", "paro")), (M, d(*CA))], _O, "NO. Este mes no hay orden nueva. La bolsa está cara y no se ha abaratado"),
@@ -364,8 +363,8 @@ CASOS = [
     ("con peligro, a ANTIFRÁGIL", [(M, d(*BA, "bajo", "paro", "curva"))], _P, "SÍ. Al bloque de ANTIFRÁGIL que menos pese."),
     ("barata y con suelo no hay peligro: a la indexación", [(M, d(*BA, "bajo", "paro", "curva", "suelo"))], _P, "SÍ. A la indexación."),
     ("fuera de marzo y octubre no hay", [(F, d(*BA))], _P, "NO. La próxima, el 05-03-2027."),
-    ("Tercio, el mes en que toca comprar", [(F, d(*BA, "suelo"))], "Tope de Tercio", "COMPRUÉBALO. Si pesa el 20 % o más del total, véndelo hasta el 15 %, a la indexación."),
-    ("Tercio, los demás", [(F, d(*BA, "paro"))], "Tope de Tercio", "COMPRUÉBALO. Si pesa el 20 % o más del total, véndelo hasta el 15 %, a ANTIFRÁGIL."),
+    ("Tercio, el mes en que toca comprar", [(F, d(*BA, "suelo"))], "Tope de Tercio", "COMPRUÉBALO. Si pesa más del 20 % de la ADAPTATIVA, vende solo lo que pase de ese 20 % y pásalo a la indexación. Si no llega a 1.001 €, este mes nada."),
+    ("Tercio, los demás", [(F, d(*BA, "paro"))], "Tope de Tercio", "COMPRUÉBALO. Si pesa más del 20 % de la ADAPTATIVA, vende solo lo que pase de ese 20 % y pásalo a ANTIFRÁGIL. Si no llega a 1.001 €, este mes nada."),
     ("con una compra se dice a qué fondo", [(F, d(*BA, "suelo"))], "Fondo de indexación", "ACWI. Dólar caro: "),
     ("sin nada que comprar, no", [(F, d(*BU))], "Fondo de indexación", None),
 ]
@@ -548,14 +547,14 @@ def dos_fondos():
     v = [Z.primer_viernes_de(2001, 3) + dt.timedelta(7 * k) for k in range(12)]
     cero = {k: 0.0 for k in ("index", "acwi", "tercio", "gamma", *Z.BLOQUES)}
     compra = Z.Dia(3.0, 25, False, False, False, False, "suelo", False)
-    def fin(fondo, sp, ac):                                 # bolsa barata y con suelo: 90.000 € en marzo, abril y mayo de 2001, un tercio cada mes, y 1.000 € en marzo. Sin Tercio ni Gamma no hay tope que mirar
+    def fin(fondo, sp, ac):                                 # bolsa barata y con suelo: 90.000 € en marzo, abril y mayo de 2001, un tercio cada mes, y 500 € en marzo. Sin Tercio ni Gamma no hay tope que mirar
         r = [dict(cero, index=sp if k == 11 else 0.0, acwi=ac if k == 11 else 0.0) for k in range(12)]
         return Z.simular(v, [compra] * 12, r, 112500.0, fondo=fondo)["cartera"].x["index"]
     una, abril = 30000 * .999, Z.primer_viernes_de(2001, 4)
     dentro = ["caro" if x < abril else "barato" for x in v]
     mal = []
-    for que, da, sale in (("todo sin moverse", fin(dentro, 0, 0), 3 * una + 999), ("sube el ACWI", fin(dentro, 0, .1), 3 * una + 999 + .1 * (una + 999)),
-                          ("sube el S&P 500", fin(dentro, .1, 0), 3 * una + 999 + .1 * 2 * una), ("sube el S&P 500 y todo está en el ACWI", fin(["caro"] * 12, .1, 0), 3 * una + 999)):
+    for que, da, sale in (("todo sin moverse", fin(dentro, 0, 0), 3 * una + 499.5), ("sube el ACWI", fin(dentro, 0, .1), 3 * una + 499.5 + .1 * (una + 499.5)),
+                          ("sube el S&P 500", fin(dentro, .1, 0), 3 * una + 499.5 + .1 * 2 * una), ("sube el S&P 500 y todo está en el ACWI", fin(["caro"] * 12, .1, 0), 3 * una + 499.5)):
         if abs(da - sale) > .01:
             mal.append(f"dos fondos, {que}: {da:.2f} en vez de {sale:.2f}")
     return mal
@@ -661,7 +660,7 @@ def todo(g, historias=60, corto=False):
                 faltas.extend(sin_dato(g, est, v[t], dias[t], R))
                 cta["semanas sin algún dato"] += 1
         for cap in ((100000.0, 10000.0) if not corto else (100000.0,)):
-            n, m, _ = seguir(g, v, dias, cap, s, viva, cada if cap == 100000.0 else None, pias=(0.0, 0.05, 0.2)[k % 3], abaratada=ab)
+            n, m, _ = seguir(g, v, dias, cap, s, viva, cada if cap == 100000.0 else None, abaratada=ab)
             cta["órdenes"] += n
             cta["historias"] += 1
             mal += [f"historia {s}, {cap:.0f} €, {x}" for x in m]
@@ -763,9 +762,9 @@ AVERIAS = [
     ("la libreta del 26-12-2026 pierde lo ordenado", 'ini = {**_copia(INICIO), **_copia(lib["estado"])}', 'ini = _copia(INICIO)'),
     ("no avisa de que falta un dato", 'if any(hay_orden(x) for _, (x, _) in _posibles(c, d)):', 'if False:'),
     ("la libreta antigua pierde el sexto ya ordenado", '"sextos": paso.get("van", 0) if paso.get("dir") == "baja" else 0, "debe"', '"sextos": 0, "debe"'),
-    ("tope de Tercio al revés", "'a la indexación' if m['que'] == 'compra' else 'a ANTIFRÁGIL'}.\"", "'a ANTIFRÁGIL' if m['que'] == 'compra' else 'a la indexación'}.\""),
+    ("tope de Tercio al revés", "'a la indexación' if m['que'] == 'compra' else 'a ANTIFRÁGIL'}. Si", "'a ANTIFRÁGIL' if m['que'] == 'compra' else 'a la indexación'}. Si"),
     ("la orden sale todo el mes", '(hoy - pd.Timestamp(m["viernes"])).days <= 7', 'True'),
-    ("Tercio se vende hasta el 10 % y no hasta el 15", 'TOPE_TERCIO = 15, 5, 20', 'TOPE_TERCIO = 10, 5, 20'),
+    ("Tercio se vende hasta el 15 %, como antes, y no solo lo que pasa del 20", 'vende solo lo que pase de ese {TOPE_TERCIO} %', 'véndelo hasta el {FIJO} %'),
     ("tope de Tercio al 18 %", 'TOPE_TERCIO = 15, 5, 20', 'TOPE_TERCIO = 15, 5, 18'),
     ("libreta dañada dada por buena", 'raise ValueError("las órdenes apuntadas no salen de sus datos")', 'pass'),
     ("no sabe que el Viernes Santo es festivo", ' or d == pd.Timestamp(easter(d.year)) - pd.Timedelta(days=2)', ''),
