@@ -95,9 +95,9 @@ class Seguidor(Z.Cartera):
                 self._compra(self.anti())
         c = toca("Tope de Tercio")
         if c and Z.primer_viernes(v):
-            m = re.fullmatch(r"Si pesa más del 20 % de la ADAPTATIVA, vende solo lo que pase de ese 20 % y pásalo a (la indexación|ANTIFRÁGIL)\." + re.escape(MIN), c)
+            m = re.fullmatch(r"Si pesa más del 25 % de la ADAPTATIVA, vende solo lo que pase de ese 25 % y pásalo a (la indexación|ANTIFRÁGIL)\." + re.escape(MIN), c)
             assert m and (m.group(1) == "la indexación" or not comprar), c
-            imp = self.x["tercio"] - 0.20 * self.total()
+            imp = self.x["tercio"] - 0.25 * self.total()
             if imp >= Z.MINIMO:
                 self.x["tercio"] -= imp
                 if m.group(1) == "la indexación":
