@@ -558,7 +558,7 @@ def prepara(caso):
 
 
 # La PERMANENTE (27-12-2026): {ISIN: %}, escrito aquí aparte de reglas.py
-PERMANENTE = {"IE00BRKWGL70": 20, "IE0003XJA0J9": 20, "LU2951555403": 10, "IE00B4ND3602": 10, "ES0116848005": 10, "IE00BLP5S460": 10, "LU1662506093": 5, "ES0174115040": 15}
+PERMANENTE = {"IE00BRKWGL70": 20, "IE0003XJA0J9": 20, "LU2951555403": 10, "IE00B4ND3602": 10, "ES0116848005": 10, "IE00BLP5S460": 5, "LU1662506093": 5, "ES0174115040": 20}
 
 
 def revisa_permanente(plano, txt):
@@ -567,15 +567,15 @@ def revisa_permanente(plano, txt):
     if sum(PERMANENTE.values()) != 100:
         mal.append("PERMANENTE: los pesos no suman 100")
     trozo = txt.partition("INSTRUCCIONES DE LA PERMANENTE")[2].partition("PARA NO MEZCLAR LAS DOS")[0]
-    en_txt = {a: int(b) for a, b in re.findall(r"\(([A-Z]{2}[A-Z0-9]{10})\), (\d+) %$", trozo, re.M)}
+    en_txt = {a: float(b.replace(",", ".")) for a, b in re.findall(r"\(([A-Z]{2}[A-Z0-9]{10})\), ([\d,]+) %$", trozo, re.M)}
     caja = plano.partition("INSTRUCCIONES DE LA PERMANENTE")[2]
-    en_pag = {b: int(a) for a, b in re.findall(r"(\d+) % · [^·]*?\(([A-Z]{2}[A-Z0-9]{10})\)", caja.partition("Pesos a ")[0])}
+    en_pag = {b: float(a.replace(",", ".")) for a, b in re.findall(r"([\d,]+) % · [^·]*?\(([A-Z]{2}[A-Z0-9]{10})\)", caja.partition("Pesos a ")[0])}
     for donde, x in (("el texto", en_txt), ("la página", en_pag)):
         if x != PERMANENTE:
             mal.append(f"PERMANENTE: en {donde} salen {x}")
     lin = next((x for x in trozo.splitlines() if "Ejemplo" in x), "")                    # gana el que menos ha rendido
     ej = [(p.strip(), int(r.replace("−", "-"))) for p, r in re.findall(r"(?:: |; )([^;:]+?), ([+−]\d+) %", lin)]
-    if len(ej) != 3 or f"El que menos ha rendido es {min(ej, key=lambda x: x[1])[0]}:" not in lin or any(not re.search(re.escape(p) + r"[^·\n]*, \d+ %", trozo.partition("LA IDEA")[0]) for p, _ in ej):
+    if len(ej) != 3 or f"El que menos ha rendido es {min(ej, key=lambda x: x[1])[0]}:" not in lin or any(not re.search(re.escape(p) + r"[^·\n]*, [\d,]+ %", trozo.partition("LA IDEA")[0]) for p, _ in ej):
         mal.append(f"PERMANENTE: el ejemplo no cuadra: {ej}")
     for donde, x in (("el texto", txt), ("la página", plano)):
         if "500 € el primer viernes de marzo y 500 € el primer viernes de octubre. Cada vez:" not in x or "No se vende nada para cuadrar pesos" not in x or "en los últimos 12 meses, en euros y todos hasta la misma fecha" not in x or "no de ninguna de las dos estrategias" not in x:

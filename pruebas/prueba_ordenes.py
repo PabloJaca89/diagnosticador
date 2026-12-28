@@ -363,8 +363,8 @@ CASOS = [
     ("con peligro, a ANTIFRÁGIL", [(M, d(*BA, "bajo", "paro", "curva"))], _P, "SÍ. Al bloque de ANTIFRÁGIL que menos pese."),
     ("barata y con suelo no hay peligro: a la indexación", [(M, d(*BA, "bajo", "paro", "curva", "suelo"))], _P, "SÍ. A la indexación."),
     ("fuera de marzo y octubre no hay", [(F, d(*BA))], _P, "NO. La próxima, el 05-03-2027."),
-    ("Tercio, el mes en que toca comprar", [(F, d(*BA, "suelo"))], "Tope de Tercio", "COMPRUÉBALO. Si pesa más del 20 % de la ADAPTATIVA, vende solo lo que pase de ese 20 % y pásalo a la indexación. Si no llega a 1.001 €, este mes nada."),
-    ("Tercio, los demás", [(F, d(*BA, "paro"))], "Tope de Tercio", "COMPRUÉBALO. Si pesa más del 20 % de la ADAPTATIVA, vende solo lo que pase de ese 20 % y pásalo a ANTIFRÁGIL. Si no llega a 1.001 €, este mes nada."),
+    ("Tercio, el mes en que toca comprar", [(F, d(*BA, "suelo"))], "Tope de Tercio", "COMPRUÉBALO. Si pesa más del 25 % de la ADAPTATIVA, vende solo lo que pase de ese 25 % y pásalo a la indexación. Si no llega a 1.001 €, este mes nada."),
+    ("Tercio, los demás", [(F, d(*BA, "paro"))], "Tope de Tercio", "COMPRUÉBALO. Si pesa más del 25 % de la ADAPTATIVA, vende solo lo que pase de ese 25 % y pásalo a ANTIFRÁGIL. Si no llega a 1.001 €, este mes nada."),
     ("con una compra se dice a qué fondo", [(F, d(*BA, "suelo"))], "Fondo de indexación", "ACWI. Dólar caro: "),
     ("sin nada que comprar, no", [(F, d(*BU))], "Fondo de indexación", None),
 ]
@@ -549,7 +549,7 @@ def dos_fondos():
     compra = Z.Dia(3.0, 25, False, False, False, False, "suelo", False)
     def fin(fondo, sp, ac):                                 # bolsa barata y con suelo: 90.000 € en marzo, abril y mayo de 2001, un tercio cada mes, y 500 € en marzo. Sin Tercio ni Gamma no hay tope que mirar
         r = [dict(cero, index=sp if k == 11 else 0.0, acwi=ac if k == 11 else 0.0) for k in range(12)]
-        return Z.simular(v, [compra] * 12, r, 112500.0, fondo=fondo)["cartera"].x["index"]
+        return Z.simular(v, [compra] * 12, r, 120000.0, fondo=fondo)["cartera"].x["index"]
     una, abril = 30000 * .999, Z.primer_viernes_de(2001, 4)
     dentro = ["caro" if x < abril else "barato" for x in v]
     mal = []
@@ -567,6 +567,9 @@ def pasado(g):
         pas = json.load(f)
     if huella(g) != pas["huella"] or [list(x) for x in g.PASADO] != pas["tabla"]:
         mal.append("«Qué habría pasado» no corresponde a estas reglas: hay que repetir la simulación con dinero (estudio-plan-indicadores-25-12-2026, tabla_web.py) y poner su resultado en PASADO y en pasado.json")
+    c = Z.Cartera(100.0, 0.3)                              # los pesos al empezar: los de las reglas, y que sumen el dinero que hay (28-12-2026: al subir Tercio sumaban 105)
+    if abs(c.total() - 100) > 1e-9 or abs(c.x["tercio"] - g.FIJO) > 1e-9 or abs(c.x["gamma"] - g.FIJO_GAMMA) > 1e-9:
+        mal.append(f"la simulación no empieza con los pesos de las reglas: Tercio {c.x['tercio']:.1f}, Gamma {c.x['gamma']:.1f} y en total {c.total():.1f} de 100")
     if cambios_del_dolar(g) != pas.get("dolar"):
         mal.append(f"«Qué habría pasado» no está hecha con la regla del dólar de estas reglas: {cambios_del_dolar(g)}")
     return mal
@@ -764,8 +767,8 @@ AVERIAS = [
     ("la libreta antigua pierde el sexto ya ordenado", '"sextos": paso.get("van", 0) if paso.get("dir") == "baja" else 0, "debe"', '"sextos": 0, "debe"'),
     ("tope de Tercio al revés", "'a la indexación' if m['que'] == 'compra' else 'a ANTIFRÁGIL'}. Si", "'a ANTIFRÁGIL' if m['que'] == 'compra' else 'a la indexación'}. Si"),
     ("la orden sale todo el mes", '(hoy - pd.Timestamp(m["viernes"])).days <= 7', 'True'),
-    ("Tercio se vende hasta el 15 %, como antes, y no solo lo que pasa del 20", 'vende solo lo que pase de ese {TOPE_TERCIO} %', 'véndelo hasta el {FIJO} %'),
-    ("tope de Tercio al 18 %", 'TOPE_TERCIO = 15, 5, 20', 'TOPE_TERCIO = 15, 5, 18'),
+    ("Tercio se vende hasta su tamaño inicial, y no solo lo que pasa del tope", 'vende solo lo que pase de ese {TOPE_TERCIO} %', 'véndelo hasta el {FIJO} %'),
+    ("tope de Tercio en el 20 %, como antes", 'TOPE_TERCIO = 20, 5, 25', 'TOPE_TERCIO = 20, 5, 20'),
     ("libreta dañada dada por buena", 'raise ValueError("las órdenes apuntadas no salen de sus datos")', 'pass'),
     ("no sabe que el Viernes Santo es festivo", ' or d == pd.Timestamp(easter(d.year)) - pd.Timedelta(days=2)', ''),
     ("no sabe que el festivo del sábado se guarda el viernes", ' or (s.month, s.day) in fijos)', ')'),

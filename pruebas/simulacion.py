@@ -36,8 +36,8 @@ def dolar(cierres, umbral=0.05):
 class Cartera:
     """La ADAPTATIVA: los fondos de indexación, Tercio, Gamma Global y los 4 bloques de ANTIFRÁGIL."""
     def __init__(self, capital, indexacion=0.0):
-        self.x = {"index": capital * indexacion, "tercio": capital * 0.15, "gamma": capital * 0.05}
-        resto = capital * (0.80 - indexacion)
+        self.x = {"index": capital * indexacion, "tercio": capital * 0.20, "gamma": capital * 0.05}
+        resto = capital * (0.75 - indexacion)
         for b in BLOQUES:
             self.x[b] = resto / 4
 
@@ -272,8 +272,8 @@ def simular(viernes, dias, rend, capital=10000.0, indexacion=0.0, dentro=None, *
                 if m >= MINIMO:
                     c.anti_a_index(m)
                     h.append(("compra", m))
-            # ---- 10. Tope de Tercio: solo lo que pasa del 20 %
-            m = c.x["tercio"] - 0.20 * c.total()
+            # ---- 10. Tope de Tercio: solo lo que pasa del 25 %
+            m = c.x["tercio"] - 0.25 * c.total()
             if m >= MINIMO:
                 c.x["tercio"] -= m
                 if que == "compra":

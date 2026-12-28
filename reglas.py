@@ -18,7 +18,7 @@ import re
 import pandas as pd
 from dateutil.easter import easter
 
-FECHA_REGLAS = "27-12-2026"
+FECHA_REGLAS = "28-12-2026"
 
 # ---------------------------------------------------------------- umbrales
 ECY_BARATA, ECY_MUY_CARA, ECY_MUY_BARATA = 2.5, 1.5, 5         # por encima de 2,5, barata; por debajo de 1,5, muy cara; por encima de 5, muy barata
@@ -37,7 +37,7 @@ RAPIDA = 2                                                      # meses de la co
 QUEDA = 3                                                       # con la bolsa muy cara se queda en la indexación 1/3 del dinero que se mueve
 MINIMO = 1001
 APORTACION, MESES = 500, (3, 10)
-FIJO, FIJO_GAMMA, TOPE_TERCIO = 15, 5, 20                       # % de la ADAPTATIVA: Tercio y Gamma Global al empezar, y tope de Tercio (solo se vende lo que pase de él)
+FIJO, FIJO_GAMMA, TOPE_TERCIO = 20, 5, 25                       # % de la ADAPTATIVA: Tercio y Gamma Global al empezar, y tope de Tercio (solo se vende lo que pase de él)
 DOLAR = 0.05                                                    # distancia a la media de 10 años
 
 # LA PUNTUACIÓN (0 a 100) YA NO DECIDE NADA (25-12-2026): solo informa. El suelo completo del panel, tampoco: lo que cuenta es confirma_panel, que pide además que haya antes una tendencia bajista
@@ -356,23 +356,23 @@ REGLAS = [
         "**Al vender indexación,** si hay dinero en los dos fondos, se saca de los dos en proporción. Ejemplo: con 6.000 € en uno y 4.000 € en el otro, vender 1.000 € son 600 € y 400 €."]),
     ("10 · GESTIÓN ACTIVA: Tercio y Gamma Global", [
         f"El {FIJO} % de Tercio y el {FIJO_GAMMA} % de Gamma Global son el tamaño inicial: no reciben aportaciones y no se mueven con las órdenes de cada mes. Gamma Global no se toca.",
-        f"**Tope de Tercio:** solo se vende si pasa del {TOPE_TERCIO} % de la ADAPTATIVA, y solo lo que pase de ese {TOPE_TERCIO} %: a la indexación si ese mes toca comprar; si no, a ANTIFRÁGIL. Ejemplo: con 22.000 € en Tercio y 100.000 € en toda la ADAPTATIVA, se venden 2.000 €. Si baja del {FIJO} %, no se hace nada: no se completa."]),
+        f"**Tope de Tercio:** solo se vende si pasa del {TOPE_TERCIO} % de la ADAPTATIVA, y solo lo que pase de ese {TOPE_TERCIO} %: a la indexación si ese mes toca comprar; si no, a ANTIFRÁGIL. Ejemplo: con 27.000 € en Tercio y 100.000 € en toda la ADAPTATIVA, se venden 2.000 €. Si baja del {FIJO} %, no se hace nada: no se completa."]),
     ("11 · Siempre", [
         f"Ningún movimiento de menos de {_MIN}: ese mes no se mueve nada y al siguiente sale una parte mayor. Cuenta el total, no cada fondo. Las aportaciones no tienen mínimo.",
         "Si falta un dato que decide, no se mueve nada hasta tenerlo."]),
 ]
 
-PASADO = [("1998", 13.1, -30.2, 8.8, -64.2), ("2003", 14.3, -30.0, 10.6, -51.1), ("2009", 14.9, -29.3, 15.6, -30.8),
-          ("2012", 14.1, -28.6, 15.3, -30.8), ("2015", 10.9, -26.8, 13.8, -30.8)]
+PASADO = [("1998", 13.1, -30.0, 8.8, -64.2), ("2003", 14.2, -29.8, 10.6, -51.1), ("2009", 14.8, -29.0, 15.6, -30.8),
+          ("2012", 14.0, -28.3, 15.3, -30.8), ("2015", 10.9, -26.5, 13.8, -30.8)]
 PASADO_NOTAS = [
     "Las cifras de la izquierda son siguiendo estas reglas; las de la derecha, sin vender nunca. En euros y hasta el 04-12-2026, con 10.000 € al empezar, todo en GESTIÓN ACTIVA y ANTIFRÁGIL, y con 500 € en marzo y 500 € en octubre. Sin PIAS ni PERMANENTE.",
-    "**La ventaja sale de las grandes caídas.** De 2000 a 2002 el S&P 500 perdió un 41 % y estas reglas ganaron un 27 %; en 2008, −37 % y +5 %; en 2022, −14 % y +7 %.",
+    "**La ventaja sale de las grandes caídas.** De 2000 a 2002 el S&P 500 perdió un 41 % y estas reglas ganaron un 26 %; en 2008, −37 % y +3 %; en 2022, −14 % y +7 %.",
     "**En las subidas largas se gana menos.** Quien empezó en 2009, 2012 o 2015 habría ganado más sin vender nunca. En 2023 y 2024, con la bolsa muy cara o en burbuja, el S&P 500 subió un 64 % y estas reglas ganaron un 36 %.",
     "**En una caída rápida no protege.** La peor caída fue la de febrero y marzo de 2020: en cinco semanas no dio tiempo a nada. Solo estaba encendida la alarma de la curva de tipos y todo el dinero que se mueve estaba en la indexación.",
     "**Pocos movimientos:** 27 desde 1998, sin contar las aportaciones. Esta tabla decide con el ECY del último mes terminado. Con un ECY más reciente, y con las aportaciones de 1.000 € de antes, llegaban a 36 y la rentabilidad casi no cambiaba: de 13,1 a 13,2 % al año.",
     "**No vender con la bolsa barata y con suelo** (punto 3, añadido el 26-12-2026) no cambia ninguna orden de esta tabla: desde 1929 nunca se ha dado un primer viernes de mes. Sí otros tres viernes, en mayo y junio de 2020. Sin esta regla, quien revisara el tercer viernes de cada mes habría vendido la mitad el 15-05-2020 y la habría vuelto a comprar de junio a agosto, de media un 13 % más cara.",
     "**Con muchos más años,** de 1929 a 2026, solo el dinero que se mueve, en dólares y con datos aproximados: un 12,8 % al año siguiendo estas reglas, con una peor caída del −33 %; el S&P 500 sin vender nunca, un 9,6 % y un −83 %.",
-    "**El fondo cuenta.** La regla del dólar (punto 9) solo ha cambiado de fondo dos veces desde 1998. Acertó con lo comprado en 2003 y falló de 2014 a 2024. Con todo siempre al S&P 500 habría sido un 12,7, 13,8, 15,2, 14,6 y 12,7 % al año.",
+    "**El fondo cuenta.** La regla del dólar (punto 9) solo ha cambiado de fondo dos veces desde 1998. Acertó con lo comprado en 2003 y falló de 2014 a 2024. Con todo siempre al S&P 500 habría sido un 12,6, 13,8, 15,2, 14,5 y 12,6 % al año.",
     "**Las reglas se eligieron mirando ese mismo pasado.** Lo normal es que en adelante rindan menos que en la tabla. No es una garantía.",
     "**Hay partes aproximadas:** Tercio, con un índice de pequeñas empresas baratas; Gamma Global, con letras; Global Allocation, con letras hasta 2018; GEAR, AQR y "
     "DBMFE, con índices equivalentes en los años sin datos reales; el ACWI, hasta 2008, mitad S&P 500 y mitad el resto de países desarrollados."]
@@ -380,17 +380,22 @@ PASADO_NOTAS = [
 # ---------------------------------------------------------------- la estrategia PERMANENTE
 # La otra estrategia del autor (27-12-2026): pesos fijos, sin señales. Aquí solo está escrita: la web no da órdenes sobre ella y nada de lo de arriba depende de ella.
 # (bloque, producto, % de la PERMANENTE). El de Tercio al empezar es el mismo de la ADAPTATIVA. Gamma Global está solo en la ADAPTATIVA.
-FECHA_PERMANENTE = "27-12-2026"
+FECHA_PERMANENTE = "28-12-2026"
 PERMANENTE = [
     ("Indexación", "Invesco S&P 500 EUR Hedged, ETF con el dólar cubierto (IE00BRKWGL70)", 20),
     ("Indexación", "Amundi Prime All Country World, ETF de bolsa mundial, sin cubrir (IE0003XJA0J9)", 20),
     ("ANTIFRÁGIL", "DBMFE, ETF que sigue tendencias, sin cubrir (LU2951555403)", 10),
     ("ANTIFRÁGIL", "Oro físico en euros, ETC (IE00B4ND3602)", 10),
     ("ANTIFRÁGIL", "Global Allocation R FI (ES0116848005)", 10),
-    ("ANTIFRÁGIL", "Jupiter Merian GEAR, EUR cubierto (IE00BLP5S460)", 10),
+    ("ANTIFRÁGIL", "Jupiter Merian GEAR, EUR cubierto (IE00BLP5S460)", 5),
     ("ANTIFRÁGIL", "AQR Style Premia UCITS, EUR (LU1662506093)", 5),
     ("GESTIÓN ACTIVA", TERCIO, FIJO)]
-_por_bloque = lambda b: sum(x[2] for x in PERMANENTE if x[0] == b)
+_por_bloque = lambda b: _peso(sum(x[2] for x in PERMANENTE if x[0] == b))
+
+
+def _peso(q):
+    """20 o 17,5: con decimal solo si lo tiene."""
+    return n(q, 0 if q == int(q) else 1)
 
 
 PERMANENTE_REGLAS = [
@@ -418,14 +423,14 @@ PERMANENTE_REGLAS = [
 def permanente_html():
     s = [f"<h4>{_html(t)}</h4><ul>" + "".join(f"<li>{_html(p)}</li>" for p in puntos) + "</ul>" for t, puntos in PERMANENTE_REGLAS]
     bloques = dict.fromkeys(x[0] for x in PERMANENTE)          # en lista y no en tabla: en el móvil la columna del peso se quedaba fuera de la vista
-    s.insert(1, "<h4>Qué lleva</h4>" + "".join(f"<p><b>{b}: {_por_bloque(b)} %</b></p><ul>" + "".join(f"<li><b>{x[2]} %</b> · {_html(x[1])}</li>" for x in PERMANENTE if x[0] == b) + "</ul>" for b in bloques))
+    s.insert(1, "<h4>Qué lleva</h4>" + "".join(f"<p><b>{b}: {_por_bloque(b)} %</b></p><ul>" + "".join(f"<li><b>{_peso(x[2])} %</b> · {_html(x[1])}</li>" for x in PERMANENTE if x[0] == b) + "</ul>" for b in bloques))
     return ('<details class="instr" id="permanente"><summary>INSTRUCCIONES DE LA PERMANENTE: sin señales y sin ventas</summary>' + "".join(s)
             + f'<p class="nota">Pesos a {FECHA_PERMANENTE}.</p></details>')
 
 
 def permanente_txt():
     r = [f"INSTRUCCIONES DE LA PERMANENTE (pesos a {FECHA_PERMANENTE}; no depende de las señales ni de las órdenes de esta web)"]
-    r += [f"  · {b}: {p}, {q} %" for b, p, q in PERMANENTE]
+    r += [f"  · {b}: {p}, {_peso(q)} %" for b, p, q in PERMANENTE]
     for t, puntos in PERMANENTE_REGLAS:
         r.append(t.upper())
         r += [f"  · {_txt(p)}" for p in puntos]
