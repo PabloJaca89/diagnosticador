@@ -487,7 +487,7 @@ def prepara(caso):
     if "zweig" in C:                                                # % de acciones de Nueva York que suben: calma, 4 días en los que baja todo y 5 (o uno) en los que sube todo
         def zweig(ult):
             dias = [d for d in g.BRUTO["SPY"].dropna().index if d <= ult][-80:]
-            fin = [0.0] * 4 + [100.0] * (1 if C["zweig"] == "plazo" else 5)
+            fin = [0.0] * 4 + [100.0] * (5 if C["zweig"] == "salta" else 1)
             x = pd.Series([50.0] * (len(dias) - len(fin)) + fin, dias)
             return x.iloc[:-1] if C["zweig"] == "falta" else x
         g.actualizar_zweig = zweig
