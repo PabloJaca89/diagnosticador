@@ -632,10 +632,12 @@ def revisa(g, caso, espera, fecha):
             mal.append(f"{k}: se esperaba {x} y la web decide {R.get(k)}")
     C = SITUACIONES.get(caso, {})
     if "zweig" in C:                                                   # en la tarjeta y en el texto, aparte de los 8 indicios
-        dice = {"salta": r"saltó el \d\d-\d\d-\d{4}", "plazo": r"media del [\d,]+ %; plazo abierto: 10 sesiones para pasar del 61,5 %", "falta": "sin dato"}[C["zweig"]]
-        tarjeta = plano.partition("parte especulativa, rebotes de 1 a 3 meses")[2].partition("No suma con los 8 indicios")[0]
-        if not re.search(r"Aparte: señal de Zweig, el final del pánico.{0,6}" + dice, tarjeta) or not re.search(r"Señal de Zweig \(parte especulativa; no decide nada[^)]*\): " + dice, txt):
-            mal.append(f"la señal de Zweig no dice «{dice}»: {tarjeta[-160:]}")
+        cifra = {"salta": r"saltó el \d\d-\d\d-\d{4}", "plazo": r"[\d,]+\s%", "falta": "sin dato"}[C["zweig"]]
+        plazo = "; plazo abierto: 10 sesiones para pasar del 61,5 %" if C["zweig"] == "plazo" else ""
+        tarjeta = plano.partition("parte especulativa, rebotes de 1 a 3 meses")[2][:4000]
+        if not re.search(r"Aparte: señal de Zweig, el final del pánico.{0,6}?" + cifra + r"\s?Zweig no suma con los 8 indicios" + plazo + r"\.", tarjeta) or not re.search(
+                r"Señal de Zweig \(parte especulativa; no decide nada[^)]*\): " + cifra + plazo + "\n", txt):
+            mal.append(f"la señal de Zweig no dice «{cifra}{plazo}»: {tarjeta[-700:]}")
         n = re.search(r"(\d) de 8 indicios", tarjeta)
         if not n or R["corto"] != (int(n.group(1)) >= 6):
             mal.append("la señal de Zweig cambia los 8 indicios")

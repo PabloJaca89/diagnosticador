@@ -2261,15 +2261,15 @@ def senal_zweig(suben, sesiones, semilla=ZWEIG_SEMILLA):
 
 
 def texto_zweig(z):
-    """(¿ha saltado?, qué dice). La primera, None si no se sabe."""
+    """(¿ha saltado?, la cifra, qué falta para que salte). La primera, None si no se sabe."""
     if z is None:
-        return None, "sin dato"
+        return None, "sin dato", ""
     if z["salto"] is not None:
-        return True, f"saltó el {z['salto']:%d-%m-%Y}"
-    media = f"media del {fmt(z['media'], 1)} %"
+        return True, f"saltó el {z['salto']:%d-%m-%Y}", ""
+    media = fmt(z["media"], 1, " %")
     if z["quedan"] is not None:
-        return False, f"{media}; plazo abierto: {z['quedan']} {'sesión' if z['quedan'] == 1 else 'sesiones'} para pasar del 61,5 %"
-    return False, f"{media}; sin plazo abierto (antes tiene que bajar del 40 %)"
+        return False, media, f"plazo abierto: {z['quedan']} {'sesión' if z['quedan'] == 1 else 'sesiones'} para pasar del 61,5 %"
+    return False, media, "sin plazo abierto (antes tiene que bajar del 40 %)"
 
 
 # ---------------- Curvas de futuros ----------------
@@ -4165,9 +4165,9 @@ def main():
                            f'<li class="{"on" if ok else ""}"><span class="cb">{"✔" if ok else ""}</span><span class="cn">{e(nombre)}{i("cap_" + str(k_))}</span><span class="cv">{valor}</span></li>'
                            for k_, (nombre, valor, ok) in enumerate(cap_c["crit"]))
                        + f'</ul><div class="nota">{cap_c["n"]} de 8 indicios de pánico con el cierre del {fd(format(cap_c["fecha"], "%d-%m-%Y"))}; la señal salta con 6 el mismo día.</div>')
-            _zs, _zt = texto_zweig(zw)
+            _zs, _zt, _zq = texto_zweig(zw)
             card_c += (f'<ul class="checks"><li class="{"on" if _zs else ""}"><span class="cb">{"✔" if _zs else ""}</span><span class="cn">Aparte: señal de Zweig, el final del pánico{i("zweig")}</span>'
-                       f'<span class="cv">{e(_zt)}</span></li></ul><div class="nota">No suma con los 8 indicios{f". Cierre del {fd(format(zw['fecha'], '%d-%m-%Y'))}" if zw and zw["media"] is not None else ""}.</div>')
+                       f'<span class="cv">{e(_zt)}</span></li></ul><div class="nota">Zweig no suma con los 8 indicios{f"; {e(_zq)}" if _zq else ""}{f". Cierre del {fd(format(zw['fecha'], '%d-%m-%Y'))}" if zw and zw["media"] is not None else ""}.</div>')
         else:
             card_c += '<div class="v"><span class="etq gris">SIN DATO</span></div>'
         card_c += '</div>'
@@ -5140,7 +5140,7 @@ def main():
                      f"sobre su media de 50 sesiones y {fmt(amp_r['m200'], 1, ' %')} sobre la de 200; S&P 500 desde su máximo de 12 meses, "
                      f"{_con_signo(amp_r['caida'], 1) if amp_r['caida'] is not None else 'sin dato'}. {amp_r['lect']}")
     with parte("Resumen en texto, Zweig", R, f"  · {SIN_CALCULO}"):
-        R.append(f"  · Señal de Zweig (parte especulativa; no decide nada{f'; cierre del {zw['fecha']:%d-%m-%Y}' if zw and zw['media'] is not None else ''}): {texto_zweig(zw)[1]}")
+        R.append(f"  · Señal de Zweig (parte especulativa; no decide nada{f'; cierre del {zw['fecha']:%d-%m-%Y}' if zw and zw['media'] is not None else ''}): {'; '.join(x for x in texto_zweig(zw)[1:] if x)}")
     with parte("Resumen en texto, cambios", R, f"  · {SIN_CALCULO}"):
         if ref_foto:
             R.append(f"CAMBIOS DESDE EL {pd.Timestamp(ref_foto):%d-%m-%Y}: " + (" · ".join(cambios) if cambios else "ninguno de estado") + (". En cifras: " + " · ".join(cambios_cifra) if cambios_cifra else "") + ".")
