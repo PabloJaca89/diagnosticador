@@ -3,7 +3,8 @@
 1. La puntuación: todas las combinaciones de señales (sí, no y sin dato), en reglas.py y en verificacion.py, frente a la tabla aprobada por el autor el 25-12-2026, escrita aquí a mano. Ni los puntos ni el suelo completo deciden ya nada (26-12-2026): la fase de la bolsa se prueba en prueba_suelo.py.
 2. Hundimiento y recuperación: los dos cálculos de la web, frente a una cuenta día a día hecha aquí; con días que faltan y con días aproximados, frente a probar todos los valores que podrían tener.
 3. Capitulación a largo en alguna de las 13 últimas semanas: con lo que se sabía cada viernes.
-4. Las pruebas sirven: con errores metidos a propósito, tienen que fallar.
+4. La señal de Zweig (solo consulta): frente a una cuenta hecha aquí desde el principio cada día, con días que faltan; y la lectura de la página de EODData.
+5. Las pruebas sirven: con errores metidos a propósito, tienen que fallar.
 """
 import datetime as dt
 import itertools
@@ -206,6 +207,111 @@ def capitulacion(historias):
     return mal, cta
 
 
+def zweig_a_mano(suben, dias, semilla):
+    """(media, sesiones desde que saltó, sesiones que quedan) el último de los días, o None. suben: {día: %}. Cada tramo sin huecos, por su cuenta; un salto vale aunque después falte un día."""
+    tramos, saltos, med = [], [], {}
+    for k, d in enumerate(dias):
+        if d in suben:
+            if not tramos or tramos[-1][-1] != k - 1:
+                tramos.append([])
+            tramos[-1].append(k)
+    for ks in tramos:
+        seg = [suben[dias[k]] for k in ks]
+        k0 = next((j for j, k in enumerate(ks) if dias[k] == semilla[0]), None)
+        med = {}
+        for j in range(len(seg)):
+            if k0 is not None and j >= k0:
+                b, desde = semilla[1], k0
+            elif j >= 29:
+                b, desde = sum(seg[:10]) / 10, 9
+            else:
+                continue
+            n = j - desde                                                               # la media exponencial, con su fórmula cerrada
+            med[ks[j]] = b * (9 / 11) ** n + sum(2 / 11 * (9 / 11) ** (n - q) * seg[desde + q] for q in range(1, n + 1))
+        ultimo = -1
+        for k in sorted(med):
+            libres = [j for j in med if ultimo < j < k and med[j] < 40]
+            if med[k] > 61.5 and libres and k - max(libres) <= 10:
+                saltos.append(k)
+                ultimo = k
+        bajos = [j for j in med if med[j] < 40 and j > ultimo]
+    hoy = len(dias) - 1
+    hace = hoy - saltos[-1] if saltos and hoy - saltos[-1] <= 63 else None
+    if hoy not in med:
+        return (None, hace, None) if hace is not None else None
+    return med[hoy], hace, 10 - (hoy - max(bajos)) if bajos and hoy - max(bajos) < 10 else None
+
+
+def zweig(historias):
+    mal, vistos = [], set()
+    for s in range(historias):
+        S = random.Random(s)
+        dias = list(pd.bdate_range("2026-12-11", periods=S.randint(45, 170)))
+        x, meta = [], 45
+        for _ in dias:
+            if S.random() < .12:
+                meta = S.choice([22, 30, 38, 50, 60, 66, 75])
+            x.append(min(99.0, max(1.0, meta + S.gauss(0, 5))))
+        suben = dict(zip(dias, x))
+        for d in S.sample(dias[1:], S.choice([0, 0, 1, 2])):
+            del suben[d]
+        semilla = (dias[S.choice([0, 0, 3])], 44.4) if S.random() < .7 else (pd.Timestamp("2000-01-03"), 44.4)
+        ser = pd.Series(suben, dtype=float)
+        for n in range(1, len(dias) + 1):
+            hasta = dias[:n]
+            debe = zweig_a_mano({d: v for d, v in suben.items() if d <= hasta[-1]}, hasta, semilla)
+            z = g.senal_zweig(ser, hasta, semilla)                                      # la serie entera: lo posterior no puede influir
+            a = None if z is None else (z["media"], n - 1 - hasta.index(z["salto"]) if z["salto"] is not None else None, z["quedan"])
+            vistos.add("nada" if debe is None else "salto, y luego falta un día" if debe[0] is None else ("salto" if debe[1] is not None else "sin salto", "plazo" if debe[2] is not None else "sin plazo"))
+            if (a is None) != (debe is None) or a is not None and ((a[0] is None) != (debe[0] is None) or a[0] is not None and abs(a[0] - debe[0]) > 1e-9 or a[1:] != debe[1:]) or z is not None and z["fecha"] != hasta[-1]:
+                mal.append(f"Zweig, historia {s}, día {n}: tendría que dar {debe}; la web da {a}")
+                break
+    falta = {"nada", "salto, y luego falta un día", ("salto", "sin plazo"), ("salto", "plazo"), ("sin salto", "plazo"), ("sin salto", "sin plazo")} - vistos
+    return mal + ([f"Zweig: no se ha probado {falta}"] if historias >= 40 and falta else []) + zweig_bordes() + zweig_pagina()
+
+
+def zweig_bordes():
+    """Los límites justos: la media va por donde se pide (de cada media sale el % de acciones que suben ese día)."""
+    mal = []
+    for que, medias, debe in (("salta a las 10 sesiones", [39.9] + [50] * 9 + [61.6], True), ("a las 11, no", [39.9] + [50] * 10 + [61.6], False), ("sin bajar del 40 %, no", [40.1] + [50] * 3 + [61.6], False),
+                              ("con 61,4 %, no", [39.9] + [50] * 3 + [61.4], False), ("se enseña 63 sesiones", [39.9, 61.6] + [55] * 63, True), ("a las 64, ya no", [39.9, 61.6] + [55] * 64, False)):
+        dias = list(pd.bdate_range("2026-12-11", periods=len(medias) + 1))
+        m = [44.4] + medias
+        x = pd.Series([50.0] + [m[k - 1] + (m[k] - m[k - 1]) * 5.5 for k in range(1, len(m))], dias)
+        z = g.senal_zweig(x, dias)
+        if z is None or (z["salto"] is not None) != debe or abs(z["media"] - m[-1]) > 1e-9:
+            mal.append(f"Zweig, {que}: da {z}")
+    return mal
+
+
+def zweig_pagina():
+    """La página de EODData inventada, con miles, y las que no valen: tienen que dar error, no un número."""
+    dias = list(pd.bdate_range("2026-12-11", "2026-12-24"))
+    def pagina(vals):
+        return "<table>" + "".join(f"<tr><td>{d:%d %b %y}</td><td>1</td><td>{v:,}</td><td>1</td><td>{v:,}</td><td>0</td></tr>" for d, v in zip(dias, vals)) + "</table>"
+    sube, baja = [918, 568, 343, 938, 1485, 1288, 1191, 987, 1227, 1421], [888, 1255, 1475, 879, 350, 530, 624, 818, 585, 390]
+    mal, antes = [], (g.get, g.SESION_CERRADA)
+    def lee(a, b, ult):
+        g.get = lambda url, **k: type("R", (), {"text": pagina(a if "ADVN" in url else b)})()
+        return g.zweig_eoddata(ult)
+    try:
+        g.SESION_CERRADA = True
+        x = lee(sube, baja, dias[-1])["suben"]
+        if [round(100 * a / (a + b), 2) for a, b in zip(sube, baja)] != list(x) or list(x.index) != dias:
+            mal.append(f"Zweig: la página da {list(x)}")
+        z = g.senal_zweig(x, dias)
+        if z is None or round(z["media"], 1) != 60.8 or z["salto"] is not None or z["quedan"] != 3:        # comprobado a mano el 28-12-2026
+            mal.append(f"Zweig: el 24-12-2026 tendría que dar 60,8 %, sin saltar y con 3 sesiones; da {z}")
+        for que, a, b, ult in (("desfasada", sube, baja, dias[-1] + pd.Timedelta(days=4)), ("vacía", [], [], dias[-1]), ("con pocas acciones", [90] * 10, baja[:4] + [50] * 6, dias[-1])):
+            try:
+                mal.append(f"Zweig: una página {que} da {lee(a, b, ult)}")
+            except RuntimeError:
+                pass
+    finally:
+        g.get, g.SESION_CERRADA = antes
+    return mal
+
+
 # Errores metidos a propósito: (qué, módulo, texto, texto cambiado). Todos tienen que ser detectados
 AVERIAS = [
     ("no hay tope sin el suelo completo", reglas, "suma if suelo else min(suma, COMPRA - 1 if pts[VALORACION] == VALOR[3] else NO_VENDER - 1)", "suma"),
@@ -231,6 +337,13 @@ AVERIAS = [
     ("el panel cuenta una recuperación anterior al mínimo", g, "semanas[i], semanas[m])", "semanas[i])"),
     ("lo dudoso del panel se da por bueno", g, 'bool(a["hundimiento"] and a["recuperacion"] == reglas.ESCALONES[0][1])', 'bool(a["hundimiento"] is not False and a["techo"])'),
     ("lo dudoso del panel no se apunta", g, "mira.dudas.add((i, m))", "pass"),
+    ("Zweig: la media pesa como la de 9 sesiones", g, "(x - media) * 2 / 11", "(x - media) * 2 / 10"),
+    ("Zweig: 11 sesiones de plazo", g, "k - abre <= ZWEIG_PLAZO", "k - abre <= ZWEIG_PLAZO + 1"),
+    ("Zweig: salta sin haber bajado del 40 %", g, "abre is not None and k - abre", "k - (abre or 0)"),
+    ("Zweig: un día que falta se pasa por alto", g, "media, van, primeros, abre = None, 0, [], None\n            continue", "continue"),
+    ("Zweig: se fía de la media antes de tiempo", g, "media is None or van < ZWEIG_ARRANQUE:\n            continue", "media is None:\n            continue"),
+    ("Zweig: una página con pocas acciones vale", g, "(total < 1000)", "(total < 0)"),
+    ("Zweig: una página desfasada vale", g, "ult_sesion is not None and df.index[-1] < ult_sesion", "False"),
     ("segundo cálculo: el panel cuenta una recuperación anterior al mínimo", V, "and (desde is None or px[z[0]][0] > desde)]", "]"),
     ("segundo cálculo: sin tope", V, "59 if v == 50 else 49)", "100)"),
     ("segundo cálculo: basta el hundimiento y la confirmación", V, "if h and c and x == 15:", "if h and c:"),
@@ -249,7 +362,10 @@ def todo(historias, corto=False):
     if corto and mal:
         return mal
     mal += capitulacion(max(6, historias // 10))[0]
-    return mal if corto and mal else mal + puntuacion()[0]
+    if corto and mal:
+        return mal
+    mal += puntuacion()[0]
+    return mal if corto and mal else mal + zweig(40)
 
 
 def averias():
@@ -283,7 +399,7 @@ if __name__ == "__main__":
     m1, n1 = puntuacion()
     m2, n2, vistos = amplitud(N)
     m3, cta = capitulacion(max(12, N // 8))
-    mal = m1 + m2 + m3 + bordes()
+    mal = m1 + m2 + m3 + bordes() + zweig(max(60, N // 2))
     falta = {(h, r) for h in (True, False) for r in (0, 15)} | {(True, True), (True, False), (False, True)} | {(x, y) for x in ("panel", "panel dudoso") for y in (True, False)}
     mal += [f"no se ha probado {x}" for x in falta - vistos if x != (False, 15)] + ([] if min(cta) else ["la capitulación no se ha probado en los dos sentidos"])
     print(f"Puntuación: {n1} combinaciones; amplitud: {n2} viernes de {N} historias; capitulación: {sum(cta)}; fallos: {len(mal)}")

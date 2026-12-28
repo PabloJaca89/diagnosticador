@@ -74,6 +74,18 @@ Las dos, posición completa; una, la mitad; ninguna, a liquidez. Se revisa una v
 <p>Para la parte especulativa de la cartera (rebotes de 1 a 3 meses): salta con 6 o más de 8 indicios de pánico el mismo día. No cuenta para la estrategia.</p>
 <p><b>Comprobación:</b> 14 avisos desde 1997: +5,6 % a un mes y +10,6 % a tres (en un periodo cualquiera, +1,4 % y +3,7 %); a un año, 4 de 14 en negativo.</p>
 <p class="nota">Datos: cierres diarios del S&amp;P 500 (fondo SPY, sin ajustar) y del VIX (Cboe).</p>""", []),
+    "zweig": ("Señal de Zweig", """
+<p><b>Qué es.</b> Avisa de que el pánico ha terminado y casi todo sube a la vez. Cada día se mira qué parte de las acciones de la Bolsa de Nueva York ha subido, sin contar las que quedan igual, y se hace la media de 10 sesiones
+(exponencial: pesan más los últimos días). Salta si esa media pasa de menos del 40 % a más del 61,5 % en 10 sesiones o menos.</p>
+<p><b>Comprobación:</b> 14 señales desde 1965 (el S&amp;P 500, sin dividendos). A un mes, +5,2 % de media y 14 aciertos de 14; a tres meses, +9,1 % y 12 de 14 (los fallos: 05-2004, −0,7 %, y 10-2015, −4,5 %). Desde un día cualquiera,
++0,7 % y +2,1 %. En dos de las 14 (2004 y 2015), el índice cayó después por debajo del mínimo anterior a la señal. Que no salte no significa nada: no lo hizo en los suelos de 2002, 2020 ni 2022.</p>
+<p><b>Va aparte de los 8 indicios.</b> Ellos miden el pánico y Zweig, su final: desde 1997, el día en que saltó Zweig nunca había más de 2 encendidos. No cuenta para la estrategia.</p>
+<p><b>Ojo con las décimas.</b> Cada fuente cuenta acciones algo distintas: el 24-12-2026 la media era del 59,0 % en una web y del 60,8 % con este cálculo. Cerca del 61,5 % puede saltar en una y no en otra.</p>
+<p class="nota">Acciones que suben y que bajan: índices $ADVN y $DECN, leídos de la página gratuita de EODData. No hay segunda fuente: si falla, sale «sin dato». La media arranca el 11-12-2026 en el 44,4 % (dato publicado, enlazado abajo).
+Fechas de las señales: recuento diario de la Bolsa de Nueva York de 03-1965 a 02-2020 y, después, las publicadas (03-2023, 11-2023 y 04-2025).</p>""",
+        [("EODData: acciones que suben", "https://www.eoddata.com/stockquote/INDEX/ADVN.htm"), ("EODData: acciones que bajan", "https://www.eoddata.com/stockquote/INDEX/DECN.htm"),
+         ("The Trading Tools: señales desde 1965", "https://www.thetrading.tools/zweig-breadth-thrust"),
+         ("Backtest: la media del 11-12-2026", "https://backtest.substack.com/p/zweig-breadth-thrust-2026-bounce-fell-short")]),
     "base100": ("Evolución en base 100", """
 <p>Cada línea muestra en cuánto se ha convertido lo que valía 100 al inicio del periodo elegido, con los dividendos reinvertidos. Todas parten del mismo punto, así que se comparan directamente.</p>
 <ul><li><b>Línea negra discontinua:</b> las letras del Tesoro (BIL), la referencia de liquidez. Lo que queda por debajo lo ha hecho peor que tener el dinero en liquidez.</li>
@@ -2132,15 +2144,20 @@ def _amplitud_valida(df, ult_sesion):
     return df
 
 
+def _cierres_eoddata(sim):
+    """Los cierres de los 10 últimos días de un índice en su página gratuita."""
+    t = get(AMPLITUD_URL.format(sim), intentos=2).text
+    plano = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "|", t))
+    filas = re.findall(r"(\d{2} [A-Z][a-z]{2} \d{2})[ |]+([\d.,]+)[ |]+([\d.,]+)[ |]+([\d.,]+)[ |]+([\d.,]+)[ |]+", plano)
+    if len(filas) < 5:
+        raise RuntimeError(f"{sim}: tabla de cierres no encontrada")
+    return pd.Series({pd.to_datetime(f, format="%d %b %y"): float(c.replace(",", "")) for f, _, _, _, c in filas})
+
+
 def amplitud_eoddata(ult_sesion=None):
     cols = {}
     for sim, col in AMPLITUD_SIM:
-        t = get(AMPLITUD_URL.format(sim), intentos=2).text
-        plano = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "|", t))
-        filas = re.findall(r"(\d{2} [A-Z][a-z]{2} \d{2})[ |]+([\d.,]+)[ |]+([\d.,]+)[ |]+([\d.,]+)[ |]+([\d.,]+)[ |]+", plano)
-        if len(filas) < 5:
-            raise RuntimeError(f"{sim}: tabla de cierres no encontrada")
-        cols[col] = pd.Series({pd.to_datetime(f, format="%d %b %y"): float(c.replace(",", "")) for f, _, _, _, c in filas})
+        cols[col] = _cierres_eoddata(sim)
     df = _amplitud_valida(pd.DataFrame(cols).sort_index(), ult_sesion)
     df["fuente"] = "EODData"
     return df
@@ -2180,6 +2197,79 @@ def actualizar_amplitud(ult_sesion):
         hist = pd.concat([hist[~hist.index.isin(nuevas.index)], nuevas]) if len(hist) else nuevas
         guardar_hist("amplitud.csv", hist)
     return hist.sort_index() if len(hist) else None
+
+
+# ---------------- Señal de Zweig (28-12-2026; solo consulta: no decide nada) ----------------
+# Acciones de la Bolsa de Nueva York que suben y que bajan ($ADVN y $DECN), de la página gratuita de EODData: los 10 últimos días, 2 peticiones al día. Histórico propio, solo el porcentaje: datos/zweig.csv.
+ZWEIG_BAJO, ZWEIG_ALTO, ZWEIG_PLAZO = 40, 61.5, 10          # % de la media, y sesiones que tiene para pasar de uno a otro
+ZWEIG_VALE = 63                                             # sesiones que se enseña después de saltar: 3 meses
+ZWEIG_SEMILLA = (pd.Timestamp("2026-12-11"), 44.4)          # la media publicada ese día, para no esperar a tener ZWEIG_ARRANQUE sesiones
+ZWEIG_ARRANQUE = 30                                         # si se pierde algún día, sesiones seguidas que hacen falta para volver a fiarse de la media
+
+
+def zweig_eoddata(ult_sesion=None):
+    cols = {sim: _cierres_eoddata(sim) for sim in ("ADVN", "DECN")}
+    df = pd.DataFrame(cols).dropna().sort_index()
+    total = df["ADVN"] + df["DECN"]
+    if ((total < 1000) | (total > 6000)).any():
+        raise RuntimeError("número de acciones imposible")
+    return _amplitud_valida(pd.DataFrame({"suben": (100 * df["ADVN"] / total).round(2)}), ult_sesion)
+
+
+def actualizar_zweig(ult_sesion):
+    nuevas = seguro("Señal de Zweig (EODData)", zweig_eoddata, ult_sesion)
+    hist = leer_hist("zweig.csv")
+    if nuevas is not None and len(nuevas):
+        hist = pd.concat([hist[~hist.index.isin(nuevas.index)], nuevas]) if len(hist) else nuevas
+        guardar_hist("zweig.csv", hist)
+    return hist["suben"].sort_index() if len(hist) else None
+
+
+def senal_zweig(suben, sesiones, semilla=ZWEIG_SEMILLA):
+    """La señal al cierre de la última sesión. suben: % de acciones que suben, por día; sesiones: los días de bolsa. None: no se puede saber (falta algún día reciente).
+    fecha y media, las de hoy (media None si falta algún día, pero ya había saltado); salto: el día en que saltó, si fue en las últimas ZWEIG_VALE sesiones; quedan: sesiones que le quedan para saltar, si el plazo está abierto."""
+    if suben is None or not len(suben):
+        return None
+    suben = suben.dropna()
+    dias = [d for d in sesiones if d >= suben.index[0]]
+    media, van, primeros, abre, salto = None, 0, [], None, None
+    for k, d in enumerate(dias):
+        x = suben.get(d)
+        if x is None:                                       # falta un día: la media vuelve a empezar
+            media, van, primeros, abre = None, 0, [], None
+            continue
+        van += 1
+        if media is not None:
+            media += (x - media) * 2 / 11
+        else:
+            primeros.append(x)
+            media = sum(primeros) / 10 if len(primeros) == 10 else None
+        if d == semilla[0]:
+            media, van = semilla[1], ZWEIG_ARRANQUE
+        if media is None or van < ZWEIG_ARRANQUE:
+            continue
+        if media < ZWEIG_BAJO:
+            abre = k
+        elif media > ZWEIG_ALTO and abre is not None and k - abre <= ZWEIG_PLAZO:
+            salto, abre = k, None
+    fin = len(dias) - 1
+    salto = dias[salto] if salto is not None and fin - salto <= ZWEIG_VALE else None
+    if media is None or van < ZWEIG_ARRANQUE:               # hoy no se sabe la media; pero lo que ya saltó, saltó
+        return {"fecha": dias[-1], "media": None, "salto": salto, "quedan": None} if salto is not None else None
+    return {"fecha": dias[-1], "media": media, "salto": salto,
+            "quedan": ZWEIG_PLAZO - (fin - abre) if abre is not None and fin - abre < ZWEIG_PLAZO else None}
+
+
+def texto_zweig(z):
+    """(¿ha saltado?, qué dice). La primera, None si no se sabe."""
+    if z is None:
+        return None, "sin dato"
+    if z["salto"] is not None:
+        return True, f"saltó el {z['salto']:%d-%m-%Y}"
+    media = f"media del {fmt(z['media'], 1)} %"
+    if z["quedan"] is not None:
+        return False, f"{media}; plazo abierto: {z['quedan']} {'sesión' if z['quedan'] == 1 else 'sesiones'} para pasar del 61,5 %"
+    return False, f"{media}; sin plazo abierto (antes tiene que bajar del 40 %)"
 
 
 # ---------------- Curvas de futuros ----------------
@@ -3412,6 +3502,14 @@ def main():
         amp = actualizar_amplitud(_spy_d.dropna().index[-1] if _spy_d is not None and len(_spy_d.dropna()) else None)
         if amp is not None:
             registrar("Amplitud del S&P 500 (EODData)", amp["m50"])
+    zw = None
+    with parte("Señal de Zweig") as p_:
+        _ses = BRUTO.get("SPY")
+        _ses = _ses[_ses.index < HOY_NY] if _ses is not None and not SESION_CERRADA else _ses
+        _ses = list(_ses.dropna().index) if _ses is not None else []
+        zw = senal_zweig(actualizar_zweig(_ses[-1] if _ses else None), _ses) if _ses else None
+    if p_.fallo:
+        zw = None
     cot_series = {}
     for etq, ds, cod, l, c in [
         ("S&P 500 · gestoras", "gpe5-46if", "13874A", "asset_mgr_positions_long", "asset_mgr_positions_short"),
@@ -4067,6 +4165,9 @@ def main():
                            f'<li class="{"on" if ok else ""}"><span class="cb">{"✔" if ok else ""}</span><span class="cn">{e(nombre)}{i("cap_" + str(k_))}</span><span class="cv">{valor}</span></li>'
                            for k_, (nombre, valor, ok) in enumerate(cap_c["crit"]))
                        + f'</ul><div class="nota">{cap_c["n"]} de 8 indicios de pánico con el cierre del {fd(format(cap_c["fecha"], "%d-%m-%Y"))}; la señal salta con 6 el mismo día.</div>')
+            _zs, _zt = texto_zweig(zw)
+            card_c += (f'<ul class="checks"><li class="{"on" if _zs else ""}"><span class="cb">{"✔" if _zs else ""}</span><span class="cn">Aparte: señal de Zweig, el final del pánico{i("zweig")}</span>'
+                       f'<span class="cv">{e(_zt)}</span></li></ul><div class="nota">No suma con los 8 indicios{f". Cierre del {fd(format(zw['fecha'], '%d-%m-%Y'))}" if zw and zw["media"] is not None else ""}.</div>')
         else:
             card_c += '<div class="v"><span class="etq gris">SIN DATO</span></div>'
         card_c += '</div>'
@@ -5038,6 +5139,8 @@ def main():
             R.append(f"  · Amplitud del S&P 500 (cierre del {amp_r['fecha']:%d-%m-%Y}, {amp_r['fuente']}): {fmt(amp_r['m50'], 1, ' %')} de los valores "
                      f"sobre su media de 50 sesiones y {fmt(amp_r['m200'], 1, ' %')} sobre la de 200; S&P 500 desde su máximo de 12 meses, "
                      f"{_con_signo(amp_r['caida'], 1) if amp_r['caida'] is not None else 'sin dato'}. {amp_r['lect']}")
+    with parte("Resumen en texto, Zweig", R, f"  · {SIN_CALCULO}"):
+        R.append(f"  · Señal de Zweig (parte especulativa; no decide nada{f'; cierre del {zw['fecha']:%d-%m-%Y}' if zw and zw['media'] is not None else ''}): {texto_zweig(zw)[1]}")
     with parte("Resumen en texto, cambios", R, f"  · {SIN_CALCULO}"):
         if ref_foto:
             R.append(f"CAMBIOS DESDE EL {pd.Timestamp(ref_foto):%d-%m-%Y}: " + (" · ".join(cambios) if cambios else "ninguno de estado") + (". En cifras: " + " · ".join(cambios_cifra) if cambios_cifra else "") + ".")
