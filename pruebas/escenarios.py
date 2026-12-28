@@ -42,8 +42,12 @@ MITAD, RESTO = "Pasa la mitad de ANTIFRÁGIL a la indexación (mes 1 de 2)", "Pa
 SOBRA = "Pasa a ANTIFRÁGIL un cuarto de lo que sobra en la indexación (mes 1 de 4)"
 SITUACIONES = {
     "hoy": {},
+    # --- la señal de Zweig, solo consulta: no cambia los 8 indicios ni ninguna orden
+    "zweig_salta": {"zweig": "salta"},
+    "zweig_plazo": {"zweig": "plazo"},
+    "zweig_falta": {"zweig": "falta"},
     # --- peligro
-    "peligro_paro": {**PV, **PARO, **BAJA, "espera": {"tramo": "burbuja", "peligro": True, "datos": {"paro": True, "inflacion": False, "curva": False, "bajo": True}}, "orden": VENDE1},
+    "peligro_paro": {**PV, **PARO, **BAJA, "zweig": "salta", "espera": {"tramo": "burbuja", "peligro": True, "datos": {"paro": True, "inflacion": False, "curva": False, "bajo": True}}, "orden": VENDE1},
     "peligro_inflacion": {**PV, **NADA, **INFLA, **BAJA, "espera": {"peligro": True, "datos": {"paro": False, "inflacion": True, "curva": False}}, "orden": VENDE1},
     "peligro_curva": {**PV, **NADA, **CURVA, **BAJA, "espera": {"peligro": True, "datos": {"paro": False, "inflacion": False, "curva": True}}, "orden": VENDE1},
     "peligro_curva_antigua": {**PV, **NADA, "curva": (12, -0.5), **BAJA, "espera": {"peligro": True, "datos": {"curva": True}}, "orden": VENDE1},      # noviembre-diciembre de 2025: aún cuenta
@@ -104,7 +108,7 @@ SITUACIONES = {
     "caida_del_17_con_alarma": {**PV, **PARO, **INTERMEDIA, "spy": .89, "espera": {"datos": {"fase": "bajista"}}, "sin_orden": True},
     "caida_del_17_sin_saber": {**PV, **INTERMEDIA, "spy": .89, "sin": "sahm", "cuentas": {"abaratada": True}, "espera": {"datos": {"paro": None, "fase": None}}, "sin_orden": True},
     "suelo_falso": {**PV, **NADA, **INTERMEDIA, "suelo": ((11, 35, .9), (10, 15, .78), (8, 45, .85), (6, 65, .93), (4, 60, .9), (2, 20, .8)), "cuentas": {"abaratada": True}, "espera": {"datos": {"fase": "bajista"}}, "sin_orden": True},      # subió más del 15 % y ha perdido el mínimo
-    "compra_completo": {**PV, **NADA, **INTERMEDIA, **C40, "cuentas": {"abaratada": True}, "espera": {"suelo": True, "punt": 60, "datos": {"fase": "confirmado"}, "senales": {HUN: True, REC: 15, TEN: True}, "dice": "Lo dan las dos señales: la subida, un"}, "orden": MITAD},      # las dos señales: en 2 meses
+    "compra_completo": {**PV, "zweig": "plazo", **NADA, **INTERMEDIA, **C40, "cuentas": {"abaratada": True}, "espera": {"suelo": True, "punt": 60, "datos": {"fase": "confirmado"}, "senales": {HUN: True, REC: 15, TEN: True}, "dice": "Lo dan las dos señales: la subida, un"}, "orden": MITAD},      # las dos señales: en 2 meses
     "compra_rebote": {**PV, **NADA, **INTERMEDIA, **suelo(70), "cuentas": {"abaratada": True}, "espera": {"suelo": False, "datos": {"fase": "suelo"}, "senales": {HUN: True, REC: 0}, "dice": "El panel todavía no lo confirma."}, "orden": COMPRA1},      # sin el suelo completo, basta la subida del 15 %
     "compra_rebote_segunda": {**PV, **NADA, **INTERMEDIA, **suelo(70), "cuentas": {"compras": 1, "abaratada": True}, "espera": {"datos": {"fase": "suelo"}}, "orden": "Pasa la mitad de lo que quede en ANTIFRÁGIL a la indexación (mes 2 de 3)"},
     "compra_una_alarma": {**PV, **PARO, **BARATA, **C40, "espera": {"tramo": "barata", "peligro": False, "datos": {"fase": "confirmado"}}, "orden": MITAD},      # con suelo, una alarma no frena la compra
@@ -480,6 +484,13 @@ def prepara(caso):
             a.iloc[-C["amplitud_propia"]:, a.columns.get_loc("fuente")] = "cálculo propio (Yahoo Finance)"
         return a
     g.actualizar_amplitud = amplitud
+    if "zweig" in C:                                                # % de acciones de Nueva York que suben: calma, 4 días en los que baja todo y 5 (o uno) en los que sube todo
+        def zweig(ult):
+            dias = [d for d in g.BRUTO["SPY"].dropna().index if d <= ult][-80:]
+            fin = [0.0] * 4 + [100.0] * (1 if C["zweig"] == "plazo" else 5)
+            x = pd.Series([50.0] * (len(dias) - len(fin)) + fin, dias)
+            return x.iloc[:-1] if C["zweig"] == "falta" else x
+        g.actualizar_zweig = zweig
     if C.get("fondos"):
         fuentes_simuladas(C["fondos"], g.HOY - pd.Timedelta(days=1))
         _leer, propios = g.leer_hist, {g.FONDOS_B100[f].get("archivo") for f in FONDOS}      # sin su histórico de verdad: no puede cuadrar con valores inventados
@@ -620,6 +631,14 @@ def revisa(g, caso, espera, fecha):
         elif k not in ("sin_ordenes", "pagina", "dice", "no_dice") and R.get(k) != x:
             mal.append(f"{k}: se esperaba {x} y la web decide {R.get(k)}")
     C = SITUACIONES.get(caso, {})
+    if "zweig" in C:                                                   # en la tarjeta y en el texto, aparte de los 8 indicios
+        dice = {"salta": r"saltó el \d\d-\d\d-\d{4}", "plazo": r"media del [\d,]+ %; plazo abierto: 9 sesiones para pasar del 61,5 %", "falta": "sin dato"}[C["zweig"]]
+        tarjeta = plano.partition("parte especulativa, rebotes de 1 a 3 meses")[2].partition("No suma con los 8 indicios")[0]
+        if not re.search(r"Aparte: señal de Zweig, el final del pánico.{0,6}" + dice, tarjeta) or not re.search(r"Señal de Zweig \(parte especulativa; no decide nada[^)]*\): " + dice, txt):
+            mal.append(f"la señal de Zweig no dice «{dice}»: {tarjeta[-160:]}")
+        n = re.search(r"(\d) de 8 indicios", tarjeta)
+        if not n or R["corto"] != (int(n.group(1)) >= 6):
+            mal.append("la señal de Zweig cambia los 8 indicios")
     if C.get("fondos"):
         mal += revisa_fondos(C["fondos"], idx, g.HOY - datetime.timedelta(days=1))
         mal += revisa_tendencia(C["fondos"], idx, (g.HOY - datetime.timedelta(days=1)).date())
