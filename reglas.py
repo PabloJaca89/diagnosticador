@@ -379,16 +379,15 @@ PASADO_NOTAS = [
 
 # ---------------------------------------------------------------- la estrategia PERMANENTE
 # La otra estrategia del autor (27-12-2026): pesos fijos, sin señales. Aquí solo está escrita: la web no da órdenes sobre ella y nada de lo de arriba depende de ella.
-# (bloque, producto, % de la PERMANENTE). El de Tercio al empezar es el mismo de la ADAPTATIVA. Gamma Global está solo en la ADAPTATIVA.
-FECHA_PERMANENTE = "28-12-2026"
+# (bloque, producto, % de la PERMANENTE). El de Tercio al empezar es el mismo de la ADAPTATIVA. Gamma Global y AQR están solo en la ADAPTATIVA.
+FECHA_PERMANENTE = "30-12-2026"
 PERMANENTE = [
     ("Indexación", "Invesco S&P 500 EUR Hedged, ETF con el dólar cubierto (IE00BRKWGL70)", 20),
     ("Indexación", "Amundi Prime All Country World, ETF de bolsa mundial, sin cubrir (IE0003XJA0J9)", 20),
     ("ANTIFRÁGIL", "DBMFE, ETF que sigue tendencias, sin cubrir (LU2951555403)", 10),
     ("ANTIFRÁGIL", "Oro físico en euros, ETC (IE00B4ND3602)", 10),
     ("ANTIFRÁGIL", "Global Allocation R FI (ES0116848005)", 10),
-    ("ANTIFRÁGIL", "Jupiter Merian GEAR, EUR cubierto (IE00BLP5S460)", 5),
-    ("ANTIFRÁGIL", "AQR Style Premia UCITS, EUR (LU1662506093)", 5),
+    ("ANTIFRÁGIL", "Jupiter Merian GEAR, EUR cubierto (IE00BLP5S460)", 10),
     ("GESTIÓN ACTIVA", TERCIO, FIJO)]
 _por_bloque = lambda b: _peso(sum(x[2] for x in PERMANENTE if x[0] == b))
 
@@ -415,7 +414,7 @@ PERMANENTE_REGLAS = [
         "**No se hace nada,** suba o baje la bolsa."]),
     ("Para no mezclar", [
         "**En el simulador, escribe solo lo que tengas en la ADAPTATIVA.**",
-        "Hay productos que están en las dos: cuenta en cada una solo lo suyo. De Tercio, en cada una su parte. Gamma Global está solo en la ADAPTATIVA.",
+        "Hay productos que están en las dos: cuenta en cada una solo lo suyo. De Tercio, en cada una su parte. Gamma Global y AQR están solo en la ADAPTATIVA.",
         PIAS]),
 ]
 
