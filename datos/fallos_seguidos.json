@@ -1,4 +1,8 @@
 {
+ "Earnings Insight del 18-12-2026 (FactSet, FACTSET)": {
+  "desde": "2026-12-29",
+  "que": "su fuente ya no lo renueva"
+ },
  "Expectativas de la Fed (Kalshi)": {
   "desde": "2026-12-25",
   "que": "no se puede descargar"
@@ -10,9 +14,5 @@
  "Precios de los fondos": {
   "desde": "2026-12-23",
   "que": "su fuente habitual falla y se usa otra"
- },
- "Ratio put/call (Cboe)": {
-  "desde": "2026-12-25",
-  "que": "no se puede descargar"
  }
 }
