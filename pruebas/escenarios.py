@@ -609,6 +609,21 @@ def revisa_permanente(plano, txt):
     return mal
 
 
+NEUTRAL = {"AQR Style Premia UCITS EUR acc": 18.75, "Jupiter Merian GEAR EUR": 6.25}      # market neutral en la ADAPTATIVA, % de ANTIFRÁGIL (30-12-2026: 3/4 y 1/4)
+
+
+def revisa_neutral(plano, txt):
+    """El reparto de market neutral sale igual en la página y en el texto, suma un bloque entero (25 %) y no queda ningún rastro del de antes, a medias."""
+    mal = []
+    for donde, x in (("el texto", txt), ("la página", plano)):
+        for f, peso in NEUTRAL.items():
+            if f"{f}, {peso:.2f} %".replace(".", ",") not in x:
+                mal.append(f"market neutral: {donde} no dice {f}, {peso} %")
+        if "lo que entra va tres cuartos a AQR y un cuarto a GEAR" not in x or re.search(r"12,5 % cada uno", x):
+            mal.append(f"market neutral: {donde} no dice cómo se reparte, o conserva el reparto de antes")
+    return mal + ([] if sum(NEUTRAL.values()) == 25 else ["market neutral: no suma el 25 %"])
+
+
 def revisa(g, caso, espera, fecha):
     """Lo que ha decidido la web, frente a lo que se espera y frente a las reglas aplicadas aparte. Devuelve los fallos."""
     import reglas
@@ -626,6 +641,7 @@ def revisa(g, caso, espera, fecha):
             mal.append(f"la orden «{a}: {b}» no está entera en la página o en el texto")
     if "pagina" not in espera:
         mal += revisa_permanente(plano, txt)
+        mal += revisa_neutral(plano, txt)
     if espera.get("sin_ordenes"):
         if any(b != reglas.FALTA for _, b, _ in R["toca"]):
             mal.append(f"tendría que decir que no se puede decidir y dice {R['toca']}")

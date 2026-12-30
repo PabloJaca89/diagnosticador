@@ -18,7 +18,7 @@ import re
 import pandas as pd
 from dateutil.easter import easter
 
-FECHA_REGLAS = "28-12-2026"
+FECHA_REGLAS = "30-12-2026"
 
 # ---------------------------------------------------------------- umbrales
 ECY_BARATA, ECY_MUY_CARA, ECY_MUY_BARATA = 2.5, 1.5, 5         # por encima de 2,5, barata; por debajo de 1,5, muy cara; por encima de 5, muy barata
@@ -233,8 +233,8 @@ def alarma_inflacion(sube, nivel_i):
 FONDO_ACWI = "L&G MSCI ACWI IMI Equity Index Fund, clase I EUR Acc, sin cubrir (IE0003PI5332)"
 FONDO_SP = "iShares US Equity Index, clase S (IE000N4ZYX28)"
 TERCIO, GAMMA = "Tercio Capital A (ES0174115040)", "Gamma Global FI A (ES0140794001)"
-COMPOSICION = ("4 bloques del 25 %: Global Allocation R FI (fondo macro, contrarian), DBMFE (CTA: sigue tendencias), market neutral (Jupiter Merian "
-               "GEAR EUR y AQR Style Premia UCITS EUR acc, 12,5 % cada uno) y oro físico en euros (ETC)")
+COMPOSICION = ("4 bloques del 25 %: Global Allocation R FI (fondo macro, contrarian), DBMFE (CTA: sigue tendencias), market neutral (tres cuartos "
+               "en AQR Style Premia UCITS EUR acc, 18,75 %, y un cuarto en Jupiter Merian GEAR EUR, 6,25 %) y oro físico en euros (ETC)")
 
 _MES = {3: "marzo", 10: "octubre"}
 
@@ -346,6 +346,7 @@ REGLAS = [
         "**Lo que entra de golpe** completa primero los bloques por debajo del 25 %, empezando por el que menos pese; lo que sobre, a partes iguales.",
         "**Lo que sale** se toma primero de lo que sobra en los bloques por encima del 25 %, empezando por el que más pese; si hace falta más, de todos en "
         "proporción.",
+        "**Dentro de market neutral,** lo que entra va tres cuartos a AQR y un cuarto a GEAR; lo que sale, de los dos en proporción.",
         "Nunca se vende un bloque solo para cuadrar pesos.",
         "Ejemplo: hay 10.000 € (oro 3.100, Global Allocation 1.800, DBMFE 2.500, market neutral 2.600) y entran 2.000: 1.200 a Global Allocation, 500 a DBMFE "
         "y 300 a market neutral."]),
@@ -362,17 +363,17 @@ REGLAS = [
         "Si falta un dato que decide, no se mueve nada hasta tenerlo."]),
 ]
 
-PASADO = [("1998", 13.1, -30.0, 8.8, -64.2), ("2003", 14.2, -29.8, 10.6, -51.1), ("2009", 14.8, -29.0, 15.6, -30.8),
-          ("2012", 14.0, -28.3, 15.3, -30.8), ("2015", 10.9, -26.5, 13.8, -30.8)]
+PASADO = [("1998", 13.2, -30.0, 8.8, -64.2), ("2003", 14.4, -29.9, 10.6, -51.1), ("2009", 15.1, -29.0, 15.6, -30.8),
+          ("2012", 14.3, -28.3, 15.3, -30.8), ("2015", 11.2, -26.6, 13.8, -30.8)]
 PASADO_NOTAS = [
     "Las cifras de la izquierda son siguiendo estas reglas; las de la derecha, sin vender nunca. En euros y hasta el 04-12-2026, con 10.000 € al empezar, todo en GESTIÓN ACTIVA y ANTIFRÁGIL, y con 500 € en marzo y 500 € en octubre. Sin PIAS ni PERMANENTE.",
-    "**La ventaja sale de las grandes caídas.** De 2000 a 2002 el S&P 500 perdió un 41 % y estas reglas ganaron un 26 %; en 2008, −37 % y +3 %; en 2022, −14 % y +7 %.",
-    "**En las subidas largas se gana menos.** Quien empezó en 2009, 2012 o 2015 habría ganado más sin vender nunca. En 2023 y 2024, con la bolsa muy cara o en burbuja, el S&P 500 subió un 64 % y estas reglas ganaron un 36 %.",
+    "**La ventaja sale de las grandes caídas.** De 2000 a 2002 el S&P 500 perdió un 41 % y estas reglas ganaron un 27 %; en 2008, −37 % y +3 %; en 2022, −14 % y +8 %.",
+    "**En las subidas largas se gana menos.** Quien empezó en 2009, 2012 o 2015 habría ganado más sin vender nunca. En 2023 y 2024, con la bolsa muy cara o en burbuja, el S&P 500 subió un 64 % y estas reglas ganaron un 37 %.",
     "**En una caída rápida no protege.** La peor caída fue la de febrero y marzo de 2020: en cinco semanas no dio tiempo a nada. Solo estaba encendida la alarma de la curva de tipos y todo el dinero que se mueve estaba en la indexación.",
-    "**Pocos movimientos:** 27 desde 1998, sin contar las aportaciones. Esta tabla decide con el ECY del último mes terminado. Con un ECY más reciente, y con las aportaciones de 1.000 € de antes, llegaban a 36 y la rentabilidad casi no cambiaba: de 13,1 a 13,2 % al año.",
+    "**Pocos movimientos:** 27 desde 1998, sin contar las aportaciones. Esta tabla decide con el ECY del último mes terminado. Con un ECY más reciente, y con las aportaciones y los pesos de antes, llegaban a 36 y la rentabilidad casi no cambiaba: de 13,1 a 13,2 % al año.",
     "**No vender con la bolsa barata y con suelo** (punto 3, añadido el 26-12-2026) no cambia ninguna orden de esta tabla: desde 1929 nunca se ha dado un primer viernes de mes. Sí otros tres viernes, en mayo y junio de 2020. Sin esta regla, quien revisara el tercer viernes de cada mes habría vendido la mitad el 15-05-2020 y la habría vuelto a comprar de junio a agosto, de media un 13 % más cara.",
     "**Con muchos más años,** de 1929 a 2026, solo el dinero que se mueve, en dólares y con datos aproximados: un 12,8 % al año siguiendo estas reglas, con una peor caída del −33 %; el S&P 500 sin vender nunca, un 9,6 % y un −83 %.",
-    "**El fondo cuenta.** La regla del dólar (punto 9) solo ha cambiado de fondo dos veces desde 1998. Acertó con lo comprado en 2003 y falló de 2014 a 2024. Con todo siempre al S&P 500 habría sido un 12,6, 13,8, 15,2, 14,5 y 12,6 % al año.",
+    "**El fondo cuenta.** La regla del dólar (punto 9) solo ha cambiado de fondo dos veces desde 1998. Acertó con lo comprado en 2003 y falló de 2014 a 2024. Con todo siempre al S&P 500 habría sido un 12,8, 14,0, 15,4, 14,8 y 12,9 % al año.",
     "**Las reglas se eligieron mirando ese mismo pasado.** Lo normal es que en adelante rindan menos que en la tabla. No es una garantía.",
     "**Hay partes aproximadas:** Tercio, con un índice de pequeñas empresas baratas; Gamma Global, con letras; Global Allocation, con letras hasta 2018; GEAR, AQR y "
     "DBMFE, con índices equivalentes en los años sin datos reales; el ACWI, hasta 2008, mitad S&P 500 y mitad el resto de países desarrollados."]
