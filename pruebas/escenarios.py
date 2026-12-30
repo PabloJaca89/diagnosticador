@@ -7,6 +7,7 @@ Las páginas quedan en salida/ para revisarlas con pruebas/paginas.py. Necesita 
 """
 import csv
 import datetime
+import itertools
 import json
 import os
 import re
@@ -311,6 +312,28 @@ def revisa_tendencia(modo, idx, hasta):
     return [] if all(abs(a - b) < .06 for a, b in zip(dice, quiere)) else [f"tendencia de Global Allocation en euros: la web dice {dice} y sale {quiere[0]:.2f} y {quiere[1]:.2f}"]
 
 
+def revisa_correlacion_exacta(D, hasta):
+    """Las correlaciones de cada periodo entre los fondos inventados en euros, con sus valores sin redondear: aquí tienen que salir clavadas."""
+    mal, vistas = [], 0
+    ks = [k for k in FONDOS if k not in EN_DOLARES and k != "DBMFE"]                     # DBMFE lleva antes la historia de DBMF: lo mira revisa_antes
+    v = {k: viernes_de(k, hasta) for k in ks}
+    for k in ks:                                                                         # sin el dato suelto erróneo que mete fuentes_simuladas: la web usa el de la víspera
+        x = valores(k, hasta)
+        d, i = x[len(x) // 2][0].date(), len(x) // 2
+        if d.weekday() == 4:
+            v[k][d] = x[i - 1][1]
+    F = [datetime.date.fromisoformat(f) for f in D["f"] if f <= D["k"]["hasta"]]
+    for per in (24, 52, 156, 260):
+        m = D["k"]["eur"][str(per)]["m"]
+        for a, b in itertools.combinations(ks, 2):
+            c = m.get(a, {}).get(b, m.get(b, {}).get(a))
+            r = correla(*([v[k].get(f) for f in F[-(per + 1):]] for k in (a, b)))
+            vistas += 1
+            if c is None or abs(c - r) > .0051:
+                mal.append(f"correlación exacta, {per} semanas, {a} y {b}: la web dice {c} y es {r:.4f}")
+    return mal if vistas else ["no se ha comprobado ninguna correlación exacta"]
+
+
 def revisa_fondos(modo, idx, hasta):
     """Lo que dibuja la gráfica en base 100, frente a los valores inventados."""
     D = json.loads(re.search(r'id="b100-datos" type="application/json">(.*?)</script>', idx, re.S).group(1).replace("<\\/", "</"))
@@ -345,7 +368,8 @@ def revisa_fondos(modo, idx, hasta):
         a, b = (D["s"][k][i] / D["s"][k][j]) / (D["se"][k][i] / D["se"][k][j]), (D["s"]["SPY"][i] / D["s"]["SPY"][j]) / (D["se"]["SPY"][i] / D["se"]["SPY"][j])
         if abs(a / b - 1) > 2e-3:
             mal.append(f"{k}: el paso a dólares ({a:.4f}) no es el de los motores ({b:.4f})")
-    return mal + revisa_antes(D) + revisa_toda_correlacion(D, hasta.date() if isinstance(hasta, datetime.datetime) else hasta)
+    hasta = hasta.date() if isinstance(hasta, datetime.datetime) else hasta
+    return mal + revisa_antes(D) + revisa_correlacion_exacta(D, hasta) + revisa_toda_correlacion(D, hasta)
 
 
 def prepara(caso):

@@ -170,6 +170,19 @@ def _pearson(a, b):
     return sum((p - ma) * (q - mb) for p, q in x) / math.sqrt(sum((p - ma) ** 2 for p, _ in x) * sum((q - mb) ** 2 for _, q in x))
 
 
+def _redondeo(a, b):
+    """Lo que puede separar la correlación de la web, hecha con los precios sin redondear, de la de aquí, hecha con los dos decimales de la gráfica (30-12-2026): cuatro veces lo normal, más el redondeo de la propia cifra.
+    Con pocas semanas y un fondo que casi no se mueve pasaba de 0,012 aunque la web estuviera bien. Las cifras exactas se comprueban en escenarios.py (revisa_correlacion_exacta)."""
+    r, suma = _pearson(a, b), 0
+    for v in (a, b):
+        for i, x in enumerate(v):
+            if x is not None:
+                v[i] = x + 0.005
+                suma += (_pearson(a, b) - r) ** 2
+                v[i] = x
+    return 0.005 + 4 * math.sqrt(suma / 3)                             # un error de redondeo va de −0,005 a 0,005: su desviación típica es 0,005 / √3
+
+
 def toda_la_historia(pg, D):
     """«Desde que hay datos»: solo se ofrece si los hay; cada rentabilidad es la de su primer a su último dato, se dice desde cuándo y el color la compara con la liquidez en esas fechas."""
     hay = bool(pg.query_selector('#b100-per option[value="todo"]'))
@@ -234,7 +247,7 @@ def correlaciones(pg, ruta):
                 r = _pearson(va, vb)
                 v = None if x == "—" else float(x.replace("−", "-").replace(",", "."))
                 fino = min(y for t in (a, b) for y in corta[t] if y is not None) > 20      # con cifras muy pequeñas pesa el redondeo de la gráfica
-                if (r is None) != (v is None) or r is not None and (abs(r - v) > (0.012 if fino else 0.05) or abs(v) > 1):
+                if (r is None) != (v is None) or r is not None and (abs(r - v) > (0.012 if fino else 0.05) and abs(r - v) > _redondeo(va, vb) or abs(v) > 1):
                     mal.append(f"correlación {mon} {per} semanas, {a} y {b}: la web dice {x} y sale {r}")
                 vistas += 1
         if D.get("l") and D["l"][mon]["f"]:                            # toda la historia: la gráfica no lleva todas las semanas; aquí, que se pinta lo calculado (la cuenta, en escenarios.py)
