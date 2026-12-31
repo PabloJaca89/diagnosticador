@@ -61,7 +61,7 @@ De 1970 a 1997, con datos aproximados, el S&amp;P 500 ganó de media un 18,5 % e
 <p>Dos señales con cierres de mes: precio por encima de la media de sus 10 últimos cierres (Faber) y rentabilidad de 12 meses mayor que la de la liquidez (Moskowitz, Ooi y Pedersen).
 Las dos, posición completa; una, la mitad; ninguna, a liquidez. Se revisa una vez al mes.</p>
 <p><b>Comprobación (mismos motores, 2004–2026):</b> 6,6 % anual con una caída máxima del −12 %, frente al 8,4 % y −32 % de no usarla. 2008: −3 % frente a −31 %; 2009–2019: +65 % frente a
-+168 %. Protege en las caídas y cuesta rentabilidad en las subidas largas. En euros no se ha comprobado. Global Allocation (GloAllo) no entró en esa comprobación: sale solo como consulta.</p>""",
++168 %. Protege en las caídas y cuesta rentabilidad en las subidas largas. En euros no se ha comprobado. El ETF de TIPS largos (TIPS10) no entró en esa comprobación: sale solo como consulta.</p>""",
         [("Faber (2007): A Quantitative Approach to Tactical Asset Allocation", "https://papers.ssrn.com/abstract=962461"),
          ("Moskowitz, Ooi y Pedersen (2012): Time series momentum", "https://papers.ssrn.com/abstract=2089463")]),
     "ind_val": ("Valoración", """
@@ -99,7 +99,7 @@ Fechas de las señales: recuento diario de la Bolsa de Nueva York de 03-1965 a 0
 <li><b>Cerca de 0:</b> van cada uno por su lado.</li>
 <li><b>Cerca de −1:</b> cuando uno sube, el otro suele bajar.</li></ul>
 <p>No dice cuál gana más ni cuánto se mueve cada uno, y cambia con el tiempo: no asegura que en la próxima caída se comporten igual. Con pocas semanas puede salir una correlación por casualidad; la web dice hasta qué cifra.</p>
-<p class="nota">Correlación de Pearson de las variaciones semanales, con dividendos, de cierre de viernes a cierre de viernes; la semana en curso no cuenta. Hacen falta 20 semanas en común. No sale la liquidez, que casi no varía, ni FXE en euros. Los fondos (TERCIO, GEAR, AQR, GAMMA y GloAllo) publican su valor a su propia hora, DBMFE y ORO cierran en Europa y los demás son cierres de EE. UU.: su correlación con ellos puede salir algo más baja de lo que es.</p>""", []),
+<p class="nota">Correlación de Pearson de las variaciones semanales, con dividendos, de cierre de viernes a cierre de viernes; la semana en curso no cuenta. Hacen falta 20 semanas en común. No sale la liquidez, que casi no varía, ni FXE en euros. Los fondos (TERCIO, GEAR y AQR) publican su valor a su propia hora, DBMFE, TIPS10 y ORO cierran en Europa y los demás son cierres de EE. UU.: su correlación con ellos puede salir algo más baja de lo que es.</p>""", []),
     "variables": ("Variables", """
 <p><b>Percentil histórico:</b> qué parte de toda su historia, desde el año indicado, queda por debajo del valor actual (100 = máximo; 50 = lo normal).</p>
 <p><b>Cambio reciente:</b> en 13 semanas.</p>""", []),
@@ -415,7 +415,7 @@ COLOR_GRUPO = {"Renta variable": "#2f6fdb", "Factores": "#8e44ad", "Renta fija":
                "Alternativos": "#16a085"}
 B100_SEMANAS = 260          # historia máxima de la vista en base 100 (5 años)
 EXCLUIR_TOP = {"Alternativos"}      # coberturas y estrategias: fuera de la tendencia por motor
-TEND_FONDOS = {"GloAllo": "Macro y contrarian"}      # fondos de FONDOS_B100 que sí salen en la tendencia por motor, solo de consulta (26-12-2026)
+TEND_FONDOS = {"TIPS10": "Bonos largos ligados a inflación"}      # productos de FONDOS_B100 que sí salen en la tendencia por motor, solo de consulta (31-12-2026; antes, Global Allocation)
 MOTOR_INICIAL = "SPY"             # único motor marcado de inicio en la vista en base 100
 # Fondos de inversión en la vista en base 100, marcados de inicio (21, 24 y 25-12-2026): solo para verlos junto a los motores; no son motores ni entran
 # en ninguna regla. «yahoo»: valor liquidativo diario en euros. «titulo»: palabras que tiene que llevar el nombre que da Yahoo. «ficha»: página que da el
@@ -431,25 +431,25 @@ FONDOS_B100 = {
     "AQR": {"nombre": "AQR Style Premia UCITS, clase RAE EUR", "isin": "LU1662506093", "yahoo": "0P0001BD9S.F", "titulo": ("AQR STYLE PREMIA", "RAE EUR"),
             "desde": "2017-01-01", "archivo": "fondo_aqr.csv", "color": "#8a8d00",
             "ficha": "https://ironia.tech/alternativos/aqr-capital-management-llc/aqr-style-premia-ucit-rae-eurhdg/LU1662506093", "web": "IronIA", "corto": "aqr"},
-    "GAMMA": {"nombre": "Gamma Global A", "isin": "ES0140794001", "yahoo": "0P0001MABK.F", "titulo": ("GAMMA GLOBAL A",), "desde": "2021-01-01",
-              "archivo": "fondo_gamma.csv", "color": "#5d3a2e", "ficha": QUEFONDOS + "ES0140794001", "web": "quefondos", "corto": "gamma_global"},
-    "GloAllo": {"nombre": "Global Allocation R FI", "isin": "ES0116848005", "yahoo": "0P0000RREN.F", "titulo": ("GLOBAL ALLOCATION R",), "desde": "2010-01-01", "salto": 0.25,      # en marzo de 2020 varió un −16 % y un +20 % en un día
-               "archivo": "fondo_global.csv", "color": "#64748b", "ficha": QUEFONDOS + "ES0116848005", "web": "quefondos", "corto": "global_allocation"},
     # Cotizados en bolsa (26-12-2026): sin ficha ni histórico propio (sus precios no se guardan en datos/, que es público): 1 consulta al día cada uno. Se
     # comprueban con un motor que mide lo mismo («contraste»): lo ganado en 52 semanas, en dólares, no puede diferir más de FONDO_CONTRASTE puntos.
     "DBMFE": {"nombre": "iMGP DBi Managed Futures R EUR", "clase": "ETF", "isin": "LU2951555403", "yahoo": "DBMFE.PA", "titulo": ("DBI MANAGED FUTURES",), "desde": "2025-03-01",
               "min": 300, "contraste": "DBMF", "antes": "DBMF", "color": "#16a34a", "ficha": "https://finance.yahoo.com/quote/DBMFE.PA", "corto": "dbmfe"},
+    # Con el dólar cubierto (31-12-2026), lo que gana en euros no sigue al cambio: se comprueba en euros con LTPZ, el ETF de EE. UU. de esos mismos bonos (a más de 15 años), en dólares y con
+    # dividendos (1 consulta más). Cubrir resta unos 2 puntos al año: del 04-2021 al 12-2026, la diferencia en 52 semanas fue de −8,1 a +3,3 puntos; de ahí su margen
+    "TIPS10": {"nombre": "UBS TIPS 10+ con el dólar cubierto", "clase": "ETF", "isin": "LU1459803059", "yahoo": "TIP10E.MI", "titulo": ("TIPS 10+", "HEUR"), "desde": "2020-03-01",
+               "contraste": "LTPZ", "cubierto": True, "margen": 10, "color": "#64748b", "ficha": "https://finance.yahoo.com/quote/TIP10E.MI", "corto": "tips"},
     # El mismo producto cotiza en euros (EGLN en Londres, PPFB en Xetra), pero Yahoo mezcla dólares y euros en EGLN hasta 2016 y PPFB empieza en 2021: se usa su cotización en dólares
     "ORO": {"nombre": "iShares Physical Gold", "clase": "ETC", "isin": "IE00B4ND3602", "yahoo": "IGLN.L", "titulo": ("ISHARES PHYSICAL GOLD",), "desde": "2011-01-01", "divisa": "USD",
             "contraste": "GLD", "color": "#e0a100", "ficha": "https://finance.yahoo.com/quote/IGLN.L", "corto": "oro"},
 }
-FONDO_MIN_DIAS, FONDO_SALTO = 600, 0.15           # días de historia que hacen falta la primera vez y mayor variación creíble de un día a otro (salvo el «salto» propio de un fondo)
-FONDO_CONTRASTE = 8                               # puntos
+FONDO_MIN_DIAS, FONDO_SALTO = 600, 0.15           # días de historia que hacen falta la primera vez y mayor variación creíble de un día a otro
+FONDO_CONTRASTE = 8                               # puntos (salvo el «margen» propio de un cotizado)
 B100_LARGO_PASO = 4                               # «desde que hay datos»: un punto cada 4 semanas
 B100_PERIODOS, CORREL_MIN = (24, 52, 156, 260), 20   # periodos que se pueden elegir (semanas) y semanas en común que hacen falta para dar una correlación
 REF_EUR = "€STR"                                  # referencia de liquidez de la vista en base 100 en euros
 DESC = {
-    "GloAllo": "Global Allocation R FI (ES0116848005): fondo de inversión macro y contrarian. Su valor liquidativo en euros se pasa a dólares con el cambio del BCE.",
+    "TIPS10": "UBS TIPS 10+ con el dólar cubierto (LU1459803059): ETF de bonos de EE. UU. a más de 10 años, ligados a la inflación. Su precio en euros se pasa a dólares con el cambio del BCE.",
     "ACWI": "iShares MSCI ACWI: bolsa mundial, países desarrollados y emergentes.",
     "SPY": "SPDR S&P 500: las 500 mayores empresas de EE. UU., ponderadas por tamaño.",
     "RSP": "Invesco S&P 500 Equal Weight: las mismas 500 empresas, todas con el mismo peso.",
@@ -2783,19 +2783,30 @@ def revisar_fondo(F, s, minimo):
     if (HOY - s.index[-1]).days > 10:
         raise RuntimeError(f"su último dato es del {s.index[-1]:%d-%m-%Y}: desfasado")
     salto = s.pct_change().abs()
-    if float(salto.max()) > F.get("salto", FONDO_SALTO):
+    if float(salto.max()) > FONDO_SALTO:
         raise RuntimeError(f"variación imposible el {salto.idxmax():%d-%m-%Y} ({float(salto.max()) * 100:.0f} % en un día)")
 
 
+def _yahoo_dividendos(ticker, desde):
+    """Un cotizado de EE. UU. en dólares, día a día y con dividendos: solo para comprobar otro."""
+    r = get(f"https://query1.finance.yahoo.com/v8/finance/chart/{ticker}", params=_yahoo_todo(desde), intentos=2, cabeceras={"User-Agent": "Mozilla/5.0"}, timeout=(10, 60))
+    res = r.json()["chart"]["result"][0]
+    if (res.get("meta") or {}).get("symbol") != ticker or res["meta"].get("currency") != "USD":
+        raise RuntimeError("no es el cotizado esperado")
+    idx = pd.to_datetime(res["timestamp"], unit="s", utc=True).tz_convert("America/New_York").tz_localize(None).normalize()
+    s = pd.Series(res["indicators"]["adjclose"][0]["adjclose"], index=idx, dtype=float).dropna()
+    return s[(s > 0) & ~s.index.duplicated(keep="last")].sort_index()
+
+
 def contrasta(clave, s, motor):
-    """Un cotizado frente al motor que mide lo mismo, los dos en dólares y por semanas: error si en 52 semanas no han ganado casi lo mismo."""
+    """Un cotizado frente al que mide lo mismo, por semanas: error si en 52 semanas no han ganado casi lo mismo. Los dos en dólares; con el dólar cubierto, él en euros."""
     F = FONDOS_B100[clave]
     q = pd.concat([s, motor], axis=1, sort=True).dropna() if s is not None and motor is not None else []
     if len(q) < 53:
         FONDO_INFO[clave]["comprobado"] = f"sin comprobar hoy con {F['contraste']}"
         return
     a, b = (float(q.iloc[-1, j] / q.iloc[-53, j] - 1) * 100 for j in (0, 1))
-    if abs(a - b) > FONDO_CONTRASTE:
+    if abs(a - b) > F.get("margen", FONDO_CONTRASTE):
         raise RuntimeError(f"no cuadra con {F['contraste']}: en 52 semanas, {_con_signo(a)} frente a {_con_signo(b)}")
     FONDO_INFO[clave]["comprobado"] = f"cuadra con {F['contraste']}: en 52 semanas, {_con_signo(a)} frente a {_con_signo(b)}"
 
@@ -2808,6 +2819,11 @@ def descargar_fondo(clave):
         s = _fondo_yahoo(F, True)
         revisar_fondo(F, s, F.get("min", FONDO_MIN_DIAS))
         info.update(fuente=f"Yahoo Finance ({F['yahoo']})", fallo="", comprobado=f"sin comprobar hoy con {F['contraste']}")
+        if F.get("cubierto"):                         # con lo que se comprueba no es un motor: se pide aquí. Si falla, se dice que hoy no se ha comprobado
+            try:
+                info["patron"] = _yahoo_dividendos(F["contraste"], F["desde"])
+            except Exception as ex:  # noqa
+                print(f"   {F['contraste']}, para comprobar {clave}: {str(ex)[:100]}", flush=True)
         return s
     h = leer_hist(F["archivo"])
     viejo = h["vl"].dropna() if "vl" in h else pd.Series(dtype=float)
@@ -3830,9 +3846,13 @@ def main():
                         en_usd = fondo_en(k, s_, fx_d, "usd")
                         if "contraste" in FONDOS_B100[k]:
                             try:
-                                contrasta(k, semanal(en_usd), W.get(FONDOS_B100[k]["contraste"]))
-                            except RuntimeError as ex:      # no es de fiar: hoy no sale
+                                if FONDOS_B100[k].get("cubierto"):
+                                    contrasta(k, semanal(s_), semanal(FONDO_INFO[k].get("patron")))
+                                else:
+                                    contrasta(k, semanal(en_usd), W.get(FONDOS_B100[k]["contraste"]))
+                            except RuntimeError as ex:      # no es de fiar: hoy no sale, tampoco en la tendencia por motor
                                 ERRORES.append((nombre_fondo(k), str(ex)[:120]))
+                                fondos[k] = None
                                 continue
                         w_ = semanas_fondo(en_usd, idx, con_prov)
                         if w_ is not None:
@@ -4059,7 +4079,7 @@ def main():
     tend = []
     for t, nombre in [*MOTORES, *TEND_FONDOS.items()]:
         with parte(f"Tendencia de {t}"):
-            if t in TEND_FONDOS:                          # valor liquidativo en euros; en dólares, con el cambio del BCE de cada día
+            if t in TEND_FONDOS:                          # precio en euros; en dólares, con el cambio del BCE de cada día
                 vl = fondos.get(t)
                 s_usd, s_eur = (semanal(en_dolares(vl, eur_d2["usd"])) if "usd" in eur_d2 else None, semanal(vl)) if vl is not None and len(vl) else (None, None)
             else:
