@@ -677,7 +677,8 @@ def revisa_bonos(plano, txt, idx):
     mal += [f"la explicación «{k}» nombra «{q}»" for k, v in json.loads(info.group(1).replace("<\\/", "</")).items() for q in SOLO_GRAFICA if k != "base100" and q in str(v)] if info else ["no están las explicaciones"]
     control = re.search(r"<summary>Fecha, publicación y estado de cada serie.*?</table>", idx, re.S)
     mal += [f"el control de datos nombra «{q}» sin que haya fallado" for f in re.findall(r"<tr>.*?</tr>", control.group(0) if control else "", re.S) for q in SOLO_GRAFICA[:1] if q in f and re.findall(r'class="est"[^>]*>([^<]*)<', f) == ["AL DÍA"]]
-    if '"GloAllo"' in idx.partition('id="b100-datos"')[2].partition("</script>")[0] and not re.search(r"GloAllo no está en ninguna de las dos estrategias: sale solo para compararlo\. Su último dato, del \d\d-\d\d-\d{4}\.", plano):
+    graf = re.search(r'id="b100-datos" type="application/json">(.*?)</script>', idx, re.S)
+    if graf and "GloAllo" in ((json.loads(graf.group(1).replace("<\\/", "</")) or {}).get("s") or {}) and not re.search(r"GloAllo no está en ninguna de las dos estrategias: sale solo para compararlo\. Su último dato, del \d\d-\d\d-\d{4}\.", plano):
         mal.append("la gráfica en base 100 no dice qué es GloAllo o la fecha de su último dato")
     sin_control = lambda t: re.sub(r"^DETECTOR DE FALLOS:.*$", "", t, flags=re.M)       # la página lleva también el texto entero, para copiarlo
     return mal + [f"{donde} todavía nombra «{q}»" for donde, x, qs in (("el texto", txt, FUERA), ("la página", idx, FUERA), ("el texto", sin_control(txt), SOLO_GRAFICA), ("la página, fuera de la gráfica,", SUYO.sub(" ", sin_control(idx)), SOLO_GRAFICA)) for q in qs if q in x]
