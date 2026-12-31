@@ -23,7 +23,7 @@ import registro  # noqa
 import simulador  # noqa
 
 FILA = {"peligro1": "Orden del mes", "peligro2": "Orden del mes", "burbuja": "Orden del mes", "muycara": "Orden del mes", "compra": "Orden del mes", "aportacion": "Aportación de 500 €"}
-TIENE = dict(index=300000, tercio=50000, tips=100000, tendencia=100000, neutral=100000, oro=100000)
+TIENE = dict(index=300000, tercio=50000, bonos=100000, tendencia=100000, neutral=100000, oro=100000)
 
 
 def manda(toca):
