@@ -99,7 +99,7 @@ Fechas de las señales: recuento diario de la Bolsa de Nueva York de 03-1965 a 0
 <li><b>Cerca de 0:</b> van cada uno por su lado.</li>
 <li><b>Cerca de −1:</b> cuando uno sube, el otro suele bajar.</li></ul>
 <p>No dice cuál gana más ni cuánto se mueve cada uno, y cambia con el tiempo: no asegura que en la próxima caída se comporten igual. Con pocas semanas puede salir una correlación por casualidad; la web dice hasta qué cifra.</p>
-<p class="nota">Correlación de Pearson de las variaciones semanales, con dividendos, de cierre de viernes a cierre de viernes; la semana en curso no cuenta. Hacen falta 20 semanas en común. No sale la liquidez, que casi no varía, ni FXE en euros. Los fondos (TERCIO, GEAR, AQR y GloAllo) publican su valor a su propia hora, DBMFE, TIPS10, BONOS20 y ORO cierran en Europa y los demás son cierres de EE. UU.: su correlación con ellos puede salir algo más baja de lo que es.</p>""", []),
+<p class="nota">Correlación de Pearson de las variaciones semanales, con dividendos, de cierre de viernes a cierre de viernes; la semana en curso no cuenta. Hacen falta 20 semanas en común. No sale la liquidez, que casi no varía, ni FXE en euros. Los fondos (TERCIO, GEAR, AQR y GloAllo) publican su valor a su propia hora, DBMFE, TIPS10, BONOS y ORO cierran en Europa y los demás son cierres de EE. UU.: su correlación con ellos puede salir algo más baja de lo que es.</p>""", []),
     "variables": ("Variables", """
 <p><b>Percentil histórico:</b> qué parte de toda su historia, desde el año indicado, queda por debajo del valor actual (100 = máximo; 50 = lo normal).</p>
 <p><b>Cambio reciente:</b> en 13 semanas.</p>""", []),
@@ -442,8 +442,8 @@ FONDOS_B100 = {
     # dividendos (1 consulta más). Cubrir resta unos 2 puntos al año: del 04-2021 al 12-2026, la diferencia en 52 semanas fue de −8,1 a +3,3 puntos; de ahí su margen
     "TIPS10": {"nombre": "UBS TIPS 10+ con el dólar cubierto", "clase": "ETF", "isin": "LU1459803059", "yahoo": "TIP10E.MI", "titulo": ("TIPS 10+", "HEUR"), "desde": "2020-03-01",
                "contraste": "LTPZ", "cubierto": True, "margen": 10, "color": "#5d3a2e", "ficha": "https://finance.yahoo.com/quote/TIP10E.MI", "corto": "tips"},
-    "BONOS20": {"nombre": "iShares $ Treasury Bond 20+ sin cubrir", "clase": "ETF", "isin": "IE00BFM6TC58", "yahoo": "DTLA.L", "titulo": ("TREASURY BOND 20+", "(ACC)"), "desde": "2018-05-01", "divisa": "USD",
-                "contraste": "TLT", "color": "#7c3aed", "ficha": "https://finance.yahoo.com/quote/DTLA.L", "corto": "bonos20"},
+    "BONOS": {"nombre": "iShares $ Treasury Bond 20+ sin cubrir", "clase": "ETF", "isin": "IE00BFM6TC58", "yahoo": "DTLA.L", "titulo": ("TREASURY BOND 20+", "(ACC)"), "desde": "2018-05-01", "divisa": "USD",
+              "contraste": "TLT", "color": "#7c3aed", "ficha": "https://finance.yahoo.com/quote/DTLA.L", "corto": "bonos"},
     # El mismo producto cotiza en euros (EGLN en Londres, PPFB en Xetra), pero Yahoo mezcla dólares y euros en EGLN hasta 2016 y PPFB empieza en 2021: se usa su cotización en dólares
     "ORO": {"nombre": "iShares Physical Gold", "clase": "ETC", "isin": "IE00B4ND3602", "yahoo": "IGLN.L", "titulo": ("ISHARES PHYSICAL GOLD",), "desde": "2011-01-01", "divisa": "USD",
             "contraste": "GLD", "color": "#e0a100", "ficha": "https://finance.yahoo.com/quote/IGLN.L", "corto": "oro"},

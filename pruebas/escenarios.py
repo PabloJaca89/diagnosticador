@@ -181,9 +181,9 @@ SENAL = {"salidas": "Salidas de fondos (Fed)", "estres_extremo": "Estrés de cr�
 
 FONDOS = {"GEAR": ("0P00013398.F", "IE00BLP5S460", "Jupiter Merian Glb Eq Abs Rt L € H Acc", "2011-11-24", 1.0, .00018), "AQR": ("0P0001BD9S.F", "LU1662506093", "AQR Style Premia UCITS RAE EUR", "2017-10-19", 100.0, .0002),
           "TERCIO": ("0P0001OR4G.F", "ES0174115040", "Tercio Capital A FI", "2022-03-25", 10.0, .00024), "TIPS10": ("TIP10E.MI", "LU1459803059", "UBS BBG TIPS 10+ UCITS ETF hEUR acc", "2020-03-31", 13.0, .00026),
-          "GloAllo": ("0P0000RREN.F", "ES0116848005", "Global Allocation R FI", "2018-01-03", 10.0, .00026), "BONOS20": ("DTLA.L", "IE00BFM6TC58", "iShares $ Treasury Bond 20+yr UCITS ETF USD (Acc)", "2018-05-10", 5.0, .00015),
+          "GloAllo": ("0P0000RREN.F", "ES0116848005", "Global Allocation R FI", "2018-01-03", 10.0, .00026), "BONOS": ("DTLA.L", "IE00BFM6TC58", "iShares $ Treasury Bond 20+yr UCITS ETF USD (Acc)", "2018-05-10", 5.0, .00015),
           "DBMFE": ("DBMFE.PA", "LU2951555403", "iMGP DBi Managed Futures R EUR ETF", "2025-04-28", 95.0, .0008), "ORO": ("IGLN.L", "IE00B4ND3602", "iShares Physical Gold ETC", "2011-04-08", 29.0, .0002)}
-EN_DOLARES = ("ORO", "BONOS20")                                                   # los demás, en euros
+EN_DOLARES = ("ORO", "BONOS")                                                   # los demás, en euros
 GANA_LTPZ = {"bien": 1.085, "mal": 1.11, "moneda": 1.085}               # TIPS10 se comprueba con LTPZ, que aquí gana en 52 semanas un 8,5 % más que él (cabe en su margen, 10 puntos) o un 11 % más (no cabe)
 
 
