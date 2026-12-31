@@ -42,7 +42,7 @@ console.log(JSON.stringify(sal));
 
 
 # Situaciones contadas una a una: (qué es, [(viernes, lo que se sabe)], día en que se mira, lo que tiene, lo que contesta, [(qué movimiento, euros[, en qué entra[, cuándo]])], lo que avisa)
-_NO, _B4, _B120 = {"mes": "no"}, dict(tips=5000, tendencia=5000, neutral=5000, oro=5000), dict(tips=30000, tendencia=30000, neutral=30000, oro=30000)
+_NO, _B4, _B120 = {"mes": "no"}, dict(bonos=5000, tendencia=5000, neutral=5000, oro=5000), dict(bonos=30000, tendencia=30000, neutral=30000, oro=30000)
 D = P.d
 BURBUJA, MUY, INTER = D(1.0, 38), D(1.0, 28), D(2.0, 28)
 BARATA, COMPRA = D(3.0, 25, "inflacion"), D(3.0, 25, "suelo")                    # con una alarma y sin suelo se espera; con suelo se compra
@@ -65,7 +65,7 @@ CASOS = [
      [("Aportación de 500 €, a la indexación", 500), ("Pasa 40.000 € de ANTIFRÁGIL", 40000)], ""),
     ("la venta se hace tarde y ya hay suelo: no se vende", [(F, D(3.0, 25, "bajo", "paro", "curva")), ("2027-02-19", D(3.0, 25, "bajo", "paro", "curva", "suelo"))], "2027-02-20", dict(index=60000, **_B4), _NO, [], "ya no se hace: ahora toca comprar"),
     ("un peligro a mitad de mes no cuenta", [(F, INTER), ("2027-02-12", PEL)], "2027-02-13", dict(index=9000, **_B4), {"mes": "si"}, [], "ya está hecho"),
-    ("el ejemplo del punto 8 de las INSTRUCCIONES", [(F, PEL)], "2027-02-06", dict(index=2000, oro=3100, tips=1800, tendencia=2500, neutral=2600), _NO, [("Vende toda tu indexación", 2000, dict(tips=1200, tendencia=500, neutral=300))], ""),
+    ("el ejemplo del punto 8 de las INSTRUCCIONES", [(F, PEL)], "2027-02-06", dict(index=2000, oro=3100, bonos=1800, tendencia=2500, neutral=2600), _NO, [("Vende toda tu indexación", 2000, dict(bonos=1200, tendencia=500, neutral=300))], ""),
     ("la venta se hace tarde y sigue el peligro", [(F, PEL), ("2027-02-19", PEL)], "2027-02-20", dict(index=60000, **_B4), _NO, [("Vende 40.000 €", 40000)], ""),
     ("la venta se hace tarde y ya no hay peligro", [(F, PEL), ("2027-02-19", D(1.0, 38, "paro"))], "2027-02-20", dict(index=60000, **_B4), _NO, [], "ya no se hace: ahora la bolsa está en burbuja"),
     ("la venta se hace tarde y hoy falta el dato", [(F, PEL), ("2027-02-19", {**PEL, "paro": None})], "2027-02-20", dict(index=60000, **_B4), _NO, [], "no se hace hoy: hoy falta el paro"),
@@ -78,7 +78,7 @@ CASOS = [
     ("lo de este mes ya está hecho", [(F, BURBUJA), ("2027-02-19", BURBUJA)], "2027-02-20", dict(index=30000), {"mes": "si"}, [], "ya está hecho"),
     ("se hace tarde y la bolsa ya no está en burbuja", [(F, BURBUJA), ("2027-02-19", INTER)], "2027-02-20", dict(index=30000), _NO, [], "ya no se hace: la bolsa ya no está en burbuja"),
     # ---- muy cara
-    ("el ejemplo del punto 5 de las INSTRUCCIONES", [(F, MUY)], "2027-02-06", dict(index=60000, tips=7500, tendencia=7500, neutral=7500, oro=7500), _NO, [("Pasa 7.500 € de tus fondos de indexación a ANTIFRÁGIL", 7500)], ""),
+    ("el ejemplo del punto 5 de las INSTRUCCIONES", [(F, MUY)], "2027-02-06", dict(index=60000, bonos=7500, tendencia=7500, neutral=7500, oro=7500), _NO, [("Pasa 7.500 € de tus fondos de indexación a ANTIFRÁGIL", 7500)], ""),
     ("muy cara, con un tercio o menos: nada", [(F, MUY)], "2027-02-06", dict(index=10000, **_B4), _NO, [], "no sobra nada"),
     ("muy cara, cuarto mes: todo lo que sobra", [(F, MUY), (MZ, MUY), (AB, MUY), (MY, MUY)], "2027-05-08", dict(index=40000, **_B4), _NO, [("Pasa 20.000 €", 20000)], ""),
     ("muy cara, ya ordenados los cuatro", [(F, MUY), (MZ, MUY), (AB, MUY), (MY, MUY), ("2027-06-04", MUY)], "2027-06-05", dict(index=40000, **_B4), _NO, [], "se queda el tercio"),
@@ -96,7 +96,7 @@ CASOS = [
     ("y si no queda nada, nada", [(F, LAS_DOS), (MZ, LAS_DOS), (AB, LAS_DOS)], "2027-04-03", dict(index=20000), _NO, [], "No tienes nada en ANTIFRÁGIL"),
     ("la compra de 2 meses se hace tarde y sigue", [(F, LAS_DOS), ("2027-02-19", LAS_DOS)], "2027-02-20", dict(**_B4), _NO, [("Pasa 10.000 €", 10000)], ""),
     ("barata, sin suelo y sin alarmas: el primer tercio", [(F, D(3.0, 25))], "2027-02-06", dict(**_B4), _NO, [("Pasa 6.667 € de ANTIFRÁGIL", 20000 / 3)], ""),
-    ("y el segundo espera al suelo", [(F, D(3.0, 25)), (MZ, D(3.0, 25))], "2027-03-06", dict(**_B4), _NO, [("Aportación de 500 €, a TIPS largos", 500)], "Este mes se espera: hay tendencia bajista y todavía no hay suelo"),
+    ("y el segundo espera al suelo", [(F, D(3.0, 25)), (MZ, D(3.0, 25))], "2027-03-06", dict(**_B4), _NO, [("Aportación de 500 €, a Bonos largos de EE. UU.", 500)], "Este mes se espera: hay tendencia bajista y todavía no hay suelo"),
     ("barata, sin suelo y con una alarma, pero la Fed da su señal: el primer tercio", [(F, D(3.0, 25, "paro", "fed"))], "2027-02-06", dict(**_B4), _NO, [("Pasa 6.667 € de ANTIFRÁGIL", 20000 / 3)], ""),
     ("barata, sin tendencia bajista y sin alarmas: también el segundo", [(F, D(3.0, 25, "normal")), (MZ, D(2.0, 28, "normal"))], "2027-03-06", dict(**_B4), _NO,
      [("Aportación de 500 €, a la indexación", 500), ("Pasa 10.000 € de ANTIFRÁGIL", 10000)], ""),
@@ -106,9 +106,9 @@ CASOS = [
     ("la compra se hace tarde y sigue", [(F, COMPRA), ("2027-02-19", COMPRA)], "2027-02-20", dict(**_B4), _NO, [("Pasa 6.667 €", 20000 / 3)], ""),
     ("la compra se hace tarde y ya no hay suelo", [(F, COMPRA), ("2027-02-19", BARATA)], "2027-02-20", dict(**_B4), _NO, [], "ya no se cumple lo que hace falta para comprar"),
     # ---- aportación
-    ("aportación con la bolsa en burbuja: al bloque que menos pesa, y después el sexto", [(MZ, BURBUJA)], "2027-03-06", dict(index=30000, tips=5000, tendencia=5000, neutral=4000, oro=5000), _NO,
+    ("aportación con la bolsa en burbuja: al bloque que menos pesa, y después el sexto", [(MZ, BURBUJA)], "2027-03-06", dict(index=30000, bonos=5000, tendencia=5000, neutral=4000, oro=5000), _NO,
      [("Aportación de 500 €, a Market neutral", 500), ("Pasa 5.000 €", 5000)], ""),
-    ("aportación hecha tarde: adonde iría hoy", [(MZ, COMPRA), ("2027-03-19", BURBUJA)], "2027-03-20", dict(**_B4), _NO, [("Aportación de 500 €, a TIPS largos", 500)], "ya no se hace"),
+    ("aportación hecha tarde: adonde iría hoy", [(MZ, COMPRA), ("2027-03-19", BURBUJA)], "2027-03-20", dict(**_B4), _NO, [("Aportación de 500 €, a Bonos largos de EE. UU.", 500)], "ya no se hace"),
     ("aportación tarde, y hoy no se sabe adónde", [(MZ, COMPRA), ("2027-03-19", {**BARATA, "fase": None})], "2027-03-20", dict(**_B4, index=5000), _NO, [], "falta un dato para saber adónde va"),
     # ---- tope de Tercio
     ("tope de Tercio", [(F, INTER)], "2027-02-06", dict(tercio=27000, index=53000, **_B4), _NO, [("Vende 2.000 € de Tercio y pásalos a ANTIFRÁGIL", 2000)], ""),
@@ -120,7 +120,7 @@ CASOS = [
     ("Tercio por debajo del tope", [(F, INTER)], "2027-02-06", dict(tercio=24900, index=55100, **_B4), _NO, [], ""),
     ("Tercio por debajo del 20 %: ni se vende ni se completa", [(F, INTER)], "2027-02-06", dict(tercio=4000, index=76000, **_B4), _NO, [], ""),
     # ---- antes del primer viernes
-    ("antes del primer viernes sale lo que saldría", [(F, INTER), ("2027-02-26", BURBUJA)], "2027-03-02", dict(index=30000), {}, [("Aportación de 500 €, a TIPS largos", 500, None, MZ), ("Pasa 5.000 €", 5000, None, MZ)], ""),
+    ("antes del primer viernes sale lo que saldría", [(F, INTER), ("2027-02-26", BURBUJA)], "2027-03-02", dict(index=30000), {}, [("Aportación de 500 €, a Bonos largos de EE. UU.", 500, None, MZ), ("Pasa 5.000 €", 5000, None, MZ)], ""),
     ("antes del primer viernes, y no saldría nada", [("2027-01-01", INTER), ("2027-01-29", INTER)], "2027-02-02", dict(index=30000), {}, [], "no tendrías que mover nada"),
 ]
 

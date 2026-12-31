@@ -99,7 +99,7 @@ Fechas de las señales: recuento diario de la Bolsa de Nueva York de 03-1965 a 0
 <li><b>Cerca de 0:</b> van cada uno por su lado.</li>
 <li><b>Cerca de −1:</b> cuando uno sube, el otro suele bajar.</li></ul>
 <p>No dice cuál gana más ni cuánto se mueve cada uno, y cambia con el tiempo: no asegura que en la próxima caída se comporten igual. Con pocas semanas puede salir una correlación por casualidad; la web dice hasta qué cifra.</p>
-<p class="nota">Correlación de Pearson de las variaciones semanales, con dividendos, de cierre de viernes a cierre de viernes; la semana en curso no cuenta. Hacen falta 20 semanas en común. No sale la liquidez, que casi no varía, ni FXE en euros. Los fondos (TERCIO, GEAR y AQR) publican su valor a su propia hora, DBMFE, TIPS10 y ORO cierran en Europa y los demás son cierres de EE. UU.: su correlación con ellos puede salir algo más baja de lo que es.</p>""", []),
+<p class="nota">Correlación de Pearson de las variaciones semanales, con dividendos, de cierre de viernes a cierre de viernes; la semana en curso no cuenta. Hacen falta 20 semanas en común. No sale la liquidez, que casi no varía, ni FXE en euros. Los fondos (TERCIO, GEAR, AQR y GloAllo) publican su valor a su propia hora, DBMFE, TIPS10, BONOS20 y ORO cierran en Europa y los demás son cierres de EE. UU.: su correlación con ellos puede salir algo más baja de lo que es.</p>""", []),
     "variables": ("Variables", """
 <p><b>Percentil histórico:</b> qué parte de toda su historia, desde el año indicado, queda por debajo del valor actual (100 = máximo; 50 = lo normal).</p>
 <p><b>Cambio reciente:</b> en 13 semanas.</p>""", []),
@@ -415,7 +415,7 @@ COLOR_GRUPO = {"Renta variable": "#2f6fdb", "Factores": "#8e44ad", "Renta fija":
                "Alternativos": "#16a085"}
 B100_SEMANAS = 260          # historia máxima de la vista en base 100 (5 años)
 EXCLUIR_TOP = {"Alternativos"}      # coberturas y estrategias: fuera de la tendencia por motor
-TEND_FONDOS = {"TIPS10": "Bonos largos ligados a inflación"}      # productos de FONDOS_B100 que sí salen en la tendencia por motor, solo de consulta (31-12-2026; antes, Global Allocation)
+TEND_FONDOS = {"TIPS10": "Bonos largos ligados a inflación"}      # productos de FONDOS_B100 que sí salen en la tendencia por motor, solo de consulta (31-12-2026)
 MOTOR_INICIAL = "SPY"             # único motor marcado de inicio en la vista en base 100
 # Fondos de inversión en la vista en base 100, marcados de inicio (21, 24 y 25-12-2026): solo para verlos junto a los motores; no son motores ni entran
 # en ninguna regla. «yahoo»: valor liquidativo diario en euros. «titulo»: palabras que tiene que llevar el nombre que da Yahoo. «ficha»: página que da el
@@ -431,6 +431,9 @@ FONDOS_B100 = {
     "AQR": {"nombre": "AQR Style Premia UCITS, clase RAE EUR", "isin": "LU1662506093", "yahoo": "0P0001BD9S.F", "titulo": ("AQR STYLE PREMIA", "RAE EUR"),
             "desde": "2017-01-01", "archivo": "fondo_aqr.csv", "color": "#8a8d00",
             "ficha": "https://ironia.tech/alternativos/aqr-capital-management-llc/aqr-style-premia-ucit-rae-eurhdg/LU1662506093", "web": "IronIA", "corto": "aqr"},
+    # Desde el 31-12-2026 no está en ninguna de las dos estrategias («aparte»): el autor lo quiere solo aquí y en las correlaciones, para compararlo
+    "GloAllo": {"nombre": "Global Allocation R FI", "isin": "ES0116848005", "yahoo": "0P0000RREN.F", "titulo": ("GLOBAL ALLOCATION R",), "desde": "2010-01-01", "salto": 0.25,      # en marzo de 2020 varió un −16 % y un +20 % en un día
+                "archivo": "fondo_global.csv", "color": "#64748b", "ficha": QUEFONDOS + "ES0116848005", "web": "quefondos", "corto": "global_allocation", "aparte": True},
     # Cotizados en bolsa (26-12-2026): sin ficha ni histórico propio (sus precios no se guardan en datos/, que es público): 1 consulta al día cada uno. Se
     # comprueban con un motor que mide lo mismo («contraste»): lo ganado en 52 semanas, en dólares, no puede diferir más de FONDO_CONTRASTE puntos.
     "DBMFE": {"nombre": "iMGP DBi Managed Futures R EUR", "clase": "ETF", "isin": "LU2951555403", "yahoo": "DBMFE.PA", "titulo": ("DBI MANAGED FUTURES",), "desde": "2025-03-01",
@@ -438,12 +441,14 @@ FONDOS_B100 = {
     # Con el dólar cubierto (31-12-2026), lo que gana en euros no sigue al cambio: se comprueba en euros con LTPZ, el ETF de EE. UU. de esos mismos bonos (a más de 15 años), en dólares y con
     # dividendos (1 consulta más). Cubrir resta unos 2 puntos al año: del 04-2021 al 12-2026, la diferencia en 52 semanas fue de −8,1 a +3,3 puntos; de ahí su margen
     "TIPS10": {"nombre": "UBS TIPS 10+ con el dólar cubierto", "clase": "ETF", "isin": "LU1459803059", "yahoo": "TIP10E.MI", "titulo": ("TIPS 10+", "HEUR"), "desde": "2020-03-01",
-               "contraste": "LTPZ", "cubierto": True, "margen": 10, "color": "#64748b", "ficha": "https://finance.yahoo.com/quote/TIP10E.MI", "corto": "tips"},
+               "contraste": "LTPZ", "cubierto": True, "margen": 10, "color": "#5d3a2e", "ficha": "https://finance.yahoo.com/quote/TIP10E.MI", "corto": "tips"},
+    "BONOS20": {"nombre": "iShares $ Treasury Bond 20+ sin cubrir", "clase": "ETF", "isin": "IE00BFM6TC58", "yahoo": "DTLA.L", "titulo": ("TREASURY BOND 20+", "(ACC)"), "desde": "2018-05-01", "divisa": "USD",
+                "contraste": "TLT", "color": "#7c3aed", "ficha": "https://finance.yahoo.com/quote/DTLA.L", "corto": "bonos20"},
     # El mismo producto cotiza en euros (EGLN en Londres, PPFB en Xetra), pero Yahoo mezcla dólares y euros en EGLN hasta 2016 y PPFB empieza en 2021: se usa su cotización en dólares
     "ORO": {"nombre": "iShares Physical Gold", "clase": "ETC", "isin": "IE00B4ND3602", "yahoo": "IGLN.L", "titulo": ("ISHARES PHYSICAL GOLD",), "desde": "2011-01-01", "divisa": "USD",
             "contraste": "GLD", "color": "#e0a100", "ficha": "https://finance.yahoo.com/quote/IGLN.L", "corto": "oro"},
 }
-FONDO_MIN_DIAS, FONDO_SALTO = 600, 0.15           # días de historia que hacen falta la primera vez y mayor variación creíble de un día a otro
+FONDO_MIN_DIAS, FONDO_SALTO = 600, 0.15           # días de historia que hacen falta la primera vez y mayor variación creíble de un día a otro (salvo el «salto» propio de un fondo)
 FONDO_CONTRASTE = 8                               # puntos (salvo el «margen» propio de un cotizado)
 B100_LARGO_PASO = 4                               # «desde que hay datos»: un punto cada 4 semanas
 B100_PERIODOS, CORREL_MIN = (24, 52, 156, 260), 20   # periodos que se pueden elegir (semanas) y semanas en común que hacen falta para dar una correlación
@@ -2783,7 +2788,7 @@ def revisar_fondo(F, s, minimo):
     if (HOY - s.index[-1]).days > 10:
         raise RuntimeError(f"su último dato es del {s.index[-1]:%d-%m-%Y}: desfasado")
     salto = s.pct_change().abs()
-    if float(salto.max()) > FONDO_SALTO:
+    if float(salto.max()) > F.get("salto", FONDO_SALTO):
         raise RuntimeError(f"variación imposible el {salto.idxmax():%d-%m-%Y} ({float(salto.max()) * 100:.0f} % en un día)")
 
 
@@ -3596,7 +3601,7 @@ def main():
             if s_ is not None:
                 bloques.meta_simple(k, FONDO_INFO[k].get("fuente", "Yahoo Finance"), s_.index[-1], "W",
                                     publicacion=f"{FONDOS_B100[k]['nombre']} ({FONDOS_B100[k]['isin']}), {'precio' if 'clase' in FONDOS_B100[k] else 'valor liquidativo'}", url=FONDOS_B100[k]["ficha"],
-                                    valor_estado="SEGUNDA FUENTE" if FONDO_INFO[k].get("fallo") else "", origen=[nombre_fondo(k)])
+                                    valor_estado="SEGUNDA FUENTE" if FONDO_INFO[k].get("fallo") else "", origen=[nombre_fondo(k)])["solo_si_falla"] = bool(FONDOS_B100[k].get("aparte"))
     with parte("Estado de CAPE mundial"):
         if cm is not None:
             bloques.meta_simple("SIBLIS:CAPE", "Siblis Research", cm["fecha"], "M", publicacion="CAPE mundial (World CAPE ratio)",
@@ -4259,6 +4264,8 @@ def main():
             hay_f = [k for k in FONDOS_B100 if k in b100["s"]]
             empiezan = "Sus datos empiezan: " + "; ".join(f"{k}, {fondos[k].index[0]:%d-%m-%Y}" for k in hay_f) + "." if hay_f else ""
             for k in hay_f:
+                if FONDOS_B100[k].get("aparte"):
+                    empiezan += f" {k} no está en ninguna de las dos estrategias: sale solo para compararlo. Su último dato, del {fondos[k].index[-1]:%d-%m-%Y}."
                 if FONDO_INFO[k].get("antes"):
                     m_ = FONDOS_B100[k]["antes"]
                     empiezan += (f" {k}: antes de esa fecha se usa {m_}, el fondo cotizado en EE. UU. de la misma gestora y estrategia, con datos desde el {W[m_].index[0]:%d-%m-%Y}; en la vista "

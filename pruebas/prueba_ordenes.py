@@ -32,7 +32,7 @@ import seguidor  # noqa
 import simulacion as Z  # noqa
 import verificacion  # noqa
 
-MOV = {"index": (.0018, .024), "tercio": (.002, .028), "tips": (.001, .02), "tendencia": (.0009, .015), "neutral": (.0011, .008), "oro": (.0014, .022)}
+MOV = {"index": (.0018, .024), "tercio": (.002, .028), "bonos": (.001, .02), "tendencia": (.0009, .015), "neutral": (.0011, .008), "oro": (.0014, .022)}
 fecha = lambda v: f"{v:%Y-%m-%d}"
 SI_NO = ("paro", "inflacion", "curva", "bajo", "fed")
 FASES = ("normal", "correccion", "superada", "bajista", "suelo", "confirmado")

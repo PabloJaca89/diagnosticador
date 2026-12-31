@@ -9,7 +9,7 @@ from collections import namedtuple
 
 # Lo que se sabe cada viernes: ECY, CAPE, las tres alarmas (¿encendida?), ¿S&P 500 por debajo de su media de 40 semanas?, la fase («normal», «correccion», «superada», «bajista» o «suelo») y ¿da la Fed su señal?
 Dia = namedtuple("Dia", "ecy cape paro inflacion curva bajo fase fed")
-BLOQUES = ("tips", "tendencia", "neutral", "oro")        # los 4 de ANTIFRÁGIL, al 25 %
+BLOQUES = ("bonos", "tendencia", "neutral", "oro")        # los 4 de ANTIFRÁGIL, al 25 %
 MINIMO, APORTE, COSTE = 1001.0, 500.0, 0.001
 
 

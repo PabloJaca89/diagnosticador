@@ -2218,6 +2218,8 @@ def estado_html(sin_estado=()):
     """Tabla con la fecha, la publicación y el estado de cada serie. sin_estado: (nombre, fecha) de los datos que solo tienen fecha."""
     filas = [f'<tr><td>{e(k)}</td><td>—</td><td>—</td><td>{fd(_f(f))}</td><td>—</td><td>—</td><td></td></tr>' for k, f in sin_estado]
     for k, m in sorted(META.items(), key=lambda x: (x[1].get("fuente", ""), x[0])):
+        if m.get("solo_si_falla") and m.get("estado") == "AL DÍA" and not m.get("valor_estado"):        # su fecha ya está en la nota de la gráfica en base 100
+            continue
         with parte(f"Estado de {k}"):
             nombre = m.get("publicacion") or ""
             filas.append(f'<tr><td>{e(m.get("fuente", ""))}</td><td>{e(m.get("id", k))}</td><td>{e(nombre)}</td><td>{fd(f_obs(m))}</td>'
