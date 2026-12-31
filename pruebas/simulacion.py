@@ -9,7 +9,7 @@ from collections import namedtuple
 
 # Lo que se sabe cada viernes: ECY, CAPE, las tres alarmas (¿encendida?), ¿S&P 500 por debajo de su media de 40 semanas?, la fase («normal», «correccion», «superada», «bajista» o «suelo») y ¿da la Fed su señal?
 Dia = namedtuple("Dia", "ecy cape paro inflacion curva bajo fase fed")
-BLOQUES = ("ga", "tendencia", "neutral", "oro")          # los 4 de ANTIFRÁGIL, al 25 %
+BLOQUES = ("tips", "tendencia", "neutral", "oro")        # los 4 de ANTIFRÁGIL, al 25 %
 MINIMO, APORTE, COSTE = 1001.0, 500.0, 0.001
 
 
@@ -34,10 +34,10 @@ def dolar(cierres, umbral=0.05):
 
 
 class Cartera:
-    """La ADAPTATIVA: los fondos de indexación, Tercio, Gamma Global y los 4 bloques de ANTIFRÁGIL."""
+    """La ADAPTATIVA: los fondos de indexación, Tercio y los 4 bloques de ANTIFRÁGIL."""
     def __init__(self, capital, indexacion=0.0):
-        self.x = {"index": capital * indexacion, "tercio": capital * 0.20, "gamma": capital * 0.05}
-        resto = capital * (0.75 - indexacion)
+        self.x = {"index": capital * indexacion, "tercio": capital * 0.20}
+        resto = capital * (0.80 - indexacion)
         for b in BLOQUES:
             self.x[b] = resto / 4
 
