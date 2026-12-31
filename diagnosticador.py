@@ -3850,8 +3850,9 @@ def main():
                                     contrasta(k, semanal(s_), semanal(FONDO_INFO[k].get("patron")))
                                 else:
                                     contrasta(k, semanal(en_usd), W.get(FONDOS_B100[k]["contraste"]))
-                            except RuntimeError as ex:      # no es de fiar: hoy no sale
+                            except RuntimeError as ex:      # no es de fiar: hoy no sale, tampoco en la tendencia por motor
                                 ERRORES.append((nombre_fondo(k), str(ex)[:120]))
+                                fondos[k] = None
                                 continue
                         w_ = semanas_fondo(en_usd, idx, con_prov)
                         if w_ is not None:
