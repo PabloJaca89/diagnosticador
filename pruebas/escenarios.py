@@ -679,8 +679,8 @@ def revisa_bonos(plano, txt, idx):
     mal += [f"el control de datos nombra «{q}» sin que haya fallado" for f in re.findall(r"<tr>.*?</tr>", control.group(0) if control else "", re.S) for q in SOLO_GRAFICA[:1] if q in f and re.findall(r'class="est"[^>]*>([^<]*)<', f) == ["AL DÍA"]]
     if '"GloAllo"' in idx.partition('id="b100-datos"')[2].partition("</script>")[0] and not re.search(r"GloAllo no está en ninguna de las dos estrategias: sale solo para compararlo\. Su último dato, del \d\d-\d\d-\d{4}\.", plano):
         mal.append("la gráfica en base 100 no dice qué es GloAllo o la fecha de su último dato")
-    sin_control = re.sub(r"^DETECTOR DE FALLOS:.*$", "", txt, flags=re.M)
-    return mal + [f"{donde} todavía nombra «{q}»" for donde, x, qs in (("el texto", txt, FUERA), ("la página", idx, FUERA), ("el texto", sin_control, SOLO_GRAFICA), ("la página, fuera de la gráfica,", SUYO.sub(" ", idx), SOLO_GRAFICA)) for q in qs if q in x]
+    sin_control = lambda t: re.sub(r"^DETECTOR DE FALLOS:.*$", "", t, flags=re.M)       # la página lleva también el texto entero, para copiarlo
+    return mal + [f"{donde} todavía nombra «{q}»" for donde, x, qs in (("el texto", txt, FUERA), ("la página", idx, FUERA), ("el texto", sin_control(txt), SOLO_GRAFICA), ("la página, fuera de la gráfica,", SUYO.sub(" ", sin_control(idx)), SOLO_GRAFICA)) for q in qs if q in x]
 
 
 def revisa(g, caso, espera, fecha):
