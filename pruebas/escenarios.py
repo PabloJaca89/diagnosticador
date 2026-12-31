@@ -177,6 +177,26 @@ FECHAS = ["2001-03-02", "2003-01-03", "2003-04-04", "2006-06-02", "2007-08-03", 
           "2018-12-21", "2019-03-01", "2020-03-13", "2020-04-03", "2020-05-15", "2020-06-05", "2022-04-01", "2022-05-06", "2022-06-17", "2022-10-14", "2022-12-02", "2023-02-03", "2024-10-04", "2025-04-04", "2026-11-27"]
 SENAL = {"salidas": "Salidas de fondos (Fed)", "estres_extremo": "Estrés de crédito extremo", "media200": "Precio cerca de su media de 200 semanas", "credito_giro": "Crédito girando a la baja desde un pico",
          "liquidez": "Liquidez", "cap_largo": "Capitulación a largo", "vix_contango": "VIX vuelve a contango", "confirmacion": TEN, "hundimiento": HUN, "recuperacion": REC}
+# Dos señales de consulta salen de cifras que su fuente vuelve a calcular después de publicarlas. La Fed de Chicago rehace cada semana toda la historia de su índice (NFCI): menos de 0,02 puntos, y menos cuanto
+# más atrás (chicagofed.org/publications/blogs/chicago-fed-insights/2020/nfci-revisions). La Reserva Federal corrige las salidas de fondos cada trimestre. senales.csv lleva las de un solo día: una semana que
+# estaba en el límite puede cambiar sin que haya ningún error (el 31-12-2026, la del 03-04-2015). Las que no lo estaban, no.
+RETOQUE = {"liquidez": 0.02, "salidas": 0.05}            # puntos del NFCI; de las salidas, un 5 %
+
+
+def segunda(k, viernes, fred, etf=None, fondos=None, t=0, **_):
+    """Una de esas dos señales por el segundo cálculo (verificacion.py), con la última cifra de su fuente retocada: t = -1, a la baja; 0, tal cual; 1, al alza."""
+    import verificacion
+    if k == "salidas":
+        return verificacion.salidas_de_fondos(*({d: x * (1 + t * RETOQUE[k]) for d, x in (s if s is not None else {}).items()} for s in (etf, fondos)), fred.get("CPIAUCSL"))
+    dia = lambda d: d.date() if hasattr(d, "date") else d
+    nfci = {dia(d): float(x) for d, x in (fred["NFCI"] if fred.get("NFCI") is not None else {}).items() if x == x and dia(d) <= dia(viernes)}
+    if nfci:
+        nfci[max(nfci)] += t * RETOQUE[k]
+    return verificacion.calcular(viernes, fred={**{s: fred.get(s) for s in ("WALCL", "WTREGEN", "RRPONTSYD")}, "NFCI": nfci})["senales"][SENAL[k]]
+
+
+def en_el_limite(k, **entrada):
+    return segunda(k, t=-1, **entrada) != segunda(k, t=1, **entrada)
 
 
 FONDOS = {"GEAR": ("0P00013398.F", "IE00BLP5S460", "Jupiter Merian Glb Eq Abs Rt L € H Acc", "2011-11-24", 1.0, .00018), "AQR": ("0P0001BD9S.F", "LU1662506093", "AQR Style Premia UCITS RAE EUR", "2017-10-19", 100.0, .0002),
@@ -412,6 +432,14 @@ def prepara(caso):
     import reglas
     import verificacion
     V_ = g.ULTIMO_VIERNES
+    calcular = verificacion.calcular
+
+    def anotando(*a, **k):
+        """El segundo cálculo, apuntando lo que recibe: lo usa revisa en los sábados del pasado (RETOQUE)."""
+        g.RESULTADO.setdefault("entrada", {**dict(zip(("viernes", "spy", "vix", "vix3m", "fred", "ecy", "etf", "fondos"), a)), **k})
+        return calcular(*a, **k)
+    if fecha:
+        verificacion.calcular = anotando
 
     def corta(nombre, a, x):
         """Lo que se sabía ese día: cada dato, desde que se publica."""
@@ -762,7 +790,9 @@ def revisa(g, caso, espera, fecha):
             if a is None and not b:                             # esa serie aún no existía
                 continue
             if a != b and not (k == "CAPE" and abs(a / b - 1) < 0.002 or k == "curva de tipos" and abs(a - b) < 0.02):      # Shiller y FRED retocan sus cifras de un mes a otro
-                mal.append(f"{k}: la web decide {a} y la simulación {b}")
+                c = next((c for c, n in SENAL.items() if n == k and c in RETOQUE), None)
+                if not c or segunda(c, **R["entrada"]) != a or not en_el_limite(c, **R["entrada"]):
+                    mal.append(f"{k}: la web decide {a} y la simulación {b}")
     if not C.get("rompe") and not espera.get("sin_ordenes") and [x for x in g.PARTES_ROTAS] and not fecha:
         mal.append(f"partes con error: {g.PARTES_ROTAS[:3]}")
     from prueba_ordenes import bolsa_cerrada                          # ningún «cierre del…» puede ser de un día sin bolsa: el 26-12-2026 decía «cierre del 25-12-2026»

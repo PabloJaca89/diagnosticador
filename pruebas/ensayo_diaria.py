@@ -4,8 +4,10 @@ de actualizar.yml tal como están escritos, en una copia del repositorio que no 
   1. Un día normal: se publica, con la libreta de órdenes, usando el programa comprobado y sin subir nada privado.
   2. Con un cambio sin comprobar en main (aquí, roto a propósito): se usa el último comprobado y la web lo dice.
   3. Un día en que el programa se para entero: la web queda como estaba, con el aviso rojo arriba.
-  4. La comprobación histórica que se lanza a mano (comprobacion.yml): cuenta las mismas semanas con cada señal, y con peligro, que senales.csv.
+  4. La comprobación histórica que se lanza a mano (comprobacion.yml): cuenta las mismas semanas con cada señal, y con peligro, que senales.csv. Las dos señales de
+     consulta cuya fuente rehace cifras ya publicadas (RETOQUE, en escenarios.py), las mismas que el segundo cálculo con los datos de hoy.
 """
+import copy
 import csv
 import datetime as dt
 import json
@@ -68,21 +70,83 @@ class Trabajo:
                 self.mal = True
 
 
-def semanas(d):
-    """Las semanas con cada señal (hasta 3 años antes del último dato, que son las que se pueden evaluar), frente a las de la simulación."""
+# Se ejecuta en la copia, con lo grabado: los viernes en que se cumple cada señal de RETOQUE según verificacion.py, con lo que se había publicado ese día, y los que no salen como en senales.csv pero estaban en el límite
+SEGUNDA_CUENTA = """
+import csv, datetime as dt, json, sys
+sys.path[:0] = [".", "pruebas"]
+import diagnosticador as g, escenarios as e
+serie = lambda s: {d.date(): float(x) for d, x in g.fred(s).items()}
+fred = {s: serie(s) for s in ("WALCL", "WTREGEN", "RRPONTSYD", "NFCI", "CPIAUCSL")}
+fin = lambda d: dt.date(d.year + (d.month + 2) // 12, (d.month + 2) % 12 + 1, 1) - dt.timedelta(days=1)
+z1 = [{d: (x, fin(d) + dt.timedelta(days=72)) for d, x in serie(s).items()} for s in ("BOGZ1FA563064100Q", "BOGZ1FA653064100Q")]
+o = {k: {"si": [], "limite": []} for k in e.RETOQUE}
+for y in csv.DictReader(open("pruebas/senales.csv", encoding="utf-8")):
+    w = dt.date.fromisoformat(y["viernes"])
+    etf, fondos = ({d: x for d, (x, sale) in s.items() if sale <= w} for s in z1)
+    for k in o:
+        q = dict(viernes=w, fred=fred, etf=etf, fondos=fondos)
+        si = bool(e.segunda(k, **q))
+        if si:
+            o[k]["si"].append(y["viernes"])
+        if si != (int(y[k]) > 0) and e.en_el_limite(k, **q):
+            o[k]["limite"].append(y["viernes"])
+print("CUENTA " + json.dumps(o))
+"""
+
+
+def segunda_cuenta(cwd, env):
+    r = subprocess.run([sys.executable, "-c", SEGUNDA_CUENTA], cwd=cwd, env={**env, "GRABAR": "0", "REHACER": "1", "FRED_API_KEY": "sin-consultas"}, capture_output=True, text=True)
+    m = re.search(r"^CUENTA (.*)$", r.stdout, re.M)
+    if not m:
+        raise RuntimeError("la segunda cuenta no ha salido: " + r.stderr[-400:])
+    return json.loads(m.group(1))
+
+
+def simuladas(d):
+    """Las filas de senales.csv y hasta qué día se puede evaluar una señal: 3 años antes del último dato."""
     with open(os.path.join(RAIZ, "pruebas", "senales.csv"), encoding="utf-8") as f:
-        filas = list(csv.DictReader(f))
-    hasta = f"{dt.date.fromisoformat(d['datos_hasta']) - dt.timedelta(weeks=156)}"
+        return list(csv.DictReader(f)), f"{dt.date.fromisoformat(d['datos_hasta']) - dt.timedelta(weeks=156)}"
+
+
+def semanas(d, otra):
+    """Las semanas con cada señal, frente a las de la simulación. otra: segunda_cuenta."""
+    filas, hasta = simuladas(d)
     cuenta = {n: k for k, n in escenarios.SENAL.items()}
     mal = [] if len([x for x in d["senales"] if x["nombre"] in cuenta]) == len(cuenta) else ["faltan señales en la comprobación histórica"]
     for x in d["senales"]:
         k = cuenta.get(x["nombre"])
-        n = sum(int(y[k]) > 0 for y in filas if f"{x['desde']}-01-01" <= y["viernes"] <= hasta) if k else 0
+        si = {y["viernes"] for y in filas if int(y[k]) > 0} if k else set()
+        if k in otra:                         # su fuente rehace cifras ya publicadas: se cuenta con las de hoy, y de lo que dice senales.csv solo puede cambiar lo que estaba en el límite
+            raras = sorted((set(otra[k]["si"]) ^ si) - set(otra[k]["limite"]))
+            if raras:
+                mal.append(f"{x['nombre']}: con los datos de hoy cambian semanas que no estaban en el límite: {raras[:5]}")
+            si = set(otra[k]["si"])
+        n = sum(f"{x['desde']}-01-01" <= v <= hasta for v in si)
         if k and hasta <= filas[-1]["viernes"] and n != x["semanas"]:
-            mal.append(f"{x['nombre']}: la comprobación histórica cuenta {x['semanas']} semanas y la simulación {n}")
+            mal.append(f"{x['nombre']}: la comprobación histórica cuenta {x['semanas']} semanas y {'el segundo cálculo' if k in otra else 'la simulación'} {n}")
     n = sum(simulacion.peligro(prueba_ordenes.del_dia(y)) for y in filas if y["viernes"] <= "2026-12-04")
     if d["semanas_peligro"] != n:
         mal.append(f"peligro: la comprobación histórica cuenta {d['semanas_peligro']} semanas y la simulación {n}")
+    return mal
+
+
+def revisa_semanas(d, otra):
+    """semanas y, si todo cuadra, que se queja cuando tiene que hacerlo: con una semana de más en cada señal, y con una que cambia sin estar en el límite aunque las dos cuentas digan lo mismo."""
+    mal, (filas, hasta) = semanas(d, otra), simuladas(d)
+    if mal or hasta > filas[-1]["viernes"]:
+        return mal
+    for k, x in enumerate(d["senales"]):
+        if x["nombre"] in escenarios.SENAL.values():
+            z = copy.deepcopy(d)
+            z["senales"][k]["semanas"] += 1
+            if len(semanas(z, otra)) != 1:
+                mal.append(f"la prueba no ve una semana de más en {x['nombre']}")
+    for k in otra:
+        z, o = copy.deepcopy(d), copy.deepcopy(otra)
+        next(x for x in z["senales"] if x["nombre"] == escenarios.SENAL[k])["semanas"] -= 1
+        o[k]["si"].remove(next(v for v in o[k]["si"] if v not in o[k]["limite"]))
+        if len(semanas(z, o)) != 1:
+            mal.append(f"la prueba no ve que en {escenarios.SENAL[k]} cambia una semana que no estaba en el límite")
     return mal
 
 
@@ -143,7 +207,7 @@ def dia(caso):
             if t.mal or hecha == "2000":
                 mal.append("no se ha hecho: " + " · ".join(t.log[-4:]))
             else:
-                mal += semanas(json.loads(g("git show origin/main:docs/comprobacion.json")))
+                mal += revisa_semanas(json.loads(g("git show origin/main:docs/comprobacion.json")), segunda_cuenta(w, env))
             if [x for x in subidos if not x.startswith("docs/comprobacion.") and x != "pruebas/comprobado.json"]:
                 mal.append(f"ha subido lo que no debía: {subidos}")
         elif caso == "programa que se para":
