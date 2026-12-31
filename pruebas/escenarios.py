@@ -164,7 +164,7 @@ SITUACIONES = {
     "no_coincide": {"cambia_segundo": True, "espera": {"datos": {"paro": None}, "avisa": "Alarma del paro"}},
     "sin_segundo": {"rompe": ["verificacion.calcular"], "espera": {"peligro": None, "tramo": None, "ecy": None, "dolar": None, "avisa": "Segundo cálculo"}},
     "dato_imposible": {"vix": 450.0, "espera": {"avisa": "VIX: valor imposible"}},
-    "fondos": {"fondos": "bien", "espera": {}},                      # la vista en base 100 con tres fondos y tres cotizados simulados, de 2011 a 2025
+    "fondos": {"fondos": "bien", "espera": {}},                      # la vista en base 100 con cuatro fondos y cuatro cotizados simulados, de 2011 a 2025
     "fondos_mal": {"fondos": "mal", "espera": {"avisa": "Tercio Capital A"}},
     "fondos_moneda": {"fondos": "moneda", "espera": {"avisa": "UBS TIPS 10+"}},
     "errores": {"rompe": ["reglas.que_toca", "svg_medidor", "bloques.b_credito", "resumen_amplitud", "bloques.estado_html"], "espera": {"sin_ordenes": True}},
@@ -181,8 +181,9 @@ SENAL = {"salidas": "Salidas de fondos (Fed)", "estres_extremo": "Estrés de cr�
 
 FONDOS = {"GEAR": ("0P00013398.F", "IE00BLP5S460", "Jupiter Merian Glb Eq Abs Rt L € H Acc", "2011-11-24", 1.0, .00018), "AQR": ("0P0001BD9S.F", "LU1662506093", "AQR Style Premia UCITS RAE EUR", "2017-10-19", 100.0, .0002),
           "TERCIO": ("0P0001OR4G.F", "ES0174115040", "Tercio Capital A FI", "2022-03-25", 10.0, .00024), "TIPS10": ("TIP10E.MI", "LU1459803059", "UBS BBG TIPS 10+ UCITS ETF hEUR acc", "2020-03-31", 13.0, .00026),
+          "GloAllo": ("0P0000RREN.F", "ES0116848005", "Global Allocation R FI", "2018-01-03", 10.0, .00026), "BONOS": ("DTLA.L", "IE00BFM6TC58", "iShares $ Treasury Bond 20+yr UCITS ETF USD (Acc)", "2018-05-10", 5.0, .00015),
           "DBMFE": ("DBMFE.PA", "LU2951555403", "iMGP DBi Managed Futures R EUR ETF", "2025-04-28", 95.0, .0008), "ORO": ("IGLN.L", "IE00B4ND3602", "iShares Physical Gold ETC", "2011-04-08", 29.0, .0002)}
-EN_DOLARES = ("ORO",)                                                   # los demás, en euros
+EN_DOLARES = ("ORO", "BONOS")                                                   # los demás, en euros
 GANA_LTPZ = {"bien": 1.085, "mal": 1.11, "moneda": 1.085}               # TIPS10 se comprueba con LTPZ, que aquí gana en 52 semanas un 8,5 % más que él (cabe en su margen, 10 puntos) o un 11 % más (no cabe)
 
 
@@ -191,11 +192,12 @@ def valores(k, hasta):
     import math
     import pandas as pd
     _, _, _, ini, v0, m = FONDOS[k]
-    return [(d, v0 * math.exp(m * n + .03 * math.sin(n / 37 + len(k)) - .03 * math.sin(len(k)))) for n, d in enumerate(pd.bdate_range(ini, hasta))]
+    sube = lambda d: 1.2 if k == "GloAllo" and d >= pd.Timestamp("2020-03-18") else 1        # Global Allocation subió de verdad un 20 % ese día: no es un error
+    return [(d, sube(d) * v0 * math.exp(m * n + .03 * math.sin(n / 37 + len(k)) - .03 * math.sin(len(k)))) for n, d in enumerate(pd.bdate_range(ini, hasta))]
 
 
 def fuentes_simuladas(modo, hasta):
-    """Yahoo y las fichas de los fondos. «mal»: un fondo que no es el que se pide, otro que no cuadra con su ficha, otro con una variación imposible, uno en otra moneda y dos cotizados que
+    """Yahoo y las fichas de los fondos. «mal»: un fondo que no es el que se pide, otro que no cuadra con su ficha, otro con una variación imposible, dos en otra moneda y tres cotizados que
     no cuadran con el que mide lo mismo. «moneda»: todos en otra moneda."""
     import requests
     _get = requests.get
@@ -219,7 +221,7 @@ def fuentes_simuladas(modo, hasta):
                     nombre = "Jupiter Merian World Equity L EUR Acc"
                 if modo == "mal" and f == "TERCIO":
                     px[-400:] = [x * 1.5 for x in px[-400:]]
-                c = json.dumps({"chart": {"result": [{"meta": {"currency": "USD" if (f in EN_DOLARES) != (modo == "moneda" or modo == "mal" and f == "ORO") else "EUR", "longName": nombre}, "timestamp": [int(d.timestamp()) + 43200 for d, _ in v], "indicators": {"quote": [{"close": px}]}}]}})
+                c = json.dumps({"chart": {"result": [{"meta": {"currency": "USD" if (f in EN_DOLARES) != (modo == "moneda" or modo == "mal" and f in ("ORO", "GloAllo")) else "EUR", "longName": nombre}, "timestamp": [int(d.timestamp()) + 43200 for d, _ in v], "indicators": {"quote": [{"close": px}]}}]}})
             else:
                 d, x = v[-2]
                 x *= 1.02 if modo == "mal" and f == "AQR" else 1
@@ -650,7 +652,10 @@ def revisa_neutral(plano, txt):
 # Los bonos largos de EE. UU. (31-12-2026), escrito aquí aparte de reglas.py: qué ETF lleva cada estrategia y cómo lleva el dólar cada uno
 BONOS = {"ADAPTATIVA": {"IE00BFM6TC58"}, "PERMANENTE": {"LU1459803059"}}
 DOLAR = {"LU1459803059": "con el dólar cubierto", "IE00BFM6TC58": "sin cubrir"}
-FUERA = ("Gamma Global", "ES0140794001", "Global Allocation", "GloAllo", "ES0116848005", "LU1459802838")            # lo que salió ese día y no puede quedar en ningún sitio: dos fondos y el ETF de TIPS sin cubrir
+FUERA = ("Gamma Global", "ES0140794001", "LU1459802838")            # lo que salió ese día y no puede quedar en ningún sitio: un fondo y el ETF de TIPS sin cubrir
+SOLO_GRAFICA = ("Global Allocation", "GloAllo", "ES0116848005")      # también salió de las dos estrategias: el autor lo quiere solo en la gráfica en base 100 y en las correlaciones
+# ... que son esa sección, sus datos y sus explicaciones («info-datos», que se miran una a una); y, solo el día en que falle, el control de cada dato
+SUYO = re.compile(r'<h2>Evolución en base 100 .*?(?=<h2)|<summary>Fecha, publicación y estado de cada serie.*?</table>|<div class="detector .*?</section>|<script id="(?:b100|info)-datos".*?</script>', re.S)
 
 
 def revisa_bonos(plano, txt, idx):
@@ -668,7 +673,16 @@ def revisa_bonos(plano, txt, idx):
     sim = idx.partition('id="sim-datos"')[2].rpartition("hazPDF")[0]     # entero: también los nombres de las casillas
     if "bonos largos de EE. UU." not in sim or "TIPS" in sim:
         mal.append("el simulador no pide los bonos largos de EE. UU., o todavía pide los TIPS")
-    return mal + [f"{donde} todavía nombra «{q}»" for donde, x in (("el texto", txt), ("la página", idx)) for q in FUERA if q in x]
+    info = re.search(r'<script id="info-datos" type="application/json">(.*?)</script>', idx, re.S)
+    mal += [f"la explicación «{k}» nombra «{q}»" for k, v in json.loads(info.group(1).replace("<\\/", "</")).items() for q in SOLO_GRAFICA if k != "base100" and q in str(v)] if info else ["no están las explicaciones"]
+    control = re.search(r"<summary>Fecha, publicación y estado de cada serie.*?</table>", idx, re.S)
+    mal += [f"el control de datos nombra «{q}» sin que haya fallado" for f in re.findall(r"<tr>.*?</tr>", control.group(0) if control else "", re.S) for q in SOLO_GRAFICA[:1] if q in f and re.findall(r'class="est"[^>]*>([^<]*)<', f) == ["AL DÍA"]]
+    graf = re.search(r'id="b100-datos" type="application/json">(.*?)</script>', idx, re.S)
+    if graf and "GloAllo" in ((json.loads(graf.group(1).replace("<\\/", "</")) or {}).get("s") or {}) and not re.search(r"GloAllo no está en ninguna de las dos estrategias: sale solo para compararlo\. Su último dato, del \d\d-\d\d-\d{4}\.", plano):
+        mal.append("la gráfica en base 100 no dice qué es GloAllo o la fecha de su último dato")
+    sin_control = lambda t: re.sub(r"^DETECTOR DE FALLOS:.*$", "", t, flags=re.M)       # la página lleva también el texto entero, para copiarlo
+    return mal + [f"{donde} todavía nombra «{q}»" for donde, x, qs in (("el texto", txt, FUERA), ("la página", idx, FUERA), ("el texto", sin_control(txt), SOLO_GRAFICA), ("la página, fuera de la gráfica,", SUYO.sub(" ", sin_control(idx)), SOLO_GRAFICA)) for q in qs if q in x]
+
 
 def revisa(g, caso, espera, fecha):
     """Lo que ha decidido la web, frente a lo que se espera y frente a las reglas aplicadas aparte. Devuelve los fallos."""
