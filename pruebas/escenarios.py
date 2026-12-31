@@ -177,9 +177,9 @@ FECHAS = ["2001-03-02", "2003-01-03", "2003-04-04", "2006-06-02", "2007-08-03", 
           "2018-12-21", "2019-03-01", "2020-03-13", "2020-04-03", "2020-05-15", "2020-06-05", "2022-04-01", "2022-05-06", "2022-06-17", "2022-10-14", "2022-12-02", "2023-02-03", "2024-10-04", "2025-04-04", "2026-11-27"]
 SENAL = {"salidas": "Salidas de fondos (Fed)", "estres_extremo": "Estrés de crédito extremo", "media200": "Precio cerca de su media de 200 semanas", "credito_giro": "Crédito girando a la baja desde un pico",
          "liquidez": "Liquidez", "cap_largo": "Capitulación a largo", "vix_contango": "VIX vuelve a contango", "confirmacion": TEN, "hundimiento": HUN, "recuperacion": REC}
-# Dos señales de consulta salen de cifras que su fuente vuelve a calcular después de publicarlas. La Fed de Chicago rehace cada semana toda la historia de su índice (NFCI): menos de 0,02 puntos, y menos cuanto
-# más atrás (chicagofed.org/publications/blogs/chicago-fed-insights/2020/nfci-revisions). La Reserva Federal corrige las salidas de fondos cada trimestre. senales.csv lleva las de un solo día: una semana que
-# estaba en el límite puede cambiar sin que haya ningún error (el 31-12-2026, la del 03-04-2015). Las que no lo estaban, no.
+# Dos señales de consulta salen de cifras que su fuente vuelve a calcular después de publicarlas. La Fed de Chicago rehace cada semana toda la historia de su índice (NFCI): suele cambiar menos de 0,02 puntos en
+# las ocho últimas semanas, y menos cuanto más atrás (chicagofed.org/publications/blogs/chicago-fed-insights/2020/nfci-revisions). La Reserva Federal corrige las salidas de fondos cada trimestre. senales.csv lleva
+# las de un solo día: una semana que estaba en el límite puede cambiar sin que haya ningún error (el 31-12-2026, la del 03-04-2015). Las que no lo estaban, no.
 RETOQUE = {"liquidez": 0.02, "salidas": 0.05}            # puntos del NFCI; de las salidas, un 5 %
 
 
