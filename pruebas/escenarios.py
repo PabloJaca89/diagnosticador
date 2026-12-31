@@ -582,7 +582,7 @@ def prepara(caso):
 
 
 # La PERMANENTE (27-12-2026): {ISIN: %}, escrito aquí aparte de reglas.py
-PERMANENTE = {"IE00BRKWGL70": 20, "IE0003XJA0J9": 20, "LU2951555403": 10, "IE00B4ND3602": 10, "ES0116848005": 10, "IE00BLP5S460": 10, "ES0174115040": 20}
+PERMANENTE = {"IE00BRKWGL70": 20, "IE0003XJA0J9": 20, "LU2951555403": 10, "IE00B4ND3602": 10, "LU1459802838": 10, "IE00BLP5S460": 10, "ES0174115040": 20}
 
 
 def revisa_permanente(plano, txt):
@@ -624,6 +624,30 @@ def revisa_neutral(plano, txt):
     return mal + ([] if sum(NEUTRAL.values()) == 25 else ["market neutral: no suma el 25 %"])
 
 
+# Los TIPS largos (31-12-2026), escrito aquí aparte de reglas.py: el ETF de cada estrategia y cómo lleva el dólar
+TIPS = {"ADAPTATIVA": "con el dólar cubierto, LU1459803059", "PERMANENTE": "sin cubrir (LU1459802838)"}
+FUERA = ("Global Allocation", "Gamma Global")            # los fondos que salieron ese día de las dos estrategias
+
+
+def revisa_tips(plano, txt, idx):
+    """Cada estrategia dice su ETF de TIPS y no el de la otra, y no queda ningún rastro de los fondos que salieron: ni en las INSTRUCCIONES ni en el simulador."""
+    mal = []
+    for donde, x, fin in (("el texto", txt, "GAMMA DE LOS CREADORES"), ("la página", plano, "Pesos a ")):
+        ada, _, per = x.partition("INSTRUCCIONES DE LA ADAPTATIVA")[2].partition("INSTRUCCIONES DE LA PERMANENTE")
+        per, corta, _ = per.partition(fin)
+        if not corta:
+            mal.append(f"TIPS largos: no se encuentran las INSTRUCCIONES en {donde}")
+        for cual, trozo in (("ADAPTATIVA", ada), ("PERMANENTE", per)):
+            if TIPS[cual] not in trozo:
+                mal.append(f"TIPS largos: {donde} no dice «{TIPS[cual]}» en la {cual}")
+            otro = next(q[-13:].strip("()") for k, q in TIPS.items() if k != cual)
+            mal += [f"{donde}: en la {cual} sale «{q}»" for q in (*FUERA, otro.split()[-1]) if q in trozo]
+    sim = idx.partition('id="sim-datos"')[2].partition("hazPDF")[0]
+    if "TIPS largos" not in sim or any(q in sim for q in FUERA):
+        mal.append("el simulador no pide los TIPS largos, o todavía pide un fondo que ya no está")
+    return mal
+
+
 def revisa(g, caso, espera, fecha):
     """Lo que ha decidido la web, frente a lo que se espera y frente a las reglas aplicadas aparte. Devuelve los fallos."""
     import reglas
@@ -642,6 +666,7 @@ def revisa(g, caso, espera, fecha):
     if "pagina" not in espera:
         mal += revisa_permanente(plano, txt)
         mal += revisa_neutral(plano, txt)
+        mal += revisa_tips(plano, txt, idx)
     if espera.get("sin_ordenes"):
         if any(b != reglas.FALTA for _, b, _ in R["toca"]):
             mal.append(f"tendría que decir que no se puede decidir y dice {R['toca']}")

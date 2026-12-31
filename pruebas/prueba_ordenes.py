@@ -32,7 +32,7 @@ import seguidor  # noqa
 import simulacion as Z  # noqa
 import verificacion  # noqa
 
-MOV = {"index": (.0018, .024), "tercio": (.002, .028), "gamma": (.0004, .002), "ga": (.001, .012), "tendencia": (.0009, .015), "neutral": (.0011, .008), "oro": (.0014, .022)}
+MOV = {"index": (.0018, .024), "tercio": (.002, .028), "tips": (.001, .02), "tendencia": (.0009, .015), "neutral": (.0011, .008), "oro": (.0014, .022)}
 fecha = lambda v: f"{v:%Y-%m-%d}"
 SI_NO = ("paro", "inflacion", "curva", "bajo", "fed")
 FASES = ("normal", "correccion", "superada", "bajista", "suelo", "confirmado")
@@ -545,12 +545,12 @@ def cambios_del_dolar(g):
 def dos_fondos():
     """La simulación con dos fondos de indexación, contada a mano."""
     v = [Z.primer_viernes_de(2001, 3) + dt.timedelta(7 * k) for k in range(12)]
-    cero = {k: 0.0 for k in ("index", "acwi", "tercio", "gamma", *Z.BLOQUES)}
+    cero = {k: 0.0 for k in ("index", "acwi", "tercio", *Z.BLOQUES)}
     compra = Z.Dia(3.0, 25, False, False, False, False, "suelo", False)
-    def fin(fondo, sp, ac):                                 # bolsa barata y con suelo: 90.000 € en marzo, abril y mayo de 2001, un tercio cada mes, y 500 € en marzo. Sin Tercio ni Gamma no hay tope que mirar
+    def fin(fondo, sp, ac):                                 # bolsa barata y con suelo: 96.000 € en marzo, abril y mayo de 2001, un tercio cada mes, y 500 € en marzo. Aquí Tercio no llega a su tope
         r = [dict(cero, index=sp if k == 11 else 0.0, acwi=ac if k == 11 else 0.0) for k in range(12)]
         return Z.simular(v, [compra] * 12, r, 120000.0, fondo=fondo)["cartera"].x["index"]
-    una, abril = 30000 * .999, Z.primer_viernes_de(2001, 4)
+    una, abril = 32000 * .999, Z.primer_viernes_de(2001, 4)
     dentro = ["caro" if x < abril else "barato" for x in v]
     mal = []
     for que, da, sale in (("todo sin moverse", fin(dentro, 0, 0), 3 * una + 499.5), ("sube el ACWI", fin(dentro, 0, .1), 3 * una + 499.5 + .1 * (una + 499.5)),
@@ -568,8 +568,8 @@ def pasado(g):
     if huella(g) != pas["huella"] or [list(x) for x in g.PASADO] != pas["tabla"]:
         mal.append("«Qué habría pasado» no corresponde a estas reglas: hay que repetir la simulación con dinero (estudio-plan-indicadores-25-12-2026, tabla_web.py) y poner su resultado en PASADO y en pasado.json")
     c = Z.Cartera(100.0, 0.3)                              # los pesos al empezar: los de las reglas, y que sumen el dinero que hay (28-12-2026: al subir Tercio sumaban 105)
-    if abs(c.total() - 100) > 1e-9 or abs(c.x["tercio"] - g.FIJO) > 1e-9 or abs(c.x["gamma"] - g.FIJO_GAMMA) > 1e-9:
-        mal.append(f"la simulación no empieza con los pesos de las reglas: Tercio {c.x['tercio']:.1f}, Gamma {c.x['gamma']:.1f} y en total {c.total():.1f} de 100")
+    if abs(c.total() - 100) > 1e-9 or abs(c.x["tercio"] - g.FIJO) > 1e-9 or abs(c.anti() - (100 - g.FIJO - 30)) > 1e-9 or set(c.x) != {"index", "tercio", *Z.BLOQUES}:       # todo lo que no es Tercio se mueve (31-12-2026: sin Gamma Global)
+        mal.append(f"la simulación no empieza con los pesos de las reglas: Tercio {c.x['tercio']:.1f}, ANTIFRÁGIL {c.anti():.1f} y en total {c.total():.1f} de 100; piezas, {sorted(c.x)}")
     if cambios_del_dolar(g) != pas.get("dolar"):
         mal.append(f"«Qué habría pasado» no está hecha con la regla del dólar de estas reglas: {cambios_del_dolar(g)}")
     return mal
@@ -768,7 +768,7 @@ AVERIAS = [
     ("tope de Tercio al revés", "'a la indexación' if m['que'] == 'compra' else 'a ANTIFRÁGIL'}. Si", "'a ANTIFRÁGIL' if m['que'] == 'compra' else 'a la indexación'}. Si"),
     ("la orden sale todo el mes", '(hoy - pd.Timestamp(m["viernes"])).days <= 7', 'True'),
     ("Tercio se vende hasta su tamaño inicial, y no solo lo que pasa del tope", 'vende solo lo que pase de ese {TOPE_TERCIO} %', 'véndelo hasta el {FIJO} %'),
-    ("tope de Tercio en el 20 %, como antes", 'TOPE_TERCIO = 20, 5, 25', 'TOPE_TERCIO = 20, 5, 20'),
+    ("tope de Tercio en el 20 %, como antes", 'TOPE_TERCIO = 20, 25', 'TOPE_TERCIO = 20, 20'),
     ("libreta dañada dada por buena", 'raise ValueError("las órdenes apuntadas no salen de sus datos")', 'pass'),
     ("no sabe que el Viernes Santo es festivo", ' or d == pd.Timestamp(easter(d.year)) - pd.Timedelta(days=2)', ''),
     ("no sabe que el festivo del sábado se guarda el viernes", ' or (s.month, s.day) in fijos)', ')'),

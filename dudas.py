@@ -75,7 +75,7 @@ def construir(hoy, d, md, fecha_ecy, cape_t, toca, est):
            f"- {reglas.FRASE_FASE[d['fase']]}." + (f" {tablero.explica_fase(d, md)}" if d["fase"] else "") + f" Señal de la Fed: {'sí' if d['fed'] else 'no se sabe' if d['fed'] is None else 'no'} (balance, {num(md['fed'], 1)} % en {reglas.FED_SEMANAS} semanas).",
            "- Qué toca, según la web:"] + [f"  · {a}: {b}. {c}" for a, b, c in toca]
     ctx += ["Las reglas completas están en el resumen de la web (botón «Copiar enlace para la IA»).", "",
-            "Lo que tengo en la ADAPTATIVA: BETA (fondos de indexación ___ €, Tercio ___ €, Gamma Global ___ €) · ANTIFRÁGIL ___ € · En la PERMANENTE: ___ · Movimientos hechos: ___", "Mi duda: ___"]
+            "Lo que tengo en la ADAPTATIVA: BETA (fondos de indexación ___ €, Tercio ___ €) · ANTIFRÁGIL ___ € · En la PERMANENTE: ___ · Movimientos hechos: ___", "Mi duda: ___"]
     _e = lambda t: html.escape(str(t), quote=False)
     h = ('<details class="instr dudas"><summary>DUDAS DE HOY</summary>'
          + ("<ol>" + "".join(f"<li><b>{_e(p)}</b><br>{_e(r)}</li>" for p, r in D) + "</ol>" if D else "<p>Ninguna con la situación de hoy.</p>")

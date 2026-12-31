@@ -18,7 +18,7 @@ import re
 import pandas as pd
 from dateutil.easter import easter
 
-FECHA_REGLAS = "30-12-2026"
+FECHA_REGLAS = "31-12-2026"
 
 # ---------------------------------------------------------------- umbrales
 ECY_BARATA, ECY_MUY_CARA, ECY_MUY_BARATA = 2.5, 1.5, 5         # por encima de 2,5, barata; por debajo de 1,5, muy cara; por encima de 5, muy barata
@@ -37,7 +37,7 @@ RAPIDA = 2                                                      # meses de la co
 QUEDA = 3                                                       # con la bolsa muy cara se queda en la indexación 1/3 del dinero que se mueve
 MINIMO = 1001
 APORTACION, MESES = 500, (3, 10)
-FIJO, FIJO_GAMMA, TOPE_TERCIO = 20, 5, 25                       # % de la ADAPTATIVA: Tercio y Gamma Global al empezar, y tope de Tercio (solo se vende lo que pase de él)
+FIJO, TOPE_TERCIO = 20, 25                                      # % de la ADAPTATIVA: Tercio al empezar, y su tope (solo se vende lo que pase de él)
 DOLAR = 0.05                                                    # distancia a la media de 10 años
 
 # LA PUNTUACIÓN (0 a 100) YA NO DECIDE NADA (25-12-2026): solo informa. El suelo completo del panel, tampoco: lo que cuenta es confirma_panel, que pide además que haya antes una tendencia bajista
@@ -232,8 +232,8 @@ def alarma_inflacion(sube, nivel_i):
 # ---------------------------------------------------------------- fondos
 FONDO_ACWI = "L&G MSCI ACWI IMI Equity Index Fund, clase I EUR Acc, sin cubrir (IE0003PI5332)"
 FONDO_SP = "iShares US Equity Index, clase S (IE000N4ZYX28)"
-TERCIO, GAMMA = "Tercio Capital A (ES0174115040)", "Gamma Global FI A (ES0140794001)"
-COMPOSICION = ("4 bloques del 25 %: Global Allocation R FI (fondo macro, contrarian), DBMFE (CTA: sigue tendencias), market neutral (tres cuartos "
+TERCIO = "Tercio Capital A (ES0174115040)"
+COMPOSICION = ("4 bloques del 25 %: TIPS largos (bonos de EE. UU. a más de 10 años, ligados a la inflación: ETF UBS TIPS 10+ con el dólar cubierto, LU1459803059), DBMFE (CTA: sigue tendencias), market neutral (tres cuartos "
                "en AQR Style Premia UCITS EUR acc, 18,75 %, y un cuarto en Jupiter Merian GEAR EUR, 6,25 %) y oro físico en euros (ETC)")
 
 _MES = {3: "marzo", 10: "octubre"}
@@ -279,7 +279,7 @@ REGLAS = [
         "**BETA:** la indexación y la GESTIÓN ACTIVA, juntas. Cuando una orden dice «indexación», no toca la GESTIÓN ACTIVA.",
         "**Indexación:** los fondos del S&P 500 y del ACWI.",
         f"**ANTIFRÁGIL:** {COMPOSICION}.",
-        f"**GESTIÓN ACTIVA:** la otra parte de BETA, con dos fondos que casi no se tocan (punto 10): {TERCIO}, {FIJO} % de la ADAPTATIVA al empezar, y {GAMMA}, {FIJO_GAMMA} %.",
+        f"**GESTIÓN ACTIVA:** la otra parte de BETA, con un fondo que casi no se toca (punto 10): {TERCIO}, {FIJO} % de la ADAPTATIVA al empezar.",
         PIAS,
         "**El dinero que se mueve:** la indexación y ANTIFRÁGIL, juntos. Las fracciones de las reglas se calculan sobre ese dinero, no sobre toda la ADAPTATIVA.",
         "**CAPE:** cuántas veces se paga el beneficio medio de los últimos 10 años de las empresas de EE. UU. (dato de Shiller, llevado al precio del último viernes). Cuanto más alto, más cara está la bolsa.",
@@ -348,46 +348,46 @@ REGLAS = [
         "proporción.",
         "**Dentro de market neutral,** lo que entra va tres cuartos a AQR y un cuarto a GEAR; lo que sale, de los dos en proporción.",
         "Nunca se vende un bloque solo para cuadrar pesos.",
-        "Ejemplo: hay 10.000 € (oro 3.100, Global Allocation 1.800, DBMFE 2.500, market neutral 2.600) y entran 2.000: 1.200 a Global Allocation, 500 a DBMFE "
+        "Ejemplo: hay 10.000 € (oro 3.100, TIPS largos 1.800, DBMFE 2.500, market neutral 2.600) y entran 2.000: 1.200 a TIPS largos, 500 a DBMFE "
         "y 300 a market neutral."]),
     ("9 · A qué fondo de indexación: regla del dólar", [
         f"**Dólar caro** (último cierre de mes del DXY un {n(100 * DOLAR, 0)} % o más por encima de su media de 10 años): al ACWI, {FONDO_ACWI}.",
         f"**Dólar barato** (un {n(100 * DOLAR, 0)} % o más por debajo): al S&P 500, {FONDO_SP}.",
         "Entre medias, sigue como estaba. Solo cuenta para el dinero que entra; lo ya invertido no se cambia de fondo. Los dos están en MyInvestor.",
         "**Al vender indexación,** si hay dinero en los dos fondos, se saca de los dos en proporción. Ejemplo: con 6.000 € en uno y 4.000 € en el otro, vender 1.000 € son 600 € y 400 €."]),
-    ("10 · GESTIÓN ACTIVA: Tercio y Gamma Global", [
-        f"El {FIJO} % de Tercio y el {FIJO_GAMMA} % de Gamma Global son el tamaño inicial: no reciben aportaciones y no se mueven con las órdenes de cada mes. Gamma Global no se toca.",
+    ("10 · GESTIÓN ACTIVA: Tercio", [
+        f"El {FIJO} % de Tercio es el tamaño inicial: no recibe aportaciones y no se mueve con las órdenes de cada mes.",
         f"**Tope de Tercio:** solo se vende si pasa del {TOPE_TERCIO} % de la ADAPTATIVA, y solo lo que pase de ese {TOPE_TERCIO} %: a la indexación si ese mes toca comprar; si no, a ANTIFRÁGIL. Ejemplo: con 27.000 € en Tercio y 100.000 € en toda la ADAPTATIVA, se venden 2.000 €. Si baja del {FIJO} %, no se hace nada: no se completa."]),
     ("11 · Siempre", [
         f"Ningún movimiento de menos de {_MIN}: ese mes no se mueve nada y al siguiente sale una parte mayor. Cuenta el total, no cada fondo. Las aportaciones no tienen mínimo.",
         "Si falta un dato que decide, no se mueve nada hasta tenerlo."]),
 ]
 
-PASADO = [("1998", 13.2, -30.0, 8.8, -64.2), ("2003", 14.4, -29.9, 10.6, -51.1), ("2009", 15.1, -29.0, 15.6, -30.8),
-          ("2012", 14.3, -28.3, 15.3, -30.8), ("2015", 11.2, -26.6, 13.8, -30.8)]
+PASADO = [("1998", 12.9, -30.1, 8.8, -64.2), ("2003", 14.0, -30.0, 10.6, -51.1), ("2009", 14.5, -29.3, 15.6, -30.8),
+          ("2012", 13.6, -28.7, 15.3, -30.8), ("2015", 10.3, -27.2, 13.8, -30.8)]
 PASADO_NOTAS = [
-    "Las cifras de la izquierda son siguiendo estas reglas; las de la derecha, sin vender nunca. En euros y hasta el 04-12-2026, con 10.000 € al empezar, todo en GESTIÓN ACTIVA y ANTIFRÁGIL, y con 500 € en marzo y 500 € en octubre. Sin PIAS ni PERMANENTE.",
-    "**La ventaja sale de las grandes caídas.** De 2000 a 2002 el S&P 500 perdió un 41 % y estas reglas ganaron un 27 %; en 2008, −37 % y +3 %; en 2022, −14 % y +8 %.",
-    "**En las subidas largas se gana menos.** Quien empezó en 2009, 2012 o 2015 habría ganado más sin vender nunca. En 2023 y 2024, con la bolsa muy cara o en burbuja, el S&P 500 subió un 64 % y estas reglas ganaron un 37 %.",
+    "Las cifras de la izquierda son siguiendo estas reglas; las de la derecha, sin vender nunca. En euros y hasta el 04-12-2026, con 10.000 € al empezar, todo en GESTIÓN ACTIVA y ANTIFRÁGIL, y con 500 € en marzo y 500 € en octubre. Sin PIAS ni PERMANENTE, y sin descontar impuestos.",
+    "**La ventaja sale de las grandes caídas.** De 2000 a 2002 el S&P 500 perdió un 41 % y estas reglas ganaron un 27 %; en 2008, −37 % y +4 %; en 2022, −14 % y −6 %, porque los TIPS largos cayeron un 34 %.",
+    "**En las subidas largas se gana menos.** Quien empezó en 2009, 2012 o 2015 habría ganado más sin vender nunca. En 2023 y 2024, con la bolsa muy cara o en burbuja, el S&P 500 subió un 64 % y estas reglas ganaron un 36 %.",
     "**En una caída rápida no protege.** La peor caída fue la de febrero y marzo de 2020: en cinco semanas no dio tiempo a nada. Solo estaba encendida la alarma de la curva de tipos y todo el dinero que se mueve estaba en la indexación.",
     "**Pocos movimientos:** 27 desde 1998, sin contar las aportaciones. Esta tabla decide con el ECY del último mes terminado. Con un ECY más reciente, y con las aportaciones y los pesos de antes, llegaban a 36 y la rentabilidad casi no cambiaba: de 13,1 a 13,2 % al año.",
     "**No vender con la bolsa barata y con suelo** (punto 3, añadido el 26-12-2026) no cambia ninguna orden de esta tabla: desde 1929 nunca se ha dado un primer viernes de mes. Sí otros tres viernes, en mayo y junio de 2020. Sin esta regla, quien revisara el tercer viernes de cada mes habría vendido la mitad el 15-05-2020 y la habría vuelto a comprar de junio a agosto, de media un 13 % más cara.",
     "**Con muchos más años,** de 1929 a 2026, solo el dinero que se mueve, en dólares y con datos aproximados: un 12,8 % al año siguiendo estas reglas, con una peor caída del −33 %; el S&P 500 sin vender nunca, un 9,6 % y un −83 %.",
-    "**El fondo cuenta.** La regla del dólar (punto 9) solo ha cambiado de fondo dos veces desde 1998. Acertó con lo comprado en 2003 y falló de 2014 a 2024. Con todo siempre al S&P 500 habría sido un 12,8, 14,0, 15,4, 14,8 y 12,9 % al año.",
+    "**El fondo cuenta.** La regla del dólar (punto 9) solo ha cambiado de fondo dos veces desde 1998. Acertó con lo comprado en 2003 y falló de 2014 a 2024. Con todo siempre al S&P 500 habría sido un 12,4, 13,6, 14,8, 14,0 y 12,1 % al año.",
     "**Las reglas se eligieron mirando ese mismo pasado.** Lo normal es que en adelante rindan menos que en la tabla. No es una garantía.",
-    "**Hay partes aproximadas:** Tercio, con un índice de pequeñas empresas baratas; Gamma Global, con letras; Global Allocation, con letras hasta 2018; GEAR, AQR y "
+    "**Hay partes aproximadas:** Tercio, con un índice de pequeñas empresas baratas; los TIPS largos, con letras hasta 07-2004, con el tipo de interés real a 20 años hasta 09-2009 y con un ETF parecido (LTPZ) hasta 04-2020; GEAR, AQR y "
     "DBMFE, con índices equivalentes en los años sin datos reales; el ACWI, hasta 2008, mitad S&P 500 y mitad el resto de países desarrollados."]
 
 # ---------------------------------------------------------------- la estrategia PERMANENTE
 # La otra estrategia del autor (27-12-2026): pesos fijos, sin señales. Aquí solo está escrita: la web no da órdenes sobre ella y nada de lo de arriba depende de ella.
-# (bloque, producto, % de la PERMANENTE). El de Tercio al empezar es el mismo de la ADAPTATIVA. Gamma Global y AQR están solo en la ADAPTATIVA.
-FECHA_PERMANENTE = "30-12-2026"
+# (bloque, producto, % de la PERMANENTE). El de Tercio al empezar es el mismo de la ADAPTATIVA. AQR está solo en la ADAPTATIVA, y allí el ETF de TIPS es otro: con el dólar cubierto.
+FECHA_PERMANENTE = "31-12-2026"
 PERMANENTE = [
     ("Indexación", "Invesco S&P 500 EUR Hedged, ETF con el dólar cubierto (IE00BRKWGL70)", 20),
     ("Indexación", "Amundi Prime All Country World, ETF de bolsa mundial, sin cubrir (IE0003XJA0J9)", 20),
     ("ANTIFRÁGIL", "DBMFE, ETF que sigue tendencias, sin cubrir (LU2951555403)", 10),
     ("ANTIFRÁGIL", "Oro físico en euros, ETC (IE00B4ND3602)", 10),
-    ("ANTIFRÁGIL", "Global Allocation R FI (ES0116848005)", 10),
+    ("ANTIFRÁGIL", "UBS TIPS 10+, ETF de bonos de EE. UU. a más de 10 años, ligados a la inflación, sin cubrir (LU1459802838)", 10),
     ("ANTIFRÁGIL", "Jupiter Merian GEAR, EUR cubierto (IE00BLP5S460)", 10),
     ("GESTIÓN ACTIVA", TERCIO, FIJO)]
 _por_bloque = lambda b: _peso(sum(x[2] for x in PERMANENTE if x[0] == b))
@@ -415,7 +415,7 @@ PERMANENTE_REGLAS = [
         "**No se hace nada,** suba o baje la bolsa."]),
     ("Para no mezclar", [
         "**En el simulador, escribe solo lo que tengas en la ADAPTATIVA.**",
-        "Hay productos que están en las dos: cuenta en cada una solo lo suyo. De Tercio, en cada una su parte. Gamma Global y AQR están solo en la ADAPTATIVA.",
+        "Hay productos que están en las dos: cuenta en cada una solo lo suyo. De Tercio, en cada una su parte. AQR está solo en la ADAPTATIVA. El ETF de TIPS no es el mismo: en la ADAPTATIVA tiene el dólar cubierto; en la PERMANENTE, no.",
         PIAS]),
 ]
 
