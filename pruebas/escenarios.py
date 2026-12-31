@@ -164,8 +164,9 @@ SITUACIONES = {
     "no_coincide": {"cambia_segundo": True, "espera": {"datos": {"paro": None}, "avisa": "Alarma del paro"}},
     "sin_segundo": {"rompe": ["verificacion.calcular"], "espera": {"peligro": None, "tramo": None, "ecy": None, "dolar": None, "avisa": "Segundo cálculo"}},
     "dato_imposible": {"vix": 450.0, "espera": {"avisa": "VIX: valor imposible"}},
-    "fondos": {"fondos": "bien", "espera": {}},                      # la vista en base 100 con cuatro fondos y dos cotizados simulados, de 2011 a 2025
-    "fondos_mal": {"fondos": "mal", "espera": {"avisa": "Gamma Global A"}},
+    "fondos": {"fondos": "bien", "espera": {}},                      # la vista en base 100 con tres fondos y tres cotizados simulados, de 2011 a 2025
+    "fondos_mal": {"fondos": "mal", "espera": {"avisa": "Tercio Capital A"}},
+    "fondos_moneda": {"fondos": "moneda", "espera": {"avisa": "UBS TIPS 10+"}},
     "errores": {"rompe": ["reglas.que_toca", "svg_medidor", "bloques.b_credito", "resumen_amplitud", "bloques.estado_html"], "espera": {"sin_ordenes": True}},
     "errores_tarjetas": {**PV, **NADA, "rompe": ["tablero.tarjetas"], "espera": {"dice": "hoy no se pueden enseñar (ver el detector de fallos)"}, "orden": SEXTO},      # la orden sigue saliendo
     "errores_orden": {**PV, **NADA, "rompe": ["tablero.orden"], "espera": {"pagina": "NO SE PUEDE DECIDIR HOY. No se han podido preparar las órdenes"}},
@@ -179,9 +180,10 @@ SENAL = {"salidas": "Salidas de fondos (Fed)", "estres_extremo": "Estrés de cr�
 
 
 FONDOS = {"GEAR": ("0P00013398.F", "IE00BLP5S460", "Jupiter Merian Glb Eq Abs Rt L € H Acc", "2011-11-24", 1.0, .00018), "AQR": ("0P0001BD9S.F", "LU1662506093", "AQR Style Premia UCITS RAE EUR", "2017-10-19", 100.0, .0002),
-          "GAMMA": ("0P0001MABK.F", "ES0140794001", "Gamma Global A FI", "2021-04-23", 10.0, .00024), "GloAllo": ("0P0000RREN.F", "ES0116848005", "Global Allocation R FI", "2018-01-03", 10.0, .00026),
+          "TERCIO": ("0P0001OR4G.F", "ES0174115040", "Tercio Capital A FI", "2022-03-25", 10.0, .00024), "TIPS10": ("TIP10E.MI", "LU1459803059", "UBS BBG TIPS 10+ UCITS ETF hEUR acc", "2020-03-31", 13.0, .00026),
           "DBMFE": ("DBMFE.PA", "LU2951555403", "iMGP DBi Managed Futures R EUR ETF", "2025-04-28", 95.0, .0008), "ORO": ("IGLN.L", "IE00B4ND3602", "iShares Physical Gold ETC", "2011-04-08", 29.0, .0002)}
 EN_DOLARES = ("ORO",)                                                   # los demás, en euros
+GANA_LTPZ = {"bien": 1.085, "mal": 1.11, "moneda": 1.085}               # TIPS10 se comprueba con LTPZ, que aquí gana en 52 semanas un 8,5 % más que él (cabe en su margen, 10 puntos) o un 11 % más (no cabe)
 
 
 def valores(k, hasta):
@@ -189,16 +191,23 @@ def valores(k, hasta):
     import math
     import pandas as pd
     _, _, _, ini, v0, m = FONDOS[k]
-    sube = lambda d: 1.2 if k == "GloAllo" and d >= pd.Timestamp("2020-03-18") else 1        # Global Allocation subió de verdad un 20 % ese día: no es un error
-    return [(d, sube(d) * v0 * math.exp(m * n + .03 * math.sin(n / 37 + len(k)) - .03 * math.sin(len(k)))) for n, d in enumerate(pd.bdate_range(ini, hasta))]
+    return [(d, v0 * math.exp(m * n + .03 * math.sin(n / 37 + len(k)) - .03 * math.sin(len(k)))) for n, d in enumerate(pd.bdate_range(ini, hasta))]
 
 
 def fuentes_simuladas(modo, hasta):
-    """Yahoo y las fichas de los fondos. «mal»: un fondo que no es el que se pide, otro que no cuadra con su ficha, otro con una variación imposible y dos en otra moneda."""
+    """Yahoo y las fichas de los fondos. «mal»: un fondo que no es el que se pide, otro que no cuadra con su ficha, otro con una variación imposible, uno en otra moneda y dos cotizados que
+    no cuadran con el que mide lo mismo. «moneda»: todos en otra moneda."""
     import requests
     _get = requests.get
 
     def get(url, params=None, **k):
+        if url.endswith("/LTPZ"):                                      # con el que se comprueba TIPS10: en dólares, y solo cuenta el precio con dividendos
+            v = valores("TIPS10", hasta)
+            q = {"quote": [{"close": [1.0 for _ in v]}], "adjclose": [{"adjclose": [x * GANA_LTPZ[modo] ** ((d - v[0][0]).days / 364) for d, x in v]}]}
+            r = requests.Response()
+            r.status_code, r._content_consumed, r.encoding, r.url = 200, True, "utf-8", url
+            r._content = json.dumps({"chart": {"result": [{"meta": {"symbol": "LTPZ", "currency": "USD"}, "timestamp": [int(d.timestamp()) + 72000 for d, _ in v], "indicators": q}]}}).encode()
+            return r
         for f, (y, isin, nombre, *_) in FONDOS.items():
             if y not in url and isin not in url:
                 continue
@@ -208,9 +217,9 @@ def fuentes_simuladas(modo, hasta):
                 px[len(px) // 2] *= 1.4                                # un dato suelto erróneo: se quita
                 if modo == "mal" and f == "GEAR":
                     nombre = "Jupiter Merian World Equity L EUR Acc"
-                if modo == "mal" and f == "GAMMA":
+                if modo == "mal" and f == "TERCIO":
                     px[-400:] = [x * 1.5 for x in px[-400:]]
-                c = json.dumps({"chart": {"result": [{"meta": {"currency": "USD" if (f in EN_DOLARES) != (modo == "mal" and f in ("GloAllo", "ORO")) else "EUR", "longName": nombre}, "timestamp": [int(d.timestamp()) + 43200 for d, _ in v], "indicators": {"quote": [{"close": px}]}}]}})
+                c = json.dumps({"chart": {"result": [{"meta": {"currency": "USD" if (f in EN_DOLARES) != (modo == "moneda" or modo == "mal" and f == "ORO") else "EUR", "longName": nombre}, "timestamp": [int(d.timestamp()) + 43200 for d, _ in v], "indicators": {"quote": [{"close": px}]}}]}})
             else:
                 d, x = v[-2]
                 x *= 1.02 if modo == "mal" and f == "AQR" else 1
@@ -295,21 +304,33 @@ def revisa_toda_correlacion(D, hasta):
 
 
 def revisa_tendencia(modo, idx, hasta):
-    """La fila de Global Allocation en «Tendencia por motor»: sus dos cifras en euros, contadas aparte. Con un dato que no es de fiar, no sale."""
-    m = re.search(r'<tr>(?:(?!</tr>).)*>GloAllo</span></b></td>(.*?)</tr>', idx, re.S)
-    if modo == "mal":
-        return ["la tabla de tendencia usa Global Allocation, que no es de fiar"] if m else []
+    """La fila del ETF de TIPS largos en «Tendencia por motor»: sus dos cifras en euros, contadas aparte. Con un dato que no es de fiar, no sale."""
+    m = re.search(r'<tr>(?:(?!</tr>).)*>TIPS10</span></b></td>(.*?)</tr>', idx, re.S)
+    if modo != "bien":
+        return ["la tabla de tendencia usa TIPS10, que no es de fiar"] if m else []
     if not m:
-        return ["la tabla de tendencia no tiene Global Allocation"]
+        return ["la tabla de tendencia no tiene TIPS10"]
     meses = {}
-    for v, x in sorted(viernes_de("GloAllo", hasta).items()):
+    for v, x in sorted(viernes_de("TIPS10", hasta).items()):
         if (v.year, v.month) < (hasta.year, hasta.month) or (hasta + datetime.timedelta(days=1)).month != hasta.month:
             meses[(v.year, v.month)] = x
     c = list(meses.values())
     quiere = [(c[-1] / (sum(c[-10:]) / 10) - 1) * 100, (c[-1] / c[-13] - 1) * 100]
     celdas = [re.sub(r"<[^>]+>", "", x) for x in re.findall(r"<td>(.*?)</td>", m.group(1), re.S)]
     dice = [float(re.search(r"[+−][\d.,]+", x).group(0).replace("−", "-").replace(".", "").replace(",", ".")) for x in celdas[-2:]]
-    return [] if all(abs(a - b) < .06 for a, b in zip(dice, quiere)) else [f"tendencia de Global Allocation en euros: la web dice {dice} y sale {quiere[0]:.2f} y {quiere[1]:.2f}"]
+    return [] if all(abs(a - b) < .06 for a, b in zip(dice, quiere)) else [f"tendencia de TIPS10 en euros: la web dice {dice} y sale {quiere[0]:.2f} y {quiere[1]:.2f}"]
+
+
+def revisa_cubierto(idx, hasta):
+    """TIPS10 tiene el dólar cubierto: se compara con LTPZ en euros, sin pasarlo a dólares. Las dos cifras que dice la web, contadas aparte."""
+    import html
+    v = viernes_de("TIPS10", hasta)
+    f = sorted(v)
+    a = v[f[-1]] / v[f[-53]] - 1
+    quiere = [a * 100, ((1 + a) * GANA_LTPZ["bien"] - 1) * 100]
+    m = re.search(r"cuadra con LTPZ: en 52 semanas, ([+−][\d,]+)\s%\sfrente a ([+−][\d,]+)\s%", html.unescape(idx))
+    dice = [float(x.replace("−", "-").replace(",", ".")) for x in m.groups()] if m else []
+    return [] if m and all(abs(x - y) < .06 for x, y in zip(dice, quiere)) else [f"TIPS10 y LTPZ en 52 semanas: la web dice {dice or 'que no lo ha comprobado'} y sale {quiere[0]:.2f} y {quiere[1]:.2f}"]
 
 
 def revisa_correlacion_exacta(D, hasta):
@@ -337,7 +358,7 @@ def revisa_correlacion_exacta(D, hasta):
 def revisa_fondos(modo, idx, hasta):
     """Lo que dibuja la gráfica en base 100, frente a los valores inventados."""
     D = json.loads(re.search(r'id="b100-datos" type="application/json">(.*?)</script>', idx, re.S).group(1).replace("<\\/", "</"))
-    if modo == "mal":
+    if modo != "bien":
         return [f"sale {k}, que no es de fiar" for k in FONDOS if k in D["s"]]
     mal = []
     if not D["se"] or not D.get("l"):
@@ -369,7 +390,7 @@ def revisa_fondos(modo, idx, hasta):
         if abs(a / b - 1) > 2e-3:
             mal.append(f"{k}: el paso a dólares ({a:.4f}) no es el de los motores ({b:.4f})")
     hasta = hasta.date() if isinstance(hasta, datetime.datetime) else hasta
-    return mal + revisa_antes(D) + revisa_correlacion_exacta(D, hasta) + revisa_toda_correlacion(D, hasta)
+    return mal + revisa_antes(D) + revisa_correlacion_exacta(D, hasta) + revisa_toda_correlacion(D, hasta) + revisa_cubierto(idx, hasta)
 
 
 def prepara(caso):
@@ -522,6 +543,8 @@ def prepara(caso):
         _contrasta = g.contrasta                                    # un precio inventado no puede cuadrar con el motor de verdad: se le da uno que gana 5 puntos más («bien») o 15 menos («mal»)
 
         def contrasta(clave, s, motor):
+            if clave == "TIPS10":                                   # el suyo, LTPZ, también es inventado: tal cual
+                return _contrasta(clave, s, motor)
             n = pd.Series(range(len(s)), index=s.index) / 52
             return _contrasta(clave, s, s * (1.05 if C["fondos"] == "bien" else .85) ** n)
         g.contrasta = contrasta
@@ -630,7 +653,7 @@ FUERA = ("Global Allocation", "Gamma Global")            # los fondos que salier
 
 
 def revisa_tips(plano, txt, idx):
-    """Cada estrategia dice su ETF de TIPS y no el de la otra, y no queda ningún rastro de los fondos que salieron: ni en las INSTRUCCIONES ni en el simulador."""
+    """Cada estrategia dice su ETF de TIPS y no el de la otra, y no queda ningún rastro de los fondos que salieron: ni en las INSTRUCCIONES, ni en el simulador, ni en las gráficas."""
     mal = []
     for donde, x, fin in (("el texto", txt, "GAMMA DE LOS CREADORES"), ("la página", plano, "Pesos a ")):
         ada, _, per = x.partition("INSTRUCCIONES DE LA ADAPTATIVA")[2].partition("INSTRUCCIONES DE LA PERMANENTE")
@@ -645,7 +668,7 @@ def revisa_tips(plano, txt, idx):
     sim = idx.partition('id="sim-datos"')[2].partition("hazPDF")[0]
     if "TIPS largos" not in sim or any(q in sim for q in FUERA):
         mal.append("el simulador no pide los TIPS largos, o todavía pide un fondo que ya no está")
-    return mal
+    return mal + [f"{donde} todavía nombra «{q}»" for donde, x in (("el texto", txt), ("la página", idx)) for q in (*FUERA, "GloAllo") if q in x]
 
 
 def revisa(g, caso, espera, fecha):
