@@ -7,6 +7,15 @@
    "fecha": "2026-12-04",
    "ecy": 0.96,
    "punt": 0
+  },
+  {
+   "dia": "2027-01-01",
+   "tipo": "burbuja",
+   "orden": "Burbuja: pasa un quinto de lo que te quede en tus fondos de indexación a ANTIFRÁGIL (mes 2 de 6)",
+   "fecha": "2027-01-01",
+   "ecy": 0.96,
+   "cape": 38.3,
+   "punt": 0
   }
  ]
 }

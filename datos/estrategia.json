@@ -1,6 +1,18 @@
 {
  "version": 8,
- "entradas": [],
+ "entradas": [
+  [
+   "2027-01-01",
+   0.9587913269336085,
+   38.32997101570154,
+   false,
+   false,
+   false,
+   true,
+   "superada",
+   false
+  ]
+ ],
  "inicio": {
   "semana": "2026-12-25",
   "ventas": 0,
@@ -51,9 +63,9 @@
   ]
  },
  "estado": {
-  "semana": "2026-12-25",
+  "semana": "2027-01-01",
   "ventas": 0,
-  "sextos": 1,
+  "sextos": 2,
   "bajadas": 0,
   "compras": 0,
   "rapida": false,
@@ -61,34 +73,34 @@
   "dentro": false,
   "debe": 0,
   "mes": {
-   "mes": "2026-12",
-   "viernes": "2026-12-04",
+   "mes": "2027-01",
+   "viernes": "2027-01-01",
    "datos": {
     "ecy": 0.9587913269336085,
-    "cape": null,
-    "paro": null,
-    "inflacion": null,
-    "curva": null,
-    "bajo": null,
-    "fase": null,
-    "fed": null
+    "cape": 38.32997101570154,
+    "paro": false,
+    "inflacion": false,
+    "curva": false,
+    "bajo": true,
+    "fase": "superada",
+    "fed": false
    },
    "nivel": "burbuja",
    "peligro": false,
    "que": "burbuja",
-   "van": 1,
+   "van": 2,
+   "de": 6,
    "entra": false,
    "aportacion": null,
    "antes": {
     "ventas": 0,
-    "sextos": 0,
+    "sextos": 1,
     "bajadas": 0,
     "compras": 0,
     "rapida": false,
     "abaratada": false,
     "dentro": false
-   },
-   "de": 6
+   }
   },
   "historial": [
    [
@@ -96,6 +108,12 @@
     "baja",
     "Bolsa muy cara: 1/6 de la indexación a ANTIFRÁGIL (1.º de 6)",
     "2026-12-04"
+   ],
+   [
+    "2027-01-01",
+    "burbuja",
+    "Burbuja: pasa un quinto de lo que te quede en tus fondos de indexación a ANTIFRÁGIL (mes 2 de 6)",
+    "2027-01-01"
    ]
   ]
  }
